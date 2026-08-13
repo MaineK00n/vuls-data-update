@@ -92,6 +92,7 @@ import (
 	microsoftMSUC "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/msuc"
 	microsoftOfficeC2R "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/officec2r"
 	microsoftProduct "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/product"
+	microsoftReleaseInfo "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/releaseinfo"
 	microsoftServicing "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/servicing"
 	microsoftVEX "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/vex"
 	microsoftVulnerability "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/vulnerability"
@@ -257,7 +258,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdLinuxOSV(),
 		newCmdMageiaOSV(),
 		newCmdMavenGHSA(), newCmdMavenGLSA(), newCmdMavenOSV(),
-		newCmdMicrosoftBulletin(), newCmdMicrosoftCVRF(), newCmdMicrosoftCSAF(), newCmdMicrosoftMSUC(), newCmdMicrosoftOfficeC2R(), newCmdMicrosoftServicing(), newCmdMicrosoftAdvisory(), newCmdMicrosoftVulnerability(), newCmdMicrosoftProduct(), newCmdMicrosoftDeployment(), newCmdMicrosoftVEX(), newCmdMicrosoftWSUSSCN2(), newCmdMicrosoftAzureOVAL(),
+		newCmdMicrosoftBulletin(), newCmdMicrosoftCVRF(), newCmdMicrosoftCSAF(), newCmdMicrosoftMSUC(), newCmdMicrosoftOfficeC2R(), newCmdMicrosoftReleaseInfo(), newCmdMicrosoftServicing(), newCmdMicrosoftAdvisory(), newCmdMicrosoftVulnerability(), newCmdMicrosoftProduct(), newCmdMicrosoftDeployment(), newCmdMicrosoftVEX(), newCmdMicrosoftWSUSSCN2(), newCmdMicrosoftAzureOVAL(),
 		newCmdMinimOSOSV(), newCmdMinimOSSecDB(),
 		newCmdMitreATTACK(), newCmdMitreCAPEC(), newCmdMitreCVRF(), newCmdMitreCWE(), newCmdMitreEMB3D(), newCmdMitreV4(), newCmdMitreV5(),
 		newCmdMSF(),
@@ -2650,6 +2651,58 @@ func newCmdMicrosoftMSUC() *cobra.Command {
 	cmd.Flags().IntVarP(&options.searchRetry, "search-retry", "", options.searchRetry, "number of pauses before an unanswered search is asked again, after which the fetch fails")
 	cmd.Flags().DurationVarP(&options.searchWaitMin, "search-wait-min", "", options.searchWaitMin, "first pause before an unanswered search is asked again, doubled for each later pause")
 	cmd.Flags().DurationVarP(&options.searchWaitMax, "search-wait-max", "", options.searchWaitMax, "longest pause before an unanswered search is asked again")
+
+	return cmd
+}
+
+func newCmdMicrosoftReleaseInfo() *cobra.Command {
+	options := &struct {
+		base
+		concurrency int
+		wait        time.Duration
+	}{
+		base: base{
+			dir:   filepath.Join(util.CacheDir(), "fetch", "microsoft", "releaseinfo"),
+			retry: 3,
+		},
+		concurrency: 1,
+		wait:        1 * time.Second,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "microsoft-releaseinfo",
+		Short: "Fetch Microsoft Windows Release Information data source",
+		Long: heredoc.Doc(`
+			Fetch the Windows 10, Windows 11 and Windows Server release-information
+			pages as HTML into <dir>/origin, and the tables they carry into <dir>/raw.
+
+			Each page lists, per release, every monthly update it has shipped: the OS
+			build, the availability date, the release-cadence letter and the KB. The
+			Update Catalog drops an update outright once Microsoft expires it and
+			wsusscn2.cab drops it too; these tables keep it.
+
+			The tables are stored as served -- the label each sits under, its column
+			names and its cells, with the link every cell carries -- and are not read
+			apart here. Which column means what varies between a release history and a
+			hotpatch calendar, and the set is not fixed, so reading them belongs in
+			extract where a change is handled by rerunning against origin/.
+		`),
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch microsoft-releaseinfo
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := microsoftReleaseInfo.Fetch(microsoftReleaseInfo.WithDir(options.dir), microsoftReleaseInfo.WithRetry(options.retry), microsoftReleaseInfo.WithConcurrency(options.concurrency), microsoftReleaseInfo.WithWait(options.wait)); err != nil {
+				return errors.Wrap(err, "failed to fetch microsoft releaseinfo")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+	cmd.Flags().IntVarP(&options.concurrency, "concurrency", "", options.concurrency, "number of concurrent http requests")
+	cmd.Flags().DurationVarP(&options.wait, "wait", "", options.wait, "wait duration")
 
 	return cmd
 }
