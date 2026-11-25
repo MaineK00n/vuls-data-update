@@ -20,6 +20,19 @@ import (
 
 const baseURL = "https://repo.openeuler.org/security/data/"
 
+// missingFiles lists the files that upstream's index.txt names but that are
+// answered 404 Not Found. Each is skipped. It is a stopgap until upstream
+// publishes the file or drops it from the index: a listed file that is served
+// fails the fetch, so the entry is removed rather than left behind.
+//
+// hotpatch_cvrf/index.txt has named these two since 2026-12-04, but neither is
+// in the listing of hotpatch_cvrf/2025/, last changed on 2026-11-28. Every
+// fetch since then but one has stopped at their 404.
+var missingFiles = map[string]struct{}{
+	"https://repo.openeuler.org/security/data/hotpatch_cvrf/2025/cvrf-openEuler-HotPatchSA-2025-1012.xml": {},
+	"https://repo.openeuler.org/security/data/hotpatch_cvrf/2025/cvrf-openEuler-HotPatchSA-2025-1013.xml": {},
+}
+
 type options struct {
 	baseURL     string
 	dir         string
@@ -156,6 +169,17 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 
 	if err := client.PipelineGet(us, o.concurrency, o.wait, false, func(resp *http.Response) error {
 		defer resp.Body.Close()
+
+		if _, ok := missingFiles[resp.Request.URL.String()]; ok {
+			switch resp.StatusCode {
+			case http.StatusNotFound:
+				_, _ = io.Copy(io.Discard, resp.Body)
+				return nil
+			case http.StatusOK:
+				_, _ = io.Copy(io.Discard, resp.Body)
+				return errors.Errorf("%s is served now; remove it from missingFiles", resp.Request.URL)
+			}
+		}
 
 		if resp.StatusCode != http.StatusOK {
 			_, _ = io.Copy(io.Discard, resp.Body)

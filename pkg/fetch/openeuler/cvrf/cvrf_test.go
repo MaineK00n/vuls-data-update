@@ -37,6 +37,24 @@ func TestFetch(t *testing.T) {
 			fixture: "happy",
 			cut:     true,
 		},
+		{
+			// hotpatch_cvrf/index.txt names both files of missingFiles, which
+			// are answered 404 and skipped, and the rest is written as in
+			// happy.
+			name: "missing-files",
+		},
+		{
+			// A file of missingFiles is served now, as a document that would
+			// be written fine, so the entry has to go.
+			name:     "missing-files-stale",
+			hasError: true,
+		},
+		{
+			// A 404 for a file that is not in missingFiles fails the fetch as
+			// before, though missingFiles names its neighbours.
+			name:     "missing-files-unlisted",
+			hasError: true,
+		},
 	}
 
 	for _, tt := range tests {
