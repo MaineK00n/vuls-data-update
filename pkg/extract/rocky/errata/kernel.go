@@ -1,0 +1,114 @@
+package errata
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/pkg/errors"
+
+	"github.com/MaineK00n/vuls-data-update/pkg/extract/internal/rhelkernel"
+	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
+	vulnerabilityContentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/vulnerability/content"
+	"github.com/MaineK00n/vuls-data-update/pkg/fetch/rocky/errata"
+)
+
+// Kernel builds of an older minor release that have their own minor's fix
+// are taken out of the advisories by rhelkernel. Where Rocky Linux's data
+// has no fix to go by, nothing is taken out: of 9.2 it has the kernel-rt
+// advisories only, of 9.3 the SIG Cloud ones only, of 9.5 one kernel
+// advisory, and of 9.6 those from 2025-10-04 on.
+//
+// Rocky Linux SIG Cloud's kernel (RXSA, e.g. 5.14.0-687.61.1.el9_8.cloud.1.0)
+// is written into rocky:<major> too. Its builds get the holes of the older
+// minors like the distribution's, but are a variant whose fixes are not own
+// fixes (see rhelkernel.Build.Variant).
+
+// kernelSRPMs are the source packages whose binaries are kernel builds.
+// kernel-rt is a source package of its own on Rocky Linux 8 and 9.0-9.2,
+// with the release numbers of the kernel of the same minor (e.g.
+// 5.14.0-162.12.1.rt21.175.el9_1).
+var kernelSRPMs = []string{"kernel", "kernel-rt"}
+
+// kernelAdvisories returns the kernel builds and the CVEs of an advisory
+// written to path, one for each major it has kernel builds of.
+//
+// The errata do not tell which source package a binary package is built
+// from, but list the source packages: a binary package is taken for a
+// kernel build when it has the release of a kernel source package of the
+// advisory, as the binary packages of a source package do (bpftool too, with
+// a version of its own). A binary package of another release is left as it
+// is, even where it is a kernel's: RLSA-2022:7318 lists the x86_64 and
+// noarch builds of 5.14.0-70.30.1.el9_0 with the source package of
+// 5.14.0-70.30.1.el9 only. A build for a Rocky Linux SIG is a Variant.
+func kernelAdvisories(path string, fetched errata.Advisory, raws []string) ([]rhelkernel.Advisory, error) {
+	var releases []string
+	for _, p := range fetched.Packages {
+		name, _, release, arch, err := parseNEVRA(p.NEVRA)
+		if err != nil {
+			return nil, errors.Wrap(err, "parse nevra")
+		}
+		if arch == "src" && p.ModuleName == nil && p.ModuleStream == nil && slices.Contains(kernelSRPMs, name) && !slices.Contains(releases, release) {
+			releases = append(releases, release)
+		}
+	}
+	if len(releases) == 0 {
+		return nil, nil
+	}
+
+	builds := make(map[int][]rhelkernel.Build)
+	for _, p := range fetched.Packages {
+		name, ev, release, arch, err := parseNEVRA(p.NEVRA)
+		if err != nil {
+			return nil, errors.Wrap(err, "parse nevra")
+		}
+		if arch == "src" || p.ModuleName != nil || p.ModuleStream != nil || !slices.Contains(releases, release) {
+			continue
+		}
+		epoch, version, ok := strings.Cut(ev, ":")
+		if !ok {
+			return nil, errors.Errorf("unexpected nevra format. expected: %q, actual: %q", "<name>-<epoch>:<version>-<release>.<arch>", p.NEVRA)
+		}
+		major, err := majorOf(p.ProductName)
+		if err != nil {
+			return nil, errors.Wrap(err, "parse product name")
+		}
+		builds[major] = append(builds[major], rhelkernel.Build{
+			Name:    name,
+			Arch:    arch,
+			Epoch:   epoch,
+			Version: version,
+			Release: release,
+			Variant: sigProduct(p.ProductName),
+		})
+	}
+
+	cves := make([]vulnerabilityContentTypes.VulnerabilityID, 0, len(fetched.CVEs))
+	for _, c := range fetched.CVEs {
+		cves = append(cves, vulnerabilityContentTypes.VulnerabilityID(c.CVE))
+	}
+
+	// in the order of the majors, so that what fails first does not depend
+	// on map order
+	as := make([]rhelkernel.Advisory, 0, len(builds))
+	for _, major := range slices.Sorted(maps.Keys(builds)) {
+		as = append(as, rhelkernel.Advisory{
+			ID:        fetched.Name,
+			Path:      path,
+			Ecosystem: ecosystemTypes.Ecosystem(fmt.Sprintf("%s:%d", ecosystemTypes.EcosystemTypeRocky, major)),
+			Raws:      raws,
+			CVEs:      cves,
+			Builds:    builds[major],
+		})
+	}
+	return as, nil
+}
+
+// sigProduct reports whether a product is one of a Rocky Linux SIG (Special
+// Interest Group), whose kernel is a variant of the distribution's, e.g.
+// "Rocky Linux 9 SIG Cloud x86_64".
+func sigProduct(product string) bool {
+	_, rest, _ := strings.Cut(strings.TrimPrefix(product, "Rocky Linux "), " ")
+	return strings.HasPrefix(rest, "SIG ")
+}

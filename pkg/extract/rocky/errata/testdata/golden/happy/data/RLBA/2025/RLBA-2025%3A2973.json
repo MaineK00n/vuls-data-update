@@ -190,7 +190,7 @@
 	"data_source": {
 		"id": "rocky-errata",
 		"raws": [
-			"fixtures/RLBA/2025/RLBA-2025:2973.json"
+			"happy/RLBA/2025/RLBA-2025:2973.json"
 		]
 	}
 }

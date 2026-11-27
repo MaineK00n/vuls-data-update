@@ -1,11 +1,11 @@
 {
-	"id": "RLSA-2023:3319",
+	"id": "RLSA-2026:90010",
 	"advisories": [
 		{
 			"content": {
-				"id": "RLSA-2023:3319",
-				"title": "Important: go-toolset:Rocky Linux8 security update",
-				"description": "Go Toolset provides the Go programming language tools and libraries. Go is alternatively known as golang. \n\nSecurity Fix(es):\n\n* golang: html/template: improper handling of JavaScript whitespace (CVE-2023-24540)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
+				"id": "RLSA-2026:90010",
+				"title": "Important: kernel and linux-firmware security update",
+				"description": "Synthetic advisory for the kernel own-minor golden case.\n\nSecurity Fix(es):\n\n* kernel: synthetic issue (CVE-2026-0001)\n* kernel: synthetic issue (CVE-2026-0002)\n* kernel: synthetic issue (CVE-2026-0003)\n* kernel: synthetic issue (CVE-2026-0004)\n* kernel: synthetic issue (CVE-2026-0005)",
 				"severity": [
 					{
 						"type": "vendor",
@@ -16,22 +16,42 @@
 				"references": [
 					{
 						"source": "errata.rockylinux.org",
-						"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2196027"
+						"url": "https://errata.rockylinux.org/RLSA-2026:90010"
 					},
 					{
 						"source": "errata.rockylinux.org",
-						"url": "https://errata.rockylinux.org/RLSA-2023:3319"
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0001"
 					},
 					{
 						"source": "errata.rockylinux.org",
-						"url": "https://www.cve.org/CVERecord?id=CVE-2023-24540"
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0002"
+					},
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0003"
+					},
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0004"
+					},
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0005"
 					}
 				],
-				"published": "2023-05-25T17:22:28.20243Z"
+				"published": "2026-11-13T06:00:00Z"
 			},
 			"segments": [
 				{
-					"ecosystem": "rocky:8"
+					"ecosystem": "rocky:9"
+				},
+				{
+					"ecosystem": "rocky:9",
+					"tag": "kernel-fixed-in-older-minor:611.54.1.el9_7,687.59.1.el9_8"
+				},
+				{
+					"ecosystem": "rocky:9",
+					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
 				}
 			]
 		}
@@ -39,24 +59,91 @@
 	"vulnerabilities": [
 		{
 			"content": {
-				"id": "CVE-2023-24540",
+				"id": "CVE-2026-0001",
 				"references": [
 					{
 						"source": "errata.rockylinux.org",
-						"url": "https://www.cve.org/CVERecord?id=CVE-2023-24540"
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0001"
 					}
 				]
 			},
 			"segments": [
 				{
-					"ecosystem": "rocky:8"
+					"ecosystem": "rocky:9",
+					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
+				}
+			]
+		},
+		{
+			"content": {
+				"id": "CVE-2026-0002",
+				"references": [
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0002"
+					}
+				]
+			},
+			"segments": [
+				{
+					"ecosystem": "rocky:9"
+				}
+			]
+		},
+		{
+			"content": {
+				"id": "CVE-2026-0003",
+				"references": [
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0003"
+					}
+				]
+			},
+			"segments": [
+				{
+					"ecosystem": "rocky:9",
+					"tag": "kernel-fixed-in-older-minor:611.54.1.el9_7,687.59.1.el9_8"
+				}
+			]
+		},
+		{
+			"content": {
+				"id": "CVE-2026-0004",
+				"references": [
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0004"
+					}
+				]
+			},
+			"segments": [
+				{
+					"ecosystem": "rocky:9"
+				}
+			]
+		},
+		{
+			"content": {
+				"id": "CVE-2026-0005",
+				"references": [
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0005"
+					}
+				]
+			},
+			"segments": [
+				{
+					"ecosystem": "rocky:9",
+					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
 				}
 			]
 		}
 	],
 	"detections": [
 		{
-			"ecosystem": "rocky:8",
+			"ecosystem": "rocky:9",
 			"conditions": [
 				{
 					"criteria": {
@@ -72,7 +159,7 @@
 									"package": {
 										"type": "binary",
 										"binary": {
-											"name": "go-toolset:rhel8::delve",
+											"name": "bpftool",
 											"architectures": [
 												"x86_64"
 											]
@@ -82,11 +169,11 @@
 										"type": "rpm",
 										"range": [
 											{
-												"lt": "0:1.9.1-1.module+el8.8.0+1263+19d1a562"
+												"lt": "0:7.7.0-741.22.1.el9_9"
 											}
 										],
 										"fixed": [
-											"0:1.9.1-1.module+el8.8.0+1263+19d1a562"
+											"0:7.7.0-741.22.1.el9_9"
 										]
 									}
 								}
@@ -101,65 +188,7 @@
 									"package": {
 										"type": "binary",
 										"binary": {
-											"name": "go-toolset:rhel8::delve-debuginfo",
-											"architectures": [
-												"x86_64"
-											]
-										}
-									},
-									"affected": {
-										"type": "rpm",
-										"range": [
-											{
-												"lt": "0:1.9.1-1.module+el8.8.0+1263+19d1a562"
-											}
-										],
-										"fixed": [
-											"0:1.9.1-1.module+el8.8.0+1263+19d1a562"
-										]
-									}
-								}
-							},
-							{
-								"type": "version",
-								"version": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "fixed"
-									},
-									"package": {
-										"type": "binary",
-										"binary": {
-											"name": "go-toolset:rhel8::delve-debugsource",
-											"architectures": [
-												"x86_64"
-											]
-										}
-									},
-									"affected": {
-										"type": "rpm",
-										"range": [
-											{
-												"lt": "0:1.9.1-1.module+el8.8.0+1263+19d1a562"
-											}
-										],
-										"fixed": [
-											"0:1.9.1-1.module+el8.8.0+1263+19d1a562"
-										]
-									}
-								}
-							},
-							{
-								"type": "version",
-								"version": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "fixed"
-									},
-									"package": {
-										"type": "binary",
-										"binary": {
-											"name": "go-toolset:rhel8::go-toolset",
+											"name": "kernel",
 											"architectures": [
 												"aarch64",
 												"x86_64"
@@ -170,11 +199,11 @@
 										"type": "rpm",
 										"range": [
 											{
-												"lt": "0:1.19.9-1.module+el8.8.0+1298+7af20600"
+												"lt": "0:5.14.0-741.22.1.el9_9"
 											}
 										],
 										"fixed": [
-											"0:1.19.9-1.module+el8.8.0+1298+7af20600"
+											"0:5.14.0-741.22.1.el9_9"
 										]
 									}
 								}
@@ -189,67 +218,7 @@
 									"package": {
 										"type": "binary",
 										"binary": {
-											"name": "go-toolset:rhel8::golang",
-											"architectures": [
-												"aarch64",
-												"x86_64"
-											]
-										}
-									},
-									"affected": {
-										"type": "rpm",
-										"range": [
-											{
-												"lt": "0:1.19.9-1.module+el8.8.0+1298+7af20600"
-											}
-										],
-										"fixed": [
-											"0:1.19.9-1.module+el8.8.0+1298+7af20600"
-										]
-									}
-								}
-							},
-							{
-								"type": "version",
-								"version": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "fixed"
-									},
-									"package": {
-										"type": "binary",
-										"binary": {
-											"name": "go-toolset:rhel8::golang-bin",
-											"architectures": [
-												"aarch64",
-												"x86_64"
-											]
-										}
-									},
-									"affected": {
-										"type": "rpm",
-										"range": [
-											{
-												"lt": "0:1.19.9-1.module+el8.8.0+1298+7af20600"
-											}
-										],
-										"fixed": [
-											"0:1.19.9-1.module+el8.8.0+1298+7af20600"
-										]
-									}
-								}
-							},
-							{
-								"type": "version",
-								"version": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "fixed"
-									},
-									"package": {
-										"type": "binary",
-										"binary": {
-											"name": "go-toolset:rhel8::golang-docs",
+											"name": "linux-firmware",
 											"architectures": [
 												"noarch"
 											]
@@ -259,133 +228,233 @@
 										"type": "rpm",
 										"range": [
 											{
-												"lt": "0:1.19.9-1.module+el8.8.0+1298+7af20600"
+												"lt": "0:20261101-150.el9_9"
 											}
 										],
 										"fixed": [
-											"0:1.19.9-1.module+el8.8.0+1298+7af20600"
-										]
-									}
-								}
-							},
-							{
-								"type": "version",
-								"version": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "fixed"
-									},
-									"package": {
-										"type": "binary",
-										"binary": {
-											"name": "go-toolset:rhel8::golang-misc",
-											"architectures": [
-												"noarch"
-											]
-										}
-									},
-									"affected": {
-										"type": "rpm",
-										"range": [
-											{
-												"lt": "0:1.19.9-1.module+el8.8.0+1298+7af20600"
-											}
-										],
-										"fixed": [
-											"0:1.19.9-1.module+el8.8.0+1298+7af20600"
-										]
-									}
-								}
-							},
-							{
-								"type": "version",
-								"version": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "fixed"
-									},
-									"package": {
-										"type": "binary",
-										"binary": {
-											"name": "go-toolset:rhel8::golang-race",
-											"architectures": [
-												"x86_64"
-											]
-										}
-									},
-									"affected": {
-										"type": "rpm",
-										"range": [
-											{
-												"lt": "0:1.19.9-1.module+el8.8.0+1298+7af20600"
-											}
-										],
-										"fixed": [
-											"0:1.19.9-1.module+el8.8.0+1298+7af20600"
-										]
-									}
-								}
-							},
-							{
-								"type": "version",
-								"version": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "fixed"
-									},
-									"package": {
-										"type": "binary",
-										"binary": {
-											"name": "go-toolset:rhel8::golang-src",
-											"architectures": [
-												"noarch"
-											]
-										}
-									},
-									"affected": {
-										"type": "rpm",
-										"range": [
-											{
-												"lt": "0:1.19.9-1.module+el8.8.0+1298+7af20600"
-											}
-										],
-										"fixed": [
-											"0:1.19.9-1.module+el8.8.0+1298+7af20600"
-										]
-									}
-								}
-							},
-							{
-								"type": "version",
-								"version": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "fixed"
-									},
-									"package": {
-										"type": "binary",
-										"binary": {
-											"name": "go-toolset:rhel8::golang-tests",
-											"architectures": [
-												"noarch"
-											]
-										}
-									},
-									"affected": {
-										"type": "rpm",
-										"range": [
-											{
-												"lt": "0:1.19.9-1.module+el8.8.0+1298+7af20600"
-											}
-										],
-										"fixed": [
-											"0:1.19.9-1.module+el8.8.0+1298+7af20600"
+											"0:20261101-150.el9_9"
 										]
 									}
 								}
 							}
 						]
 					}
+				},
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "bpftool",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:7.5.0-611.54.1.el9_7"
+											},
+											{
+												"lt": "0:7.6.0-687.59.1.el9_8",
+												"ge": "0:7.5.0-612"
+											},
+											{
+												"lt": "0:7.7.0-741.22.1.el9_9",
+												"ge": "0:7.6.0-688"
+											}
+										],
+										"fixed": [
+											"0:7.7.0-741.22.1.el9_9"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "kernel",
+											"architectures": [
+												"aarch64",
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:5.14.0-611.54.1.el9_7"
+											},
+											{
+												"lt": "0:5.14.0-687.59.1.el9_8",
+												"ge": "0:5.14.0-612"
+											},
+											{
+												"lt": "0:5.14.0-741.22.1.el9_9",
+												"ge": "0:5.14.0-688"
+											}
+										],
+										"fixed": [
+											"0:5.14.0-741.22.1.el9_9"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "linux-firmware",
+											"architectures": [
+												"noarch"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:20261101-150.el9_9"
+											}
+										],
+										"fixed": [
+											"0:20261101-150.el9_9"
+										]
+									}
+								}
+							}
+						]
+					},
+					"tag": "kernel-fixed-in-older-minor:611.54.1.el9_7,687.59.1.el9_8"
+				},
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "bpftool",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:7.6.0-687.59.1.el9_8"
+											},
+											{
+												"lt": "0:7.7.0-741.22.1.el9_9",
+												"ge": "0:7.6.0-688"
+											}
+										],
+										"fixed": [
+											"0:7.7.0-741.22.1.el9_9"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "kernel",
+											"architectures": [
+												"aarch64",
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:5.14.0-687.59.1.el9_8"
+											},
+											{
+												"lt": "0:5.14.0-741.22.1.el9_9",
+												"ge": "0:5.14.0-688"
+											}
+										],
+										"fixed": [
+											"0:5.14.0-741.22.1.el9_9"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "linux-firmware",
+											"architectures": [
+												"noarch"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:20261101-150.el9_9"
+											}
+										],
+										"fixed": [
+											"0:20261101-150.el9_9"
+										]
+									}
+								}
+							}
+						]
+					},
+					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
 				}
 			]
 		}
@@ -393,7 +462,9 @@
 	"data_source": {
 		"id": "rocky-errata",
 		"raws": [
-			"fixtures/RLSA/2023/RLSA-2023:3319.json"
+			"kernel/RLSA/2026/RLSA-2026:90007.json",
+			"kernel/RLSA/2026/RLSA-2026:90008.json",
+			"kernel/RLSA/2026/RLSA-2026:90010.json"
 		]
 	}
 }
