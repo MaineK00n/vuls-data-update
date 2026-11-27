@@ -69,3 +69,94 @@ func TestExtract(t *testing.T) {
 		})
 	}
 }
+
+func TestParseNEVRA(t *testing.T) {
+	type want struct {
+		name    string
+		ev      string
+		release string
+		arch    string
+	}
+	tests := []struct {
+		name    string
+		args    string
+		want    want
+		wantErr bool
+	}{
+		{
+			name: "binary package",
+			args: "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm",
+			want: want{name: "kernel", ev: "0:5.14.0", release: "687.59.1.el9_8", arch: "x86_64"},
+		},
+		{
+			name: "source package with a dash in its name",
+			args: "kernel-rt-0:4.18.0-553.5.1.rt7.346.el8_10.src.rpm",
+			want: want{name: "kernel-rt", ev: "0:4.18.0", release: "553.5.1.rt7.346.el8_10", arch: "src"},
+		},
+		{
+			name: "module package",
+			args: "nodejs-1:20.19.5-1.module+el9.7.0+40345+2bf6a5a1.x86_64.rpm",
+			want: want{name: "nodejs", ev: "1:20.19.5", release: "1.module+el9.7.0+40345+2bf6a5a1", arch: "x86_64"},
+		},
+		{
+			name: "without .rpm",
+			args: "bpftool-0:7.6.0-687.59.1.el9_8.aarch64",
+			want: want{name: "bpftool", ev: "0:7.6.0", release: "687.59.1.el9_8", arch: "aarch64"},
+		},
+		{
+			name:    "no release",
+			args:    "kernel-0:5.14.0.x86_64.rpm",
+			wantErr: true,
+		},
+		{
+			name:    "no arch",
+			args:    "kernel-0:5.14.0-687",
+			wantErr: true,
+		},
+		{
+			name:    "empty",
+			args:    "",
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			name, ev, release, arch, err := errata.ParseNEVRA(tt.args)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("ParseNEVRA() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if got := (want{name: name, ev: ev, release: release, arch: arch}); got != tt.want {
+				t.Errorf("ParseNEVRA() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestMajorOf(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    string
+		want    int
+		wantErr bool
+	}{
+		{name: "major", args: "Rocky Linux 9 x86_64", want: 9},
+		{name: "minor", args: "Rocky Linux 9.6 aarch64", want: 9},
+		{name: "legacy", args: "Rocky Linux 8.6 x86_64 (Legacy)", want: 8},
+		{name: "SIG Cloud", args: "Rocky Linux 9 SIG Cloud x86_64", want: 9},
+		{name: "two digits", args: "Rocky Linux 10 riscv64", want: 10},
+		{name: "no version", args: "Rocky Linux x86_64", wantErr: true},
+		{name: "another distribution", args: "AlmaLinux 9 x86_64", wantErr: true},
+		{name: "empty", args: "", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := errata.MajorOf(tt.args)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("MajorOf() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Errorf("MajorOf() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
