@@ -38,10 +38,16 @@ var kernelSRPMs = []string{"kernel", "kernel-rt"}
 // from, but list the source packages: a binary package is taken for a
 // kernel build when it has the release of a kernel source package of the
 // advisory, as the binary packages of a source package do (bpftool too, with
-// a version of its own). A binary package of another release is left as it
-// is, even where it is a kernel's: RLSA-2022:7318 lists the x86_64 and
-// noarch builds of 5.14.0-70.30.1.el9_0 with the source package of
-// 5.14.0-70.30.1.el9 only. A build for a Rocky Linux SIG is a Variant.
+// a version of its own). A build for a Rocky Linux SIG is a Variant.
+//
+// A kernel's binary package the errata do not list that way keeps its range
+// and gives no own fix. That can leave a host that has its own minor's fix
+// reported, but never takes out a build without it. It is the case of the
+// x86_64 and noarch builds of RLSA-2022:7318 (5.14.0-70.30.1.el9_0, listed
+// with the source package of 5.14.0-70.30.1.el9 only, so 9.0 x86_64 gets no
+// holes) and of RXSA-2023:0101 (425.10.1el8_7.cloud, a dot missing), and of
+// the builds of the SIG Cloud advisories that list no source package at all
+// (e.g. RXSA-2024:4211).
 func kernelAdvisories(path string, fetched errata.Advisory, raws []string) ([]rhelkernel.Advisory, error) {
 	var releases []string
 	for _, p := range fetched.Packages {
