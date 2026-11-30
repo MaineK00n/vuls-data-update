@@ -9,6 +9,7 @@ var (
 	FixedBuildOverrides       = fixedBuildOverrides
 	IsHotpatchSubType         = isHotpatchSubType
 	IsKBCriteria              = isKBCriteria
+	KeepProductIDs            = keepProductIDs
 	VendorFixProductName      = vendorFixProductName
 	KBCumulativeTwins         = kbCumulativeTwins
 )

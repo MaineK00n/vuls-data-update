@@ -896,12 +896,18 @@ func buildDetections(v cvrf.Vulnerability, products map[string]string) (map[ecos
 	// comparable fixed build contradicts the note and fails the extraction,
 	// unless noCustomerActionFixesReviewed lists its product as needing that
 	// update: the product is then built below, as for an entry that requires
-	// customer action.
+	// customer action. An entry of the table that no longer applies, because
+	// the entry now requires customer action or the product lost its Vendor
+	// Fix, fails the extraction too.
 	required, err := customerActionRequired(v)
 	if err != nil {
 		return nil, nil, errors.Wrapf(err, "customer action required for %s", v.CVE)
 	}
-	if !required {
+	if required {
+		if reviewed := noCustomerActionFixesReviewedProducts(v.CVE); len(reviewed) > 0 {
+			return nil, nil, errors.Errorf("unexpected noCustomerActionFixesReviewed for %s, which requires customer action. expected: no entry, actual: %q, please remove them", v.CVE, reviewed)
+		}
+	} else {
 		reviewed, err := appendNoCustomerActionConditions(conditionsByEcosystem, v, products)
 		if err != nil {
 			return nil, nil, errors.Wrapf(err, "append conditions for %s, which requires no customer action", v.CVE)
@@ -1184,15 +1190,17 @@ func buildDetections(v cvrf.Vulnerability, products map[string]string) (map[ecos
 // entry's "Customer Action Required" note, as CVRF gives it.
 const noCustomerActionDescription = "Customer Action Required: No"
 
-// noCustomerActionFixesReviewed lists, by {CVE ID, product name after
-// microsoftutil.NormalizeProductName}, a product that an entry requiring no
-// customer action lists with a Vendor Fix naming an update the customer
-// installs (a KB or a comparable fixed build), and that does need the update:
-// the note is about the entry's cloud service, not about this product. Such a
-// product is built as for an entry that requires customer action, while the
-// entry's other products keep their unconverted criteria. Any other such
-// Vendor Fix contradicts the note and fails the extraction (see
-// buildDetections).
+// noCustomerActionFixesReviewed acknowledges products, keyed by [2]string{CVE
+// ID, product name after microsoftutil.NormalizeProductName} like
+// hotpatchFixesReviewed, that an entry requiring no customer action lists with
+// a Vendor Fix naming an update the customer installs (a KB or a comparable
+// fixed build), and that were checked to need the update: the note is about
+// the entry's cloud service, not about this product. Such a product is built
+// as for an entry that requires customer action, while the entry's other
+// products keep their unconverted criteria. Any other such Vendor Fix
+// contradicts the note and fails the extraction, and so does an entry here for
+// a CVE that requires customer action or for a product without a Vendor Fix
+// (see buildDetections).
 var noCustomerActionFixesReviewed = map[[2]string]struct{}{
 	// CVE-2026-70193 — Microsoft Office SharePoint Remote Code Execution
 	// Vulnerability (2026-Nov, published 2026-11-19). The note and the FAQ
@@ -1205,6 +1213,19 @@ var noCustomerActionFixesReviewed = map[[2]string]struct{}{
 	{"CVE-2026-70193", "Microsoft SharePoint Server Subscription Edition"}: {},
 }
 
+// noCustomerActionFixesReviewedProducts returns the products that
+// noCustomerActionFixesReviewed lists for cveID, sorted.
+func noCustomerActionFixesReviewedProducts(cveID string) []string {
+	var ps []string
+	for k := range noCustomerActionFixesReviewed {
+		if k[0] == cveID {
+			ps = append(ps, k[1])
+		}
+	}
+	slices.Sort(ps)
+	return ps
+}
+
 // appendNoCustomerActionConditions appends the conditions of an entry that requires
 // no customer action (see buildDetections): an unconverted criterion per product,
 // from its Vendor Fixes, or from noCustomerActionDescription for a product listed
@@ -1212,9 +1233,12 @@ var noCustomerActionFixesReviewed = map[[2]string]struct{}{
 // build contradicts the note and is an error, unless noCustomerActionFixesReviewed
 // lists its product. Such products get no condition here; their names are
 // returned, for the caller to build them as for an entry that requires customer
-// action.
+// action. A product listed for the entry without a Vendor Fix is an error.
 func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, v cvrf.Vulnerability, products map[string]string) (map[string]struct{}, error) {
 	reviewed := make(map[string]struct{})
+	// The noCustomerActionFixesReviewed keys of the reviewed products, to find
+	// an entry of the table that no product of the entry matched.
+	matched := make(map[string]struct{})
 	coveredProductNames := make(map[string]struct{})
 	for _, r := range v.Remediations.Remediation {
 		if r.Type != "Vendor Fix" {
@@ -1230,8 +1254,10 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 			}
 			coveredProductNames[productName] = struct{}{}
 
-			if _, ok := noCustomerActionFixesReviewed[[2]string{v.CVE, microsoftutil.NormalizeProductName(productName)}]; ok {
+			key := microsoftutil.NormalizeProductName(productName)
+			if _, ok := noCustomerActionFixesReviewed[[2]string{v.CVE, key}]; ok {
 				reviewed[productName] = struct{}{}
+				matched[key] = struct{}{}
 				continue
 			}
 
@@ -1250,6 +1276,14 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 			if uc != nil {
 				appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*uc})
 			}
+		}
+	}
+
+	// A reviewed product that lost its Vendor Fix would otherwise fall to the
+	// unconverted criterion below, which detects nothing, against the table.
+	for _, p := range noCustomerActionFixesReviewedProducts(v.CVE) {
+		if _, ok := matched[p]; !ok {
+			return nil, errors.Errorf("unexpected noCustomerActionFixesReviewed for %s (%s). expected: a Vendor Fix of the product, actual: none, please check the entry and remove it", v.CVE, p)
 		}
 	}
 
@@ -1277,7 +1311,9 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 // The slices of v are not modified.
 func keepProductIDs(v cvrf.Vulnerability, keep func(pid string) bool) cvrf.Vulnerability {
 	drop := func(pid string) bool { return !keep(pid) }
-	rs := v.Remediations.Remediation[:0:0]
+	// [:0:0] has no capacity, so Grow allocates a new array, and the element
+	// type, an anonymous struct, needs no spelling out.
+	rs := slices.Grow(v.Remediations.Remediation[:0:0], len(v.Remediations.Remediation))
 	for _, r := range v.Remediations.Remediation {
 		r.ProductID = slices.DeleteFunc(slices.Clone(r.ProductID), drop)
 		if len(r.ProductID) > 0 {
