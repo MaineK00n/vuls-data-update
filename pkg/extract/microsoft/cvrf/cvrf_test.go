@@ -2597,6 +2597,11 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
+			name:     "noCustomerActionFixesReviewed product with a Vendor Fix that names no update",
+			args:     "./testdata/fixtures-no-customer-action-reviewed-no-update",
+			hasError: true,
+		},
+		{
 			name:     "noCustomerActionFixesReviewed entry for an entry that requires customer action",
 			args:     "./testdata/fixtures-no-customer-action-reviewed-requires-action",
 			hasError: true,

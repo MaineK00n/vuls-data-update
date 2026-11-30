@@ -897,8 +897,8 @@ func buildDetections(v cvrf.Vulnerability, products map[string]string) (map[ecos
 	// unless noCustomerActionFixesReviewed lists its product as needing that
 	// update: the product is then built below, as for an entry that requires
 	// customer action. An entry of the table that no longer applies, because
-	// the entry now requires customer action or the product lost its Vendor
-	// Fix, fails the extraction too.
+	// the entry now requires customer action or the product has no Vendor Fix
+	// that yields a KB or a comparable fixed build, fails the extraction too.
 	required, err := customerActionRequired(v)
 	if err != nil {
 		return nil, nil, errors.Wrapf(err, "customer action required for %s", v.CVE)
@@ -1200,7 +1200,7 @@ const noCustomerActionDescription = "Customer Action Required: No"
 // products keep their unconverted criteria. Any other such Vendor Fix
 // contradicts the note and fails the extraction, and so does an entry here for
 // a CVE that requires customer action or for a product without a Vendor Fix
-// (see buildDetections).
+// that yields a KB or a comparable fixed build (see buildDetections).
 var noCustomerActionFixesReviewed = map[[2]string]struct{}{
 	// CVE-2026-70193 — Microsoft Office SharePoint Remote Code Execution
 	// Vulnerability (2026-Nov, published 2026-11-19). The note and the FAQ
@@ -1233,11 +1233,13 @@ func noCustomerActionFixesReviewedProducts(cveID string) []string {
 // build contradicts the note and is an error, unless noCustomerActionFixesReviewed
 // lists its product. Such products get no condition here; their names are
 // returned, for the caller to build them as for an entry that requires customer
-// action. A product listed for the entry without a Vendor Fix is an error.
+// action. A product listed for the entry without a Vendor Fix that yields a KB
+// or a comparable fixed build is an error.
 func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, v cvrf.Vulnerability, products map[string]string) (map[string]struct{}, error) {
 	reviewed := make(map[string]struct{})
-	// The noCustomerActionFixesReviewed keys of the reviewed products, to find
-	// an entry of the table that no product of the entry matched.
+	// The noCustomerActionFixesReviewed keys of the reviewed products with a
+	// Vendor Fix that yields a KB or a comparable fixed build, to find an entry
+	// of the table that no longer applies.
 	matched := make(map[string]struct{})
 	coveredProductNames := make(map[string]struct{})
 	for _, r := range v.Remediations.Remediation {
@@ -1254,19 +1256,23 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 			}
 			coveredProductNames[productName] = struct{}{}
 
-			key := microsoftutil.NormalizeProductName(productName)
-			if _, ok := noCustomerActionFixesReviewed[[2]string{v.CVE, key}]; ok {
-				reviewed[productName] = struct{}{}
-				matched[key] = struct{}{}
-				continue
-			}
-
 			criterionProductName := vendorFixProductName(productName, r.FixedBuild)
 			fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
 			if err != nil {
 				return nil, errors.Wrap(err, "build fixed build criterion")
 			}
-			if buildKBCriterion(criterionProductName, r.Description) != nil || fixedBuildCriterion != nil {
+			update := buildKBCriterion(criterionProductName, r.Description) != nil || fixedBuildCriterion != nil
+
+			key := microsoftutil.NormalizeProductName(productName)
+			if _, ok := noCustomerActionFixesReviewed[[2]string{v.CVE, key}]; ok {
+				reviewed[productName] = struct{}{}
+				if update {
+					matched[key] = struct{}{}
+				}
+				continue
+			}
+
+			if update {
 				return nil, errors.Errorf("unexpected Vendor Fix. expected: no KB and no comparable FixedBuild, actual: KB %q, FixedBuild %q for %q, please check the CVE FAQ and add noCustomerActionFixesReviewed if the product needs the update", r.Description, r.FixedBuild, productName)
 			}
 			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, r.Description, r.URL)
@@ -1279,11 +1285,13 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 		}
 	}
 
-	// A reviewed product that lost its Vendor Fix would otherwise fall to the
-	// unconverted criterion below, which detects nothing, against the table.
+	// A reviewed product whose Vendor Fix no longer names its update would
+	// otherwise get only criteria that detect nothing, against the table: the
+	// unconverted criterion of the note below, or that of a Vendor Fix without
+	// a KB or a comparable fixed build.
 	for _, p := range noCustomerActionFixesReviewedProducts(v.CVE) {
 		if _, ok := matched[p]; !ok {
-			return nil, errors.Errorf("unexpected noCustomerActionFixesReviewed for %s (%s). expected: a Vendor Fix of the product, actual: none, please check the entry and remove it", v.CVE, p)
+			return nil, errors.Errorf("unexpected noCustomerActionFixesReviewed for %s (%s). expected: a Vendor Fix of the product that yields a KB or a comparable fixed build, actual: none, please check the entry and remove it", v.CVE, p)
 		}
 	}
 
