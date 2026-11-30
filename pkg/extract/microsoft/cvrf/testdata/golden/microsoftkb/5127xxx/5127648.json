@@ -1,0 +1,23 @@
+{
+	"kb_id": "5127648",
+	"url": "https://support.microsoft.com/help/5127648",
+	"products": [
+		"Windows 11 Version 24H2 for ARM64-based Systems",
+		"Windows 11 Version 24H2 for x64-based Systems",
+		"Windows 11 Version 25H2 for ARM64-based Systems",
+		"Windows 11 Version 25H2 for x64-based Systems",
+		"Windows 11 Version 26H2 for ARM64-based Systems",
+		"Windows 11 Version 26H2 for x64-based Systems"
+	],
+	"superseded_by": [
+		{
+			"kb_id": "5132043"
+		}
+	],
+	"data_source": {
+		"id": "microsoft-cvrf",
+		"raws": [
+			"fixtures/2026-Nov/2026/CVE-2026-95895.json"
+		]
+	}
+}
