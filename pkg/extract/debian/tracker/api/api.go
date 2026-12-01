@@ -288,14 +288,18 @@ func buildCondition(p fetched.Package) (conditionTypes.Condition, error) {
 // ignored or postponed (nodsa_reason), no-dsa for a minor issue left to a point
 // release, unfixed otherwise; followed by the nodsa note when there is one.
 func unfixedVendor(p fetched.Package) (string, error) {
+	switch p.NoDSAReason {
+	case "", "ignored", "postponed":
+	default:
+		return "", errors.Errorf("unexpected nodsa reason. expected: %q, actual: %q", []string{"", "ignored", "postponed"}, p.NoDSAReason)
+	}
+
 	kind := "unfixed"
 	switch {
 	case p.Urgency == "end-of-life":
 		kind = "end-of-life"
-	case p.NoDSAReason == "ignored", p.NoDSAReason == "postponed":
-		kind = p.NoDSAReason
 	case p.NoDSAReason != "":
-		return "", errors.Errorf("unexpected nodsa reason. expected: %q, actual: %q", []string{"", "ignored", "postponed"}, p.NoDSAReason)
+		kind = p.NoDSAReason
 	case p.NoDSA != "":
 		kind = "no-dsa"
 	}
