@@ -1,6 +1,7 @@
 package cvrf_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -18,6 +19,7 @@ import (
 	binaryTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package/binary"
 	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
 	utiltest "github.com/MaineK00n/vuls-data-update/pkg/extract/util/test"
+	fetchcvrf "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/cvrf"
 )
 
 func TestBuildFixedBuildCriterion(t *testing.T) {
@@ -2153,6 +2155,134 @@ func TestCVRFOverrides(t *testing.T) {
 				t.Errorf("duplicate override: %s", o)
 			}
 			seen[o.String()] = struct{}{}
+		})
+	}
+}
+
+func TestApplyOverrides(t *testing.T) {
+	// products is the product tree of the document, which also names products
+	// the entry does not list.
+	products := map[string]string{
+		"1": "Windows Server 2012 R2",
+		"2": "Windows Server 2016",
+		"3": "Microsoft Edge (Chromium-based)",
+		"4": "Microsoft Edge for Android",
+		"5": "Microsoft Teams for Desktop",
+	}
+	renamed := map[string]string{
+		"1": "Windows Server 2012 R2",
+		"2": "Windows Server 2016",
+		"3": "Microsoft Edge for Android",
+		"4": "Microsoft Edge for Android",
+		"5": "Microsoft Teams for Desktop",
+	}
+	rename := cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Microsoft Edge (Chromium-based)", RenameTo: "Microsoft Edge for Android"}
+
+	tests := []struct {
+		name      string
+		overrides []cvrf.Override
+		entry     string
+		want      cvrf.AppliedOverrides
+	}{
+		{
+			name:      "rename of a product the entry names",
+			overrides: []cvrf.Override{rename},
+			entry:     `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["3"]}},"remediations":{"remediation":[{"type":"Vendor Fix","product_id":["3"],"fixed_build":"140.0.3485.71"}]}}`,
+			want: cvrf.AppliedOverrides{
+				Remediations: []cvrf.AppliedRemediation{{Type: "Vendor Fix", ProductID: []string{"3"}, FixedBuild: "140.0.3485.71", ListedFixedBuild: "140.0.3485.71"}},
+				Products:     renamed,
+			},
+		},
+		{
+			name:      "rename of a product only the document's product tree names takes no effect",
+			overrides: []cvrf.Override{rename},
+			entry:     `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["4"]}},"remediations":{"remediation":[{"type":"Vendor Fix","product_id":["4"],"fixed_build":"140.0.3485.71"}]}}`,
+			want: cvrf.AppliedOverrides{
+				Remediations: []cvrf.AppliedRemediation{{Type: "Vendor Fix", ProductID: []string{"4"}, FixedBuild: "140.0.3485.71", ListedFixedBuild: "140.0.3485.71"}},
+				Products:     renamed,
+				Unused:       []string{`CVE-2026-0001 overrideRenameProduct product "Microsoft Edge (Chromium-based)" to "Microsoft Edge for Android"`},
+			},
+		},
+		{
+			name: "fixed build overrides read the FixedBuild CVRF lists, not one an override left",
+			overrides: []cvrf.Override{
+				{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "6.3.9600.1", FixedBuild: "6.3.9600.2"},
+				{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "6.3.9600.2", FixedBuild: "6.3.9600.3"},
+			},
+			entry: `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["1"]}},"remediations":{"remediation":[{"type":"Vendor Fix","description":"5000001","product_id":["1"],"fixed_build":"6.3.9600.1"},{"type":"Vendor Fix","description":"5000002","product_id":["1"],"fixed_build":"6.3.9600.2"}]}}`,
+			want: cvrf.AppliedOverrides{
+				Remediations: []cvrf.AppliedRemediation{
+					{Type: "Vendor Fix", ProductID: []string{"1"}, FixedBuild: "6.3.9600.2", ListedFixedBuild: "6.3.9600.1"},
+					{Type: "Vendor Fix", ProductID: []string{"1"}, FixedBuild: "6.3.9600.3", ListedFixedBuild: "6.3.9600.2"},
+				},
+				Products: products,
+			},
+		},
+		{
+			name: "no fixed build from \"\" reads no FixedBuild an override dropped",
+			overrides: []cvrf.Override{
+				{CVE: "CVE-2026-0001", Kind: cvrf.OverrideNoFixedBuild, Product: "Windows Server 2012 R2", From: "1.000"},
+				{CVE: "CVE-2026-0001", Kind: cvrf.OverrideNoFixedBuild, Product: "Windows Server 2012 R2"},
+			},
+			entry: `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["1"]}},"remediations":{"remediation":[{"type":"Vendor Fix","description":"5000001","product_id":["1"],"fixed_build":"1.000"}]}}`,
+			want: cvrf.AppliedOverrides{
+				Remediations: []cvrf.AppliedRemediation{{Type: "Vendor Fix", ProductID: []string{"1"}, ListedFixedBuild: "1.000"}},
+				Products:     products,
+				NoFixedBuild: []int{0},
+				Unused:       []string{`CVE-2026-0001 overrideNoFixedBuild product "Windows Server 2012 R2" from ""`},
+			},
+		},
+		{
+			name:      "a Vendor Fix of several products is split, and the indexes after it move",
+			overrides: []cvrf.Override{{CVE: "CVE-2026-0001", Kind: cvrf.OverrideNoFixedBuild, Product: "Windows Server 2012 R2", From: "1.000"}},
+			entry:     `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["1","2"]}},"remediations":{"remediation":[{"type":"Vendor Fix","description":"5000001","product_id":["1","2"],"fixed_build":"1.000"},{"type":"Vendor Fix","description":"5000002","product_id":["2"],"fixed_build":"10.0.14393.2"}]}}`,
+			want: cvrf.AppliedOverrides{
+				Remediations: []cvrf.AppliedRemediation{
+					{Type: "Vendor Fix", ProductID: []string{"2"}, FixedBuild: "1.000", ListedFixedBuild: "1.000"},
+					{Type: "Vendor Fix", ProductID: []string{"1"}, ListedFixedBuild: "1.000"},
+					{Type: "Vendor Fix", ProductID: []string{"2"}, FixedBuild: "10.0.14393.2", ListedFixedBuild: "10.0.14393.2"},
+				},
+				Products:     products,
+				NoFixedBuild: []int{1},
+			},
+		},
+		{
+			name:      "fixed build from \"\" gives a product listed without a Vendor Fix the fix it lacks",
+			overrides: []cvrf.Override{{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", FixedBuild: "6.3.9600.2"}},
+			entry:     `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["1"]}}}`,
+			want: cvrf.AppliedOverrides{
+				Remediations: []cvrf.AppliedRemediation{{Type: "Vendor Fix", ProductID: []string{"1"}, FixedBuild: "6.3.9600.2"}},
+				Products:     products,
+			},
+		},
+		{
+			name:      "no fixed build from \"\" registers an Edge browser product listed without a Vendor Fix as unfixed",
+			overrides: []cvrf.Override{{CVE: "CVE-2026-0001", Kind: cvrf.OverrideNoFixedBuild, Product: "Microsoft Edge (Chromium-based)"}},
+			entry:     `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["3"]}}}`,
+			want: cvrf.AppliedOverrides{
+				Products: products,
+				Unfixed:  []string{"3"},
+			},
+		},
+		{
+			name:      "no fixed build from \"\" takes no effect on another product, registered as unfixed anyway",
+			overrides: []cvrf.Override{{CVE: "CVE-2026-0001", Kind: cvrf.OverrideNoFixedBuild, Product: "Microsoft Teams for Desktop"}},
+			entry:     `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["5"]}}}`,
+			want: cvrf.AppliedOverrides{
+				Products: products,
+				Unused:   []string{`CVE-2026-0001 overrideNoFixedBuild product "Microsoft Teams for Desktop" from ""`},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var v fetchcvrf.Vulnerability
+			if err := json.Unmarshal([]byte(tt.entry), &v); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if diff := cmp.Diff(tt.want, cvrf.ApplyOverrides(tt.overrides, v, products)); diff != "" {
+				t.Errorf("ApplyOverrides() mismatch (-want +got):\n%s", diff)
+			}
 		})
 	}
 }

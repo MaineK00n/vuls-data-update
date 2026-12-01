@@ -1,7 +1,11 @@
 package cvrf
 
 import (
+	"maps"
+	"slices"
+
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
+	"github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/cvrf"
 )
 
 var (
@@ -18,6 +22,77 @@ var (
 
 func (o cvrfOverride) Validate() error {
 	return o.validate()
+}
+
+var (
+	OverrideExcludeVulnerability = overrideExcludeVulnerability
+	OverrideRenameProduct        = overrideRenameProduct
+	OverrideAddProduct           = overrideAddProduct
+	OverrideFixedBuild           = overrideFixedBuild
+	OverrideNoFixedBuild         = overrideNoFixedBuild
+	OverrideExcludeVendorFix     = overrideExcludeVendorFix
+	OverrideAddVendorFix         = overrideAddVendorFix
+)
+
+// Override is a cvrfOverride that a test builds.
+type Override struct {
+	CVE        string
+	Kind       overrideKind
+	Product    string
+	RenameTo   string
+	From       string
+	FixedBuild string
+	KBID       string
+	Hotpatch   bool
+}
+
+func (o Override) cvrfOverride() cvrfOverride {
+	return cvrfOverride{cve: o.CVE, kind: o.Kind, product: o.Product, renameTo: o.RenameTo, from: o.From, fixedBuild: o.FixedBuild, kbID: o.KBID, hotpatch: o.Hotpatch}
+}
+
+// AppliedRemediation is a remediation as applyOverrides leaves it.
+type AppliedRemediation struct {
+	Type             string
+	ProductID        []string
+	FixedBuild       string
+	ListedFixedBuild string
+}
+
+// AppliedOverrides is what applyOverrides leaves of an entry.
+type AppliedOverrides struct {
+	Remediations []AppliedRemediation
+	Products     map[string]string
+	NoFixedBuild []int
+	Unfixed      []string
+	// Unused lists the overrides that took effect nowhere.
+	Unused []string
+}
+
+// ApplyOverrides applies os, in place of cvrfOverrides, to the entry v of a
+// document whose product tree is products.
+func ApplyOverrides(os []Override, v cvrf.Vulnerability, products map[string]string) AppliedOverrides {
+	saved, savedIndex := cvrfOverrides, cvrfOverrideIndex
+	defer func() { cvrfOverrides, cvrfOverrideIndex = saved, savedIndex }()
+	cvrfOverrides, cvrfOverrideIndex = nil, make(map[string][]int)
+	for i, o := range os {
+		cvrfOverrides = append(cvrfOverrides, o.cvrfOverride())
+		cvrfOverrideIndex[o.CVE] = append(cvrfOverrideIndex[o.CVE], i)
+	}
+
+	u := newOverrideUsage()
+	u.see(v.CVE)
+	o := applyOverrides(v, products, u)
+
+	a := AppliedOverrides{
+		Products:     o.products,
+		NoFixedBuild: slices.Sorted(maps.Keys(o.noFixedBuild)),
+		Unfixed:      slices.Sorted(maps.Keys(o.unfixed)),
+		Unused:       u.unused(),
+	}
+	for ri, r := range o.v.Remediations.Remediation {
+		a.Remediations = append(a.Remediations, AppliedRemediation{Type: r.Type, ProductID: r.ProductID, FixedBuild: r.FixedBuild, ListedFixedBuild: o.listedFixedBuild(ri)})
+	}
+	return a
 }
 
 // FixedBuildOverride returns the fixed build that an overrideFixedBuild (or ""

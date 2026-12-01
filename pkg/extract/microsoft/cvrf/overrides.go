@@ -8,6 +8,7 @@ import (
 
 	"github.com/pkg/errors"
 
+	microsoftutil "github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/util"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/cvrf"
 )
 
@@ -266,6 +267,10 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 	o.v.ProductStatuses.Status.ProductID = slices.Clone(v.ProductStatuses.Status.ProductID)
 	rs := slices.Clone(v.Remediations.Remediation)
 	noFixedBuild := make([]bool, len(rs))
+	// rewritten marks the remediations an override added or whose FixedBuild
+	// it rewrote. A fixed build override reads only the others, so that each
+	// matches a FixedBuild CVRF lists, never one an override left.
+	rewritten := make([]bool, len(rs))
 	listedFixedBuilds := make([]string, len(rs))
 	for ri, r := range rs {
 		listedFixedBuilds[ri] = r.FixedBuild
@@ -290,10 +295,15 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 			}
 			switch kind {
 			case overrideRenameProduct:
+				// The product tree is the document's: the override takes
+				// effect only when the entry itself names the product.
+				referenced := entryProductIDs(v)
 				for pid, name := range o.products {
 					if name == ov.product {
 						o.products[pid] = ov.renameTo
-						u.use(i)
+						if _, ok := referenced[pid]; ok {
+							u.use(i)
+						}
 					}
 				}
 			case overrideAddProduct:
@@ -344,6 +354,7 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 				rs[len(rs)-1].ProductID = []string{pid}
 				rs[len(rs)-1].FixedBuild = ov.fixedBuild
 				noFixedBuild = append(noFixedBuild, false)
+				rewritten = append(rewritten, true)
 				listedFixedBuilds = append(listedFixedBuilds, "")
 			case overrideFixedBuild, overrideNoFixedBuild:
 				fixedBuild := ov.fixedBuild
@@ -365,12 +376,13 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 							rest = append(rest, pid)
 						}
 					}
-					if len(match) == 0 || cleanFixedBuild(r.FixedBuild) != ov.from {
+					if len(match) == 0 || rewritten[ri] || cleanFixedBuild(r.FixedBuild) != ov.from {
 						continue
 					}
 					if len(rest) == 0 {
 						rs[ri].FixedBuild = fixedBuild
 						noFixedBuild[ri] = kind == overrideNoFixedBuild
+						rewritten[ri] = true
 					} else {
 						// The remediation also fixes other products: split this
 						// product off into a remediation of its own.
@@ -380,6 +392,7 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 						nr.FixedBuild = fixedBuild
 						rs = slices.Insert(rs, ri+1, nr)
 						noFixedBuild = slices.Insert(noFixedBuild, ri+1, kind == overrideNoFixedBuild)
+						rewritten = slices.Insert(rewritten, ri+1, true)
 						listedFixedBuilds = slices.Insert(listedFixedBuilds, ri+1, listedFixedBuilds[ri])
 						ri++
 					}
@@ -392,6 +405,13 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 					// from "" is read by a Vendor Fix without a FixedBuild only.
 					for _, pid := range listed(ov.product) {
 						if kind == overrideNoFixedBuild {
+							// Only an Edge browser product listed without a
+							// Vendor Fix needs the acknowledgement (see
+							// buildDetections); any other is registered as
+							// unfixed anyway, so the override changes nothing.
+							if !isEdgeBrowserProduct(microsoftutil.NormalizeProductName(ov.product)) {
+								continue
+							}
 							if o.unfixed == nil {
 								o.unfixed = make(map[string]struct{})
 							}
@@ -404,6 +424,7 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 						rs[len(rs)-1].ProductID = []string{pid}
 						rs[len(rs)-1].FixedBuild = fixedBuild
 						noFixedBuild = append(noFixedBuild, false)
+						rewritten = append(rewritten, true)
 						listedFixedBuilds = append(listedFixedBuilds, "")
 						u.use(i)
 					}
@@ -425,6 +446,27 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 		o.noFixedBuild[ri] = struct{}{}
 	}
 	return o
+}
+
+// entryProductIDs returns the product IDs the vulnerability entry v names, in
+// its ProductStatuses, Threats, CVSSScoreSets and Remediations.
+func entryProductIDs(v cvrf.Vulnerability) map[string]struct{} {
+	m := make(map[string]struct{})
+	for _, pid := range v.ProductStatuses.Status.ProductID {
+		m[pid] = struct{}{}
+	}
+	for _, t := range v.Threats.Threat {
+		m[t.ProductID] = struct{}{}
+	}
+	for _, s := range v.CVSSScoreSets.ScoreSet {
+		m[s.ProductID] = struct{}{}
+	}
+	for _, r := range v.Remediations.Remediation {
+		for _, pid := range r.ProductID {
+			m[pid] = struct{}{}
+		}
+	}
+	return m
 }
 
 // appendZero appends the zero value to s, for the anonymous element types of
