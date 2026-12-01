@@ -1,13 +1,10 @@
 package cvrf_test
 
 import (
-	"encoding/json/v2"
 	"path/filepath"
-	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/cvrf"
 	conditionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition"
@@ -22,7 +19,6 @@ import (
 	binaryTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package/binary"
 	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
 	utiltest "github.com/MaineK00n/vuls-data-update/pkg/extract/util/test"
-	fetchcvrf "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/cvrf"
 )
 
 func TestBuildFixedBuildCriterion(t *testing.T) {
@@ -2466,66 +2462,6 @@ func TestKBCumulativeTwins(t *testing.T) {
 	}
 }
 
-func TestKeepProductIDs(t *testing.T) {
-	type args struct {
-		vulnerability string
-		keep          []string
-	}
-	tests := []struct {
-		name string
-		args args
-		want string
-	}{
-		{
-			name: "keep one product, also out of a remediation shared with another",
-			args: args{
-				vulnerability: `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["1","2"]}},"remediations":{"remediation":[{"type":"Vendor Fix","description":"5000001","product_id":["1"]},{"type":"Vendor Fix","description":"5000002","product_id":["1","2"]},{"type":"Release Notes","product_id":["2"]}]}}`,
-				keep:          []string{"1"},
-			},
-			want: `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["1"]}},"remediations":{"remediation":[{"type":"Vendor Fix","description":"5000001","product_id":["1"]},{"type":"Vendor Fix","description":"5000002","product_id":["1"]}]}}`,
-		},
-		{
-			name: "keep no product",
-			args: args{
-				vulnerability: `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["1","2"]}},"remediations":{"remediation":[{"type":"Vendor Fix","description":"5000001","product_id":["1"]},{"type":"Vendor Fix","description":"5000002","product_id":["1","2"]},{"type":"Release Notes","product_id":["2"]}]}}`,
-			},
-			want: `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected"}}}`,
-		},
-		{
-			name: "keep every product",
-			args: args{
-				vulnerability: `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["1","2"]}},"remediations":{"remediation":[{"type":"Vendor Fix","description":"5000001","product_id":["1"]},{"type":"Vendor Fix","description":"5000002","product_id":["1","2"]},{"type":"Release Notes","product_id":["2"]}]}}`,
-				keep:          []string{"1", "2"},
-			},
-			want: `{"cve":"CVE-2026-0001","productstatuses":{"status":{"type":"Known Affected","product_id":["1","2"]}},"remediations":{"remediation":[{"type":"Vendor Fix","description":"5000001","product_id":["1"]},{"type":"Vendor Fix","description":"5000002","product_id":["1","2"]},{"type":"Release Notes","product_id":["2"]}]}}`,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var v, before, want fetchcvrf.Vulnerability
-			if err := json.Unmarshal([]byte(tt.args.vulnerability), &v); err != nil {
-				t.Fatal("unexpected error:", err)
-			}
-			if err := json.Unmarshal([]byte(tt.args.vulnerability), &before); err != nil {
-				t.Fatal("unexpected error:", err)
-			}
-			if err := json.Unmarshal([]byte(tt.want), &want); err != nil {
-				t.Fatal("unexpected error:", err)
-			}
-
-			got := cvrf.KeepProductIDs(v, func(pid string) bool { return slices.Contains(tt.args.keep, pid) })
-			if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
-				t.Errorf("KeepProductIDs(). (-expected +got):\n%s", diff)
-			}
-			// The argument shares its slices with the caller's entry, which the
-			// other builders still read.
-			if diff := cmp.Diff(before, v, cmpopts.EquateEmpty()); diff != "" {
-				t.Errorf("KeepProductIDs() modified its argument. (-before +after):\n%s", diff)
-			}
-		})
-	}
-}
-
 func TestExtract(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -2589,26 +2525,6 @@ func TestExtract(t *testing.T) {
 		{
 			name:     "Vendor Fix for an entry that requires no customer action",
 			args:     "./testdata/fixtures-no-customer-action-vendor-fix",
-			hasError: true,
-		},
-		{
-			name:     "noCustomerActionFixesReviewed product without a Vendor Fix",
-			args:     "./testdata/fixtures-no-customer-action-reviewed-no-vendor-fix",
-			hasError: true,
-		},
-		{
-			name:     "noCustomerActionFixesReviewed product with a Vendor Fix that names no update",
-			args:     "./testdata/fixtures-no-customer-action-reviewed-no-update",
-			hasError: true,
-		},
-		{
-			name:     "noCustomerActionFixesReviewed entry for an entry that requires customer action",
-			args:     "./testdata/fixtures-no-customer-action-reviewed-requires-action",
-			hasError: true,
-		},
-		{
-			name:     "unlisted KB beside a noCustomerActionFixesReviewed product",
-			args:     "./testdata/fixtures-no-customer-action-reviewed-unlisted-kb",
 			hasError: true,
 		},
 	}

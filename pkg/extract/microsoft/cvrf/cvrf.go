@@ -893,32 +893,16 @@ func buildDetections(v cvrf.Vulnerability, products map[string]string) (map[ecos
 	// criterion, e.g. CVE-2026-119990 (Azure Open AI) lists a Vendor Fix with
 	// the Description "Release Notes" and the service build
 	// "hyena-infra-build-official/20260923.14". One that names a KB or a
-	// comparable fixed build contradicts the note and fails the extraction,
-	// unless noCustomerActionFixesReviewed lists its product as needing that
-	// update: the product is then built below, as for an entry that requires
-	// customer action. An entry of the table that no longer applies, because
-	// the entry now requires customer action or the product has no Vendor Fix
-	// that yields a KB or a comparable fixed build, fails the extraction too.
+	// comparable fixed build contradicts the note and fails the extraction.
 	required, err := customerActionRequired(v)
 	if err != nil {
 		return nil, nil, errors.Wrapf(err, "customer action required for %s", v.CVE)
 	}
-	if required {
-		if reviewed := noCustomerActionFixesReviewedProducts(v.CVE); len(reviewed) > 0 {
-			return nil, nil, errors.Errorf("unexpected noCustomerActionFixesReviewed for %s, which requires customer action. expected: no entry, actual: %q, please remove them", v.CVE, reviewed)
-		}
-	} else {
-		reviewed, err := appendNoCustomerActionConditions(conditionsByEcosystem, v, products)
-		if err != nil {
+	if !required {
+		if err := appendNoCustomerActionConditions(conditionsByEcosystem, v, products); err != nil {
 			return nil, nil, errors.Wrapf(err, "append conditions for %s, which requires no customer action", v.CVE)
 		}
-		if len(reviewed) == 0 {
-			return conditionsByEcosystem, nil, nil
-		}
-		v = keepProductIDs(v, func(pid string) bool {
-			_, ok := reviewed[products[pid]]
-			return ok
-		})
+		return conditionsByEcosystem, nil, nil
 	}
 
 	// Track which product IDs are covered by Vendor Fix remediations.
@@ -1190,57 +1174,12 @@ func buildDetections(v cvrf.Vulnerability, products map[string]string) (map[ecos
 // entry's "Customer Action Required" note, as CVRF gives it.
 const noCustomerActionDescription = "Customer Action Required: No"
 
-// noCustomerActionFixesReviewed acknowledges products, keyed by [2]string{CVE
-// ID, product name after microsoftutil.NormalizeProductName} like
-// hotpatchFixesReviewed, that an entry requiring no customer action lists with
-// a Vendor Fix naming an update the customer installs (a KB or a comparable
-// fixed build), and that were checked to need the update: the note is about
-// the entry's cloud service, not about this product. Such a product is built
-// as for an entry that requires customer action, while the entry's other
-// products keep their unconverted criteria. Any other such Vendor Fix
-// contradicts the note and fails the extraction, and so does an entry here for
-// a CVE that requires customer action or for a product without a Vendor Fix
-// that yields a KB or a comparable fixed build (see buildDetections).
-var noCustomerActionFixesReviewed = map[[2]string]struct{}{
-	// CVE-2026-70193 — Microsoft Office SharePoint Remote Code Execution
-	// Vulnerability (2026-Nov, published 2026-11-19). The note and the FAQ
-	// ("This vulnerability has already been fully mitigated by Microsoft.
-	// There is no action for users of this service to take.") are about
-	// SharePoint Online, but the entry also lists SharePoint Server
-	// Subscription Edition with the Vendor Fix KB5002927 (Security Update,
-	// FixedBuild 16.0.20326.20190, superseding KB5002908), which an
-	// on-premises server has to install.
-	{"CVE-2026-70193", "Microsoft SharePoint Server Subscription Edition"}: {},
-}
-
-// noCustomerActionFixesReviewedProducts returns the products that
-// noCustomerActionFixesReviewed lists for cveID, sorted.
-func noCustomerActionFixesReviewedProducts(cveID string) []string {
-	var ps []string
-	for k := range noCustomerActionFixesReviewed {
-		if k[0] == cveID {
-			ps = append(ps, k[1])
-		}
-	}
-	slices.Sort(ps)
-	return ps
-}
-
 // appendNoCustomerActionConditions appends the conditions of an entry that requires
 // no customer action (see buildDetections): an unconverted criterion per product,
 // from its Vendor Fixes, or from noCustomerActionDescription for a product listed
 // only in ProductStatuses. A Vendor Fix that yields a KB or a comparable fixed
-// build contradicts the note and is an error, unless noCustomerActionFixesReviewed
-// lists its product. Such products get no condition here; their names are
-// returned, for the caller to build them as for an entry that requires customer
-// action. A product listed for the entry without a Vendor Fix that yields a KB
-// or a comparable fixed build is an error.
-func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, v cvrf.Vulnerability, products map[string]string) (map[string]struct{}, error) {
-	reviewed := make(map[string]struct{})
-	// The noCustomerActionFixesReviewed keys of the reviewed products with a
-	// Vendor Fix that yields a KB or a comparable fixed build, to find an entry
-	// of the table that no longer applies.
-	matched := make(map[string]struct{})
+// build contradicts the note and is an error.
+func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, v cvrf.Vulnerability, products map[string]string) error {
 	coveredProductNames := make(map[string]struct{})
 	for _, r := range v.Remediations.Remediation {
 		if r.Type != "Vendor Fix" {
@@ -1249,7 +1188,7 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 		for _, pid := range r.ProductID {
 			productName, ok := products[pid]
 			if !ok {
-				return nil, errors.Errorf("product ID %q not found in product tree", pid)
+				return errors.Errorf("product ID %q not found in product tree", pid)
 			}
 			if isCBLMarinerOrAzureLinux(productName) {
 				continue
@@ -1259,25 +1198,14 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 			criterionProductName := vendorFixProductName(productName, r.FixedBuild)
 			fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
 			if err != nil {
-				return nil, errors.Wrap(err, "build fixed build criterion")
+				return errors.Wrap(err, "build fixed build criterion")
 			}
-			update := buildKBCriterion(criterionProductName, r.Description) != nil || fixedBuildCriterion != nil
-
-			key := microsoftutil.NormalizeProductName(productName)
-			if _, ok := noCustomerActionFixesReviewed[[2]string{v.CVE, key}]; ok {
-				reviewed[productName] = struct{}{}
-				if update {
-					matched[key] = struct{}{}
-				}
-				continue
-			}
-
-			if update {
-				return nil, errors.Errorf("unexpected Vendor Fix. expected: no KB and no comparable FixedBuild, actual: KB %q, FixedBuild %q for %q, please check the CVE FAQ and add noCustomerActionFixesReviewed if the product needs the update", r.Description, r.FixedBuild, productName)
+			if buildKBCriterion(criterionProductName, r.Description) != nil || fixedBuildCriterion != nil {
+				return errors.Errorf("unexpected Vendor Fix. expected: no KB and no comparable FixedBuild, actual: KB %q, FixedBuild %q for %q, please check the CVE FAQ", r.Description, r.FixedBuild, productName)
 			}
 			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, r.Description, r.URL)
 			if err != nil {
-				return nil, errors.Wrap(err, "build unconverted criterion")
+				return errors.Wrap(err, "build unconverted criterion")
 			}
 			if uc != nil {
 				appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*uc})
@@ -1285,52 +1213,23 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 		}
 	}
 
-	// A reviewed product whose Vendor Fix no longer names its update would
-	// otherwise get only criteria that detect nothing, against the table: the
-	// unconverted criterion of the note below, or that of a Vendor Fix without
-	// a KB or a comparable fixed build.
-	for _, p := range noCustomerActionFixesReviewedProducts(v.CVE) {
-		if _, ok := matched[p]; !ok {
-			return nil, errors.Errorf("unexpected noCustomerActionFixesReviewed for %s (%s). expected: a Vendor Fix of the product that yields a KB or a comparable fixed build, actual: none, please check the entry and remove it", v.CVE, p)
-		}
-	}
-
 	for _, pid := range v.ProductStatuses.Status.ProductID {
 		productName, ok := products[pid]
 		if !ok {
-			return nil, errors.Errorf("product ID %q not found in product tree", pid)
+			return errors.Errorf("product ID %q not found in product tree", pid)
 		}
 		if isCBLMarinerOrAzureLinux(productName) {
 			continue
 		}
 		// A Vendor Fix of one ID covers the other IDs of the same name, as in
-		// buildDetections. This also skips the reviewed products.
+		// buildDetections.
 		if _, ok := coveredProductNames[productName]; ok {
 			continue
 		}
 		appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*newUnconvertedCriterion(microsoftutil.NormalizeProductName(productName), "", noCustomerActionDescription, "")})
 	}
 
-	return reviewed, nil
-}
-
-// keepProductIDs returns v with only the product IDs that keep accepts in its
-// remediations and ProductStatuses, dropping a remediation left with none.
-// The slices of v are not modified.
-func keepProductIDs(v cvrf.Vulnerability, keep func(pid string) bool) cvrf.Vulnerability {
-	drop := func(pid string) bool { return !keep(pid) }
-	// [:0:0] has no capacity, so Grow allocates a new array, and the element
-	// type, an anonymous struct, needs no spelling out.
-	rs := slices.Grow(v.Remediations.Remediation[:0:0], len(v.Remediations.Remediation))
-	for _, r := range v.Remediations.Remediation {
-		r.ProductID = slices.DeleteFunc(slices.Clone(r.ProductID), drop)
-		if len(r.ProductID) > 0 {
-			rs = append(rs, r)
-		}
-	}
-	v.Remediations.Remediation = rs
-	v.ProductStatuses.Status.ProductID = slices.DeleteFunc(slices.Clone(v.ProductStatuses.Status.ProductID), drop)
-	return v
+	return nil
 }
 
 // customerActionRequired reports the "Customer Action Required" note of the
