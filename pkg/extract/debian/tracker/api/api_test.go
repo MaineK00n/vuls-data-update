@@ -1,7 +1,6 @@
 package api_test
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/debian/tracker/api"
@@ -12,11 +11,38 @@ func TestExtract(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     string
+		golden   string
 		hasError bool
 	}{
 		{
-			name: "happy",
-			args: "./testdata/fixtures",
+			name:   "happy",
+			args:   "./testdata/fixtures/happy",
+			golden: "./testdata/golden/happy",
+		},
+		{
+			name:     "unexpected status",
+			args:     "./testdata/fixtures/unexpected-status",
+			hasError: true,
+		},
+		{
+			name:     "resolved without fixed version",
+			args:     "./testdata/fixtures/resolved-without-fixed-version",
+			hasError: true,
+		},
+		{
+			name:     "unexpected nodsa reason",
+			args:     "./testdata/fixtures/unexpected-nodsa-reason",
+			hasError: true,
+		},
+		{
+			name:     "unexpected urgency",
+			args:     "./testdata/fixtures/unexpected-urgency",
+			hasError: true,
+		},
+		{
+			name:     "ID not the file name",
+			args:     "./testdata/fixtures/id-mismatch",
+			hasError: true,
 		},
 	}
 	for _, tt := range tests {
@@ -32,7 +58,7 @@ func TestExtract(t *testing.T) {
 				// error was expected and occurred, test passed
 				return
 			default:
-				if err := utiltest.Diff(filepath.Join("testdata", "golden"), dir); err != nil {
+				if err := utiltest.Diff(tt.golden, dir); err != nil {
 					t.Error("unexpected error:", err)
 				}
 			}

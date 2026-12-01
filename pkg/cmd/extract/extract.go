@@ -775,10 +775,10 @@ func newCmdDebianSecurityTrackerAPI() *cobra.Command {
 		Example: heredoc.Doc(`
 			$ vuls-data-update extract debian-security-tracker-api vuls-data-raw-debian-security-tracker-api
 		`),
-		Args: cobra.NoArgs,
+		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			if err := debianSecurityTrackerAPI.Extract(args[0], debianSecurityTrackerAPI.WithDir(options.dir)); err != nil {
-				return errors.Wrap(err, "failed to fetch debian security tracker api")
+				return errors.Wrap(err, "failed to extract debian security tracker api")
 			}
 			return nil
 		},
