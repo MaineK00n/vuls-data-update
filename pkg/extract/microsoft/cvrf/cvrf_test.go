@@ -2146,6 +2146,7 @@ func TestDotNetProductNames(t *testing.T) {
 // silently miss or do something else (see validate), and against duplicates.
 func TestCVRFOverrides(t *testing.T) {
 	seen := make(map[string]struct{})
+	fixedBuildKeys := make(map[[3]string]struct{})
 	for _, o := range cvrf.CVRFOverrides {
 		t.Run(o.String(), func(t *testing.T) {
 			if err := o.Validate(); err != nil {
@@ -2155,6 +2156,98 @@ func TestCVRFOverrides(t *testing.T) {
 				t.Errorf("duplicate override: %s", o)
 			}
 			seen[o.String()] = struct{}{}
+			// Two fixed build overrides of one FixedBuild: only the first
+			// takes effect.
+			if k, ok := o.FixedBuildKey(); ok {
+				if _, ok := fixedBuildKeys[k]; ok {
+					t.Errorf("another overrideFixedBuild or overrideNoFixedBuild reads the same FixedBuild: %s", o)
+				}
+				fixedBuildKeys[k] = struct{}{}
+			}
+		})
+	}
+}
+
+func TestValidateOverride(t *testing.T) {
+	tests := []struct {
+		name     string
+		o        cvrf.Override
+		hasError bool
+	}{
+		{
+			name: "fixed build",
+			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "1.000", FixedBuild: "6.3.9600.22080"},
+		},
+		{
+			name: "add vendor fix with a KB only",
+			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideAddVendorFix, Product: "Windows Server 2012 R2", KBID: "5000001"},
+		},
+		{
+			name:     "entry ID without a CVE- or ADV prefix",
+			o:        cvrf.Override{CVE: "2026-0001", Kind: cvrf.OverrideExcludeVulnerability},
+			hasError: true,
+		},
+		{
+			name:     "unknown kind",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Product: "Windows Server 2012 R2"},
+			hasError: true,
+		},
+		{
+			name:     "required field unset",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Microsoft Edge (Chromium-based)"},
+			hasError: true,
+		},
+		{
+			name:     "field of another kind set",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideExcludeVendorFix, Product: "Windows Server 2012 R2", KBID: "5000001", FixedBuild: "6.3.9600.22080"},
+			hasError: true,
+		},
+		{
+			name:     "rename to the same name",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Microsoft Edge for Android", RenameTo: "Microsoft Edge for Android"},
+			hasError: true,
+		},
+		{
+			name:     "fixed build equal to from",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "6.3.9600.22080", FixedBuild: "6.3.9600.22080"},
+			hasError: true,
+		},
+		{
+			name:     "add vendor fix with neither a KB nor a fixed build",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideAddVendorFix, Product: "Windows Server 2012 R2", Hotpatch: true},
+			hasError: true,
+		},
+		{
+			name:     "KB ID with a prefix",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideExcludeVendorFix, Product: "Windows Server 2012 R2", KBID: "KB5000001"},
+			hasError: true,
+		},
+		{
+			name:     "fixed build the product's range type rejects",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideAddProduct, Product: ".NET 10.0 runtime installed on Windows", FixedBuild: "10.0.402"},
+			hasError: true,
+		},
+		{
+			name:     "fixed build that gives no criterion, for a misspelt product",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideAddProduct, Product: "Microsoft Ofice 2019 for 32-bit editions", FixedBuild: "16.0.10417.20000"},
+			hasError: true,
+		},
+		{
+			name:     "fixed build not cleaned",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "1.000", FixedBuild: "6.3.9600.22080."},
+			hasError: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := cvrf.ValidateOverride(tt.o)
+			switch {
+			case err != nil && !tt.hasError:
+				t.Error("unexpected error:", err)
+			case err == nil && tt.hasError:
+				t.Error("expected error has not occurred")
+			default:
+			}
 		})
 	}
 }

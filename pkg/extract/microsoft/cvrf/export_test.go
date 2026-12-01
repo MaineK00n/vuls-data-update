@@ -24,6 +24,15 @@ func (o cvrfOverride) Validate() error {
 	return o.validate()
 }
 
+// FixedBuildKey returns the (cve, product, from) an overrideFixedBuild or
+// overrideNoFixedBuild reads, and false for the other kinds.
+func (o cvrfOverride) FixedBuildKey() ([3]string, bool) {
+	if o.kind != overrideFixedBuild && o.kind != overrideNoFixedBuild {
+		return [3]string{}, false
+	}
+	return [3]string{o.cve, o.product, o.from}, true
+}
+
 var (
 	OverrideExcludeVulnerability = overrideExcludeVulnerability
 	OverrideRenameProduct        = overrideRenameProduct
@@ -48,6 +57,11 @@ type Override struct {
 
 func (o Override) cvrfOverride() cvrfOverride {
 	return cvrfOverride{cve: o.CVE, kind: o.Kind, product: o.Product, renameTo: o.RenameTo, from: o.From, fixedBuild: o.FixedBuild, kbID: o.KBID, hotpatch: o.Hotpatch}
+}
+
+// ValidateOverride is validate of o.
+func ValidateOverride(o Override) error {
+	return o.cvrfOverride().validate()
 }
 
 // AppliedRemediation is a remediation as applyOverrides leaves it.
