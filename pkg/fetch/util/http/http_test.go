@@ -171,7 +171,7 @@ func TestClient_PipelineGet_error(t *testing.T) {
 	}
 }
 
-func TestNewClient_WithClientBufferBody(t *testing.T) {
+func TestBufferBody(t *testing.T) {
 	const body = `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`
 
 	tests := []struct {
@@ -226,10 +226,13 @@ func TestNewClient_WithClientBufferBody(t *testing.T) {
 
 			hc := ts.Client()
 			transport := hc.Transport
-			client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(hc), utilhttp.WithClientRetryMax(2), utilhttp.WithClientRetryWaitMin(time.Millisecond), utilhttp.WithClientRetryWaitMax(time.Millisecond), utilhttp.WithClientBufferBody(tt.buffer))
-			if hc.Transport != transport {
-				t.Error("NewClient() changed the Transport of the client passed in")
+			if tt.buffer {
+				hc = utilhttp.BufferBody(hc)
+				if ts.Client().Transport != transport {
+					t.Error("BufferBody() changed the Transport of the client passed in")
+				}
 			}
+			client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(hc), utilhttp.WithClientRetryMax(2), utilhttp.WithClientRetryWaitMin(time.Millisecond), utilhttp.WithClientRetryWaitMax(time.Millisecond))
 
 			got, err := func() (string, error) {
 				resp, err := client.Get("https://example.com/updates")
@@ -266,13 +269,39 @@ func (c *closeIdleCounter) CloseIdleConnections() {
 	c.calls++
 }
 
-func TestNewClient_WithClientBufferBody_CloseIdleConnections(t *testing.T) {
+func TestBufferBody_CloseIdleConnections(t *testing.T) {
 	// The client closes idle connections when it gives up on a request, and
 	// http.Client passes the call only to a transport that has the method.
 	inner := &closeIdleCounter{RoundTripper: http.DefaultTransport}
-	client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(&http.Client{Transport: inner}), utilhttp.WithClientBufferBody(true))
+	client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(utilhttp.BufferBody(&http.Client{Transport: inner})))
 	client.HTTPClient.CloseIdleConnections()
 	if inner.calls != 1 {
 		t.Errorf("CloseIdleConnections calls on the inner transport = %d, want 1", inner.calls)
+	}
+}
+
+func TestBufferBody_nil(t *testing.T) {
+	// A nil client stands for the pooled default, which reaches the server
+	// only on loopback, not on the in-memory network of ts.Client().
+	ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "whole")
+	}))
+	ts.Start()
+
+	hc := utilhttp.BufferBody(nil)
+	if hc == nil {
+		t.Fatal("BufferBody(nil) = nil")
+	}
+	resp, err := hc.Get(ts.URL)
+	if err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+	defer resp.Body.Close()
+	bs, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+	if string(bs) != "whole" {
+		t.Errorf("body = %q, want %q", bs, "whole")
 	}
 }

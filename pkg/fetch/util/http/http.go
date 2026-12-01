@@ -26,7 +26,6 @@ type clientOptions struct {
 	retryMax     int
 	checkRetry   retryablehttp.CheckRetry
 	backoff      retryablehttp.Backoff
-	bufferBody   bool
 }
 
 type ClientOption interface {
@@ -117,22 +116,6 @@ func WithClientBackoff(f retryablehttp.Backoff) ClientOption {
 	return clientBackoff(f)
 }
 
-type clientBufferBody bool
-
-func (b clientBufferBody) apply(opts *clientOptions) {
-	opts.bufferBody = bool(b)
-}
-
-// WithClientBufferBody has the client read each response body whole before it
-// returns the response. A body cut off partway, as by a connection reset, then
-// fails the request within the retry loop and is asked for again, where it
-// would otherwise fail whatever reads the body. Each body is held in memory, and
-// a response streamed or upgraded is not handed on until it ends, so it is for
-// clients whose responses are documents of modest size.
-func WithClientBufferBody(buffer bool) ClientOption {
-	return clientBufferBody(buffer)
-}
-
 func NewClient(opts ...ClientOption) *Client {
 	options := &clientOptions{
 		httpClient:   cleanhttp.DefaultPooledClient(),
@@ -148,16 +131,8 @@ func NewClient(opts ...ClientOption) *Client {
 		o.apply(options)
 	}
 
-	httpClient := options.httpClient
-	if options.bufferBody {
-		// A copy, so that a client the caller passed in is left as it was.
-		c := *options.httpClient
-		c.Transport = bufferBodyTransport{next: c.Transport}
-		httpClient = &c
-	}
-
 	return &Client{
-		HTTPClient:   httpClient,
+		HTTPClient:   options.httpClient,
 		Logger:       options.logger,
 		RetryWaitMin: options.retryWaitMin,
 		RetryWaitMax: options.retryWaitMax,
@@ -165,6 +140,24 @@ func NewClient(opts ...ClientOption) *Client {
 		CheckRetry:   options.checkRetry,
 		Backoff:      options.backoff,
 	}
+}
+
+// BufferBody returns a copy of hc that reads each response body whole before it
+// returns the response, for WithClientHTTPClient. A body cut off partway, as by
+// a connection reset, then fails the request within the retry loop and is asked
+// for again, where it would otherwise fail whatever reads the body. Each body is
+// held in memory, and a response streamed or upgraded is not handed on until it
+// ends, so it is for clients whose responses are documents of modest size.
+//
+// A nil hc stands for the pooled client that NewClient uses by default, as it
+// does for WithClientHTTPClient. hc itself is left as it was.
+func BufferBody(hc *http.Client) *http.Client {
+	if hc == nil {
+		hc = cleanhttp.DefaultPooledClient()
+	}
+	c := *hc
+	c.Transport = bufferBodyTransport{next: c.Transport}
+	return &c
 }
 
 // bufferBodyTransport reads each response body whole within the round trip, so

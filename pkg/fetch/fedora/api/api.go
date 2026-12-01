@@ -139,7 +139,7 @@ func Fetch(releases []string, opts ...Option) error {
 	// Bodhi and Koji now and then reset a connection partway through a response
 	// body. Every body here is small enough to be read whole first, which has
 	// such a cut retried like a request that got no response.
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient), utilhttp.WithClientBufferBody(true))
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(options.httpClient)))
 	extracted, err := options.releases(client, releases)
 	if err != nil {
 		return errors.Wrap(err, "extract release")
