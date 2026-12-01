@@ -5,7 +5,9 @@ import (
 	stderrors "errors"
 	"io"
 	"net/http"
+	"os"
 	"slices"
+	"sync"
 	"time"
 
 	cleanhttp "github.com/hashicorp/go-cleanhttp"
@@ -153,19 +155,32 @@ func NewClient(opts ...ClientOption) *Client {
 // A nil hc stands for the pooled client that NewClient uses by default, as it
 // does for WithClientHTTPClient. hc itself is left as it was.
 func BufferBody(hc *http.Client) *http.Client {
+	return wrapBodyTransport(hc, false)
+}
+
+// SpoolBody is BufferBody with each body written to a temporary file in
+// os.TempDir (so TMPDIR applies) rather than held in memory, for responses that
+// run to hundreds of megabytes, such as a whole feed. The response is handed on
+// with the file as its body, and closing the body removes the file.
+func SpoolBody(hc *http.Client) *http.Client {
+	return wrapBodyTransport(hc, true)
+}
+
+func wrapBodyTransport(hc *http.Client, spool bool) *http.Client {
 	if hc == nil {
 		hc = cleanhttp.DefaultPooledClient()
 	}
 	c := *hc
-	c.Transport = bufferBodyTransport{next: c.Transport}
+	c.Transport = bufferBodyTransport{next: c.Transport, spool: spool}
 	return &c
 }
 
 // bufferBodyTransport reads each response body whole within the round trip, so
 // that an error in reading it is an error of the round trip, which the client
-// retries.
+// retries. It holds the body in memory, or with spool in a temporary file.
 type bufferBodyTransport struct {
-	next http.RoundTripper
+	next  http.RoundTripper
+	spool bool
 }
 
 func (t bufferBodyTransport) transport() http.RoundTripper {
@@ -184,6 +199,15 @@ func (t bufferBodyTransport) RoundTrip(req *http.Request) (*http.Response, error
 	}
 	defer resp.Body.Close()
 
+	if t.spool {
+		body, err := spoolBody(resp.Body)
+		if err != nil {
+			return nil, errors.Wrap(err, "spool response body")
+		}
+		resp.Body = body
+		return resp, nil
+	}
+
 	bs, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, errors.Wrap(err, "read response body")
@@ -191,6 +215,41 @@ func (t bufferBodyTransport) RoundTrip(req *http.Request) (*http.Response, error
 	resp.Body = io.NopCloser(bytes.NewReader(bs))
 
 	return resp, nil
+}
+
+// spoolBody writes r whole to a temporary file, and returns the file, to be
+// read from its start, as a body that removes the file when it is closed. A
+// file it could not fill is removed at once.
+func spoolBody(r io.Reader) (io.ReadCloser, error) {
+	f, err := os.CreateTemp("", "vuls-data-update-body-*")
+	if err != nil {
+		return nil, errors.Wrap(err, "create temp file")
+	}
+	body := &tempFileBody{File: f}
+
+	if _, err := io.Copy(f, r); err != nil {
+		return nil, stderrors.Join(errors.Wrapf(err, "copy response body to %s", f.Name()), body.Close())
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return nil, stderrors.Join(errors.Wrapf(err, "seek %s", f.Name()), body.Close())
+	}
+
+	return body, nil
+}
+
+// tempFileBody is a body read from a temporary file, which Close removes.
+type tempFileBody struct {
+	*os.File
+
+	once sync.Once
+	err  error
+}
+
+func (b *tempFileBody) Close() error {
+	b.once.Do(func() {
+		b.err = stderrors.Join(b.File.Close(), os.Remove(b.Name()))
+	})
+	return b.err
 }
 
 // CloseIdleConnections passes the call on, as http.Client only makes it on a
