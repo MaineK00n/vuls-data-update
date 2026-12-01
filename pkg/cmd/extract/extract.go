@@ -48,6 +48,7 @@ import (
 	fortinetCVRF "github.com/MaineK00n/vuls-data-update/pkg/extract/fortinet/cvrf"
 	fortinetHandmade "github.com/MaineK00n/vuls-data-update/pkg/extract/fortinet/handmade"
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/freebsd"
+	freexianELTSTrackerAPI "github.com/MaineK00n/vuls-data-update/pkg/extract/freexian/elts/tracker/api"
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/gentoo"
 	ghactionsOSV "github.com/MaineK00n/vuls-data-update/pkg/extract/ghactions/osv"
 	gitOSV "github.com/MaineK00n/vuls-data-update/pkg/extract/git/osv"
@@ -176,6 +177,7 @@ func NewCmdExtract() *cobra.Command {
 		newCmdFedoraAPI(),
 		newCmdFortinetHandmade(), newCmdFortinetCSAF(), newCmdFortinetCVRF(),
 		newCmdFreeBSD(),
+		newCmdFreexianELTSTrackerAPI(),
 		newCmdGentoo(),
 		newCmdGHActionsOSV(),
 		newCmdGitOSV(),
@@ -1209,6 +1211,31 @@ func newCmdFreeBSD() *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			if err := freebsd.Extract(args[0], freebsd.WithDir(options.dir)); err != nil {
 				return errors.Wrap(err, "failed to extract freebsd")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output extract results to specified directory")
+
+	return cmd
+}
+
+func newCmdFreexianELTSTrackerAPI() *cobra.Command {
+	options := &base{
+		dir: filepath.Join(util.CacheDir(), "extract", "freexian", "elts", "tracker", "api"),
+	}
+
+	cmd := &cobra.Command{
+		Use:   "freexian-elts-tracker-api <Raw Freexian ELTS Tracker API Repository PATH>",
+		Short: "Extract Freexian ELTS Tracker API data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update extract freexian-elts-tracker-api vuls-data-raw-freexian-elts-tracker-api
+		`),
+		Args: cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if err := freexianELTSTrackerAPI.Extract(args[0], freexianELTSTrackerAPI.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract freexian elts tracker api")
 			}
 			return nil
 		},
