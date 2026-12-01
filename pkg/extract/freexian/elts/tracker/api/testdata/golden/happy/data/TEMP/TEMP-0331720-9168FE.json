@@ -1,0 +1,168 @@
+{
+	"id": "TEMP-0331720-9168FE",
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "TEMP-0331720-9168FE",
+				"severity": [
+					{
+						"type": "vendor",
+						"source": "deb.freexian.com",
+						"vendor": "low"
+					}
+				],
+				"references": [
+					{
+						"source": "deb.freexian.com",
+						"url": "https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=331720"
+					},
+					{
+						"source": "deb.freexian.com",
+						"url": "https://deb.freexian.com/extended-lts/tracker/TEMP-0331720-9168FE"
+					}
+				]
+			},
+			"segments": [
+				{
+					"ecosystem": "debian:10",
+					"tag": "adduser"
+				},
+				{
+					"ecosystem": "debian:11",
+					"tag": "adduser"
+				},
+				{
+					"ecosystem": "debian:9",
+					"tag": "adduser"
+				}
+			]
+		}
+	],
+	"detections": [
+		{
+			"ecosystem": "debian:10",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "source",
+										"source": {
+											"name": "adduser"
+										}
+									},
+									"affected": {
+										"type": "dpkg",
+										"range": [
+											{
+												"lt": "3.77"
+											}
+										],
+										"fixed": [
+											"3.77"
+										]
+									}
+								}
+							}
+						]
+					},
+					"tag": "adduser"
+				}
+			]
+		},
+		{
+			"ecosystem": "debian:11",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "source",
+										"source": {
+											"name": "adduser"
+										}
+									},
+									"affected": {
+										"type": "dpkg",
+										"range": [
+											{
+												"lt": "3.77"
+											}
+										],
+										"fixed": [
+											"3.77"
+										]
+									}
+								}
+							}
+						]
+					},
+					"tag": "adduser"
+				}
+			]
+		},
+		{
+			"ecosystem": "debian:9",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "source",
+										"source": {
+											"name": "adduser"
+										}
+									},
+									"affected": {
+										"type": "dpkg",
+										"range": [
+											{
+												"lt": "3.77"
+											}
+										],
+										"fixed": [
+											"3.77"
+										]
+									}
+								}
+							}
+						]
+					},
+					"tag": "adduser"
+				}
+			]
+		}
+	],
+	"data_source": {
+		"id": "freexian-elts-tracker-api",
+		"raws": [
+			"happy/bullseye/TEMP/TEMP-0331720-9168FE.json",
+			"happy/buster/TEMP/TEMP-0331720-9168FE.json",
+			"happy/stretch/TEMP/TEMP-0331720-9168FE.json"
+		]
+	}
+}

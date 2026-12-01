@@ -1,0 +1,289 @@
+{
+  "glibc": {
+    "CVE-2025-4802": {
+      "description": "Untrusted LD_LIBRARY_PATH environment variable vulnerability in the GNU C Library version 2.27 to 2.38 allows attacker controlled loading of dynamically shared library in statically compiled setuid binaries that call dlopen (including internal dlopen calls after setlocale or calls to NSS functions such as getaddrinfo).",
+      "scope": "local",
+      "releases": {
+        "bullseye": {
+          "status": "resolved",
+          "repositories": {
+            "bullseye": "2.31-13+deb11u14",
+            "bullseye-lts": "2.31-13+deb11u14"
+          },
+          "fixed_version": "2.31-13+deb11u13",
+          "urgency": "not yet assigned"
+        },
+        "buster": {
+          "status": "resolved",
+          "repositories": {
+            "buster": "2.28-10+deb10u5",
+            "buster-lts": "2.28-10+deb10u5"
+          },
+          "fixed_version": "2.28-10+deb10u5",
+          "urgency": "not yet assigned"
+        },
+        "stretch": {
+          "status": "resolved",
+          "repositories": {
+            "stretch": "2.24-11+deb9u8",
+            "stretch-lts": "2.24-11+deb9u8"
+          },
+          "fixed_version": "0",
+          "urgency": "unimportant"
+        }
+      }
+    }
+  },
+  "389-ds-base": {
+    "CVE-2026-11610": {
+      "description": "A heap buffer overflow flaw was found in the SASL I/O layer of 389 Directory Server (389-ds-base). After a successful SASL bind with integrity protection (SSF > 0), an authenticated attacker can send a specially crafted oversized LDAP UNBIND packet that is copied into a 512-byte heap receive buffer without a bounds check in sasl_io_recv() in sasl_io.c. This allows up to approximately 2 megabytes of attacker-controlled data to overflow the buffer, causing a denial of service (server crash). In FreeIPA and Red Hat Identity Management deployments, any domain user with a valid Kerberos ticket, any enrolled host, or any service account can trigger this vulnerability over the network after authenticating via GSSAPI. The vulnerable code path has existed since approximately 2013 (389-ds-base 1.3.2) and was not addressed by the CVE-2025-14905 fix, which patched a separate heap overflow in schema.c only.",
+      "debianbug": 1142285,
+      "scope": "local",
+      "releases": {
+        "bullseye": {
+          "status": "open",
+          "repositories": {
+            "bullseye": "1.4.4.11-2+deb11u1",
+            "bullseye-lts": "1.4.4.11-2+deb11u1"
+          },
+          "urgency": "end-of-life"
+        },
+        "buster": {
+          "status": "open",
+          "repositories": {
+            "buster": "1.4.0.21-1+deb10u1",
+            "buster-lts": "1.4.0.21-1+deb10u1"
+          },
+          "urgency": "end-of-life"
+        },
+        "stretch": {
+          "status": "open",
+          "repositories": {
+            "stretch": "1.3.5.17-2"
+          },
+          "urgency": "end-of-life"
+        }
+      }
+    },
+    "CVE-2024-6237": {
+      "description": "A flaw was found in the 389 Directory Server. This flaw allows an unauthenticated user to cause a systematic server crash while sending a specific extended search request, leading to a denial of service.",
+      "scope": "local",
+      "releases": {
+        "bullseye": {
+          "status": "open",
+          "repositories": {
+            "bullseye": "1.4.4.11-2+deb11u1",
+            "bullseye-lts": "1.4.4.11-2+deb11u1"
+          },
+          "urgency": "not yet assigned",
+          "nodsa": "Minor issue, DoS",
+          "nodsa_reason": "postponed"
+        },
+        "buster": {
+          "status": "open",
+          "repositories": {
+            "buster": "1.4.0.21-1+deb10u1",
+            "buster-lts": "1.4.0.21-1+deb10u1"
+          },
+          "urgency": "end-of-life"
+        },
+        "stretch": {
+          "status": "open",
+          "repositories": {
+            "stretch": "1.3.5.17-2"
+          },
+          "urgency": "end-of-life"
+        }
+      }
+    },
+    "CVE-2022-1949": {
+      "description": "An access control bypass vulnerability found in 389-ds-base. That mishandling of the filter that would yield incorrect results, but as that has progressed, can be determined that it actually is an access control bypass. This may allow any remote unauthenticated user to issue a filter that allows searching for database items they do not have access to, including but not limited to potentially userPassword hashes and other sensitive data.",
+      "debianbug": 1016446,
+      "scope": "local",
+      "releases": {
+        "bullseye": {
+          "status": "open",
+          "repositories": {
+            "bullseye": "1.4.4.11-2+deb11u1",
+            "bullseye-lts": "1.4.4.11-2+deb11u1"
+          },
+          "urgency": "not yet assigned",
+          "nodsa": "Minor issue, too intrusive to backport",
+          "nodsa_reason": "ignored"
+        },
+        "buster": {
+          "status": "open",
+          "repositories": {
+            "buster": "1.4.0.21-1+deb10u1",
+            "buster-lts": "1.4.0.21-1+deb10u1"
+          },
+          "urgency": "not yet assigned",
+          "nodsa": "Too intrusive too backport",
+          "nodsa_reason": "ignored"
+        },
+        "stretch": {
+          "status": "open",
+          "repositories": {
+            "stretch": "1.3.5.17-2"
+          },
+          "urgency": "end-of-life"
+        }
+      }
+    }
+  },
+  "ack": {
+    "CVE-2026-49146": {
+      "description": "App::Ack versions before 3.10.0 for Perl allow memory exhaustion via an unbounded context value in a project .ackrc.  ack searches up the directory hierarchy from the current directory for a project .ackrc and loads its options. The -B and -C context options accepted any positive integer, and ack sized the before-context buffer to that value, so a project .ackrc setting --before-context=100000000 made ack allocate a buffer of 100 million elements.  A project .ackrc committed to an untrusted repository can abort ack with an out-of-memory condition.",
+      "scope": "local",
+      "releases": {
+        "bullseye": {
+          "status": "open",
+          "repositories": {
+            "bullseye": "3.4.0-1"
+          },
+          "urgency": "unimportant"
+        },
+        "buster": {
+          "status": "open",
+          "repositories": {
+            "buster": "2.24-1"
+          },
+          "urgency": "unimportant"
+        },
+        "stretch": {
+          "status": "open",
+          "repositories": {
+            "stretch": "2.14-5"
+          },
+          "urgency": "unimportant"
+        }
+      }
+    }
+  },
+  "adplug": {
+    "CVE-2026-110875": {
+      "description": "AdPlug through 2.4 contains a heap-based buffer overflow in CksmPlayer::update() in src/ksm.cpp that writes past the fixed databuf[2048] array without bounds checking. Attackers can supply a crafted .ksm module whose notes share one time slot to overflow the heap player object, causing memory corruption and denial of service.",
+      "scope": "local",
+      "releases": {
+        "bullseye": {
+          "status": "undetermined",
+          "repositories": {
+            "bullseye": "2.3.3+dfsg-2"
+          },
+          "urgency": "not yet assigned"
+        },
+        "buster": {
+          "status": "undetermined",
+          "repositories": {
+            "buster": "2.2.1+dfsg3-1"
+          },
+          "urgency": "not yet assigned"
+        },
+        "stretch": {
+          "status": "undetermined",
+          "repositories": {
+            "stretch": "2.2.1+dfsg3-0.4"
+          },
+          "urgency": "not yet assigned"
+        }
+      }
+    }
+  },
+  "adduser": {
+    "TEMP-0331720-9168FE": {
+      "debianbug": 331720,
+      "releases": {
+        "bullseye": {
+          "status": "resolved",
+          "repositories": {
+            "bullseye": "3.118+deb11u1"
+          },
+          "fixed_version": "3.77",
+          "urgency": "low"
+        },
+        "buster": {
+          "status": "resolved",
+          "repositories": {
+            "buster": "3.118"
+          },
+          "fixed_version": "3.77",
+          "urgency": "low"
+        },
+        "stretch": {
+          "status": "resolved",
+          "repositories": {
+            "stretch": "3.115"
+          },
+          "fixed_version": "3.77",
+          "urgency": "low"
+        }
+      }
+    }
+  },
+  "libnss-ldap": {
+    "CVE-2005-2069": {
+      "description": "pam_ldap and nss_ldap, when used with OpenLDAP and connecting to a slave using TLS, does not use TLS for the subsequent connection if the client is referred to a master, which may cause a password to be sent in cleartext and allows remote attackers to sniff the password.",
+      "debianbug": 316973,
+      "scope": "local",
+      "releases": {
+        "bullseye": {
+          "status": "resolved",
+          "repositories": {
+            "bullseye": "265-6"
+          },
+          "fixed_version": "238-1.1",
+          "urgency": "medium"
+        },
+        "buster": {
+          "status": "resolved",
+          "repositories": {
+            "buster": "265-5"
+          },
+          "fixed_version": "238-1.1",
+          "urgency": "medium"
+        },
+        "stretch": {
+          "status": "resolved",
+          "repositories": {
+            "stretch": "265-5"
+          },
+          "fixed_version": "238-1.1",
+          "urgency": "medium"
+        }
+      }
+    }
+  },
+  "libpam-ldap": {
+    "CVE-2005-2069": {
+      "description": "pam_ldap and nss_ldap, when used with OpenLDAP and connecting to a slave using TLS, does not use TLS for the subsequent connection if the client is referred to a master, which may cause a password to be sent in cleartext and allows remote attackers to sniff the password.",
+      "debianbug": 316972,
+      "scope": "local",
+      "releases": {
+        "bullseye": {
+          "status": "resolved",
+          "repositories": {
+            "bullseye": "186-4"
+          },
+          "fixed_version": "178-1sarge1",
+          "urgency": "medium"
+        },
+        "buster": {
+          "status": "resolved",
+          "repositories": {
+            "buster": "186-4"
+          },
+          "fixed_version": "178-1sarge1",
+          "urgency": "medium"
+        },
+        "stretch": {
+          "status": "resolved",
+          "repositories": {
+            "stretch": "186-4"
+          },
+          "fixed_version": "178-1sarge1",
+          "urgency": "medium"
+        }
+      }
+    }
+  }
+}
