@@ -1472,6 +1472,23 @@ var vendorFixAdditions = map[string][]vendorFixAddition{
 		{product: "Windows Server 2022", kbID: "5123303", fixedBuild: "10.0.20348.5440", hotpatch: true},
 		{product: "Windows Server 2022 (Server Core installation)", kbID: "5123303", fixedBuild: "10.0.20348.5440", hotpatch: true},
 	},
+	// CVE-2026-95895 — Windows Graphics Kernel Elevation of Privilege
+	// Vulnerability (2026-Nov, published 2026-11-10). For Windows 11 Version
+	// 24H2, 25H2 and 26H2 (x64 and ARM64), CVRF lists only the November 2026
+	// hotpatch KB5132043 (Security Hotpatch Update), without a cumulative
+	// update. Of the 595 2026-Nov entries that list KB5132043 for these
+	// products, 592 list the cumulative update KB5132061 (Security Update)
+	// beside it, at FixedBuild 10.0.26100.9974 (24H2), 10.0.26200.9974 (25H2)
+	// and 10.0.26300.9974 (26H2), and CVE-2026-124224 and CVE-2026-124225 list
+	// KB5135385; this entry lists neither. KB5132061 is added at those builds.
+	"CVE-2026-95895": {
+		{product: "Windows 11 Version 24H2 for ARM64-based Systems", kbID: "5132061", fixedBuild: "10.0.26100.9974"},
+		{product: "Windows 11 Version 24H2 for x64-based Systems", kbID: "5132061", fixedBuild: "10.0.26100.9974"},
+		{product: "Windows 11 Version 25H2 for ARM64-based Systems", kbID: "5132061", fixedBuild: "10.0.26200.9974"},
+		{product: "Windows 11 Version 25H2 for x64-based Systems", kbID: "5132061", fixedBuild: "10.0.26200.9974"},
+		{product: "Windows 11 Version 26H2 for ARM64-based Systems", kbID: "5132061", fixedBuild: "10.0.26300.9974"},
+		{product: "Windows 11 Version 26H2 for x64-based Systems", kbID: "5132061", fixedBuild: "10.0.26300.9974"},
+	},
 }
 
 // addVendorFixes appends the vendorFixAdditions of a CVE to the fixes of
