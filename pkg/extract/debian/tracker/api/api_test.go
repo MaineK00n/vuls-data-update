@@ -35,8 +35,18 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
+			name:     "unexpected nodsa reason at end of life",
+			args:     "./testdata/fixtures/unexpected-nodsa-reason-end-of-life",
+			hasError: true,
+		},
+		{
 			name:     "unexpected urgency",
 			args:     "./testdata/fixtures/unexpected-urgency",
+			hasError: true,
+		},
+		{
+			name:     "unexpected code name",
+			args:     "./testdata/fixtures/unexpected-codename",
 			hasError: true,
 		},
 		{
