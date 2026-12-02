@@ -1079,6 +1079,38 @@ func buildVersionCriterion(p2 product2, assessment assessment) ([]vcTypes.Criter
 			})
 		}
 
+		// A product whose RPMs are all source RPMs has no binary RPM to
+		// compare an installed package with. Rather than drop it, record
+		// the fix of the source package in an unconverted criterion, which
+		// takes no part in detection, named as the affected branch below
+		// names a source package. The binary RPMs built from it, when the
+		// product tree lists them, carry names of their own and get
+		// criteria of their own.
+		if !slices.ContainsFunc(p2.archs, func(x string) bool { return x != "src" }) {
+			vcs = append(vcs, vcTypes.Criterion{
+				Vulnerable: true,
+				FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+				Package: vcPackageTypes.Package{
+					Type: vcPackageTypes.PackageTypeSource,
+					Source: &vcSourcePackageTypes.Package{
+						Name: func() string {
+							if p2.modularitylabel != "" {
+								return fmt.Sprintf("%s::%s", p2.modularitylabel, p2.name)
+							}
+							return p2.name
+						}(),
+					},
+				},
+				Affected: &affectedTypes.Affected{
+					Type: rangeTypes.RangeTypeUnconverted,
+					Published: &affectedTypes.Published{
+						Fixed:       p2.version,
+						Description: "source package without binary package",
+					},
+				},
+			})
+		}
+
 		return vcs, nil
 	case "affected":
 		if p2.name == "" {
