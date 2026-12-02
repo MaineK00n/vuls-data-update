@@ -89,7 +89,8 @@ func Fetch(opts ...Option) error {
 	// The trees of the versions emptyFiles names are kept, as no fetch can
 	// rebuild them while upstream serves their files empty. .git is named
 	// alongside them because WithKeep states the whole keep set.
-	keeps := []string{".git"}
+	keeps := make([]string, 0, 1+len(emptyFiles))
+	keeps = append(keeps, ".git")
 	for name := range emptyFiles {
 		keeps = append(keeps, version(name))
 	}

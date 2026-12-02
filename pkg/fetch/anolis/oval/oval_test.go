@@ -43,6 +43,13 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// Only an empty body is skipped: the listed file answering with an
+			// error fails the fetch, here a 404, as there is no fixture for it.
+			name:     "empty-file-error",
+			wantErr:  "fetch anolis 8 oval: error response with status code 404",
+			hasError: true,
+		},
+		{
 			// A kept tree is there whatever the fetch got, so a fetch that
 			// wrote nothing else has failed.
 			name:     "empty-file-only",
