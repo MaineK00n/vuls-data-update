@@ -45,8 +45,22 @@ func TestFetch(t *testing.T) {
 			wantErr:  `unexpected media type "text/html". response body: "<html><body>Forbidden</body></html>"`,
 		},
 		{
-			// A page cut off partway fails on reading it, not on its media
-			// type with whatever was read.
+			// One byte more than is quoted: the quote ends after 512.
+			name:     "text/html, 513 bytes",
+			args:     []string{"FG-IR-24-262"},
+			hasError: true,
+			wantErr:  fmt.Sprintf("response body, cut to 512 bytes: %q", strings.Repeat("a", 512)),
+		},
+		{
+			// Exactly as much as is quoted: the whole body, not cut.
+			name:     "text/html, 512 bytes",
+			args:     []string{"FG-IR-24-263"},
+			hasError: true,
+			wantErr:  fmt.Sprintf("response body: %q", strings.Repeat("a", 512)),
+		},
+		{
+			// A page cut off within the 513 bytes that are read fails on
+			// reading it, not on its media type with whatever was read.
 			name:     "text/html, cut off",
 			args:     []string{"FG-IR-24-261"},
 			hasError: true,
@@ -82,6 +96,18 @@ eval(function(p,a,c,k,e,d){e=function(c){return(c<a?'':e(parseInt(c/a)))+((c=c%a
 					w.Header().Set("Content-Type", "text/html")
 					w.WriteHeader(http.StatusOK)
 					if _, err := fmt.Fprint(w, "<html><body>Forbidden</body></html>"); err != nil {
+						t.Errorf("unexpected error: %v", err)
+					}
+				case "FG-IR-24-262":
+					w.Header().Set("Content-Type", "text/html")
+					w.WriteHeader(http.StatusOK)
+					if _, err := fmt.Fprint(w, strings.Repeat("a", 512)+"b"); err != nil {
+						t.Errorf("unexpected error: %v", err)
+					}
+				case "FG-IR-24-263":
+					w.Header().Set("Content-Type", "text/html")
+					w.WriteHeader(http.StatusOK)
+					if _, err := fmt.Fprint(w, strings.Repeat("a", 512)); err != nil {
 						t.Errorf("unexpected error: %v", err)
 					}
 				case "FG-IR-24-261":
