@@ -21,9 +21,10 @@ import (
 
 const dataURL = "https://www.fortiguard.com/psirt/cvrf/%s"
 
-// maxQuotedBody is how much of a body that is not CVRF the error quotes. Such a
-// body is a page, as of a bot check, that can run to kilobytes, and every
-// advisory answered with one fails with it, so only its start is quoted.
+// maxQuotedBody is how many bytes, at most, of a body that is not CVRF the
+// error quotes. Such a body is a page, such as a bot check, that can run to
+// kilobytes, and every advisory answered with one fails with it, so only its
+// start is quoted.
 const maxQuotedBody = 512
 
 type options struct {
