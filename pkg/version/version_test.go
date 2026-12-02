@@ -66,7 +66,22 @@ func TestFormat(t *testing.T) {
 				},
 				ok: true,
 			},
-			want: "vuls-data-update v0.0.0-20261126020019-9f06544f77cb",
+			want: "vuls-data-update v0.0.0-20260303093643-b8a08531c5a9 => github.com/MaineK00n/vuls-data-update v0.0.0-20261126020019-9f06544f77cb",
+		},
+		{
+			name: "dependency replaced by a fork",
+			args: args{
+				info: &debug.BuildInfo{
+					Main: debug.Module{Path: "github.com/MaineK00n/vuls2", Version: "(devel)"},
+					Deps: []*debug.Module{{
+						Path:    "github.com/MaineK00n/vuls-data-update",
+						Version: "v0.0.0-20260303093643-b8a08531c5a9",
+						Replace: &debug.Module{Path: "github.com/example/vuls-data-update", Version: "v0.0.0-20261201000000-0123456789ab"},
+					}},
+				},
+				ok: true,
+			},
+			want: "vuls-data-update v0.0.0-20260303093643-b8a08531c5a9 => github.com/example/vuls-data-update v0.0.0-20261201000000-0123456789ab",
 		},
 		{
 			name: "dependency replaced by a directory",
@@ -81,7 +96,7 @@ func TestFormat(t *testing.T) {
 				},
 				ok: true,
 			},
-			want: "vuls-data-update (devel)",
+			want: "vuls-data-update v0.0.0-20260303093643-b8a08531c5a9 => ../vuls-data-update (devel)",
 		},
 		{
 			name: "replacement with no version at all",
@@ -96,7 +111,7 @@ func TestFormat(t *testing.T) {
 				},
 				ok: true,
 			},
-			want: "vuls-data-update (devel)",
+			want: "vuls-data-update v0.0.0-20260303093643-b8a08531c5a9 => ../vuls-data-update (devel)",
 		},
 		{
 			name: "module not in the build",
