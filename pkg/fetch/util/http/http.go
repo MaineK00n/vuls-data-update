@@ -362,8 +362,7 @@ func (c *Client) PipelineDo(reqs []*retryablehttp.Request, concurrency int, wait
 
 	// errs holds each request's error at the request's index, nil if it
 	// succeeded, so the error lists the failures in the order of reqs,
-	// however the requests finish, and the same failures read the same from
-	// one run to the next.
+	// however the requests finish.
 	errs := make([]error, len(reqs))
 	var g errgroup.Group
 	g.SetLimit(concurrency)
