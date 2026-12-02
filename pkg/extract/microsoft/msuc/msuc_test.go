@@ -777,6 +777,7 @@ func TestKBArticle(t *testing.T) {
 		name     string
 		update   fetchTypes.Update
 		want     string
+		wantOK   bool
 		hasError bool
 	}{
 		{
@@ -786,7 +787,8 @@ func TestKBArticle(t *testing.T) {
 				Title:     "Update Rollup for Lync Server 2013 Conferencing Server (KB2781551)",
 				KBArticle: "2781551",
 			},
-			want: "2781551",
+			want:   "2781551",
+			wantOK: true,
 		},
 		{
 			name: "n/a hits the fallback map",
@@ -795,7 +797,36 @@ func TestKBArticle(t *testing.T) {
 				Title:     "Update Rollup for Microsoft Lync Server 2013 Conferencing Server (KB2781551)",
 				KBArticle: "n/a",
 			},
-			want: "2781551",
+			want:   "2781551",
+			wantOK: true,
+		},
+		{
+			name: "n/a hits the skip map",
+			update: fetchTypes.Update{
+				UpdateID:  "b040ae3e-89dc-4c12-8df1-f33fa1d12903",
+				Title:     "PowerShell LTS v7.6.10 (x64)",
+				KBArticle: "n/a",
+			},
+			want:   "",
+			wantOK: false,
+		},
+		{
+			name: "kb number for an update in the fallback map errors",
+			update: fetchTypes.Update{
+				UpdateID:  "0f570fdb-bf48-4bec-bc70-7f0df08f8f99",
+				Title:     "Update Rollup for Microsoft Lync Server 2013 Conferencing Server (KB2781551)",
+				KBArticle: "2781551",
+			},
+			hasError: true,
+		},
+		{
+			name: "kb number for an update in the skip map errors",
+			update: fetchTypes.Update{
+				UpdateID:  "b040ae3e-89dc-4c12-8df1-f33fa1d12903",
+				Title:     "PowerShell LTS v7.6.10 (x64)",
+				KBArticle: "5021051",
+			},
+			hasError: true,
 		},
 		{
 			name: "n/a not in map errors",
@@ -817,12 +848,15 @@ func TestKBArticle(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := msuc.KBArticle(tt.update)
+			got, ok, err := msuc.KBArticle(tt.update)
 			if (err != nil) != tt.hasError {
 				t.Errorf("KBArticle() error = %v, wantErr %v", err, tt.hasError)
 			}
 			if got != tt.want {
 				t.Errorf("KBArticle() = %v, want %v", got, tt.want)
+			}
+			if ok != tt.wantOK {
+				t.Errorf("KBArticle() ok = %v, want %v", ok, tt.wantOK)
 			}
 		})
 	}
