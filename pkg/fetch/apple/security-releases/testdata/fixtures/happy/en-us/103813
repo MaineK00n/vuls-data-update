@@ -37,6 +37,13 @@
                 <li role="listitem" class="gb-list_item">
                     <p class="gb-paragraph"><a href="/kb/HT204426" class="gb-anchor">AppleTV 7.1</a> - Apple TV 3rd generation and later - 09 Mar 2015</p>
                 </li>
+                <!-- HT3884 and HT2163: the name split across two links to the same page, with nothing or a space between them; like HT4435, they respond 404 -->
+                <li role="listitem" class="gb-list_item">
+                    <p class="gb-paragraph"><a href="/kb/HT3884" class="gb-anchor">i</a><a href="/kb/HT3884" class="gb-anchor">Tunes 9.0.1</a> - Mac OS X v10.4.11 or later, Mac OS X Server v10.4.11 or later, Windows XP SP2, Vista, Windows 7 - 22 Sept 2009</p>
+                </li>
+                <li role="listitem" class="gb-list_item">
+                    <p class="gb-paragraph"><a href="/kb/HT2163" class="gb-anchor">Mac OS X v10.5.4 /</a> <a href="/kb/HT2163" class="gb-anchor">Security Update 2008-004</a> - Mac OS X 10.4.11, Mac OS X 10.5 - 10.5.3 - 30 June 2008</p>
+                </li>
                 <li role="listitem" class="gb-list_item">
                     <p class="gb-paragraph">The Software Update preference</p>
                 </li>

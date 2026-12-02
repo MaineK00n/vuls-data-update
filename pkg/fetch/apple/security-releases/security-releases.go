@@ -671,7 +671,6 @@ func (l *List) parseListItems(ul *goquery.Selection, pageURL *url.URL) error {
 	for _, li := range ul.ChildrenFiltered("li").EachIter() {
 		var r Release
 		if a := li.Find("a").First(); a.Length() > 0 {
-			r.Name = normText(a)
 			if href, ok := a.Attr("href"); ok {
 				u, err := pageURL.Parse(href)
 				if err != nil {
@@ -680,7 +679,9 @@ func (l *List) parseListItems(ul *goquery.Selection, pageURL *url.URL) error {
 				r.URL = u.String()
 			}
 			li = li.Clone()
-			li.Find("a").First().Remove()
+			name := nameLinks(li.Find("a").First())
+			r.Name = normText(name)
+			name.Remove()
 			r.Text = normText(li)
 		} else {
 			r.Name = normText(li)
@@ -688,6 +689,35 @@ func (l *List) parseListItems(ul *goquery.Selection, pageURL *url.URL) error {
 		l.Releases = append(l.Releases, r)
 	}
 	return nil
+}
+
+// nameLinks returns the link a that opens a list item, together with the
+// links to the same page that follow it with nothing but whitespace in
+// between, and that whitespace. A few items split the release name across
+// such links, e.g. <a>i</a><a>Tunes 9.0.1</a> (HT3884) and
+// <a>Mac OS X v10.5.4 /</a> <a>Security Update 2008-004</a> (HT2163),
+// where the first link alone gives "i" and "Mac OS X v10.5.4 /".
+func nameLinks(a *goquery.Selection) *goquery.Selection {
+	href, ok := a.Attr("href")
+	if !ok {
+		return a
+	}
+
+	name := a
+	var gap []*html.Node
+	siblings := a.Parent().Contents()
+	for _, s := range siblings.Slice(siblings.IndexOfSelection(a)+1, goquery.ToEnd).EachIter() {
+		switch {
+		case goquery.NodeName(s) == "#text" && strings.TrimSpace(s.Text()) == "":
+			gap = append(gap, s.Nodes...)
+		case goquery.NodeName(s) == "a" && s.AttrOr("href", "") == href:
+			name = name.AddNodes(gap...).AddSelection(s)
+			gap = nil
+		default:
+			return name
+		}
+	}
+	return name
 }
 
 func parseAdvisory(doc *goquery.Document, id, pageURL string) (Advisory, error) {

@@ -29,6 +29,16 @@
 			"text": "- Apple TV 3rd generation and later - 09 Mar 2015"
 		},
 		{
+			"name": "iTunes 9.0.1",
+			"url": "https://support.apple.com/kb/HT3884",
+			"text": "- Mac OS X v10.4.11 or later, Mac OS X Server v10.4.11 or later, Windows XP SP2, Vista, Windows 7 - 22 Sept 2009"
+		},
+		{
+			"name": "Mac OS X v10.5.4 / Security Update 2008-004",
+			"url": "https://support.apple.com/kb/HT2163",
+			"text": "- Mac OS X 10.4.11, Mac OS X 10.5 - 10.5.3 - 30 June 2008"
+		},
+		{
 			"name": "The Software Update preference"
 		}
 	]
