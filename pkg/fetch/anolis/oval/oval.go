@@ -33,7 +33,13 @@ const baseURL = "https://anas.openanolis.cn/api/data/OVAL/"
 //
 // anolis-8.oval.xml has been served empty since at least 2026-11-29: the list
 // gives it a size of 0.0, and it answers 200 with no body, though it is
-// regenerated every day.
+// regenerated every day. Reported to ansa-announce@lists.openanolis.cn on
+// 2026-12-02.
+//
+// The tree is kept only if it is on disk. vuls-data-db's dotgit pull leaves the
+// worktree empty, so its fetch-anolis-oval workflow restores 8/ from a pinned
+// commit after the fetch (vulsio/vuls-data-db#287), as fetch-amazon does for
+// the tree fetch amazon keeps.
 var emptyFiles = map[string]struct{}{
 	"anolis-8.oval.xml": {},
 }
