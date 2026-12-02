@@ -679,8 +679,12 @@ func (l *List) parseListItems(ul *goquery.Selection, pageURL *url.URL) error {
 				r.URL = u.String()
 			}
 			li = li.Clone()
-			name := nameLinks(li.Find("a").First())
-			r.Name = normText(name)
+			name, err := nameLinks(li.Find("a").First(), pageURL)
+			if err != nil {
+				return errors.Wrapf(err, "find the links naming %s. list: %s", r.URL, l.ID)
+			}
+			// one line, even where a line break separates the links
+			r.Name = strings.Join(strings.Fields(name.Text()), " ")
 			name.Remove()
 			r.Text = normText(li)
 		} else {
@@ -697,27 +701,56 @@ func (l *List) parseListItems(ul *goquery.Selection, pageURL *url.URL) error {
 // such links, e.g. <a>i</a><a>Tunes 9.0.1</a> (HT3884) and
 // <a>Mac OS X v10.5.4 /</a> <a>Security Update 2008-004</a> (HT2163),
 // where the first link alone gives "i" and "Mac OS X v10.5.4 /".
-func nameLinks(a *goquery.Selection) *goquery.Selection {
-	href, ok := a.Attr("href")
-	if !ok {
-		return a
+func nameLinks(a *goquery.Selection, pageURL *url.URL) (*goquery.Selection, error) {
+	page, err := linkedPage(a, pageURL)
+	if err != nil {
+		return nil, errors.Wrap(err, "resolve link")
+	}
+	if page == "" {
+		return a, nil
 	}
 
 	name := a
 	var gap []*html.Node
 	siblings := a.Parent().Contents()
 	for _, s := range siblings.Slice(siblings.IndexOfSelection(a)+1, goquery.ToEnd).EachIter() {
-		switch {
-		case goquery.NodeName(s) == "#text" && strings.TrimSpace(s.Text()) == "":
+		switch goquery.NodeName(s) {
+		case "#text":
+			if strings.TrimSpace(s.Text()) != "" {
+				return name, nil
+			}
 			gap = append(gap, s.Nodes...)
-		case goquery.NodeName(s) == "a" && s.AttrOr("href", "") == href:
+		case "a":
+			p, err := linkedPage(s, pageURL)
+			if err != nil {
+				return nil, errors.Wrap(err, "resolve link")
+			}
+			if p != page {
+				return name, nil
+			}
 			name = name.AddNodes(gap...).AddSelection(s)
 			gap = nil
 		default:
-			return name
+			return name, nil
 		}
 	}
-	return name
+	return name, nil
+}
+
+// linkedPage returns the page the link s points to, the same however s
+// spells it: relative or absolute, http:// or https://. A link without an
+// href points nowhere, "".
+func linkedPage(s *goquery.Selection, pageURL *url.URL) (string, error) {
+	href, ok := s.Attr("href")
+	if !ok {
+		return "", nil
+	}
+	u, err := pageURL.Parse(href)
+	if err != nil {
+		return "", errors.Wrapf(err, "parse %s", href)
+	}
+	u.Scheme = pageURL.Scheme
+	return u.String(), nil
 }
 
 func parseAdvisory(doc *goquery.Document, id, pageURL string) (Advisory, error) {

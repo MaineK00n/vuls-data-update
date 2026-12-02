@@ -44,6 +44,15 @@
                 <li role="listitem" class="gb-list_item">
                     <p class="gb-paragraph"><a href="/kb/HT2163" class="gb-anchor">Mac OS X v10.5.4 /</a> <a href="/kb/HT2163" class="gb-anchor">Security Update 2008-004</a> - Mac OS X 10.4.11, Mac OS X 10.5 - 10.5.3 - 30 June 2008</p>
                 </li>
+                <!-- HT1897: the same page spelled absolute http:// and relative, with a line break between the links -->
+                <li role="listitem" class="gb-list_item">
+                    <p class="gb-paragraph"><a href="http://support.apple.com/kb/HT1897" class="gb-anchor">Mac OS X v10.5.3 /</a>
+                        <a href="/kb/HT1897" class="gb-anchor">Security Update 2008-003</a> - Mac OS X 10.4.11, Mac OS X v10.5 - 10.5.2 - 28 May 2008</p>
+                </li>
+                <!-- HT4417 and HT4418: adjacent links to different pages name different releases, so they are not joined; the item stays one row, like the upstream item where iPhone 2.1 (HT3129) follows Apple Remote Desktop 3.2.2 (HT3145) -->
+                <li role="listitem" class="gb-list_item">
+                    <p class="gb-paragraph"><a href="/kb/HT4417" class="gb-anchor">Java for Mac OS X 10.6 Update 3</a> <a href="/kb/HT4418" class="gb-anchor">Java for Mac OS X 10.5 Update 8</a> - Mac OS X v10.5.8, Mac OS X v10.6.4 - 19 Oct 2010</p>
+                </li>
                 <li role="listitem" class="gb-list_item">
                     <p class="gb-paragraph">The Software Update preference</p>
                 </li>
