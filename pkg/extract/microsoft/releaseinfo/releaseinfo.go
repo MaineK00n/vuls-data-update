@@ -123,6 +123,9 @@ const (
 	columnDate         = "Availability date"
 	columnUpdateType   = "Update type"
 	columnHotpatchType = "Type"
+	// columnLatestBuild marks a lifecycle table, the one kind of table on
+	// these pages that is not an update table. See isLifecycle.
+	columnLatestBuild = "Latest build"
 )
 
 var (
@@ -384,7 +387,7 @@ func parsePage(page releaseinfo.Page, name, raw string) ([]update, error) {
 	// majors is the build each release history covers, by its index in Tables.
 	majors := make(map[int]int)
 	for i, t := range page.Tables {
-		if !slices.Contains(t.Header, columnKB) || slices.Contains(t.Header, columnHotpatchType) {
+		if isLifecycle(t) || slices.Contains(t.Header, columnHotpatchType) {
 			continue
 		}
 		m := buildSuffixPattern.FindStringSubmatch(t.Label)
@@ -403,10 +406,7 @@ func parsePage(page releaseinfo.Page, name, raw string) ([]update, error) {
 	}
 
 	for i, t := range page.Tables {
-		if !slices.Contains(t.Header, columnKB) {
-			// A lifecycle table. It states support dates rather than a history,
-			// and names only the latest update of each release, which the
-			// history it sits above already carries.
+		if isLifecycle(t) {
 			slog.Debug("not an update table", slog.String("path", raw), slog.String("label", t.Label))
 			continue
 		}
@@ -474,6 +474,20 @@ func parsePage(page releaseinfo.Page, name, raw string) ([]update, error) {
 	}
 
 	return us, nil
+}
+
+// isLifecycle reports whether t is a lifecycle table. Those state support dates
+// rather than a history, and name only the latest update of each release, which
+// the history they sit above already carries.
+//
+// It is recognised by a column of its own rather than by lacking one an update
+// table has: every lifecycle table on the three pages has "Latest build", which
+// no update table does. Lacking "KB article" would also take in an update table
+// whose KB column was renamed, and skip it while the rest read fine. Every other
+// table is held to the columns an update is read out of, so a renamed one fails
+// the run instead, as does a lifecycle table that loses "Latest build".
+func isLifecycle(t releaseinfo.Table) bool {
+	return slices.Contains(t.Header, columnLatestBuild)
 }
 
 // parseRow reads one row, reporting false for the ones that are not updates.

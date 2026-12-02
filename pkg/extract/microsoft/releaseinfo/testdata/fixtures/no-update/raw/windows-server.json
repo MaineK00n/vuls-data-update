@@ -8,7 +8,7 @@
 				"Update type",
 				"Availability date",
 				"Build",
-				"KB"
+				"KB article"
 			],
 			"rows": [
 				[
@@ -25,7 +25,7 @@
 						"text": "26100.33296"
 					},
 					{
-						"text": "KB5120233",
+						"text": "5120233",
 						"href": "https://support.microsoft.com/help/5120233"
 					}
 				],
@@ -43,7 +43,7 @@
 						"text": "26100.33158"
 					},
 					{
-						"text": "KB5099536",
+						"text": "5099536",
 						"href": "https://support.microsoft.com/help/5099536"
 					}
 				],
@@ -61,7 +61,7 @@
 						"text": "26100.32995"
 					},
 					{
-						"text": "KB5094125",
+						"text": "5094125",
 						"href": "https://support.microsoft.com/help/5094125"
 					}
 				],
@@ -79,7 +79,7 @@
 						"text": "26100.32698"
 					},
 					{
-						"text": "KB5091157",
+						"text": "5091157",
 						"href": "https://support.microsoft.com/help/5091157"
 					}
 				],
@@ -97,7 +97,7 @@
 						"text": "26100.32236"
 					},
 					{
-						"text": "KB5078135",
+						"text": "5078135",
 						"href": "https://support.microsoft.com/help/5078135"
 					}
 				],
@@ -115,7 +115,7 @@
 						"text": "26100.4066"
 					},
 					{
-						"text": "KB5061977",
+						"text": "5061977",
 						"href": "https://support.microsoft.com/topic/may-27-2025-kb5061977-os-build-26100-4066-out-of-band-80725b43-c0a1-48a4-9b82-058efffb6228"
 					}
 				],
@@ -143,7 +143,7 @@
 				"Update type",
 				"Availability date",
 				"Build",
-				"KB"
+				"KB article"
 			],
 			"rows": [
 				[
@@ -160,7 +160,7 @@
 						"text": "20348.3095"
 					},
 					{
-						"text": "KB5052819",
+						"text": "5052819",
 						"href": "https://support.microsoft.com/help/5052819"
 					}
 				],
@@ -178,7 +178,7 @@
 						"text": "20348.2700"
 					},
 					{
-						"text": "KB5042881",
+						"text": "5042881",
 						"href": "https://support.microsoft.com/help/5042881"
 					}
 				],
@@ -196,7 +196,7 @@
 						"text": "20348.2655"
 					},
 					{
-						"text": "KB5041160",
+						"text": "5041160",
 						"href": "https://support.microsoft.com/help/5041160"
 					}
 				],
@@ -214,7 +214,7 @@
 						"text": "20348.2582"
 					},
 					{
-						"text": "KB5040437",
+						"text": "5040437",
 						"href": "https://support.microsoft.com/help/5040437"
 					}
 				]
@@ -228,7 +228,7 @@
 				"Type",
 				"Availability date",
 				"Build",
-				"KB"
+				"KB article"
 			],
 			"rows": [
 				[
@@ -248,7 +248,7 @@
 						"text": "26100.32690"
 					},
 					{
-						"text": "KB5082063",
+						"text": "5082063",
 						"href": "https://support.microsoft.com/help/5082063"
 					}
 				],
@@ -269,7 +269,7 @@
 						"text": "26100.32772"
 					},
 					{
-						"text": "KB5087423",
+						"text": "5087423",
 						"href": "https://support.microsoft.com/help/5087423"
 					},
 					{}
@@ -291,7 +291,7 @@
 						"text": "26100.32995"
 					},
 					{
-						"text": "KB5094125",
+						"text": "5094125",
 						"href": "https://support.microsoft.com/help/5094125"
 					}
 				],
@@ -323,7 +323,7 @@
 				"Type",
 				"Availability date",
 				"Build",
-				"KB"
+				"KB article"
 			],
 			"rows": [
 				[
@@ -343,7 +343,7 @@
 						"text": "20348.2582"
 					},
 					{
-						"text": "KB5040437",
+						"text": "5040437",
 						"href": "https://support.microsoft.com/help/5040437"
 					}
 				],
@@ -364,7 +364,7 @@
 						"text": "20348.2655"
 					},
 					{
-						"text": "KB5041160",
+						"text": "5041160",
 						"href": "https://support.microsoft.com/help/5041160"
 					}
 				],
@@ -385,7 +385,7 @@
 						"text": "20348.2695"
 					},
 					{
-						"text": "KB5042880",
+						"text": "5042880",
 						"href": "https://support.microsoft.com/help/5042880"
 					}
 				]
