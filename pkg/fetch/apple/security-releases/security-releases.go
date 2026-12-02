@@ -685,7 +685,8 @@ func (l *List) parseListItems(ul *goquery.Selection, pageURL *url.URL) error {
 
 // releaseBoundary stands in for the links naming each release while
 // itemReleases cuts an item's text into the releases' texts. HTML parsing
-// drops NUL characters from text, so the page cannot contain one.
+// drops a NUL character from text or replaces it with U+FFFD, so the parsed
+// page holds none.
 const releaseBoundary = "\x00"
 
 // itemReleases returns the releases a list item names, one for each page it
@@ -695,8 +696,10 @@ const releaseBoundary = "\x00"
 // a release, with nameLinks; a further link to that page stays in the text,
 // as does an <a> without an href. Each release's text runs up to the next
 // release's name, and the first release also takes any text before its own.
-// An item without links is one release, named by its whole text. li is
-// modified, so pass a clone.
+// An item without a link that has an href is one release, named by its
+// whole text. A link back to the list page, such as an in-page #note, would
+// name a release and be fetched as an advisory, so it fails the parse
+// instead. li is modified, so pass a clone.
 func itemReleases(li *goquery.Selection, pageURL *url.URL) ([]Release, error) {
 	var (
 		rs    []Release
@@ -704,20 +707,20 @@ func itemReleases(li *goquery.Selection, pageURL *url.URL) ([]Release, error) {
 	)
 	pages := make(map[string]struct{})
 	for _, a := range li.Find("a[href]").EachIter() {
-		p, err := linkedPage(a, pageURL)
+		href := a.AttrOr("href", "")
+		u, err := pageURL.Parse(href)
 		if err != nil {
-			return nil, errors.Wrap(err, "resolve link")
+			return nil, errors.Wrapf(err, "parse link %s", href)
 		}
+		if articleID(u) == articleID(pageURL) {
+			return nil, errors.Errorf("unexpected link to the list page itself. URL: %s", u)
+		}
+		p := pageOf(u, pageURL)
 		if _, ok := pages[p]; ok {
 			continue
 		}
 		pages[p] = struct{}{}
 
-		href := a.AttrOr("href", "")
-		u, err := pageURL.Parse(href)
-		if err != nil {
-			return nil, errors.Wrapf(err, "parse release link %s", href)
-		}
 		name, err := nameLinks(a, pageURL)
 		if err != nil {
 			return nil, errors.Wrapf(err, "find the links naming %s", u)
@@ -788,9 +791,8 @@ func nameLinks(a *goquery.Selection, pageURL *url.URL) (*goquery.Selection, erro
 	return name, nil
 }
 
-// linkedPage returns the page the link s points to, the same however s
-// spells it: relative or absolute, http:// or https://. A link without an
-// href points nowhere, "".
+// linkedPage returns the page the link s points to, as pageOf gives it. A
+// link without an href points nowhere, "".
 func linkedPage(s *goquery.Selection, pageURL *url.URL) (string, error) {
 	href, ok := s.Attr("href")
 	if !ok {
@@ -800,8 +802,19 @@ func linkedPage(s *goquery.Selection, pageURL *url.URL) (string, error) {
 	if err != nil {
 		return "", errors.Wrapf(err, "parse %s", href)
 	}
-	u.Scheme = pageURL.Scheme
-	return u.String(), nil
+	return pageOf(u, pageURL), nil
+}
+
+// pageOf returns the page u, a link resolved against pageURL, points to,
+// the same however the link spells it: relative or absolute, http:// or
+// https://, with or without a #fragment. The query stays, since it names
+// the article on the retired docs.info.apple.com
+// (article.html?artnum=307562).
+func pageOf(u, pageURL *url.URL) string {
+	p := *u
+	p.Scheme = pageURL.Scheme
+	p.Fragment, p.RawFragment = "", ""
+	return p.String()
 }
 
 func parseAdvisory(doc *goquery.Document, id, pageURL string) (Advisory, error) {
