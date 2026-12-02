@@ -50,6 +50,7 @@ var macOSLines = map[string]string{
 	"el capitan": "10.11", "sierra": "10.12", "high sierra": "10.13",
 	"mojave": "10.14", "catalina": "10.15", "big sur": "11", "monterey": "12",
 	"ventura": "13", "sonoma": "14", "sequoia": "15", "tahoe": "26",
+	"golden gate": "27",
 }
 
 const (
@@ -205,8 +206,8 @@ func lineOf(v string) (string, error) {
 // places, and a piece naming a system this does not understand is an error
 // rather than a silent drop: more than a third of the macOS entries name
 // their line and no version, so the marketing names have to be enumerated,
-// and the first advisory for the name after Tahoe would otherwise lose its
-// detections without saying so.
+// and the first advisory for the name after Golden Gate would otherwise lose
+// its detections without saying so.
 func macOSCriterionsFor(availableFors []string, fixesByLine map[string]string) ([]criterionTypes.Criterion, error) {
 	var cs []criterionTypes.Criterion
 	for _, a := range availableFors {
