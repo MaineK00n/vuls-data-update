@@ -1159,6 +1159,14 @@ type vendorFix struct {
 	version  *criterionTypes.Criterion
 }
 
+// equal reports whether f and g give the same criterions.
+func (f vendorFix) equal(g vendorFix) bool {
+	return f.hotpatch == g.hotpatch &&
+		(f.version == nil) == (g.version == nil) &&
+		(f.version == nil || criterionTypes.Compare(*f.version, *g.version) == 0) &&
+		slices.EqualFunc(f.kbs, g.kbs, func(x, y criterionTypes.Criterion) bool { return criterionTypes.Compare(x, y) == 0 })
+}
+
 // isHotpatchSubType reports whether a remediation SubType denotes a hotpatch.
 // CVRF spells it "Security Hotpatch Update", "SecurityHotpatchUpdate",
 // "Security HotPatch Update" (2025-May) and "AzureHotpatch" (2023-Sep).
@@ -1196,8 +1204,15 @@ func addVendorFixes(o overriddenVulnerability, tags []segmentTypes.DetectionTag,
 		if len(f.kbs) == 0 && f.version == nil {
 			return nil, nil, errors.Errorf("unexpected overrideAddVendorFix for %s (%s). expected: a numeric KB ID or a usable fixed build, actual: KB ID %q, fixed build %q", o.v.CVE, a.product, a.kbID, a.fixedBuild)
 		}
-		fixesByTag[tag] = append(fixesByTag[tag], f)
+		// The product has the fix either way, so an excluded KB counts as moved.
 		addedKBIDs[[2]string{product, a.kbID}] = struct{}{}
+		if slices.ContainsFunc(fixesByTag[tag], f.equal) {
+			// CVRF lists the fix now: the override changes nothing and is
+			// reported as unused. A fix of the same KB at another fixed build
+			// is still added, as the override corrects CVRF's.
+			continue
+		}
+		fixesByTag[tag] = append(fixesByTag[tag], f)
 		o.usage.use(i)
 	}
 	return tags, addedKBIDs, nil

@@ -2773,6 +2773,11 @@ func TestExtract(t *testing.T) {
 			args:     "./testdata/fixtures-override-unused",
 			hasError: true,
 		},
+		{
+			name:     "an overrideAddVendorFix that no longer takes effect, after Microsoft listed the same fix",
+			args:     "./testdata/fixtures-override-unused-addvendorfix",
+			hasError: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
