@@ -15,6 +15,11 @@
 			],
 			"more_info_url": "https://aka.ms/powershell-release?tag=v7.6.9",
 			"support_url": "https://aka.ms/powershell/support",
+			"superseded_by": [
+				{
+					"update_id": "b040ae3e-89dc-4c12-8df1-f33fa1d12903"
+				}
+			],
 			"reboot_behavior": "Can request restart",
 			"user_input": "No",
 			"connectivity": "No",

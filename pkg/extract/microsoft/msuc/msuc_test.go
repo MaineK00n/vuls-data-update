@@ -861,3 +861,13 @@ func TestKBArticle(t *testing.T) {
 		})
 	}
 }
+
+// kbArticle checks kbArticleFallbacks before kbArticleSkips, so an update ID
+// listed in both would have its kbArticleSkips entry silently ignored.
+func TestKBArticleTablesDisjoint(t *testing.T) {
+	for id := range msuc.KBArticleSkips {
+		if kbid, ok := msuc.KBArticleFallbacks[id]; ok {
+			t.Errorf("update ID %s is in both kbArticleSkips and kbArticleFallbacks (KB %s)", id, kbid)
+		}
+	}
+}

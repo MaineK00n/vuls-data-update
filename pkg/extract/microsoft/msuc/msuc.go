@@ -341,7 +341,8 @@ var kbArticleFallbacks = map[string]string{
 // itself publishes without a KB number ("KB article numbers: n/a" on the
 // entry's page), with no KB number of their own to recover, unlike the
 // entries of kbArticleFallbacks. The msuc dataset is keyed by KBID, so such an
-// update is left out, along with the SupersededBy entries that point at it.
+// update is left out. An update it supersedes still records it in SupersededBy,
+// by update ID only, as wsusscn2 records a superseding update without a KB.
 var kbArticleSkips = map[string]struct{}{
 	// PowerShell LTS v7.6.10 (x64), Classification "Updates", Last Modified
 	// 11/10/2026, in the raw since the 2026-11-10 fetch. It replaces
@@ -362,26 +363,27 @@ var kbArticleSkips = map[string]struct{}{
 // whose KB article field is now a KB number: the catalog has been corrected,
 // and the entry has to go.
 func kbArticle(u msuc.Update) (string, bool, error) {
-	_, skip := kbArticleSkips[u.UpdateID]
-	fallback, ok := kbArticleFallbacks[u.UpdateID]
-	if _, err := strconv.Atoi(u.KBArticle); err == nil {
-		switch {
-		case ok:
+	_, err := strconv.Atoi(u.KBArticle)
+	isKBNumber := err == nil
+
+	if kbid, ok := kbArticleFallbacks[u.UpdateID]; ok {
+		if isKBNumber {
 			return "", false, errors.Errorf("unexpected kbArticleFallbacks entry for update ID %s. expected: a KB article that is not a KB number, actual: %q, please remove the entry", u.UpdateID, u.KBArticle)
-		case skip:
-			return "", false, errors.Errorf("unexpected kbArticleSkips entry for update ID %s. expected: a KB article that is not a KB number, actual: %q, please remove the entry", u.UpdateID, u.KBArticle)
-		default:
-			return u.KBArticle, true, nil
 		}
+		return kbid, true, nil
 	}
-	switch {
-	case ok:
-		return fallback, true, nil
-	case skip:
+
+	if _, ok := kbArticleSkips[u.UpdateID]; ok {
+		if isKBNumber {
+			return "", false, errors.Errorf("unexpected kbArticleSkips entry for update ID %s. expected: a KB article that is not a KB number, actual: %q, please remove the entry", u.UpdateID, u.KBArticle)
+		}
 		return "", false, nil
-	default:
+	}
+
+	if !isKBNumber {
 		return "", false, errors.Errorf("unexpected KB article. expected: KB number, known fallback or known skip, actual: %q, update ID: %s", u.KBArticle, u.UpdateID)
 	}
+	return u.KBArticle, true, nil
 }
 
 // extract builds the KB entry of the update at path. It reports false, with no
@@ -412,14 +414,12 @@ func (e extractor) extract(path string, updateIDMap map[string]string) (microsof
 			return microsoftkbTypes.KB{}, false, errors.Wrapf(err, "read %s", path)
 		}
 
-		skbid, ok, err := kbArticle(su)
+		// A superseding update kbArticleSkips leaves out has no KB: it is
+		// recorded by update ID only, with an empty KBID that DeriveSupersedes
+		// skips, as wsusscn2 records a superseding update without a KB.
+		skbid, _, err := kbArticle(su)
 		if err != nil {
 			return microsoftkbTypes.KB{}, false, errors.Wrap(err, "resolve superseding KB article")
-		}
-		if !ok {
-			// The superseding update is left out of the dataset, so there is
-			// no KB to point at.
-			continue
 		}
 
 		ss = append(ss, microsoftkbSupersededByTypes.SupersededBy{
