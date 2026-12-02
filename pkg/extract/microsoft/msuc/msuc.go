@@ -205,12 +205,15 @@ func (o options) extract(root string, updateIDMap map[string]string) error {
 	for i := 0; i < o.concurrency; i++ {
 		eg.Go(func() error {
 			for path := range reqChan {
-				kb, err := (extractor{
+				kb, ok, err := (extractor{
 					baseDir: root,
 					r:       utiljson.NewJSONReader(),
 				}).extract(path, updateIDMap)
 				if err != nil {
 					return errors.Wrapf(err, "extract %s", path)
+				}
+				if !ok {
+					continue
 				}
 
 				select {
@@ -334,46 +337,89 @@ var kbArticleFallbacks = map[string]string{
 	"0f570fdb-bf48-4bec-bc70-7f0df08f8f99": "2781551",
 }
 
-// kbArticle resolves the KB number of an update: normally the scraped KB
-// article field, falling back to kbArticleFallbacks when the field is not a KB
-// number. An update whose KB number cannot be resolved is an error — the msuc
-// dataset is keyed by KBID, so there is nothing to file it under.
-func kbArticle(u msuc.Update) (string, error) {
-	if _, err := strconv.Atoi(u.KBArticle); err == nil {
-		return u.KBArticle, nil
-	}
-	if kbid, ok := kbArticleFallbacks[u.UpdateID]; ok {
-		return kbid, nil
-	}
-	return "", errors.Errorf("unexpected KB article. expected: KB number or known fallback, actual: %q, update ID: %s", u.KBArticle, u.UpdateID)
+// kbArticleSkips lists the update IDs of catalog entries that the catalog
+// itself publishes without a KB number ("KB article numbers: n/a" on the
+// entry's page), with no KB number of their own to recover, unlike the
+// entries of kbArticleFallbacks. The msuc dataset is keyed by KBID, so such an
+// update is left out. An update it supersedes still records it in SupersededBy,
+// by update ID only, as wsusscn2 records a superseding update without a KB.
+var kbArticleSkips = map[string]struct{}{
+	// PowerShell LTS v7.6.10 (x64), Classification "Updates", Last Modified
+	// 11/10/2026, in the raw since the 2026-11-10 fetch. It replaces
+	// "PowerShell v7.6.9 (x64)", "PowerShell LTS v7.4.22 (x64)" and
+	// "PowerShell v7.5.8 (x64)". The other PowerShell 7 entries in the raw
+	// (v7.2.8, v7.3.1, LTS v7.4.22 and v7.6.9, all "Security Updates") carry
+	// 5021051, which may well be its KB number too, but the catalog does not
+	// give it, and https://support.microsoft.com/help/5021051 is not found.
+	"b040ae3e-89dc-4c12-8df1-f33fa1d12903": {},
 }
 
-func (e extractor) extract(path string, updateIDMap map[string]string) (microsoftkbTypes.KB, error) {
-	var u msuc.Update
-	if err := e.r.Read(path, e.baseDir, &u); err != nil {
-		return microsoftkbTypes.KB{}, errors.Wrapf(err, "read %s", path)
+// kbArticle resolves the KB number of an update: normally the scraped KB
+// article field, falling back to kbArticleFallbacks when the field is not a KB
+// number. It reports false, with no error, for an update kbArticleSkips lists,
+// which has no KB number to file it under. Any other update whose KB number
+// cannot be resolved is an error — the msuc dataset is keyed by KBID, so there
+// is nothing to file it under. So is an entry of either table for an update
+// whose KB article field is now a KB number: the catalog has been corrected,
+// and the entry has to go.
+func kbArticle(u msuc.Update) (string, bool, error) {
+	_, err := strconv.Atoi(u.KBArticle)
+	isKBNumber := err == nil
+
+	if kbid, ok := kbArticleFallbacks[u.UpdateID]; ok {
+		if isKBNumber {
+			return "", false, errors.Errorf("unexpected kbArticleFallbacks entry for update ID %s. expected: a KB article that is not a KB number, actual: %q, please remove the entry", u.UpdateID, u.KBArticle)
+		}
+		return kbid, true, nil
 	}
 
-	kbid, err := kbArticle(u)
+	if _, ok := kbArticleSkips[u.UpdateID]; ok {
+		if isKBNumber {
+			return "", false, errors.Errorf("unexpected kbArticleSkips entry for update ID %s. expected: a KB article that is not a KB number, actual: %q, please remove the entry", u.UpdateID, u.KBArticle)
+		}
+		return "", false, nil
+	}
+
+	if !isKBNumber {
+		return "", false, errors.Errorf("unexpected KB article. expected: KB number, known fallback or known skip, actual: %q, update ID: %s", u.KBArticle, u.UpdateID)
+	}
+	return u.KBArticle, true, nil
+}
+
+// extract builds the KB entry of the update at path. It reports false, with no
+// error, for an update kbArticleSkips leaves out.
+func (e extractor) extract(path string, updateIDMap map[string]string) (microsoftkbTypes.KB, bool, error) {
+	var u msuc.Update
+	if err := e.r.Read(path, e.baseDir, &u); err != nil {
+		return microsoftkbTypes.KB{}, false, errors.Wrapf(err, "read %s", path)
+	}
+
+	kbid, ok, err := kbArticle(u)
 	if err != nil {
-		return microsoftkbTypes.KB{}, errors.Wrap(err, "resolve KB article")
+		return microsoftkbTypes.KB{}, false, errors.Wrap(err, "resolve KB article")
+	}
+	if !ok {
+		return microsoftkbTypes.KB{}, false, nil
 	}
 
 	ss := make([]microsoftkbSupersededByTypes.SupersededBy, 0, len(u.Supersededby))
 	for _, s := range u.Supersededby {
 		path, ok := updateIDMap[s.UpdateID]
 		if !ok {
-			return microsoftkbTypes.KB{}, errors.Errorf("path not found for update ID: %s", s.UpdateID)
+			return microsoftkbTypes.KB{}, false, errors.Errorf("path not found for update ID: %s", s.UpdateID)
 		}
 
 		var su msuc.Update
 		if err := e.r.Read(path, e.baseDir, &su); err != nil {
-			return microsoftkbTypes.KB{}, errors.Wrapf(err, "read %s", path)
+			return microsoftkbTypes.KB{}, false, errors.Wrapf(err, "read %s", path)
 		}
 
-		skbid, err := kbArticle(su)
+		// A superseding update kbArticleSkips leaves out has no KB: it is
+		// recorded by update ID only, with an empty KBID that DeriveSupersedes
+		// skips, as wsusscn2 records a superseding update without a KB.
+		skbid, _, err := kbArticle(su)
 		if err != nil {
-			return microsoftkbTypes.KB{}, errors.Wrap(err, "resolve superseding KB article")
+			return microsoftkbTypes.KB{}, false, errors.Wrap(err, "resolve superseding KB article")
 		}
 
 		ss = append(ss, microsoftkbSupersededByTypes.SupersededBy{
@@ -384,7 +430,7 @@ func (e extractor) extract(path string, updateIDMap map[string]string) (microsof
 
 	t, err := time.Parse("1/2/2006", u.LastModified)
 	if err != nil {
-		return microsoftkbTypes.KB{}, errors.Wrapf(err, "parse last modified %s", u.LastModified)
+		return microsoftkbTypes.KB{}, false, errors.Wrapf(err, "parse last modified %s", u.LastModified)
 	}
 
 	return microsoftkbTypes.KB{
@@ -430,7 +476,7 @@ func (e extractor) extract(path string, updateIDMap map[string]string) (microsof
 			ID:   sourceTypes.MicrosoftMSUC,
 			Raws: e.r.Paths(),
 		},
-	}, nil
+	}, true, nil
 }
 
 func normalizeNA(s string) string {

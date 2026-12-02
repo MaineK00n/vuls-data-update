@@ -1,0 +1,38 @@
+{
+	"kb_id": "5021051",
+	"url": "https://support.microsoft.com/help/5021051",
+	"updates": [
+		{
+			"update_id": "d88eb473-083c-43f1-8dc6-0d4cec04ac0d",
+			"title": "PowerShell v7.6.9 (x64)",
+			"description": "Install or update to PowerShell version v7.6.9 (x64)",
+			"classification": "SecurityUpdates",
+			"products": [
+				"PowerShell-x64"
+			],
+			"languages": [
+				"all"
+			],
+			"more_info_url": "https://aka.ms/powershell-release?tag=v7.6.9",
+			"support_url": "https://aka.ms/powershell/support",
+			"superseded_by": [
+				{
+					"update_id": "b040ae3e-89dc-4c12-8df1-f33fa1d12903"
+				}
+			],
+			"reboot_behavior": "Can request restart",
+			"user_input": "No",
+			"connectivity": "No",
+			"uninstall_notes": "ThissoftwareupdatecanberemovedviaAddorRemoveProgramsinControlPanel.",
+			"last_modified": "2026-10-25T00:00:00Z",
+			"catalog_url": "https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=d88eb473-083c-43f1-8dc6-0d4cec04ac0d"
+		}
+	],
+	"data_source": {
+		"id": "microsoft-msuc",
+		"raws": [
+			"happy/b040ae3e-89dc-4c12-8df1-f33fa1d12903.json",
+			"happy/d88eb473-083c-43f1-8dc6-0d4cec04ac0d.json"
+		]
+	}
+}

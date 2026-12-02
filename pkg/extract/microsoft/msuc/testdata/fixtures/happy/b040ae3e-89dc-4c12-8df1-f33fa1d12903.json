@@ -1,0 +1,25 @@
+{
+	"update_id": "b040ae3e-89dc-4c12-8df1-f33fa1d12903",
+	"title": "PowerShell LTS v7.6.10 (x64)",
+	"description": "Install or update to PowerShell Long Term Support version v7.6.10 (x64)",
+	"architecture": "n/a",
+	"classification": "Updates",
+	"supported_products": "PowerShell-x64",
+	"supported_languages": "all",
+	"security_bulliten": "n/a",
+	"msrc_severity": "n/a",
+	"kb_article": "n/a",
+	"more_info": "https://aka.ms/powershell-release?tag=v7.6.10",
+	"support_url": "https://aka.ms/powershell/support",
+	"supersedes": [
+		"PowerShell v7.5.8 (x64)",
+		"PowerShell v7.6.9 (x64)",
+		"PowerShell LTS v7.4.22 (x64)"
+	],
+	"reboot_behavior": "Can request restart",
+	"user_input": "No",
+	"connectivity": "No",
+	"uninstall_notes": "ThissoftwareupdatecanberemovedviaAddorRemoveProgramsinControlPanel.",
+	"uninstall_steps": "n/a",
+	"last_modified": "11/10/2026"
+}
