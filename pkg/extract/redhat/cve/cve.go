@@ -5,12 +5,26 @@ import (
 	"io/fs"
 	"log/slog"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/pkg/errors"
 
 	dataTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data"
 	cweTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/cwe"
+	detectionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection"
+	conditionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition"
+	criteriaTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria"
+	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
+	vcTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion"
+	affectedTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected"
+	rangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected/range"
+	fixstatusTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/fixstatus"
+	vcPackageTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package"
+	vcSourcePackageTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package/source"
+	segmentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment"
+	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
 	referenceTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/reference"
 	remediationTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/remediation"
 	severityTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/severity"
@@ -134,33 +148,31 @@ func Extract(args string, opts ...Option) error {
 	return nil
 }
 
-// This extractor intentionally does not produce Detections.
-//
 // The Red Hat CVE API (Security Data API) provides two types of package information:
 //
-//  1. affected_release: Lists fixed packages in NEVRA format (e.g. "curl-0:8.6.0-3.el9")
+//  1. affected_release: Lists the fixed source RPM in NEVR format (e.g. "curl-0:8.6.0-3.el9")
 //     alongside a CPE identifying the product (e.g. "cpe:/o:redhat:enterprise_linux:9").
-//     However, ~7% of entries use modular package format (e.g. "redis:7-9050020250115104757.9"),
-//     which identifies the module stream, not individual RPM source packages. Since the API does
-//     not provide the list of component packages within a module, these entries cannot be
-//     translated into actionable version criterions.
+//     The Detections are built from it (see buildDetections). ~6% of the RHEL entries use the
+//     modular format (e.g. "redis:7-9050020250115104757.9"), which identifies a module
+//     build, not its RPMs; the API does not list the packages within a module, so these
+//     entries are recorded as unconverted criteria, which take no part in detection.
 //
 //  2. package_state: Lists package names with a fix_state (e.g. "Affected", "Will not fix").
 //     These have no version constraints because the packages are unfixed, meaning all versions
-//     are affected. This data could be used for detection (package name match with Affected=nil),
-//     but is not currently extracted because it shares the same CPE/ecosystem ambiguity issues.
+//     are affected. It is not extracted.
 //
-// CPEs for layered products (e.g. "cpe:/a:redhat:logging:5.8::el9") refer to container images
-// and other non-RPM artifacts, not traditional RPM packages. Only RHEL base CPEs
-// (enterprise_linux, rhel_eus, etc.) reliably correspond to RPM packages, but even those
-// suffer from the modular package problem in affected_release.
-//
-// For reliable detection of Red Hat vulnerabilities, use the CSAF, VEX, or OVAL data sources
-// instead, which provide complete and structured product-package mappings.
+// The CSAF, VEX and OVAL data sources keep the RHEL update streams (EUS, AUS, ...), the
+// add-ons and the layered products apart from RHEL with repositories. This one cannot, so
+// it covers only RHEL itself: the mainline and ELS of each major (see rhelMajor).
 func extract(fetched cve.CVE, raws []string) (dataTypes.Data, error) {
 	ss, err := buildSeverities(fetched)
 	if err != nil {
 		return dataTypes.Data{}, errors.Wrap(err, "build severities")
+	}
+
+	ds, err := buildDetections(fetched)
+	if err != nil {
+		return dataTypes.Data{}, errors.Wrap(err, "build detections")
 	}
 
 	return dataTypes.Data{
@@ -176,12 +188,224 @@ func extract(fetched cve.CVE, raws []string) (dataTypes.Data, error) {
 				References:  buildReferences(fetched),
 				Published:   utiltime.Parse([]string{"2006-01-02T15:04:05Z"}, fetched.PublicDate),
 			},
+			Segments: func() []segmentTypes.Segment {
+				if len(ds) == 0 {
+					return nil
+				}
+				segs := make([]segmentTypes.Segment, 0, len(ds))
+				for _, d := range ds {
+					segs = append(segs, segmentTypes.Segment{Ecosystem: d.Ecosystem})
+				}
+				return segs
+			}(),
 		}},
+		Detections: ds,
 		DataSource: sourceTypes.Source{
 			ID:   sourceTypes.RedHatCVE,
 			Raws: raws,
 		},
 	}, nil
+}
+
+// buildDetections builds a Detection per RHEL major from affected_release: one
+// criterion per fixed source RPM, ORed together. A package listed alike under
+// both CPE parts (cpe:/o:redhat:enterprise_linux:9 and
+// cpe:/a:redhat:enterprise_linux:9) gets one criterion.
+func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
+	cm := make(map[string][]criterionTypes.Criterion)
+	for _, r := range fetched.AffectedRelease {
+		major, err := rhelMajor(r.Cpe)
+		if err != nil {
+			return nil, errors.Wrapf(err, "detect major version of %q", r.Cpe)
+		}
+		if major == "" || r.Package == nil {
+			continue
+		}
+
+		c, err := buildCriterion(*r.Package)
+		if err != nil {
+			slog.Warn("skip affected_release package of unexpected format", slog.String("vulnerability_id", fetched.Name), slog.String("cpe", r.Cpe), slog.String("package", *r.Package), slog.Any("err", err))
+			continue
+		}
+		if c == nil {
+			continue
+		}
+		cm[major] = append(cm[major], *c)
+	}
+
+	ds := make([]detectionTypes.Detection, 0, len(cm))
+	for major, cs := range cm {
+		// Sort to drop the duplicates.
+		slices.SortFunc(cs, criterionTypes.Compare)
+		ds = append(ds, detectionTypes.Detection{
+			Ecosystem: ecosystemTypes.Ecosystem(fmt.Sprintf("%s:%s", ecosystemTypes.EcosystemTypeRedHat, major)),
+			Conditions: []conditionTypes.Condition{{
+				Criteria: criteriaTypes.Criteria{
+					Operator: criteriaTypes.CriteriaOperatorTypeOR,
+					Criterions: slices.CompactFunc(cs, func(x, y criterionTypes.Criterion) bool {
+						return criterionTypes.Compare(x, y) == 0
+					}),
+				},
+			}},
+		})
+	}
+	return ds, nil
+}
+
+// rhelMajor returns the RHEL major release that the CPE of a RHEL mainline or
+// ELS (Extended Life Cycle Support) names: "9" for
+// cpe:/o:redhat:enterprise_linux:9 and cpe:/a:redhat:enterprise_linux:9, "10"
+// for cpe:/o:redhat:enterprise_linux:10.2, "7" for cpe:/o:redhat:rhel_els:7,
+// "2.1" for cpe:/o:redhat:enterprise_linux:2.1. Like vex v1, it accepts both the
+// /o and the /a part, and an error for such a CPE whose major is not a known one
+// means the CPE format changed upstream, so the extraction fails loudly instead
+// of losing every entry with that CPE. ELS continues the mainline after its end
+// of maintenance, so its fixes are on the mainline's version line, above its
+// last fix.
+//
+// It returns "" for every other CPE, whose entries are left out:
+//
+//   - an update stream that branches off at a minor release: EUS
+//     (cpe:/a:redhat:rhel_eus:9.6, cpe:/o:redhat:enterprise_linux_eus:10.0),
+//     Enhanced EUS (rhel_eus_long_life), AUS, E4S, TUS and Mission Critical
+//     (rhel_mission_critical),
+//   - a RHEL CPE with a variant (cpe:/a:redhat:enterprise_linux:8::nfv,
+//     cpe:/o:redhat:enterprise_linux:9::fastdatapath, ...), which names an
+//     add-on repository, and
+//   - an add-on (rhel_extras, rhel_software_collections, ...) or a layered
+//     product (cpe:/a:redhat:openshift:4.18::el9,
+//     cpe:/a:redhat:logging:5.8::el9).
+//
+// vex v1 and csaf keep these apart from the mainline with the repositories that
+// repository-to-cpe maps their CPE to. This extractor has no such restriction,
+// and could not have one: enterprise_linux:9, rhel_eus:9.6 and most other RHEL
+// CPEs of this API map to no repository. Without one, their fixes would be
+// compared with the mainline's packages, and some are above the mainline's
+// version line:
+//
+//   - the RHEL 8 fix for CVE-2025-10911 is libxslt-0:1.1.32-6.4.el8_10, and the
+//     AUS 8.4 one libxslt-0:1.1.32-8.el8_4.1, so a RHEL 8 host with the fix
+//     would still be reported; for CVE-2026-10758, liblerc-0:4.3.0-1.el10_3 in
+//     RHEL 10.3 and liblerc-0:4.3.0-8.el10_0.1 in EUS 10.0 likewise, and
+//   - the Fast Datapath libreswan-0:5.3.3-3.el9fdp (CVE-2026-77205) is compared
+//     with RHEL 9's libreswan 4.
+func rhelMajor(cpe string) (string, error) {
+	ss := strings.Split(cpe, ":")
+	if len(ss) < 5 || ss[0] != "cpe" || (ss[1] != "/o" && ss[1] != "/a") || ss[2] != "redhat" {
+		return "", nil
+	}
+
+	switch ss[3] {
+	case "enterprise_linux", "rhel_els":
+	default:
+		return "", nil
+	}
+
+	major := func() string {
+		if ss[3] == "enterprise_linux" && ss[4] == "2.1" {
+			return "2.1"
+		}
+		lhs, _, _ := strings.Cut(ss[4], ".")
+		switch lhs {
+		case "3", "4", "5", "6", "7", "8", "9", "10":
+			return lhs
+		default:
+			return ""
+		}
+	}()
+	if major == "" {
+		return "", errors.Errorf("no major version detected for RHEL CPE. cpe: %q", cpe)
+	}
+
+	if slices.ContainsFunc(ss[5:], func(s string) bool { return s != "" }) {
+		return "", nil
+	}
+
+	return major, nil
+}
+
+var (
+	// nevrPattern matches a source RPM NEVR, e.g. "curl-0:8.6.0-3.el9".
+	nevrPattern = regexp.MustCompile(`^([^/:]+)-([0-9]+:[^/:-]+-[^/:-]+)$`)
+
+	// modulePattern matches a module build <name>:<stream>-<version>.<context>,
+	// e.g. "redis:7-9050020250115104757.9", "php:7.4-8080020230118140634.cc342424".
+	modulePattern = regexp.MustCompile(`^([^/:]+:[^/:]+)-[0-9]+\.[^/:.-]+$`)
+)
+
+// buildCriterion builds the criterion for the package of an affected_release
+// entry, which is the fixed source RPM: Red Hat lists the NEVR of the SRPM that
+// the advisory ships (arch=src in its CSAF), e.g. "ipa-0:4.4.0-14.el7_3.1.1",
+// with no binary RPM named ipa.
+//
+// A package that cannot be converted into a range gets an unconverted
+// criterion, which takes no part in detection and only records what Red Hat
+// published:
+//
+//   - a module build ("redis:7-9050020250115104757.9"), whose RPMs the API does
+//     not list, under the name <module>:<stream>, and
+//   - an RPM of a module (its release with ".module+el"), without the
+//     <module>:<stream> that would tell it apart from the non-modular package of
+//     the same name. None is listed in this form as of 2026-11.
+//
+// It returns nil for a package that names no RPM: a container image
+// ("<namespace>/<name>:<tag>", listed under some RHEL CPEs, e.g.
+// "rhel9/toolbox:9.4-12.1725906880") and "kpatch-patch" with no version.
+func buildCriterion(p string) (*criterionTypes.Criterion, error) {
+	if strings.Contains(p, "/") || p == "kpatch-patch" {
+		return nil, nil
+	}
+
+	// A NEVR also matches modulePattern ("curl-0" being taken for the module
+	// name), so it is matched first.
+	if m := nevrPattern.FindStringSubmatch(p); m != nil {
+		if strings.Contains(m[2], ".module+el") {
+			return newUnconvertedCriterion(m[1], m[2], "module package without module info"), nil
+		}
+		return &criterionTypes.Criterion{
+			Type: criterionTypes.CriterionTypeVersion,
+			Version: &vcTypes.Criterion{
+				Vulnerable: true,
+				FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+				Package: vcPackageTypes.Package{
+					Type:   vcPackageTypes.PackageTypeSource,
+					Source: &vcSourcePackageTypes.Package{Name: m[1]},
+				},
+				Affected: &affectedTypes.Affected{
+					Type:  rangeTypes.RangeTypeRPM,
+					Range: []rangeTypes.Range{{LessThan: m[2]}},
+					Fixed: []string{m[2]},
+				},
+			},
+		}, nil
+	}
+
+	if m := modulePattern.FindStringSubmatch(p); m != nil {
+		return newUnconvertedCriterion(m[1], p, "module build without package list"), nil
+	}
+
+	return nil, errors.Errorf("unexpected package format. expected: %q, actual: %q", []string{"<name>-<epoch>:<version>-<release>", "<module>:<stream>-<version>.<context>", "<namespace>/<name>:<tag>", "kpatch-patch"}, p)
+}
+
+func newUnconvertedCriterion(name, fixed, description string) *criterionTypes.Criterion {
+	return &criterionTypes.Criterion{
+		Type: criterionTypes.CriterionTypeVersion,
+		Version: &vcTypes.Criterion{
+			Vulnerable: true,
+			FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+			Package: vcPackageTypes.Package{
+				Type:   vcPackageTypes.PackageTypeSource,
+				Source: &vcSourcePackageTypes.Package{Name: name},
+			},
+			Affected: &affectedTypes.Affected{
+				Type: rangeTypes.RangeTypeUnconverted,
+				Published: &affectedTypes.Published{
+					Fixed:       fixed,
+					Description: description,
+				},
+			},
+		},
+	}
 }
 
 func buildSeverities(fetched cve.CVE) ([]severityTypes.Severity, error) {
