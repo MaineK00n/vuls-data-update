@@ -413,18 +413,21 @@ func parsePage(page releaseinfo.Page, name, raw string) ([]update, error) {
 
 		hotpatch := slices.Contains(t.Header, columnHotpatchType)
 
-		// The columns an update is read out of. A table missing one of them
-		// cannot be read at all, and saying which is missing is the difference
-		// between a page to go and look at and a source that quietly halved.
-		missing := make([]string, 0, 3)
-		for _, c := range []string{columnBuild, columnDate, columnUpdateType} {
+		// The columns an update is read out of. A table missing one of them --
+		// renamed, most likely -- cannot be read at all, and it fails the run
+		// rather than being skipped: the other tables reading fine would replace
+		// the last output with one lacking this table's KBs, and a hotpatch
+		// calendar lacking them also loses its baselines, chaining the hotpatches
+		// either side of each into one line.
+		required := []string{columnKB, columnBuild, columnDate, columnUpdateType}
+		missing := make([]string, 0, len(required))
+		for _, c := range required {
 			if !slices.Contains(t.Header, c) {
 				missing = append(missing, c)
 			}
 		}
 		if len(missing) > 0 {
-			slog.Warn("update table is missing columns", slog.String("path", raw), slog.String("label", t.Label), slog.String("missing", strings.Join(missing, ", ")), slog.String("header", strings.Join(t.Header, ", ")))
-			continue
+			return nil, errors.Errorf("unexpected update table header. expected: %q among the columns, actual: %q, missing: %q, label: %q", required, t.Header, missing, t.Label)
 		}
 
 		for _, row := range t.Rows {

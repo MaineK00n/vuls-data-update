@@ -123,6 +123,22 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// A calendar whose date column is renamed cannot be read. Skipping
+			// it while the other tables read fine would drop its KBs, and with
+			// them the baselines that keep its hotpatches apart.
+			name:     "hotpatch calendar with a renamed column",
+			args:     "./testdata/fixtures/hotpatch-column-renamed",
+			hasError: true,
+		},
+		{
+			// A history whose Build column is renamed cannot be read either, and
+			// skipping it would drop its release from a run that otherwise reads
+			// fine.
+			name:     "release history with a renamed column",
+			args:     "./testdata/fixtures/history-column-renamed",
+			hasError: true,
+		},
+		{
 			// July's KB listed again at a build past August's would have it and
 			// August's superseding each other.
 			name:     "KB listed twice on one line",
