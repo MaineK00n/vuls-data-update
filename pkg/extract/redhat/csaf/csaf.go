@@ -30,6 +30,7 @@ import (
 	fixstatusTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/fixstatus"
 	vcPackageTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package"
 	vcBinaryPackageTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package/binary"
+	vcSourcePackageTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package/source"
 	segmentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment"
 	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
 	referenceTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/reference"
@@ -992,10 +993,20 @@ func buildCriterias(pids []csaf.ProductID, status status, pm map[csaf.ProductID]
 				cpeGroups[extra.cpe] = g
 			}
 			for _, vc := range vcs {
-				g.criterions = append(g.criterions, criterionTypes.Criterion{
+				c := criterionTypes.Criterion{
 					Type:    criterionTypes.CriterionTypeVersion,
 					Version: &vc,
-				})
+				}
+				// pm[pid] holds the product once per major it resolves to,
+				// so a product of a cpe whose repositories span two majors
+				// (e.g. RHSA-2022:1174) comes here twice under one cpe.
+				// Record its unconverted criterion once.
+				if vc.Affected != nil && vc.Affected.Type == rangeTypes.RangeTypeUnconverted && slices.ContainsFunc(g.criterions, func(e criterionTypes.Criterion) bool {
+					return criterionTypes.Compare(e, c) == 0
+				}) {
+					continue
+				}
+				g.criterions = append(g.criterions, c)
 			}
 		}
 	}
@@ -1050,6 +1061,38 @@ func buildVersionCriterion(pk productKey, extra productExtra, status status) ([]
 					Type:  rangeTypes.RangeTypeRPM,
 					Range: []rangeTypes.Range{{LessThan: pk.version}},
 					Fixed: []string{pk.version},
+				},
+			})
+		}
+
+		// A product whose RPMs are all source RPMs has no binary RPM to
+		// compare an installed package with. Rather than drop it, record
+		// the fix of the source package in an unconverted criterion, which
+		// takes no part in detection. The binary RPMs built from it, when
+		// the advisory lists them, carry names of their own and get
+		// criteria of their own; for some there are none (e.g. SLOF and
+		// seabios in the virt-devel module of RHSA-2023:5264).
+		if !slices.ContainsFunc(extra.arches, func(x string) bool { return x != "src" }) {
+			vcs = append(vcs, vcTypes.Criterion{
+				Vulnerable: true,
+				FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+				Package: vcPackageTypes.Package{
+					Type: vcPackageTypes.PackageTypeSource,
+					Source: &vcSourcePackageTypes.Package{
+						Name: func() string {
+							if pk.modularitylabel != "" {
+								return fmt.Sprintf("%s::%s", pk.modularitylabel, pk.name)
+							}
+							return pk.name
+						}(),
+					},
+				},
+				Affected: &affectedTypes.Affected{
+					Type: rangeTypes.RangeTypeUnconverted,
+					Published: &affectedTypes.Published{
+						Fixed:       pk.version,
+						Description: "source package without binary package",
+					},
 				},
 			})
 		}
