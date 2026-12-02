@@ -1,15 +1,19 @@
 package http_test
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/pkg/errors"
 
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
@@ -130,13 +134,13 @@ func TestClient_PipelineGet_error(t *testing.T) {
 			name:    "continuation",
 			url:     "https://example.com/2026/advisory.json",
 			status:  http.StatusNotFound,
-			wantErr: "err in goroutine: continuation, url: https://example.com/2026/advisory.json: error response with status code 404",
+			wantErr: "1 of 1 requests failed: continuation, url: https://example.com/2026/advisory.json: error response with status code 404",
 		},
 		{
 			name:    "continuation, password in the URL",
 			url:     "https://user:password@example.com/2026/advisory.json",
 			status:  http.StatusNotFound,
-			wantErr: "err in goroutine: continuation, url: https://user:xxxxx@example.com/2026/advisory.json: error response with status code 404",
+			wantErr: "1 of 1 requests failed: continuation, url: https://user:xxxxx@example.com/2026/advisory.json: error response with status code 404",
 		},
 		{
 			// The request itself failed, so the continuation is never called,
@@ -144,7 +148,7 @@ func TestClient_PipelineGet_error(t *testing.T) {
 			name:    "do, password in the URL",
 			url:     "https://user:password@example.com/2026/advisory.json",
 			status:  http.StatusInternalServerError,
-			wantErr: "err in goroutine: do: http request, url: https://user:xxxxx@example.com/2026/advisory.json: ",
+			wantErr: "1 of 1 requests failed: do: http request, url: https://user:xxxxx@example.com/2026/advisory.json: ",
 		},
 	}
 	for _, tt := range tests {
@@ -166,6 +170,97 @@ func TestClient_PipelineGet_error(t *testing.T) {
 				if err != nil && strings.Contains(err.Error(), s) {
 					t.Errorf("PipelineGet() error = %v, want it not to contain %q", err, s)
 				}
+			}
+		})
+	}
+}
+
+func TestClient_PipelineGet_errors(t *testing.T) {
+	urls := func(n int) []string {
+		us := make([]string, 0, n)
+		for i := range n {
+			us = append(us, fmt.Sprintf("https://example.com/%d.json", i))
+		}
+		return us
+	}
+	named := regexp.MustCompile(`continuation, url: (\S+): `)
+
+	tests := []struct {
+		name string
+		urls []string
+		// fail lists the URLs answered with a 404, in request order.
+		fail        []string
+		concurrency int
+		// laterSooner answers request i of n after (n-i)*10 ms, so that the
+		// later requests finish first.
+		laterSooner bool
+		wantPrefix  string
+	}{
+		{
+			// A failed request does not stop the others, so the error names
+			// every one that failed, and none that did not. One at a time,
+			// the request after the first failure is made only if a failure
+			// stops nothing.
+			name:        "every failure is named",
+			urls:        urls(3),
+			fail:        []string{"https://example.com/0.json", "https://example.com/2.json"},
+			concurrency: 1,
+			wantPrefix:  "2 of 3 requests failed: ",
+		},
+		{
+			// However many fail, as when a source is down for the whole
+			// run, each of them is named.
+			name:        "every failure is named, however many",
+			urls:        urls(25),
+			fail:        urls(25),
+			concurrency: 4,
+			wantPrefix:  "25 of 25 requests failed: ",
+		},
+		{
+			// The failures are named in the order of the requests, not in
+			// the order they finish in.
+			name:        "failures are named in request order",
+			urls:        urls(8),
+			fail:        urls(8),
+			concurrency: 8,
+			laterSooner: true,
+			wantPrefix:  "8 of 8 requests failed: ",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if tt.laterSooner {
+					i, err := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/"), ".json"))
+					if err != nil {
+						http.Error(w, err.Error(), http.StatusInternalServerError)
+						return
+					}
+					time.Sleep(time.Duration(len(tt.urls)-i) * 10 * time.Millisecond)
+				}
+				if slices.Contains(tt.fail, fmt.Sprintf("https://example.com%s", r.URL.Path)) {
+					w.WriteHeader(http.StatusNotFound)
+					return
+				}
+				w.WriteHeader(http.StatusOK)
+			}))
+
+			err := utilhttp.NewClient(utilhttp.WithClientHTTPClient(ts.Client()), utilhttp.WithClientRetryMax(0)).PipelineGet(tt.urls, tt.concurrency, 0, true, func(resp *http.Response) error {
+				defer resp.Body.Close()
+				if resp.StatusCode != http.StatusOK {
+					return errors.Errorf("error response with status code %d", resp.StatusCode)
+				}
+				return nil
+			})
+			if err == nil || !strings.HasPrefix(err.Error(), tt.wantPrefix) {
+				t.Fatalf("PipelineGet() error = %v, want it to start with %q", err, tt.wantPrefix)
+			}
+			got := make([]string, 0, len(tt.fail))
+			for _, m := range named.FindAllStringSubmatch(err.Error(), -1) {
+				got = append(got, m[1])
+			}
+			if diff := cmp.Diff(tt.fail, got); diff != "" {
+				t.Errorf("PipelineGet() error names other requests than failed, or in another order (-expected +got):\n%s", diff)
 			}
 		})
 	}
