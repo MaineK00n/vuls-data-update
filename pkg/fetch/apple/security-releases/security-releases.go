@@ -509,8 +509,13 @@ func blocks(s *goquery.Selection) []block {
 // normText returns the text of s with non-breaking spaces replaced by spaces,
 // runs of spaces collapsed, and empty lines removed.
 func normText(s *goquery.Selection) string {
+	return normString(s.Text())
+}
+
+// normString is normText for text already taken out of the document.
+func normString(t string) string {
 	var lines []string
-	for l := range strings.SplitSeq(strings.ReplaceAll(s.Text(), "\u00a0", " "), "\n") {
+	for l := range strings.SplitSeq(strings.ReplaceAll(t, "\u00a0", " "), "\n") {
 		if l := strings.Join(strings.Fields(l), " "); l != "" {
 			lines = append(lines, l)
 		}
@@ -669,45 +674,91 @@ func (l *List) parseTable(tab *goquery.Selection, pageURL *url.URL) error {
 
 func (l *List) parseListItems(ul *goquery.Selection, pageURL *url.URL) error {
 	for _, li := range ul.ChildrenFiltered("li").EachIter() {
-		var r Release
-		if a := li.Find("a").First(); a.Length() > 0 {
-			if href, ok := a.Attr("href"); ok {
-				u, err := pageURL.Parse(href)
-				if err != nil {
-					return errors.Wrapf(err, "parse release link %s. list: %s", href, l.ID)
-				}
-				r.URL = u.String()
-			}
-			li = li.Clone()
-			name, err := nameLinks(li.Find("a").First(), pageURL)
-			if err != nil {
-				return errors.Wrapf(err, "find the links naming %s. list: %s", r.URL, l.ID)
-			}
-			// one line, even where a line break separates the links
-			r.Name = strings.Join(strings.Fields(name.Text()), " ")
-			name.Remove()
-			r.Text = normText(li)
-		} else {
-			r.Name = normText(li)
+		rs, err := itemReleases(li.Clone(), pageURL)
+		if err != nil {
+			return errors.Wrapf(err, "parse list item. list: %s", l.ID)
 		}
-		l.Releases = append(l.Releases, r)
+		l.Releases = append(l.Releases, rs...)
 	}
 	return nil
 }
 
-// nameLinks returns the link a that opens a list item, together with the
+// releaseBoundary stands in for the links naming each release while
+// itemReleases cuts an item's text into the releases' texts. HTML parsing
+// drops NUL characters from text, so the page cannot contain one.
+const releaseBoundary = "\x00"
+
+// itemReleases returns the releases a list item names, one for each page it
+// links to. An item almost always names one, but on the 2008-2009 list the
+// item of Apple Remote Desktop 3.2.2 (HT3145) runs on into iPhone 2.1
+// (HT3129), which only its link sets apart. The first link to a page names
+// a release, with nameLinks; a further link to that page stays in the text,
+// as does an <a> without an href. Each release's text runs up to the next
+// release's name, and the first release also takes any text before its own.
+// An item without links is one release, named by its whole text. li is
+// modified, so pass a clone.
+func itemReleases(li *goquery.Selection, pageURL *url.URL) ([]Release, error) {
+	var (
+		rs    []Release
+		names []*goquery.Selection
+	)
+	pages := make(map[string]struct{})
+	for _, a := range li.Find("a[href]").EachIter() {
+		p, err := linkedPage(a, pageURL)
+		if err != nil {
+			return nil, errors.Wrap(err, "resolve link")
+		}
+		if _, ok := pages[p]; ok {
+			continue
+		}
+		pages[p] = struct{}{}
+
+		href := a.AttrOr("href", "")
+		u, err := pageURL.Parse(href)
+		if err != nil {
+			return nil, errors.Wrapf(err, "parse release link %s", href)
+		}
+		name, err := nameLinks(a, pageURL)
+		if err != nil {
+			return nil, errors.Wrapf(err, "find the links naming %s", u)
+		}
+		rs = append(rs, Release{
+			// one line, even where a line break separates the links
+			Name: strings.Join(strings.Fields(name.Text()), " "),
+			URL:  u.String(),
+		})
+		names = append(names, name)
+	}
+	if len(rs) == 0 {
+		return []Release{{Name: normText(li)}}, nil
+	}
+
+	for _, name := range names {
+		name.First().ReplaceWithNodes(&html.Node{Type: html.TextNode, Data: releaseBoundary})
+		name.Slice(1, goquery.ToEnd).Remove()
+	}
+	texts := strings.Split(li.Text(), releaseBoundary)
+	if len(texts) != len(rs)+1 {
+		return nil, errors.Errorf("unexpected number of release texts. expected: %d, actual: %d", len(rs)+1, len(texts))
+	}
+	texts[1] = texts[0] + texts[1]
+	for i := range rs {
+		rs[i].Text = normString(texts[i+1])
+	}
+	return rs, nil
+}
+
+// nameLinks returns the link a that names a release, together with the
 // links to the same page that follow it with nothing but whitespace in
 // between, and that whitespace. A few items split the release name across
 // such links, e.g. <a>i</a><a>Tunes 9.0.1</a> (HT3884) and
 // <a>Mac OS X v10.5.4 /</a> <a>Security Update 2008-004</a> (HT2163),
-// where the first link alone gives "i" and "Mac OS X v10.5.4 /".
+// where the first link alone gives "i" and "Mac OS X v10.5.4 /". a must
+// have an href.
 func nameLinks(a *goquery.Selection, pageURL *url.URL) (*goquery.Selection, error) {
 	page, err := linkedPage(a, pageURL)
 	if err != nil {
 		return nil, errors.Wrap(err, "resolve link")
-	}
-	if page == "" {
-		return a, nil
 	}
 
 	name := a

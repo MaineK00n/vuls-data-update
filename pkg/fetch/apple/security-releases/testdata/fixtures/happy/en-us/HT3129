@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head><title>About the security content of iPhone v2.1 - Apple Support</title></head>
+<body>
+<div class="main section viewport-content" role="main" id="content">
+    <div id="sections">
+        <div class="alignment">
+            <h1 class="gb-header">About the security content of iPhone v2.1</h1>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">This document describes the security content of iPhone v2.1.</p>
+        </div>
+        <div class="alignment">
+            <h4 class="gb-header">iPhone v2.1</h4>
+        </div>
+        <div class="alignment">
+            <ul role="list" class="list gb-list">
+                <li role="listitem" class="gb-list_item">
+                    <p class="gb-paragraph"><b>Application Sandbox</b></p>
+                </li>
+            </ul>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">CVE-ID: CVE-2008-3631</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Available for: iPhone v2.0 through v2.0.2</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Impact: An application may be able to read another application's files</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Description: The Application Sandbox does not properly enforce access restrictions between third-party applications.</p>
+        </div>
+        <div class="alignment">
+            <ul role="list" class="list gb-list">
+                <li role="listitem" class="gb-list_item">
+                    <p class="gb-paragraph"><b>CoreGraphics</b></p>
+                </li>
+            </ul>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">CVE-ID: CVE-2008-1806, CVE-2008-1807, CVE-2008-1808</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Available for: iPhone v1.0 through v2.0.2</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Impact: Multiple vulnerabilities in FreeType v2.3.5</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Description: Multiple vulnerabilities exist in FreeType v2.3.5, the most serious of which may lead to arbitrary code execution when accessing maliciously crafted font data.</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>
