@@ -139,6 +139,14 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// Its KB column renamed, a history lacks what used to tell an
+			// update table from a lifecycle one, and would be skipped as the
+			// latter while 1709 reads fine, dropping every 1507 KB.
+			name:     "release history with its KB column renamed",
+			args:     "./testdata/fixtures/kb-column-renamed",
+			hasError: true,
+		},
+		{
 			// July's KB listed again at a build past August's would have it and
 			// August's superseding each other.
 			name:     "KB listed twice on one line",
@@ -146,9 +154,9 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
-			// Every table of one page skipped, here for a renamed KB column,
-			// reads as no updates from it while the other pages read fine. That
-			// is not a dataset to replace the last one with.
+			// Every row of one page skipped, here for KB cells restyled to the
+			// bare number, reads as no updates from it while the other pages
+			// read fine. That is not a dataset to replace the last one with.
 			name:     "no update read",
 			args:     "./testdata/fixtures/no-update",
 			hasError: true,
