@@ -31,7 +31,7 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
-			// A bot check of some 3 KB: only its start is quoted.
+			// A bot check of about 2.4 KB: only its start is quoted.
 			name:     "text/html",
 			args:     []string{"FG-IR-24-259"},
 			hasError: true,
