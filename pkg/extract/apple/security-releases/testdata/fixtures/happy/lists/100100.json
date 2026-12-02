@@ -4,6 +4,12 @@
 	"title": "Apple security releases",
 	"releases": [
 		{
+			"name": "macOS Golden Gate 27.2",
+			"url": "https://support.apple.com/en-us/149521",
+			"available_for": "macOS Golden Gate",
+			"release_date": "26 Oct 2026"
+		},
+		{
 			"name": "macOS Tahoe 26.6",
 			"url": "https://support.apple.com/en-us/128067",
 			"available_for": "macOS Tahoe",
