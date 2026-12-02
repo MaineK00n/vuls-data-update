@@ -15,7 +15,10 @@ type Repository struct {
 	// content, as "<program> <version>", in the order they wrote it. A raw
 	// repository's are the ones its commit names in its trailers; an extracted
 	// repository's start with the extractor, followed by any program that
-	// rewrote its output. The order is the record, so it is never sorted.
+	// rewrote its output. An extractor run in a program that replaced
+	// vuls-data-update also names the replacement, as `go version -m` prints
+	// it: "vuls-data-update <version> => <path> <version>". The order is the
+	// record, so it is never sorted.
 	Builds []string `json:"builds,omitempty"`
 }
 
