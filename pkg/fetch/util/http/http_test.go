@@ -1,9 +1,12 @@
 package http_test
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -165,5 +168,140 @@ func TestClient_PipelineGet_error(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestBufferBody(t *testing.T) {
+	const body = `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`
+
+	tests := []struct {
+		name   string
+		buffer bool
+		// cut is how many responses are cut off partway through the body
+		// before one is sent whole.
+		cut          int
+		want         string
+		wantRequests int
+		hasError     bool
+	}{
+		{
+			// The body is read within the retry loop, so a cut one is asked
+			// for again, for as many retries as the client has.
+			name:         "buffered",
+			buffer:       true,
+			cut:          2,
+			want:         body,
+			wantRequests: 3,
+		},
+		{
+			name:         "buffered, retries run out",
+			buffer:       true,
+			cut:          3,
+			wantRequests: 3,
+			hasError:     true,
+		},
+		{
+			// Without it, the response is returned once its header is in, and
+			// the cut fails whatever reads the body, with no retry.
+			name:         "not buffered",
+			cut:          1,
+			wantRequests: 1,
+			hasError:     true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var requests atomic.Int64
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+				if requests.Add(1) > int64(tt.cut) {
+					_, _ = io.WriteString(w, body)
+					return
+				}
+				// Half of the body, and then the connection is gone.
+				_, _ = io.WriteString(w, body[:len(body)/2])
+				_ = http.NewResponseController(w).Flush()
+				panic(http.ErrAbortHandler)
+			}))
+
+			hc := ts.Client()
+			transport := hc.Transport
+			if tt.buffer {
+				hc = utilhttp.BufferBody(hc)
+				if ts.Client().Transport != transport {
+					t.Error("BufferBody() changed the Transport of the client passed in")
+				}
+			}
+			client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(hc), utilhttp.WithClientRetryMax(2), utilhttp.WithClientRetryWaitMin(time.Millisecond), utilhttp.WithClientRetryWaitMax(time.Millisecond))
+
+			got, err := func() (string, error) {
+				resp, err := client.Get("https://example.com/updates")
+				if err != nil {
+					return "", err
+				}
+				defer resp.Body.Close()
+				bs, err := io.ReadAll(resp.Body)
+				return string(bs), err
+			}()
+			switch {
+			case err != nil && !tt.hasError:
+				t.Error("unexpected error:", err)
+			case err == nil && tt.hasError:
+				t.Error("expected error has not occurred")
+			case err == nil && got != tt.want:
+				t.Errorf("body = %q, want %q", got, tt.want)
+			}
+			if n := requests.Load(); n != int64(tt.wantRequests) {
+				t.Errorf("requests = %d, want %d", n, tt.wantRequests)
+			}
+		})
+	}
+}
+
+// closeIdleCounter is a transport that counts the calls to its
+// CloseIdleConnections.
+type closeIdleCounter struct {
+	http.RoundTripper
+	calls int
+}
+
+func (c *closeIdleCounter) CloseIdleConnections() {
+	c.calls++
+}
+
+func TestBufferBody_CloseIdleConnections(t *testing.T) {
+	// The client closes idle connections when it gives up on a request, and
+	// http.Client passes the call only to a transport that has the method.
+	inner := &closeIdleCounter{RoundTripper: http.DefaultTransport}
+	client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(utilhttp.BufferBody(&http.Client{Transport: inner})))
+	client.HTTPClient.CloseIdleConnections()
+	if inner.calls != 1 {
+		t.Errorf("CloseIdleConnections calls on the inner transport = %d, want 1", inner.calls)
+	}
+}
+
+func TestBufferBody_nil(t *testing.T) {
+	// A nil client stands for the pooled default, which reaches the server
+	// only on loopback, not on the in-memory network of ts.Client().
+	ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "whole")
+	}))
+	ts.Start()
+
+	hc := utilhttp.BufferBody(nil)
+	if hc == nil {
+		t.Fatal("BufferBody(nil) = nil")
+	}
+	resp, err := hc.Get(ts.URL)
+	if err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+	defer resp.Body.Close()
+	bs, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+	if string(bs) != "whole" {
+		t.Errorf("body = %q, want %q", bs, "whole")
 	}
 }

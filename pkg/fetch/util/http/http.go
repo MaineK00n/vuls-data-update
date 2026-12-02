@@ -142,6 +142,64 @@ func NewClient(opts ...ClientOption) *Client {
 	}
 }
 
+// BufferBody returns a copy of hc that reads each response body whole before it
+// returns the response, for WithClientHTTPClient. A body cut off partway, as by
+// a connection reset, then fails the request within the retry loop and is asked
+// for again, where it would otherwise fail whatever reads the body. Each body is
+// held in memory, and a response streamed or upgraded is not handed on until it
+// ends, so it is for clients whose responses are documents of modest size.
+//
+// A nil hc stands for the pooled client that NewClient uses by default, as it
+// does for WithClientHTTPClient. hc itself is left as it was.
+func BufferBody(hc *http.Client) *http.Client {
+	if hc == nil {
+		hc = cleanhttp.DefaultPooledClient()
+	}
+	c := *hc
+	c.Transport = bufferBodyTransport{next: c.Transport}
+	return &c
+}
+
+// bufferBodyTransport reads each response body whole within the round trip, so
+// that an error in reading it is an error of the round trip, which the client
+// retries.
+type bufferBodyTransport struct {
+	next http.RoundTripper
+}
+
+func (t bufferBodyTransport) transport() http.RoundTripper {
+	if t.next == nil {
+		return http.DefaultTransport
+	}
+	return t.next
+}
+
+func (t bufferBodyTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := t.transport().RoundTrip(req)
+	if err != nil {
+		// As it is: the retry policy tells some errors apart by their type,
+		// such as a certificate that does not verify, which is not retried.
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	bs, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, errors.Wrap(err, "read response body")
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(bs))
+
+	return resp, nil
+}
+
+// CloseIdleConnections passes the call on, as http.Client only makes it on a
+// transport that has the method. The client makes it when it gives up.
+func (t bufferBodyTransport) CloseIdleConnections() {
+	if c, ok := t.transport().(interface{ CloseIdleConnections() }); ok {
+		c.CloseIdleConnections()
+	}
+}
+
 type requestOptions struct {
 	header http.Header
 	body   []byte
