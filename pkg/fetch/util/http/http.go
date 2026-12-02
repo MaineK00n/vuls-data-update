@@ -2,9 +2,10 @@ package http
 
 import (
 	"bytes"
-	"context"
+	stderrors "errors"
 	"io"
 	"net/http"
+	"slices"
 	"time"
 
 	cleanhttp "github.com/hashicorp/go-cleanhttp"
@@ -321,6 +322,12 @@ func (c *Client) Do(req *retryablehttp.Request) (*http.Response, error) {
 	return resp, nil
 }
 
+// PipelineDo makes the requests, at most concurrency of them at a time (a
+// negative concurrency means no limit), and hands each response to cont. A
+// request that fails, or whose continuation fails, does not stop the others.
+// Once all are done, the error counts the ones that failed and wraps every one
+// of them, in the order of reqs, so a run shows all of a source's broken files,
+// not only the first.
 func (c *Client) PipelineDo(reqs []*retryablehttp.Request, concurrency int, wait time.Duration, noProgress bool, cont func(resp *http.Response) error) error {
 	// errgroup reads a negative limit as "no limit" and a positive one as
 	// the limit itself, but gives zero an unbuffered semaphore, so the
@@ -331,14 +338,6 @@ func (c *Client) PipelineDo(reqs []*retryablehttp.Request, concurrency int, wait
 		return errors.Errorf("unexpected concurrency. expected: %s, actual: %d", "a non-zero number", concurrency)
 	}
 
-	reqChan := make(chan *retryablehttp.Request)
-	go func() {
-		defer close(reqChan)
-		for _, req := range reqs {
-			reqChan <- req
-		}
-	}()
-
 	bar := func() *progressbar.ProgressBar {
 		if noProgress {
 			return progressbar.DefaultSilent(int64(len(reqs)))
@@ -346,36 +345,44 @@ func (c *Client) PipelineDo(reqs []*retryablehttp.Request, concurrency int, wait
 		return progressbar.Default(int64(len(reqs)))
 	}()
 
-	g, ctx := errgroup.WithContext(context.Background())
+	// A failed request is traced by the URL it asked for, before any
+	// redirect. Do's error already names it, but a continuation's error,
+	// such as an unexpected status or a body that does not decode, does
+	// not.
+	do := func(req *retryablehttp.Request) error {
+		resp, err := c.Do(req)
+		if err != nil {
+			return errors.Wrap(err, "do")
+		}
+		if err := cont(resp); err != nil {
+			return errors.Wrapf(err, "continuation, url: %s", req.URL.Redacted())
+		}
+		return nil
+	}
+
+	// errs holds each request's error at the request's index, nil if it
+	// succeeded, so the error lists the failures in the order of reqs,
+	// however the requests finish.
+	errs := make([]error, len(reqs))
+	var g errgroup.Group
 	g.SetLimit(concurrency)
-	for req := range reqChan {
+	for i, req := range reqs {
 		g.Go(func() error {
 			defer func() {
 				time.Sleep(wait)
 				_ = bar.Add(1)
 			}()
 
-			// A failed request is traced by the URL it asked for, before any
-			// redirect. Do's error already names it, but a continuation's error,
-			// such as an unexpected status or a body that does not decode, does
-			// not.
-			resp, err := c.Do(req)
-			if err != nil {
-				return errors.Wrap(err, "do")
-			}
-			if err := cont(resp); err != nil {
-				return errors.Wrapf(err, "continuation, url: %s", req.URL.Redacted())
-			}
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			default:
-				return nil
-			}
+			errs[i] = do(req)
+			return errs[i]
 		})
 	}
+	// Wait returns only the first failure. But a Group without a context
+	// runs every request whatever the others do, so by now every request's
+	// error is in errs.
 	if err := g.Wait(); err != nil {
-		return errors.Wrap(err, "err in goroutine")
+		failures := slices.DeleteFunc(errs, func(err error) bool { return err == nil })
+		return errors.Wrapf(stderrors.Join(failures...), "%d of %d requests failed", len(failures), len(reqs))
 	}
 
 	_ = bar.Close()
