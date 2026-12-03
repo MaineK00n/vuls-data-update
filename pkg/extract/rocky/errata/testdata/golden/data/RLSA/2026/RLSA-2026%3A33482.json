@@ -386,8 +386,7 @@
 									"affected": {
 										"type": "unconverted",
 										"published": {
-											"fixed": "0:26.4.27-1.module+el9.8.0+40229+87be66a2",
-											"description": "module package without module info"
+											"fixed": "0:26.4.27-1.module+el9.8.0+40229+87be66a2"
 										}
 									}
 								}
@@ -411,8 +410,7 @@
 									"affected": {
 										"type": "unconverted",
 										"published": {
-											"fixed": "0:26.4.27-1.module+el9.8.0+40229+87be66a2",
-											"description": "module package without module info"
+											"fixed": "0:26.4.27-1.module+el9.8.0+40229+87be66a2"
 										}
 									}
 								}
@@ -436,8 +434,7 @@
 									"affected": {
 										"type": "unconverted",
 										"published": {
-											"fixed": "0:26.4.27-1.module+el9.8.0+40229+87be66a2",
-											"description": "module package without module info"
+											"fixed": "0:26.4.27-1.module+el9.8.0+40229+87be66a2"
 										}
 									}
 								}
