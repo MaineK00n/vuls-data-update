@@ -34,6 +34,14 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			name:     "no-kbuild",
+			hasError: true,
+		},
+		{
+			name:     "truncated-xz",
+			hasError: true,
+		},
+		{
 			name:     "nothing-released",
 			hasError: true,
 		},
