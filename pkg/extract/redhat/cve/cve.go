@@ -163,7 +163,9 @@ func Extract(args string, opts ...Option) error {
 //
 // The CSAF, VEX and OVAL data sources keep the RHEL update streams (EUS, AUS, ...), the
 // add-ons and the layered products apart from RHEL with repositories. This one cannot, so
-// it covers only RHEL itself: the mainline and ELS of each major (see rhelMajor).
+// only the fixes of the mainline and ELS of each major take part in detection; those of
+// the update streams are recorded as unconverted criteria, and the add-ons and layered
+// products are left out (see rhelMajor).
 func extract(fetched cve.CVE, raws []string) (dataTypes.Data, error) {
 	ss, err := buildSeverities(fetched)
 	if err != nil {
@@ -208,13 +210,18 @@ func extract(fetched cve.CVE, raws []string) (dataTypes.Data, error) {
 }
 
 // buildDetections builds a Detection per RHEL major from affected_release: one
-// criterion per fixed source RPM, ORed together. A package listed alike under
-// both CPE parts (cpe:/o:redhat:enterprise_linux:9 and
-// cpe:/a:redhat:enterprise_linux:9) gets one criterion.
+// criterion per fixed source RPM, ORed together with the unconverted criteria
+// of the same major, which accept nothing and so cannot change the result.
+// Identical criteria get one: a package listed alike under both CPE parts
+// (cpe:/o:redhat:enterprise_linux:9 and cpe:/a:redhat:enterprise_linux:9), or a
+// module build listed alike for several update streams (rhel_aus:8.4,
+// rhel_tus:8.4, rhel_e4s:8.4). The criterion for the fix of an update stream
+// names the stream's CPE, so one listed alike for rhel_aus:8.4 and
+// rhel_eus_long_life:8.4 gets a criterion per stream.
 func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 	cm := make(map[string][]criterionTypes.Criterion)
 	for _, r := range fetched.AffectedRelease {
-		major, err := rhelMajor(r.Cpe)
+		major, stream, err := rhelMajor(r.Cpe)
 		if err != nil {
 			return nil, errors.Wrapf(err, "detect major version of %q", r.Cpe)
 		}
@@ -222,7 +229,12 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 			continue
 		}
 
-		c, err := buildCriterion(*r.Package)
+		var streamCPE string
+		if stream {
+			streamCPE = r.Cpe
+		}
+
+		c, err := buildCriterion(*r.Package, streamCPE)
 		if err != nil {
 			slog.Warn("skip affected_release package of unexpected format", slog.String("vulnerability_id", fetched.Name), slog.String("cpe", r.Cpe), slog.String("package", *r.Package), slog.Any("err", err))
 			continue
@@ -252,23 +264,27 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 	return ds, nil
 }
 
-// rhelMajor returns the RHEL major release that the CPE of a RHEL mainline or
-// ELS (Extended Life Cycle Support) names: "9" for
-// cpe:/o:redhat:enterprise_linux:9 and cpe:/a:redhat:enterprise_linux:9, "10"
-// for cpe:/o:redhat:enterprise_linux:10.2, "7" for cpe:/o:redhat:rhel_els:7,
-// "2.1" for cpe:/o:redhat:enterprise_linux:2.1. Like vex v1, it accepts both the
-// /o and the /a part, and an error for such a CPE whose major is not a known one
-// means the CPE format changed upstream, so the extraction fails loudly instead
-// of losing every entry with that CPE. ELS continues the mainline after its end
-// of maintenance, so its fixes are on the mainline's version line, above its
-// last fix.
+// rhelMajor returns the RHEL major release that a RHEL CPE names, and whether
+// the CPE is that of an update stream: "9" for cpe:/o:redhat:enterprise_linux:9,
+// cpe:/a:redhat:enterprise_linux:9 and cpe:/a:redhat:rhel_eus:9.6, "10" for
+// cpe:/o:redhat:enterprise_linux:10.2 and cpe:/o:redhat:enterprise_linux_eus:10.0,
+// "7" for cpe:/o:redhat:rhel_els:7, "2.1" for cpe:/o:redhat:enterprise_linux:2.1.
+// Like vex v1, it accepts both the /o and the /a part, and an error for a RHEL
+// CPE whose major is not a known one means the CPE format changed upstream, so
+// the extraction fails loudly instead of losing every entry with that CPE.
+//
+// The fixes of the mainline (enterprise_linux) and of ELS (Extended Life Cycle
+// Support, rhel_els) take part in detection. ELS continues the mainline after
+// its end of maintenance, so its fixes are on the mainline's version line, above
+// its last fix.
+//
+// The update streams branch off at a minor release: EUS (rhel_eus,
+// enterprise_linux_eus), Enhanced EUS (rhel_eus_long_life), AUS, E4S, TUS and
+// Mission Critical (rhel_mission_critical). Their fixes are recorded as
+// unconverted criteria, which take no part in detection (see buildCriterion).
 //
 // It returns "" for every other CPE, whose entries are left out:
 //
-//   - an update stream that branches off at a minor release: EUS
-//     (cpe:/a:redhat:rhel_eus:9.6, cpe:/o:redhat:enterprise_linux_eus:10.0),
-//     Enhanced EUS (rhel_eus_long_life), AUS, E4S, TUS and Mission Critical
-//     (rhel_mission_critical),
 //   - a RHEL CPE with a variant (cpe:/a:redhat:enterprise_linux:8::nfv,
 //     cpe:/o:redhat:enterprise_linux:9::fastdatapath, ...), which names an
 //     add-on repository, and
@@ -276,7 +292,8 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 //     product (cpe:/a:redhat:openshift:4.18::el9,
 //     cpe:/a:redhat:logging:5.8::el9).
 //
-// vex v1 and csaf keep these apart from the mainline with the repositories that
+// vex v1 and csaf keep the update streams, the variants, the add-ons and the
+// layered products apart from the mainline with the repositories that
 // repository-to-cpe maps their CPE to. This extractor has no such restriction,
 // and could not have one: enterprise_linux:9, rhel_eus:9.6 and most other RHEL
 // CPEs of this API map to no repository. Without one, their fixes would be
@@ -289,16 +306,19 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 //     RHEL 10.3 and liblerc-0:4.3.0-8.el10_0.1 in EUS 10.0 likewise, and
 //   - the Fast Datapath libreswan-0:5.3.3-3.el9fdp (CVE-2026-77205) is compared
 //     with RHEL 9's libreswan 4.
-func rhelMajor(cpe string) (string, error) {
+func rhelMajor(cpe string) (string, bool, error) {
 	ss := strings.Split(cpe, ":")
 	if len(ss) < 5 || ss[0] != "cpe" || (ss[1] != "/o" && ss[1] != "/a") || ss[2] != "redhat" {
-		return "", nil
+		return "", false, nil
 	}
 
+	var stream bool
 	switch ss[3] {
 	case "enterprise_linux", "rhel_els":
+	case "enterprise_linux_eus", "rhel_eus", "rhel_eus_long_life", "rhel_aus", "rhel_e4s", "rhel_tus", "rhel_mission_critical":
+		stream = true
 	default:
-		return "", nil
+		return "", false, nil
 	}
 
 	major := func() string {
@@ -314,14 +334,14 @@ func rhelMajor(cpe string) (string, error) {
 		}
 	}()
 	if major == "" {
-		return "", errors.Errorf("no major version detected for RHEL CPE. cpe: %q", cpe)
+		return "", false, errors.Errorf("no major version detected for RHEL CPE. cpe: %q", cpe)
 	}
 
 	if slices.ContainsFunc(ss[5:], func(s string) bool { return s != "" }) {
-		return "", nil
+		return "", false, nil
 	}
 
-	return major, nil
+	return major, stream, nil
 }
 
 var (
@@ -338,9 +358,16 @@ var (
 // the advisory ships (arch=src in its CSAF), e.g. "ipa-0:4.4.0-14.el7_3.1.1",
 // with no binary RPM named ipa.
 //
+// stream is the CPE of the update stream that the entry is for (see
+// rhelMajor), or "" for the mainline and ELS. The fix of an update stream gets
+// an unconverted criterion described as "update stream <CPE>", e.g. "update
+// stream cpe:/a:redhat:rhel_eus:9.6": its EVR is a version that could be
+// compared, but nothing tells a host of the stream apart, so it is recorded,
+// not detected.
+//
 // A package that cannot be converted into a range gets an unconverted
-// criterion, which takes no part in detection and only records what Red Hat
-// published:
+// criterion as well, whichever stream it is for, which takes no part in
+// detection and only records what Red Hat published:
 //
 //   - a module build ("redis:7-9050020250115104757.9"), whose RPMs the API does
 //     not list, under the name <module>:<stream>, and
@@ -351,7 +378,7 @@ var (
 // It returns nil for a package that names no RPM: a container image
 // ("<namespace>/<name>:<tag>", listed under some RHEL CPEs, e.g.
 // "rhel9/toolbox:9.4-12.1725906880") and "kpatch-patch" with no version.
-func buildCriterion(p string) (*criterionTypes.Criterion, error) {
+func buildCriterion(p, stream string) (*criterionTypes.Criterion, error) {
 	if strings.Contains(p, "/") || p == "kpatch-patch" {
 		return nil, nil
 	}
@@ -361,6 +388,9 @@ func buildCriterion(p string) (*criterionTypes.Criterion, error) {
 	if m := nevrPattern.FindStringSubmatch(p); m != nil {
 		if strings.Contains(m[2], ".module+el") {
 			return newUnconvertedCriterion(m[1], m[2], "module package without module info"), nil
+		}
+		if stream != "" {
+			return newUnconvertedCriterion(m[1], m[2], fmt.Sprintf("update stream %s", stream)), nil
 		}
 		return &criterionTypes.Criterion{
 			Type: criterionTypes.CriterionTypeVersion,
