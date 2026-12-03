@@ -106,6 +106,35 @@ func TestKernelAdvisories(t *testing.T) {
 			}},
 		},
 		{
+			name: "source package with a module name only",
+			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
+				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "module_name": "kernel", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"}
+			]}`,
+		},
+		{
+			name: "source package with a module stream only",
+			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
+				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "module_stream": "rhel9", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"}
+			]}`,
+		},
+		{
+			name: "binary packages with a module name or stream only",
+			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
+				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "kmod-a-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "module_name": "kmod-a", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "kmod-b-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "module_stream": "rhel9", "product_name": "Rocky Linux 9 x86_64"}
+			]}`,
+			want: []rhelkernel.Advisory{{
+				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
+				Builds: []rhelkernel.Build{
+					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
+				},
+			}},
+		},
+		{
 			name: "two majors, in the order of the majors",
 			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
@@ -138,6 +167,21 @@ func TestKernelAdvisories(t *testing.T) {
 				ID: "RXSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
 				Builds: []rhelkernel.Build{
 					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.61.1.el9_8.cloud.1.0", Variant: true},
+				},
+			}},
+		},
+		{
+			name: "SIG and distribution builds, each by its product",
+			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
+				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.aarch64.rpm", "product_name": "Rocky Linux 9 aarch64"},
+				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 SIG Cloud x86_64"}
+			]}`,
+			want: []rhelkernel.Advisory{{
+				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
+				Builds: []rhelkernel.Build{
+					{Name: "kernel", Arch: "aarch64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
+					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8", Variant: true},
 				},
 			}},
 		},
