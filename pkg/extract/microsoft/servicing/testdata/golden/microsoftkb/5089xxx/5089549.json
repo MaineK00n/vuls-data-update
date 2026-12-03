@@ -9,6 +9,11 @@
 			"kb_id": "5101650"
 		}
 	],
+	"supersedes": [
+		{
+			"kb_id": "5083769"
+		}
+	],
 	"data_source": {
 		"id": "microsoft-servicing",
 		"raws": [
