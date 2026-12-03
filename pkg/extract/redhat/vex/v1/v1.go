@@ -1079,13 +1079,14 @@ func buildVersionCriterion(p2 product2, assessment assessment) ([]vcTypes.Criter
 			})
 		}
 
-		// A product whose RPMs are all source RPMs has no binary RPM to
-		// compare an installed package with. Rather than drop it, record
-		// the fix of the source package in an unconverted criterion, which
-		// takes no part in detection, named as the affected branch below
-		// names a source package. The binary RPMs built from it, when the
-		// product tree lists them, carry names of their own and get
-		// criteria of their own.
+		// A product this cpe lists only as a source RPM, with no binary
+		// RPM of the same name and version, cannot be converted into a
+		// range: a source RPM is not what gets installed. Rather than drop
+		// it, record the fix of the source package in an unconverted
+		// criterion, which takes no part in detection, named as the
+		// affected branch below names a source package. The product tree
+		// may still list binary RPMs of other names built from it, which
+		// get criteria of their own.
 		if !slices.ContainsFunc(p2.archs, func(x string) bool { return x != "src" }) {
 			vcs = append(vcs, vcTypes.Criterion{
 				Vulnerable: true,
@@ -1104,8 +1105,7 @@ func buildVersionCriterion(p2 product2, assessment assessment) ([]vcTypes.Criter
 				Affected: &affectedTypes.Affected{
 					Type: rangeTypes.RangeTypeUnconverted,
 					Published: &affectedTypes.Published{
-						Fixed:       p2.version,
-						Description: "source package without binary package",
+						Fixed: p2.version,
 					},
 				},
 			})

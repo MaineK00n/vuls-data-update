@@ -1191,8 +1191,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "2:16.2.7-98.el8cp",
-													"description": "source package without binary package"
+													"fixed": "2:16.2.7-98.el8cp"
 												}
 											}
 										}
@@ -1345,8 +1344,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "2:16.2.7-98.el8cp",
-													"description": "source package without binary package"
+													"fixed": "2:16.2.7-98.el8cp"
 												}
 											}
 										}

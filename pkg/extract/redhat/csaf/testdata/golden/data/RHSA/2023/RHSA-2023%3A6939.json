@@ -3530,8 +3530,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:4.6.0-1.module+el8.9.0+19513+83322573",
-													"description": "source package without binary package"
+													"fixed": "0:4.6.0-1.module+el8.9.0+19513+83322573"
 												}
 											}
 										}

@@ -238,8 +238,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:20210217-1.module+el8.8.0+16781+9f4724c2",
-													"description": "source package without binary package"
+													"fixed": "0:20210217-1.module+el8.8.0+16781+9f4724c2"
 												}
 											}
 										}
@@ -260,8 +259,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:1.16.0-4.module+el8.8.0+19627+2d14cb21",
-													"description": "source package without binary package"
+													"fixed": "0:1.16.0-4.module+el8.8.0+19627+2d14cb21"
 												}
 											}
 										}
@@ -282,8 +280,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "1:1.42.0-22.module+el8.8.0+19067+b66cdac6",
-													"description": "source package without binary package"
+													"fixed": "1:1.42.0-22.module+el8.8.0+19067+b66cdac6"
 												}
 											}
 										}
@@ -422,8 +419,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:8.0.0-2.module+el8.8.0+16781+9f4724c2",
-													"description": "source package without binary package"
+													"fixed": "0:8.0.0-2.module+el8.8.0+16781+9f4724c2"
 												}
 											}
 										}

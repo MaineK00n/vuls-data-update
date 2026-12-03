@@ -492,8 +492,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:4.2.19-1.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:4.2.19-1.el8pc"
 												}
 											}
 										}
@@ -553,8 +552,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:4.2.19-1.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:4.2.19-1.el8pc"
 												}
 											}
 										}
@@ -622,8 +620,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:3.1.5-1.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:3.1.5-1.el8pc"
 												}
 											}
 										}
@@ -683,8 +680,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:3.1.5-1.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:3.1.5-1.el8pc"
 												}
 											}
 										}
@@ -1767,8 +1763,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:0.29.2-2.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:0.29.2-2.el8pc"
 												}
 											}
 										}
@@ -1789,8 +1784,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:2.20.5-1.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:2.20.5-1.el8pc"
 												}
 											}
 										}
@@ -1811,8 +1805,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:0.29.2-2.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:0.29.2-2.el8pc"
 												}
 											}
 										}
@@ -1833,8 +1826,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:3.49.33-1.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:3.49.33-1.el8pc"
 												}
 											}
 										}
@@ -1855,8 +1847,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:2.32.3-2.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:2.32.3-2.el8pc"
 												}
 											}
 										}
@@ -2670,8 +2661,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:0.29.2-2.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:0.29.2-2.el8pc"
 												}
 											}
 										}
@@ -2692,8 +2682,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:2.20.5-1.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:2.20.5-1.el8pc"
 												}
 											}
 										}
@@ -2714,8 +2703,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:0.29.2-2.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:0.29.2-2.el8pc"
 												}
 											}
 										}
@@ -2736,8 +2724,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:3.49.33-1.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:3.49.33-1.el8pc"
 												}
 											}
 										}
@@ -2758,8 +2745,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:2.32.3-2.el8pc",
-													"description": "source package without binary package"
+													"fixed": "0:2.32.3-2.el8pc"
 												}
 											}
 										}
@@ -3432,8 +3418,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:4.2.19-1.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:4.2.19-1.el9pc"
 												}
 											}
 										}
@@ -3493,8 +3478,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:4.2.19-1.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:4.2.19-1.el9pc"
 												}
 											}
 										}
@@ -3562,8 +3546,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:3.1.5-1.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:3.1.5-1.el9pc"
 												}
 											}
 										}
@@ -3623,8 +3606,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:3.1.5-1.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:3.1.5-1.el9pc"
 												}
 											}
 										}
@@ -4707,8 +4689,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:0.29.2-2.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:0.29.2-2.el9pc"
 												}
 											}
 										}
@@ -4729,8 +4710,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:2.20.5-1.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:2.20.5-1.el9pc"
 												}
 											}
 										}
@@ -4751,8 +4731,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:0.29.2-2.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:0.29.2-2.el9pc"
 												}
 											}
 										}
@@ -4773,8 +4752,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:3.49.33-1.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:3.49.33-1.el9pc"
 												}
 											}
 										}
@@ -4795,8 +4773,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:2.32.3-2.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:2.32.3-2.el9pc"
 												}
 											}
 										}
@@ -5610,8 +5587,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:0.29.2-2.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:0.29.2-2.el9pc"
 												}
 											}
 										}
@@ -5632,8 +5608,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:2.20.5-1.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:2.20.5-1.el9pc"
 												}
 											}
 										}
@@ -5654,8 +5629,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:0.29.2-2.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:0.29.2-2.el9pc"
 												}
 											}
 										}
@@ -5676,8 +5650,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:3.49.33-1.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:3.49.33-1.el9pc"
 												}
 											}
 										}
@@ -5698,8 +5671,7 @@
 											"affected": {
 												"type": "unconverted",
 												"published": {
-													"fixed": "0:2.32.3-2.el9pc",
-													"description": "source package without binary package"
+													"fixed": "0:2.32.3-2.el9pc"
 												}
 											}
 										}

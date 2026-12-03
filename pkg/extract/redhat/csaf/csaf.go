@@ -1065,13 +1065,15 @@ func buildVersionCriterion(pk productKey, extra productExtra, status status) ([]
 			})
 		}
 
-		// A product whose RPMs are all source RPMs has no binary RPM to
-		// compare an installed package with. Rather than drop it, record
-		// the fix of the source package in an unconverted criterion, which
-		// takes no part in detection. The binary RPMs built from it, when
-		// the advisory lists them, carry names of their own and get
-		// criteria of their own; for some there are none (e.g. SLOF and
-		// seabios in the virt-devel module of RHSA-2023:5264).
+		// A product this cpe lists only as a source RPM, with no binary
+		// RPM of the same name and version, cannot be converted into a
+		// range: a source RPM is not what gets installed. Rather than drop
+		// it, record the fix of the source package in an unconverted
+		// criterion, which takes no part in detection. The advisory may
+		// still list binary RPMs of other names built from it, which get
+		// criteria of their own (e.g. python3-libvirt from libvirt-python
+		// in RHSA-2023:5264); for some it lists none (e.g. SLOF and
+		// seabios in the virt-devel module there).
 		if !slices.ContainsFunc(extra.arches, func(x string) bool { return x != "src" }) {
 			vcs = append(vcs, vcTypes.Criterion{
 				Vulnerable: true,
@@ -1090,8 +1092,7 @@ func buildVersionCriterion(pk productKey, extra productExtra, status status) ([]
 				Affected: &affectedTypes.Affected{
 					Type: rangeTypes.RangeTypeUnconverted,
 					Published: &affectedTypes.Published{
-						Fixed:       pk.version,
-						Description: "source package without binary package",
+						Fixed: pk.version,
 					},
 				},
 			})
