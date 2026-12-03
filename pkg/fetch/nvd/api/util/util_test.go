@@ -412,6 +412,37 @@ func TestFullURL(t *testing.T) {
 	}
 }
 
+// errRoundTripper fails every request with err, as a transport does on a
+// certificate that does not verify.
+type errRoundTripper struct {
+	reqCount int
+	err      error
+}
+
+func (rt *errRoundTripper) RoundTrip(*http.Request) (*http.Response, error) {
+	rt.reqCount++
+	return nil, rt.err
+}
+
+// TestCheckRetry_noResponseThroughClient checks what a fetcher sees on such an
+// error: one request, and an error that names the request and keeps the cause.
+func TestCheckRetry_noResponseThroughClient(t *testing.T) {
+	rt := &errRoundTripper{err: &tls.CertificateVerificationError{Err: x509.UnknownAuthorityError{}}}
+	c := utilhttp.NewClient(utilhttp.WithClientRetryMax(1), utilhttp.WithClientRetryWaitMin(10*time.Millisecond), utilhttp.WithClientRetryWaitMax(20*time.Millisecond), utilhttp.WithClientCheckRetry(nvdutil.CheckRetry), utilhttp.WithClientHTTPClient(&http.Client{Transport: rt}))
+
+	_, err := c.Get("https://services.nvd.nist.gov/rest/json/cves/2.0")
+	var certErr *tls.CertificateVerificationError
+	if !errors.As(err, &certErr) {
+		t.Errorf("Get() error = %v, want it to wrap a *tls.CertificateVerificationError", err)
+	}
+	if err != nil && !strings.Contains(err.Error(), "giving up after 1 attempt(s): retry policy: ") {
+		t.Errorf("Get() error = %v, want it to give up after 1 attempt with the retry policy's error", err)
+	}
+	if rt.reqCount != 1 {
+		t.Errorf("request count, got: %d, want: %d", rt.reqCount, 1)
+	}
+}
+
 // TestCheckRetry_noResponse checks that CheckRetry gives up with the retry
 // policy's error, rather than panic on a nil response, when a request ends
 // without one in a way the policy does not retry.

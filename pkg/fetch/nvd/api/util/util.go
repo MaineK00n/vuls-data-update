@@ -22,7 +22,9 @@ func CheckRetry(ctx context.Context, resp *http.Response, err error) (bool, erro
 	}
 	// The policy gives up, with an error, on an ended context and on an error
 	// that no retry gets past, such as a certificate that does not verify.
-	// There is no response to look at then: for the latter, resp is nil.
+	// The request has failed either way, and there may be no response to look
+	// at: resp is nil for most of the latter, though a failed redirect check
+	// still carries the last response.
 	if policyErr != nil {
 		return false, errors.Wrap(policyErr, "retry policy")
 	}
