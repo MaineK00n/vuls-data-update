@@ -268,11 +268,11 @@ func TestClient_PipelineGet_errors(t *testing.T) {
 }
 
 func TestBufferBody(t *testing.T) {
-	const body = `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`
-
 	tests := []struct {
 		name   string
 		buffer bool
+		// body is the response, sent whole or cut off halfway.
+		body string
 		// cut is how many responses are cut off partway through the body
 		// before one is sent whole.
 		cut          int
@@ -284,13 +284,15 @@ func TestBufferBody(t *testing.T) {
 			// The body is read within the retry loop, so a cut one is asked
 			// for again, for as many retries as the client has.
 			name:         "buffered",
+			body:         `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`,
 			buffer:       true,
 			cut:          2,
-			want:         body,
+			want:         `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`,
 			wantRequests: 3,
 		},
 		{
 			name:         "buffered, retries run out",
+			body:         `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`,
 			buffer:       true,
 			cut:          3,
 			wantRequests: 3,
@@ -300,6 +302,7 @@ func TestBufferBody(t *testing.T) {
 			// Without it, the response is returned once its header is in, and
 			// the cut fails whatever reads the body, with no retry.
 			name:         "not buffered",
+			body:         `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`,
 			cut:          1,
 			wantRequests: 1,
 			hasError:     true,
@@ -309,13 +312,13 @@ func TestBufferBody(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var requests atomic.Int64
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+				w.Header().Set("Content-Length", strconv.Itoa(len(tt.body)))
 				if requests.Add(1) > int64(tt.cut) {
-					_, _ = io.WriteString(w, body)
+					_, _ = io.WriteString(w, tt.body)
 					return
 				}
 				// Half of the body, and then the connection is gone.
-				_, _ = io.WriteString(w, body[:len(body)/2])
+				_, _ = io.WriteString(w, tt.body[:len(tt.body)/2])
 				_ = http.NewResponseController(w).Flush()
 				panic(http.ErrAbortHandler)
 			}))
@@ -403,10 +406,10 @@ func TestBufferBody_nil(t *testing.T) {
 }
 
 func TestSpoolBody(t *testing.T) {
-	const body = `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`
-
 	tests := []struct {
 		name string
+		// body is the response, sent whole or cut off halfway.
+		body string
 		// cut is how many responses are cut off partway through the body
 		// before one is sent whole.
 		cut int
@@ -420,12 +423,14 @@ func TestSpoolBody(t *testing.T) {
 			// The body is written to a file within the retry loop, so a cut
 			// one is asked for again, as with BufferBody.
 			name:         "spooled",
+			body:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
 			cut:          2,
-			want:         body,
+			want:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
 			wantRequests: 3,
 		},
 		{
 			name:         "spooled, retries run out",
+			body:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
 			cut:          3,
 			wantRequests: 3,
 			hasError:     true,
@@ -434,9 +439,10 @@ func TestSpoolBody(t *testing.T) {
 			// A 503 is spooled too, and its file goes when retryablehttp
 			// closes the body of a response it retries.
 			name:         "503, then whole",
+			body:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
 			cut:          2,
 			unavailable:  true,
-			want:         body,
+			want:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
 			wantRequests: 3,
 		},
 	}
@@ -456,8 +462,8 @@ func TestSpoolBody(t *testing.T) {
 			var requests atomic.Int64
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				if requests.Add(1) > int64(tt.cut) {
-					w.Header().Set("Content-Length", strconv.Itoa(len(body)))
-					_, _ = io.WriteString(w, body)
+					w.Header().Set("Content-Length", strconv.Itoa(len(tt.body)))
+					_, _ = io.WriteString(w, tt.body)
 					return
 				}
 				if tt.unavailable {
@@ -465,8 +471,8 @@ func TestSpoolBody(t *testing.T) {
 					return
 				}
 				// Half of the body, and then the connection is gone.
-				w.Header().Set("Content-Length", strconv.Itoa(len(body)))
-				_, _ = io.WriteString(w, body[:len(body)/2])
+				w.Header().Set("Content-Length", strconv.Itoa(len(tt.body)))
+				_, _ = io.WriteString(w, tt.body[:len(tt.body)/2])
 				_ = http.NewResponseController(w).Flush()
 				panic(http.ErrAbortHandler)
 			}))
