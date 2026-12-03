@@ -22,11 +22,25 @@ func TestExtract(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     string
+		golden   string
 		hasError bool
 	}{
 		{
-			name: "happy",
-			args: "./testdata/fixtures",
+			// CVE-2026-88893 also lists a package of an unexpected format,
+			// which is skipped with a warning.
+			name:   "happy",
+			args:   filepath.Join("testdata", "fixtures", "happy"),
+			golden: filepath.Join("testdata", "golden", "happy"),
+		},
+		{
+			name:     "RHEL CPE with an unknown major errors",
+			args:     filepath.Join("testdata", "fixtures", "rhel_cpe_unknown_major_error"),
+			hasError: true,
+		},
+		{
+			name:     "RHEL CPE with no version errors",
+			args:     filepath.Join("testdata", "fixtures", "rhel_cpe_no_version_error"),
+			hasError: true,
 		},
 	}
 	for _, tt := range tests {
@@ -42,7 +56,7 @@ func TestExtract(t *testing.T) {
 				// error was expected and occurred, test passed
 				return
 			default:
-				if err := utiltest.Diff(filepath.Join("testdata", "golden"), dir); err != nil {
+				if err := utiltest.Diff(tt.golden, dir); err != nil {
 					t.Error("unexpected error:", err)
 				}
 			}
