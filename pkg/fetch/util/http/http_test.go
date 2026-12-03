@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -418,6 +419,84 @@ func TestBufferBody_nil(t *testing.T) {
 	}
 	if string(bs) != "whole" {
 		t.Errorf("body = %q, want %q", bs, "whole")
+	}
+}
+
+// roundTripperFunc answers every request with what it returns.
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestBufferBody_noBody(t *testing.T) {
+	tests := []struct {
+		name  string
+		spool bool
+		// status and body are the response the inner transport returns.
+		status int
+		body   io.ReadCloser
+	}{
+		{
+			// A body known to be empty is handed on as it is: there is
+			// nothing to read ahead.
+			name:   "buffered, a 204 with http.NoBody",
+			status: http.StatusNoContent,
+			body:   http.NoBody,
+		},
+		{
+			// A nil body comes only from a transport other than
+			// http.Transport, and http.Client replaces it with an empty one.
+			name:   "buffered, a 200 with a nil body",
+			status: http.StatusOK,
+			body:   nil,
+		},
+		{
+			// Spooling it would need a temporary file, and the temporary
+			// directory is missing.
+			name:   "spooled, a 204 with http.NoBody",
+			spool:  true,
+			status: http.StatusNoContent,
+			body:   http.NoBody,
+		},
+		{
+			name:   "spooled, a 200 with a nil body",
+			spool:  true,
+			status: http.StatusOK,
+			body:   nil,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// os.TempDir reads TMPDIR on Unix and TMP on Windows.
+			missing := filepath.Join(t.TempDir(), "missing")
+			t.Setenv("TMPDIR", missing)
+			t.Setenv("TMP", missing)
+
+			inner := &http.Client{Transport: roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+				return &http.Response{StatusCode: tt.status, Header: make(http.Header), Body: tt.body, Request: req}, nil
+			})}
+			hc := utilhttp.BufferBody(inner)
+			if tt.spool {
+				hc = utilhttp.SpoolBody(inner)
+			}
+
+			resp, err := hc.Get("https://example.com/feed.json.gz")
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			defer resp.Body.Close()
+			if resp.StatusCode != tt.status {
+				t.Errorf("status = %d, want %d", resp.StatusCode, tt.status)
+			}
+			bs, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if len(bs) != 0 {
+				t.Errorf("body = %q, want it empty", bs)
+			}
+		})
 	}
 }
 

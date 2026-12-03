@@ -153,7 +153,8 @@ func NewClient(opts ...ClientOption) *Client {
 // retry policy to judge by its status and headers, such as a 429's Retry-After,
 // whether or not its body arrives whole. Each body read is held in memory, and a
 // response streamed or upgraded is not handed on until it ends, so it is for
-// clients whose responses are documents of modest size.
+// clients whose responses are documents of modest size. A response without a
+// body is handed on as it is, too.
 //
 // A nil hc stands for the pooled client that NewClient uses by default, as it
 // does for WithClientHTTPClient. hc itself is left as it was.
@@ -202,6 +203,14 @@ func (t bufferBodyTransport) RoundTrip(req *http.Request) (*http.Response, error
 		return nil, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return resp, nil
+	}
+	// Nor is there anything to read ahead without a body. http.NoBody is one
+	// known to be empty, such as a 204's, and a nil one, which http.Client
+	// replaces with an empty one, comes only from a RoundTripper other than
+	// http.Transport. Reading either does nothing, and spooling it could fail
+	// the request on a temporary directory it has no need of.
+	if resp.Body == nil || resp.Body == http.NoBody {
 		return resp, nil
 	}
 	defer resp.Body.Close()
