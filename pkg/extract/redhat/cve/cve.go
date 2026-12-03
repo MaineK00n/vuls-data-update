@@ -208,18 +208,18 @@ func extract(fetched cve.CVE, raws []string) (dataTypes.Data, error) {
 }
 
 // buildDetections builds a Detection per RHEL major from affected_release,
-// whose criteria are all unconverted: they accept nothing, so the Detection
-// records the fixes for a reader of the data without taking part in detection.
-// Identical criteria get one: a package listed alike under both CPE parts
-// (cpe:/o:redhat:enterprise_linux:9 and cpe:/a:redhat:enterprise_linux:9), or a
-// module build listed alike for several update streams (rhel_aus:8.4,
-// rhel_tus:8.4, rhel_e4s:8.4). The criterion for the fix of an update stream
-// names the stream's CPE, so one listed alike for rhel_aus:8.4 and
-// rhel_eus_long_life:8.4 gets a criterion per stream.
+// whose criteria are all unconverted (see buildCriterion for why): they accept
+// nothing, so the Detection records the fixes for a reader of the data without
+// taking part in detection. Identical criteria get one, e.g. a NEVR listed
+// under both CPE parts (cpe:/o:redhat:enterprise_linux:9 and
+// cpe:/a:redhat:enterprise_linux:9) with the same product_name and advisory.
+// A fix listed for several products or advisories, e.g. a module build for
+// rhel_aus:8.4, rhel_tus:8.4 and rhel_e4s:8.4, gets one criterion per product
+// and advisory, which tell them apart.
 func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 	cm := make(map[string][]criterionTypes.Criterion)
 	for _, r := range fetched.AffectedRelease {
-		major, stream, err := rhelMajor(r.Cpe)
+		major, err := rhelMajor(r.Cpe)
 		if err != nil {
 			return nil, errors.Wrapf(err, "detect major version of %q", r.Cpe)
 		}
@@ -227,12 +227,7 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 			continue
 		}
 
-		var streamCPE string
-		if stream {
-			streamCPE = r.Cpe
-		}
-
-		c, err := buildCriterion(*r.Package, streamCPE)
+		c, err := buildCriterion(*r.Package, r.ProductName, r.Advisory)
 		if err != nil {
 			slog.Warn("skip affected_release package of unexpected format", slog.String("vulnerability_id", fetched.Name), slog.String("cpe", r.Cpe), slog.String("package", *r.Package), slog.Any("err", err))
 			continue
@@ -262,24 +257,20 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 	return ds, nil
 }
 
-// rhelMajor returns the RHEL major release that a RHEL CPE names, and whether
-// the CPE is that of an update stream: "9" for cpe:/o:redhat:enterprise_linux:9,
-// cpe:/a:redhat:enterprise_linux:9 and cpe:/a:redhat:rhel_eus:9.6, "10" for
-// cpe:/o:redhat:enterprise_linux:10.2 and cpe:/o:redhat:enterprise_linux_eus:10.0,
-// "7" for cpe:/o:redhat:rhel_els:7, "2.1" for cpe:/o:redhat:enterprise_linux:2.1.
-// Like vex v1, it accepts both the /o and the /a part, and an error for a RHEL
-// CPE with no version or a major that is not a known one means the CPE format
-// changed upstream, so the extraction fails loudly instead of losing every
-// entry with that CPE.
+// rhelMajor returns the RHEL major release that a RHEL CPE names: "9" for
+// cpe:/o:redhat:enterprise_linux:9, cpe:/a:redhat:enterprise_linux:9 and
+// cpe:/a:redhat:rhel_eus:9.6, "10" for cpe:/o:redhat:enterprise_linux:10.2 and
+// cpe:/o:redhat:enterprise_linux_eus:10.0, "7" for cpe:/o:redhat:rhel_els:7,
+// "2.1" for cpe:/o:redhat:enterprise_linux:2.1. Like vex v1, it accepts both the
+// /o and the /a part, and an error for a RHEL CPE with no version or a major
+// that is not a known one means the CPE format changed upstream, so the
+// extraction fails loudly instead of losing every entry with that CPE.
 //
 // The RHEL CPEs are those of the mainline (enterprise_linux), of ELS (Extended
 // Life Cycle Support, rhel_els), and of the update streams that branch off at a
 // minor release: EUS (rhel_eus, enterprise_linux_eus), Enhanced EUS
 // (rhel_eus_long_life), AUS, E4S, TUS and Mission Critical
-// (rhel_mission_critical). The fix of an update stream is for that stream only,
-// and can be above the mainline's (libxslt-0:1.1.32-8.el8_4.1 for AUS 8.4 and
-// libxslt-0:1.1.32-6.4.el8_10 for RHEL 8 in CVE-2025-10911), so its criterion
-// names the stream (see buildCriterion).
+// (rhel_mission_critical).
 //
 // It returns "" for every other CPE, whose entries are left out, being no fix of
 // a RHEL package:
@@ -297,19 +288,17 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 // keep them apart with the repositories that repository-to-cpe maps their CPE
 // to; enterprise_linux:9, rhel_eus:9.6 and most other RHEL CPEs of this API map
 // to no repository.
-func rhelMajor(cpe string) (string, bool, error) {
+func rhelMajor(cpe string) (string, error) {
 	ss := strings.Split(cpe, ":")
 	if len(ss) < 4 || ss[0] != "cpe" || (ss[1] != "/o" && ss[1] != "/a") || ss[2] != "redhat" {
-		return "", false, nil
+		return "", nil
 	}
 
-	var stream bool
 	switch ss[3] {
-	case "enterprise_linux", "rhel_els":
-	case "enterprise_linux_eus", "rhel_eus", "rhel_eus_long_life", "rhel_aus", "rhel_e4s", "rhel_tus", "rhel_mission_critical":
-		stream = true
+	case "enterprise_linux", "rhel_els",
+		"enterprise_linux_eus", "rhel_eus", "rhel_eus_long_life", "rhel_aus", "rhel_e4s", "rhel_tus", "rhel_mission_critical":
 	default:
-		return "", false, nil
+		return "", nil
 	}
 
 	major := func() string {
@@ -328,14 +317,14 @@ func rhelMajor(cpe string) (string, bool, error) {
 		}
 	}()
 	if major == "" {
-		return "", false, errors.Errorf("no major version detected for RHEL CPE. cpe: %q", cpe)
+		return "", errors.Errorf("no major version detected for RHEL CPE. cpe: %q", cpe)
 	}
 
 	if slices.ContainsFunc(ss[5:], func(s string) bool { return s != "" }) {
-		return "", false, nil
+		return "", nil
 	}
 
-	return major, stream, nil
+	return major, nil
 }
 
 var (
@@ -348,37 +337,42 @@ var (
 )
 
 // buildCriterion builds the unconverted criterion for the package of an
-// affected_release entry, which takes no part in detection and only records
-// what Red Hat published. Its description says why it is not converted:
+// affected_release entry, which takes no part in detection. Its Published
+// holds what Red Hat publishes in the entry, and nothing generated: Fixed is
+// the EVR of a NEVR ("0:13.13-1.el9_0") or the module build as published,
+// Description the entry's product_name ("Red Hat Enterprise Linux 9", "Red Hat
+// Enterprise Linux 8.4 Advanced Mission Critical Update Support"), which tells
+// the mainline and each update stream apart, and URL the advisory's errata
+// page (see errataURL). The package is the SRPM's name, or <module>:<stream>
+// for a module build.
 //
-//   - "source package without binary package list" for a source RPM NEVR of
-//     the mainline or ELS, e.g. "perl-4:5.16.3-299.el7_9". Red Hat lists the
-//     NEVR of the SRPM that the advisory ships (arch=src in its CSAF), not its
-//     binary RPMs. A scanner does not know a host's SRPM epoch: SOURCERPM has
-//     none, so vuls gives the source package the epoch of a binary RPM built
-//     from it, and binary RPMs can have another epoch than their SRPM's. In
-//     RHSA-2021:0343, perl has epoch 4, perl-CPAN 0 and perl-Pod-Escapes 1, so
-//     a host with the fix would be reported. In RHSA-2023:1593, httpd has
-//     epoch 0 and mod_ssl 1, so a host without the fix would not. A criterion
-//     that compares right names the binary RPMs, as VEX and CSAF do.
-//   - "update stream <CPE>" for a source RPM NEVR of an update stream (see
-//     rhelMajor), e.g. "update stream cpe:/a:redhat:rhel_eus:9.6", so a reader
-//     can tell which stream the fix is for. stream is the CPE of the update
-//     stream that the entry is for, or "" for the mainline and ELS.
-//   - "module build without package list" for a module build
-//     ("redis:7-9050020250115104757.9"), whose RPMs the API does not list,
-//     under the name <module>:<stream>, whichever stream it is for.
-//   - "module package without module info" for an RPM of a module (its release
-//     with ".module+el"), without the <module>:<stream> that would tell it apart
-//     from the non-modular package of the same name. None is listed in this
-//     form as of 2026-11.
+// No package of this API can be converted into a range:
 //
-// The EVR of a NEVR is recorded as published, e.g. "0:13.13-1.el9_0".
+//   - a source RPM NEVR of the mainline or ELS, e.g. "perl-4:5.16.3-299.el7_9".
+//     Red Hat lists the NEVR of the SRPM that the advisory ships (arch=src in
+//     its CSAF), not its binary RPMs. A scanner does not know a host's SRPM
+//     epoch: SOURCERPM has none, so vuls gives the source package the epoch of
+//     a binary RPM built from it, and binary RPMs can have another epoch than
+//     their SRPM's. In RHSA-2021:0343, perl has epoch 4, perl-CPAN 0 and
+//     perl-Pod-Escapes 1, so a host with the fix would be reported. In
+//     RHSA-2023:1593, httpd has epoch 0 and mod_ssl 1, so a host without the
+//     fix would not. A criterion that compares right names the binary RPMs, as
+//     VEX and CSAF do.
+//   - a source RPM NEVR of an update stream (see rhelMajor), e.g. one for
+//     rhel_eus:9.6: the same epoch problem, and the fix is for that stream
+//     only, while nothing tells a host of the stream apart (the CPEs map to no
+//     repository). It can be above the mainline's: in CVE-2025-10911, AUS 8.4
+//     has libxslt-0:1.1.32-8.el8_4.1 and RHEL 8 libxslt-0:1.1.32-6.4.el8_10.
+//   - a module build ("redis:7-9050020250115104757.9"), whose RPMs the API does
+//     not list.
+//   - an RPM of a module (its release with ".module+el"), without the
+//     <module>:<stream> that would tell it apart from the non-modular package of
+//     the same name. None is listed in this form as of 2026-11.
 //
 // It returns nil for a package that names no RPM: a container image
 // ("<namespace>/<name>:<tag>", listed under some RHEL CPEs, e.g.
 // "rhel9/toolbox:9.4-12.1725906880") and "kpatch-patch" with no version.
-func buildCriterion(p, stream string) (*criterionTypes.Criterion, error) {
+func buildCriterion(p, productName, advisory string) (*criterionTypes.Criterion, error) {
 	if strings.Contains(p, "/") || p == "kpatch-patch" {
 		return nil, nil
 	}
@@ -386,24 +380,31 @@ func buildCriterion(p, stream string) (*criterionTypes.Criterion, error) {
 	// A NEVR also matches modulePattern ("curl-0" being taken for the module
 	// name), so it is matched first.
 	if m := nevrPattern.FindStringSubmatch(p); m != nil {
-		switch {
-		case strings.Contains(m[2], ".module+el"):
-			return newUnconvertedCriterion(m[1], m[2], "module package without module info"), nil
-		case stream != "":
-			return newUnconvertedCriterion(m[1], m[2], fmt.Sprintf("update stream %s", stream)), nil
-		default:
-			return newUnconvertedCriterion(m[1], m[2], "source package without binary package list"), nil
-		}
+		return newUnconvertedCriterion(m[1], affectedTypes.Published{Fixed: m[2], Description: productName, URL: errataURL(advisory)}), nil
 	}
 
 	if m := modulePattern.FindStringSubmatch(p); m != nil {
-		return newUnconvertedCriterion(m[1], p, "module build without package list"), nil
+		return newUnconvertedCriterion(m[1], affectedTypes.Published{Fixed: p, Description: productName, URL: errataURL(advisory)}), nil
 	}
 
 	return nil, errors.Errorf("unexpected package format. expected: %q, actual: %q", []string{"<name>-<epoch>:<version>-<release>", "<module>:<stream>-<version>.<context>", "<namespace>/<name>:<tag>", "kpatch-patch"}, p)
 }
 
-func newUnconvertedCriterion(name, fixed, description string) *criterionTypes.Criterion {
+// advisoryPattern matches a Red Hat advisory ID, e.g. "RHSA-2026:29975".
+var advisoryPattern = regexp.MustCompile(`^RH[SBE]A-[0-9]{4}:[0-9]+$`)
+
+// errataURL returns the errata page of an advisory, in the form vex v1 and v2
+// give their advisory references, or "" for an advisory that is not a Red Hat
+// one (RHSA, RHBA or RHEA). Every RHEL entry of this API has one as of
+// 2026-11.
+func errataURL(advisory string) string {
+	if !advisoryPattern.MatchString(advisory) {
+		return ""
+	}
+	return fmt.Sprintf("https://access.redhat.com/errata/%s", advisory)
+}
+
+func newUnconvertedCriterion(name string, published affectedTypes.Published) *criterionTypes.Criterion {
 	return &criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeVersion,
 		Version: &vcTypes.Criterion{
@@ -414,11 +415,8 @@ func newUnconvertedCriterion(name, fixed, description string) *criterionTypes.Cr
 				Source: &vcSourcePackageTypes.Package{Name: name},
 			},
 			Affected: &affectedTypes.Affected{
-				Type: rangeTypes.RangeTypeUnconverted,
-				Published: &affectedTypes.Published{
-					Fixed:       fixed,
-					Description: description,
-				},
+				Type:      rangeTypes.RangeTypeUnconverted,
+				Published: &published,
 			},
 		},
 	}
