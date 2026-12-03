@@ -143,11 +143,11 @@ func TestCheckRetry(t *testing.T) {
 			// network that ts.Client() uses.
 			ts.Start()
 
-			// The client is made as the fetchers make theirs, so a body cut
-			// off partway is caught by NewClient's buffering, which CheckRetry
-			// leaves it to.
+			// The *http.Client is wrapped in utilhttp.BufferBody, as the
+			// fetchers wrap theirs: CheckRetry leaves a body cut off partway
+			// to it.
 			rt := &roundTripper{errRespCount: tt.errRespCount, errResponse: tt.errResponse}
-			c := nvdutil.NewClient(&http.Client{Transport: rt}, utilhttp.WithClientRetryMax(tt.retry), utilhttp.WithClientRetryWaitMin(10*time.Millisecond), utilhttp.WithClientRetryWaitMax(20*time.Millisecond))
+			c := utilhttp.NewClient(utilhttp.WithClientRetryMax(tt.retry), utilhttp.WithClientRetryWaitMin(10*time.Millisecond), utilhttp.WithClientRetryWaitMax(20*time.Millisecond), utilhttp.WithClientCheckRetry(nvdutil.CheckRetry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(&http.Client{Transport: rt})))
 			resp, err := c.Get(ts.URL)
 			if err != nil {
 				if tt.wantErrorMsg == "" {

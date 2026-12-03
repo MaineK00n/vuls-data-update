@@ -5,32 +5,21 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/hashicorp/go-retryablehttp"
 	"github.com/pkg/errors"
-
-	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
 )
 
-// NewClient makes a client of the NVD API on hc with opts. Each body is read
-// whole within its request (utilhttp.BufferBody, on hc), so that a body the
-// API cuts off partway, which it now and then does, is asked for again;
-// CheckRetry, which decides what else is retried, leaves the body to that, and
-// Backoff decides how long to wait first. A nil hc stands for the default
-// client, and opts must not set another with WithClientHTTPClient.
-func NewClient(hc *http.Client, opts ...utilhttp.ClientOption) *utilhttp.Client {
-	return utilhttp.NewClient(slices.Concat(opts, []utilhttp.ClientOption{utilhttp.WithClientHTTPClient(utilhttp.BufferBody(hc)), utilhttp.WithClientCheckRetry(CheckRetry), utilhttp.WithClientBackoff(Backoff)})...)
-}
-
 // CheckRetry retries what retryablehttp's ErrorPropagatedRetryPolicy retries,
-// and a 408, and fails on any status but 200. It leaves the body alone: a
-// client from NewClient reads it within the request, so a body cut off partway
-// fails the request itself, and the policy retries that as it does any error
-// of a request.
+// and a 408, and fails on any status but 200. It leaves the body alone: the
+// NVD API clients wrap their *http.Client in utilhttp.BufferBody, which reads
+// each body within the request, so a body the API cuts off partway, which it
+// now and then does, fails the request itself, and the policy retries that as
+// it does any error of a request. A client without it would not retry a cut
+// body at all.
 func CheckRetry(ctx context.Context, resp *http.Response, err error) (bool, error) {
 	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry {
 		return shouldRetry, errors.Wrap(err, "retry policy")
