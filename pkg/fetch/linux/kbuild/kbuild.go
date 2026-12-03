@@ -5,12 +5,14 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -23,7 +25,10 @@ import (
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
 )
 
-const releasesURL = "https://www.kernel.org/releases.json"
+const (
+	releasesURL = "https://www.kernel.org/releases.json"
+	cdnURL      = "https://cdn.kernel.org/pub/linux/kernel"
+)
 
 type options struct {
 	dir   string
@@ -58,16 +63,23 @@ func WithRetry(retry int) Option {
 	return retryOption(retry)
 }
 
-// Fetch writes, for each kernel branch kernel.org lists a release of, what
-// the source tarball of that release holds about how the kernel is built:
+// Fetch writes, for each kernel branch, what the source tarball of a release
+// of it holds about how the kernel is built:
 //
-//	<dir>/<major.minor>/release.json  the entry of releases.json
-//	<dir>/<major.minor>/files.json    every file and symbolic link in the tree
-//	<dir>/<major.minor>/origin/<path> each Makefile*, Kbuild* and Kconfig* as served
+//	<dir>/<branch>/release.json  the release: its entry of releases.json, or its version and source
+//	<dir>/<branch>/files.json    every file and symbolic link in the tree
+//	<dir>/<branch>/origin/<path> each Makefile*, Kbuild* and Kconfig* as served
 //
-// A directory is named by its branch rather than by the release, so that a new
+// A branch is <major>.<minor>, and <major>.<minor>.<patch> for 2.6. A
+// directory is named by its branch rather than by the release, so that a new
 // stable release changes the files that changed instead of renaming the tree.
-func Fetch(opts ...Option) error {
+//
+// Without versions, Fetch writes the latest release of each branch kernel.org
+// lists in releases.json. With versions, it writes those releases, such as the
+// last of a branch that has reached its end of life. Either way, the branches
+// it does not write are left as they are: a branch kernel.org no longer lists
+// keeps its last release, so its tarball is fetched once, by version.
+func Fetch(versions []string, opts ...Option) error {
 	options := &options{
 		dir:   filepath.Join(util.CacheDir(), "fetch", "linux", "kbuild"),
 		retry: 3,
@@ -77,41 +89,120 @@ func Fetch(opts ...Option) error {
 		o.apply(options)
 	}
 
-	if err := util.RemoveAll(options.dir); err != nil {
-		return errors.Wrapf(err, "remove %s", options.dir)
-	}
-
 	slog.Info("Fetch Linux Kernel Kbuild")
 	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient))
 
-	rs, err := fetchReleases(client)
-	if err != nil {
-		return errors.Wrap(err, "fetch releases")
-	}
-
-	targets, err := selectReleases(rs)
+	targets, err := func() (map[string]target, error) {
+		if len(versions) > 0 {
+			return selectVersions(versions)
+		}
+		rs, err := fetchReleases(client)
+		if err != nil {
+			return nil, errors.Wrap(err, "fetch releases")
+		}
+		return selectReleases(rs)
+	}()
 	if err != nil {
 		return errors.Wrap(err, "select releases")
+	}
+
+	kept, err := keptBranches(options.dir, targets)
+	if err != nil {
+		return errors.Wrapf(err, "list branches in %s", options.dir)
+	}
+	if err := util.RemoveAll(options.dir, util.WithKeep(append([]string{".git"}, kept...)...)); err != nil {
+		return errors.Wrapf(err, "remove %s", options.dir)
 	}
 
 	branches := slices.Sorted(maps.Keys(targets))
 	origins := make([]string, 0, len(branches))
 	for _, branch := range branches {
-		r := targets[branch]
-		slog.Info("Fetch Linux Kernel source", slog.String("version", r.Version))
-		if err := fetchSource(client, r, filepath.Join(options.dir, branch)); err != nil {
-			return errors.Wrapf(err, "fetch linux %s source", r.Version)
+		t := targets[branch]
+		slog.Info("Fetch Linux Kernel source", slog.String("version", t.release.Version))
+		if err := fetchSource(client, t, filepath.Join(options.dir, branch)); err != nil {
+			return errors.Wrapf(err, "fetch linux %s source", t.release.Version)
 		}
 		origins = append(origins, filepath.Join(branch, "origin"))
 	}
 
 	// release.json and files.json are written whatever the tarball held, so
-	// what each branch is required to hold is the Kbuild files of its own.
-	if err := util.EnsureWritten(options.dir, util.WithRequire(origins...)); err != nil {
+	// what each branch is required to hold is the Kbuild files of its own;
+	// the branches left as they were are not what this run wrote.
+	if err := util.EnsureWritten(options.dir, util.WithIgnore(append([]string{".git"}, kept...)...), util.WithRequire(origins...)); err != nil {
 		return errors.Wrapf(err, "ensure written %s", options.dir)
 	}
 
 	return nil
+}
+
+// target is a release to fetch, with the URLs its tarball may be at, tried in
+// order.
+type target struct {
+	release Release
+	sources []string
+}
+
+// keptBranches returns the branch directories under dir that targets does not
+// write.
+func keptBranches(dir string, targets map[string]target) ([]string, error) {
+	es, err := os.ReadDir(dir)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, errors.Wrapf(err, "read dir %s", dir)
+	}
+	var kept []string
+	for _, e := range es {
+		if _, ok := targets[e.Name()]; ok || !e.IsDir() || !reBranch.MatchString(e.Name()) {
+			continue
+		}
+		kept = append(kept, e.Name())
+	}
+	return kept, nil
+}
+
+var (
+	reBranch  = regexp.MustCompile(`^(2\.6\.\d+|[3-9]\d*\.\d+)$`)
+	reVersion = regexp.MustCompile(`^(?:2\.6\.\d+(?:\.\d+)?|[3-9]\d*\.\d+(?:\.\d+)?)$`)
+)
+
+// branchOf returns the branch of a release version: 2.6.<patch> for 2.6, and
+// <major>.<minor> after it.
+func branchOf(v string) string {
+	ss := strings.Split(v, ".")
+	if ss[0] == "2" {
+		return strings.Join(ss[:3], ".")
+	}
+	return strings.Join(ss[:2], ".")
+}
+
+// selectVersions keys the releases of versions by their branch. A tarball of
+// 2.6 is in v2.6/, or, for the later releases of its longterm branches, in
+// v2.6/longterm/v2.6.<patch>/; one of a later major is in v<major>.x/.
+func selectVersions(versions []string) (map[string]target, error) {
+	m := make(map[string]target, len(versions))
+	for _, v := range versions {
+		if !reVersion.MatchString(v) {
+			return nil, errors.Errorf("unexpected version format. expected: %q, actual: %q", "2.6.<patch>[.<sub>] or <major>.<minor>[.<patch>] (3 and later)", v)
+		}
+		branch := branchOf(v)
+		if cur, ok := m[branch]; ok {
+			return nil, errors.Errorf("unexpected versions. expected: one version of a branch, actual: %s and %s of %s", cur.release.Version, v, branch)
+		}
+		major := strings.SplitN(v, ".", 2)[0]
+		var sources []string
+		if major == "2" {
+			sources = []string{
+				fmt.Sprintf("%s/v2.6/linux-%s.tar.xz", cdnURL, v),
+				fmt.Sprintf("%s/v2.6/longterm/v%s/linux-%s.tar.xz", cdnURL, branch, v),
+			}
+		} else {
+			sources = []string{fmt.Sprintf("%s/v%s.x/linux-%s.tar.xz", cdnURL, major, v)}
+		}
+		m[branch] = target{release: Release{Version: v}, sources: sources}
+	}
+	return m, nil
 }
 
 func fetchReleases(client *utilhttp.Client) ([]Release, error) {
@@ -139,8 +230,8 @@ func fetchReleases(client *utilhttp.Client) ([]Release, error) {
 // and a mainline that is not a release candidate; a release candidate's
 // tarball is a snapshot from the web interface of git.kernel.org, which turns
 // away clients that are not browsers, and linux-next has no tarball.
-func selectReleases(rs []Release) (map[string]Release, error) {
-	m := make(map[string]Release)
+func selectReleases(rs []Release) (map[string]target, error) {
+	m := make(map[string]target)
 	for _, r := range rs {
 		switch r.Moniker {
 		case "stable", "longterm":
@@ -171,30 +262,50 @@ func selectReleases(rs []Release) (map[string]Release, error) {
 		// as 7.4, has a minor as well.
 		branch := fmt.Sprintf("%d.%d", v.Segments()[0], v.Segments()[1])
 		if cur, ok := m[branch]; ok {
-			cv, err := version.NewVersion(cur.Version)
+			cv, err := version.NewVersion(cur.release.Version)
 			if err != nil {
-				return nil, errors.Wrapf(err, "parse version %s", cur.Version)
+				return nil, errors.Wrapf(err, "parse version %s", cur.release.Version)
 			}
 			if v.LessThanOrEqual(cv) {
 				continue
 			}
 		}
-		m[branch] = r
+		m[branch] = target{release: r, sources: []string{*r.Source}}
 	}
 	return m, nil
 }
 
-func fetchSource(client *utilhttp.Client, r Release, dir string) error {
-	resp, err := client.Get(*r.Source)
+// getFirst gets the first of urls that is there.
+func getFirst(client *utilhttp.Client, urls []string) (*http.Response, string, error) {
+	for _, u := range urls {
+		resp, err := client.Get(u)
+		if err != nil {
+			return nil, "", errors.Wrapf(err, "fetch %s", u)
+		}
+		switch resp.StatusCode {
+		case http.StatusOK:
+			return resp, u, nil
+		case http.StatusNotFound:
+			_, _ = io.Copy(io.Discard, resp.Body)
+			resp.Body.Close()
+		default:
+			_, _ = io.Copy(io.Discard, resp.Body)
+			resp.Body.Close()
+			return nil, "", errors.Errorf("error response with status code %d from %s", resp.StatusCode, u)
+		}
+	}
+	return nil, "", errors.Errorf("unexpected tarball location. expected: one of %q, actual: none found", urls)
+}
+
+func fetchSource(client *utilhttp.Client, t target, dir string) error {
+	resp, source, err := getFirst(client, t.sources)
 	if err != nil {
-		return errors.Wrapf(err, "fetch %s", *r.Source)
+		return errors.Wrap(err, "fetch the tarball")
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
-		_, _ = io.Copy(io.Discard, resp.Body)
-		return errors.Errorf("error response with status code %d", resp.StatusCode)
-	}
+	r := t.release
+	r.Source = &source
 
 	xr, err := xz.NewReader(resp.Body)
 	if err != nil {
