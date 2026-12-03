@@ -30,3 +30,13 @@ type resultsPerPageOption int
 func (r resultsPerPageOption) apply(opts *options) {
 	opts.resultsPerPage = int(r)
 }
+
+// SetPhantomSlots replaces phantomSlots, so that a test can place them in its
+// fixture, and returns a function that puts the production ones back.
+func SetPhantomSlots(slots [][2]int) (reset func()) {
+	old := phantomSlots
+	phantomSlots = slots
+	return func() {
+		phantomSlots = old
+	}
+}

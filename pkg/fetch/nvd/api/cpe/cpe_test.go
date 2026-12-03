@@ -21,7 +21,10 @@ func TestFetch(t *testing.T) {
 		name          string
 		args          []cpe.Option
 		fixturePrefix string
-		hasError      bool
+		// phantoms stands in for phantomSlots, which none of the fixtures
+		// reaches otherwise.
+		phantoms [][2]int
+		hasError bool
 	}{
 		{
 			// A fetch that finds nothing has failed.
@@ -59,10 +62,56 @@ func TestFetch(t *testing.T) {
 			},
 			fixturePrefix: "moddate",
 		},
+		{
+			// NVD counts slots it serves on no page: the middle page holds
+			// one, so it serves two of three.
+			name:          "Phantom slot in a middle page",
+			fixturePrefix: "phantom",
+			phantoms:      [][2]int{{4, 5}},
+		},
+		{
+			name:          "Phantom slot in the last page",
+			fixturePrefix: "phantom-last",
+			phantoms:      [][2]int{{7, 8}},
+		},
+		{
+			// Without the slot listed, the short page fails as before.
+			name:          "Phantom slot not listed",
+			fixturePrefix: "phantom",
+			hasError:      true,
+		},
+		{
+			// The page that holds the listed slot is served full: the slot
+			// is gone upstream, and the entry has to go too.
+			name:          "Phantom slot served now",
+			fixturePrefix: "3_pages",
+			phantoms:      [][2]int{{4, 5}},
+			hasError:      true,
+		},
+		{
+			// The page comes shorter than its phantom slots account for.
+			name:          "Page shorter than its phantom slots",
+			fixturePrefix: "phantom-short",
+			phantoms:      [][2]int{{4, 5}},
+			hasError:      true,
+		},
+		{
+			// A lastMod window numbers its CPEs differently, so the slots
+			// are not applied to it.
+			name: "Phantom slots outside the full listing",
+			args: []cpe.Option{
+				cpe.WithLastModStartDate(new(time.Date(2023, time.November, 14, 21, 35, 0, 0, time.UTC))),
+				cpe.WithLastModEndDate(new(time.Date(2023, time.November, 14, 21, 40, 0, 0, time.UTC))),
+			},
+			fixturePrefix: "moddate",
+			phantoms:      [][2]int{{0, 1}},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			defer cpe.SetPhantomSlots(tt.phantoms)()
+
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				startIndex := "0"
 				if value := r.URL.Query().Get("startIndex"); value != "" {

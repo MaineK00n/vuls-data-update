@@ -28,6 +28,30 @@ const (
 	resultsPerPageMax = 10_000
 )
 
+// phantomSlots are positions in the full CPE listing, each [start, end) of
+// startIndex, that NVD counts in totalResults but serves on no page, not even
+// asked for one at a time. Five appeared among the CPEs created on 2026-11-30,
+// between cpe:2.3:a:adobe:c2patool:0.29.0 (16:44:49) and
+// cpe:2.3:a:adobe:after_effects:26.3 (17:59:33), and the page that holds them
+// has come five short ever since.
+//
+// It is a stopgap until NVD serves or drops them: a page that holds them and
+// comes full fails the fetch, so the entry is removed rather than left behind.
+// The positions hold while the listing before them stays as it is (it is in
+// order of creation); a CPE removed before them moves them, and the page then
+// fails as a short page does. They apply to the full listing only, since a
+// lastMod window numbers its CPEs differently.
+var phantomSlots = [][2]int{{1884784, 1884789}}
+
+// phantomsIn counts the phantomSlots among the n positions from start.
+func phantomsIn(start, n int) int {
+	var c int
+	for _, s := range phantomSlots {
+		c += max(0, min(s[1], start+n)-max(s[0], start))
+	}
+	return c
+}
+
 type options struct {
 	baseURL          string
 	dir              string
@@ -238,7 +262,19 @@ func Fetch(opts ...Option) error {
 		// If we don't check the counts, we may have incomplete results.
 		actualResults := len(response.Products)
 		finalStartIndex := options.resultsPerPage * (pages - 1)
-		if response.StartIndex == finalStartIndex && !preciselyPaged {
+		served := min(options.resultsPerPage, response.TotalResults-response.StartIndex)
+		if phantoms := phantomsIn(response.StartIndex, served); phantoms > 0 && options.lastModStartDate == nil && options.lastModEndDate == nil {
+			// The page holds phantomSlots, so it comes as many short. What it
+			// serves is counted from its own totalResults, which takes in
+			// what was added since the first call.
+			switch actualResults {
+			case served - phantoms:
+			case served:
+				return errors.Errorf("startIndex %d served all %d results, its %d phantom slots included; remove them from phantomSlots", response.StartIndex, served, phantoms)
+			default:
+				return errors.Errorf("unexpected results at startIndex: %d, expected: %d (%d less %d phantom slots) actual: %d", response.StartIndex, served-phantoms, served, phantoms, actualResults)
+			}
+		} else if response.StartIndex == finalStartIndex && !preciselyPaged {
 			// Allow the last page have more than expected results,
 			// because item may be added in the middle of command execution.
 			expectedResults := totalResults % options.resultsPerPage
