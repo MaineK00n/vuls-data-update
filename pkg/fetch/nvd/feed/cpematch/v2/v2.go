@@ -133,6 +133,12 @@ func Fetch(opts ...Option) error {
 		}
 	}
 
+	// The body is spooled in os.TempDir, which may lie within options.dir, so
+	// it is closed, and its file gone, before what was written is checked.
+	if err := resp.Body.Close(); err != nil {
+		return errors.Wrap(err, "close response body")
+	}
+
 	if err := util.EnsureWritten(options.dir); err != nil {
 		return errors.Wrapf(err, "ensure written %s", options.dir)
 	}

@@ -21,7 +21,10 @@ import (
 // it does any error of a request. A client without it would not retry a cut
 // body at all.
 func CheckRetry(ctx context.Context, resp *http.Response, err error) (bool, error) {
-	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry {
+	// The policy settles every request that failed, retried or not, such as
+	// one whose context was cancelled while its body was read: only a response
+	// it has nothing to say about goes on to the status, and that has one.
+	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry || err != nil {
 		return shouldRetry, errors.Wrap(err, "retry policy")
 	}
 

@@ -31,6 +31,14 @@ func TestFetch(t *testing.T) {
 			testdata: "testdata/fixtures/nvdcpe-2.0.tar.gz",
 			cut:      true,
 		},
+		{
+			// A feed with nothing in it writes nothing, and that has failed,
+			// although the spooled body lies in the output directory while
+			// it is read.
+			name:     "empty feed",
+			testdata: "testdata/fixtures/empty.tar.gz",
+			hasError: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -45,7 +53,11 @@ func TestFetch(t *testing.T) {
 				cut = &utiltest.CutBody{Next: hc.Transport, After: 16, Err: errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer")}
 				hc, retry = &http.Client{Transport: cut}, 1
 			}
+			// The body is spooled in the output directory, as if TMPDIR were
+			// set to it, so the check of what the fetch wrote must not count
+			// the spooled file.
 			dir := t.TempDir()
+			t.Setenv("TMPDIR", dir)
 			err := v2.Fetch(v2.WithHTTPClient(hc), v2.WithDir(dir), v2.WithRetry(retry))
 			if cut != nil && !cut.Cut() {
 				t.Error("no response was cut off")
