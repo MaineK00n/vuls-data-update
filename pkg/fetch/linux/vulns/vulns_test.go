@@ -46,7 +46,7 @@ func TestFetch(t *testing.T) {
 			}
 
 			dir := t.TempDir()
-			err = vulns.Fetch(vulns.WithRepoURL(d), vulns.WithDir(dir), vulns.WithRetry(0))
+			err = vulns.Fetch(vulns.WithRepoURL(d), vulns.WithDir(dir))
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)

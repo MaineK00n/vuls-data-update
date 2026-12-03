@@ -2439,8 +2439,7 @@ func newCmdLinuxOSV() *cobra.Command {
 
 func newCmdLinuxVulns() *cobra.Command {
 	options := &base{
-		dir:   filepath.Join(util.CacheDir(), "fetch", "linux", "vulns"),
-		retry: 3,
+		dir: filepath.Join(util.CacheDir(), "fetch", "linux", "vulns"),
 	}
 
 	cmd := &cobra.Command{
@@ -2451,7 +2450,7 @@ func newCmdLinuxVulns() *cobra.Command {
 		`),
 		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			if err := linuxVulns.Fetch(linuxVulns.WithDir(options.dir), linuxVulns.WithRetry(options.retry)); err != nil {
+			if err := linuxVulns.Fetch(linuxVulns.WithDir(options.dir)); err != nil {
 				return errors.Wrap(err, "failed to fetch linux vulns")
 			}
 			return nil
@@ -2459,7 +2458,6 @@ func newCmdLinuxVulns() *cobra.Command {
 	}
 
 	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
-	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
 
 	return cmd
 }
