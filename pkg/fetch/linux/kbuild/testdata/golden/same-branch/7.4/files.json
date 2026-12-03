@@ -9,5 +9,6 @@
 	"drivers/net/wireless/ath/ath12k/Makefile",
 	"drivers/net/wireless/ath/ath12k/mac.c",
 	"drivers/net/wireless/ath/ath12k/mac.h",
-	"scripts/Kbuild.include"
+	"scripts/Kbuild.include",
+	"scripts/subarch.include"
 ]
