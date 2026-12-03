@@ -98,24 +98,6 @@ func TestRHELMajor(t *testing.T) {
 }
 
 func TestBuildCriterion(t *testing.T) {
-	fixed := func(name, evr string) *criterionTypes.Criterion {
-		return &criterionTypes.Criterion{
-			Type: criterionTypes.CriterionTypeVersion,
-			Version: &vcTypes.Criterion{
-				Vulnerable: true,
-				FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
-				Package: vcPackageTypes.Package{
-					Type:   vcPackageTypes.PackageTypeSource,
-					Source: &vcSourcePackageTypes.Package{Name: name},
-				},
-				Affected: &affectedTypes.Affected{
-					Type:  rangeTypes.RangeTypeRPM,
-					Range: []rangeTypes.Range{{LessThan: evr}},
-					Fixed: []string{evr},
-				},
-			},
-		}
-	}
 	unconverted := func(name, published, description string) *criterionTypes.Criterion {
 		return &criterionTypes.Criterion{
 			Type: criterionTypes.CriterionTypeVersion,
@@ -141,10 +123,10 @@ func TestBuildCriterion(t *testing.T) {
 		want    *criterionTypes.Criterion
 		wantErr bool
 	}{
-		{name: "nevr", pkg: "curl-0:8.6.0-3.el9", want: fixed("curl", "0:8.6.0-3.el9")},
+		{name: "nevr", pkg: "curl-0:8.6.0-3.el9", want: unconverted("curl", "0:8.6.0-3.el9", "source package without binary package list")},
 		{name: "rpm of a module", pkg: "bind-dyndb-ldap-32:11.6-4.module+el8.3.0+6872+cbd4f0dc", want: unconverted("bind-dyndb-ldap", "32:11.6-4.module+el8.3.0+6872+cbd4f0dc", "module package without module info")},
-		{name: "nevr with a non-zero epoch", pkg: "tcpdump-14:4.9.2-3.el7", want: fixed("tcpdump", "14:4.9.2-3.el7")},
-		{name: "nevr with a dotted name", pkg: "python3.12-0:3.12.5-2.el8_10", want: fixed("python3.12", "0:3.12.5-2.el8_10")},
+		{name: "nevr with a non-zero epoch", pkg: "perl-4:5.16.3-299.el7_9", want: unconverted("perl", "4:5.16.3-299.el7_9", "source package without binary package list")},
+		{name: "nevr with a dotted name", pkg: "python3.12-0:3.12.5-2.el8_10", want: unconverted("python3.12", "0:3.12.5-2.el8_10", "source package without binary package list")},
 		{name: "module build with a hex context", pkg: "php:7.4-8080020230118140634.cc342424", want: unconverted("php:7.4", "php:7.4-8080020230118140634.cc342424", "module build without package list")},
 		{name: "module build with a rhel9 context", pkg: "nodejs:18-9020020230531092345.rhel9", want: unconverted("nodejs:18", "nodejs:18-9020020230531092345.rhel9", "module build without package list")},
 		{name: "module build with a numeric context", pkg: "redis:7-9050020250115104757.9", want: unconverted("redis:7", "redis:7-9050020250115104757.9", "module build without package list")},
@@ -175,14 +157,25 @@ func TestBuildCriterion(t *testing.T) {
 	}
 }
 
-// The unconverted criteria sit beside the fixed ones in the same OR criteria, so
-// they must accept no version, not even one below the fix they record.
+// Every criterion is unconverted and takes no part in detection, so none may
+// accept a version, not even one below the fix it records.
 func TestBuildCriterion_unconvertedAcceptsNothing(t *testing.T) {
 	for _, tt := range []struct {
 		pkg    string
 		stream string
 		query  vcTypes.QuerySource
 	}{
+		{
+			pkg:   "curl-0:8.6.0-3.el9",
+			query: vcTypes.QuerySource{Family: ecosystemTypes.EcosystemTypeRedHat, Name: "curl", Version: "0:8.6.0-1.el9"},
+		},
+		{
+			// A host's perl SRPM version takes the epoch of a binary RPM, e.g.
+			// 1 of perl-Pod-Escapes, which a fixed criterion would compare as
+			// below 4:5.16.3-299.el7_9 however new the host's perl is.
+			pkg:   "perl-4:5.16.3-299.el7_9",
+			query: vcTypes.QuerySource{Family: ecosystemTypes.EcosystemTypeRedHat, Name: "perl", Version: "1:5.16.3-299.el7_9"},
+		},
 		{
 			pkg:    "postgresql-0:13.13-1.el9_0",
 			stream: "cpe:/a:redhat:rhel_eus:9.0",
