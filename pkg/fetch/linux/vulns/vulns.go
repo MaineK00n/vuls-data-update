@@ -24,8 +24,7 @@ import (
 const defaultRepoURL = "https://git.kernel.org/pub/scm/linux/security/vulns.git"
 
 type options struct {
-	dir   string
-	retry int
+	dir string
 
 	// repoURL is only ever set by WithRepoURL, which lives in export_test.go
 	// and is therefore absent from the production build.
@@ -46,21 +45,10 @@ func WithDir(dir string) Option {
 	return dirOption(dir)
 }
 
-type retryOption int
-
-func (r retryOption) apply(opts *options) {
-	opts.retry = int(r)
-}
-
-func WithRetry(retry int) Option {
-	return retryOption(retry)
-}
-
 func Fetch(opts ...Option) error {
 	options := &options{
 		repoURL: defaultRepoURL,
 		dir:     filepath.Join(util.CacheDir(), "fetch", "linux", "vulns"),
-		retry:   3,
 	}
 
 	for _, o := range opts {
