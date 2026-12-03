@@ -427,11 +427,15 @@ func TestSpoolBody(t *testing.T) {
 		// body is the response, sent whole or cut off halfway.
 		body string
 		// cut is how many responses are cut off partway through the body
-		// before one is sent whole.
-		cut int
-		// unavailable answers the first responses with a 503 instead.
-		unavailable  bool
-		want         string
+		// before one is sent whole, with status, or 200 if it is 0, and
+		// retryAfter as their Retry-After if it is set.
+		cut        int
+		status     int
+		retryAfter string
+		want       string
+		// wantBackoff is what the backoff is given before each retry: the
+		// status and Retry-After of the response, or "no response".
+		wantBackoff  []string
 		wantRequests int
 		hasError     bool
 	}{
@@ -442,23 +446,28 @@ func TestSpoolBody(t *testing.T) {
 			body:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
 			cut:          2,
 			want:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
+			wantBackoff:  []string{"no response", "no response"},
 			wantRequests: 3,
 		},
 		{
 			name:         "spooled, retries run out",
 			body:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
 			cut:          3,
+			wantBackoff:  []string{"no response", "no response"},
 			wantRequests: 3,
 			hasError:     true,
 		},
 		{
-			// A 503 is handed on unspooled, for the retry policy to judge by
-			// its status, and leaves no file.
-			name:         "503, then whole",
+			// A 503 is handed on unspooled, its body cut off or not, so the
+			// retry policy and the backoff judge it by its status and its
+			// Retry-After.
+			name:         "503 cut off, then whole",
 			body:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
 			cut:          2,
-			unavailable:  true,
+			status:       http.StatusServiceUnavailable,
+			retryAfter:   "1",
 			want:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
+			wantBackoff:  []string{"503, Retry-After: 1", "503, Retry-After: 1"},
 			wantRequests: 3,
 		},
 	}
@@ -484,18 +493,28 @@ func TestSpoolBody(t *testing.T) {
 					_, _ = io.WriteString(w, tt.body)
 					return
 				}
-				if tt.unavailable {
-					http.Error(w, "Service Unavailable", http.StatusServiceUnavailable)
-					return
-				}
 				// Half of the body, and then the connection is gone.
 				w.Header().Set("Content-Length", strconv.Itoa(len(tt.body)))
+				if tt.retryAfter != "" {
+					w.Header().Set("Retry-After", tt.retryAfter)
+				}
+				if tt.status != 0 {
+					w.WriteHeader(tt.status)
+				}
 				_, _ = io.WriteString(w, tt.body[:len(tt.body)/2])
 				_ = http.NewResponseController(w).Flush()
 				panic(http.ErrAbortHandler)
 			}))
 
-			client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(ts.Client())), utilhttp.WithClientRetryMax(2), utilhttp.WithClientRetryWaitMin(time.Millisecond), utilhttp.WithClientRetryWaitMax(time.Millisecond))
+			var backoff []string
+			client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(ts.Client())), utilhttp.WithClientRetryMax(2), utilhttp.WithClientBackoff(func(_, _ time.Duration, _ int, resp *http.Response) time.Duration {
+				if resp == nil {
+					backoff = append(backoff, "no response")
+				} else {
+					backoff = append(backoff, fmt.Sprintf("%d, Retry-After: %s", resp.StatusCode, resp.Header.Get("Retry-After")))
+				}
+				return time.Millisecond
+			}))
 
 			got, err := func() (string, error) {
 				resp, err := client.Get("https://example.com/feed.json.gz")
@@ -521,6 +540,9 @@ func TestSpoolBody(t *testing.T) {
 			}
 			if n := requests.Load(); n != int64(tt.wantRequests) {
 				t.Errorf("requests = %d, want %d", n, tt.wantRequests)
+			}
+			if diff := cmp.Diff(tt.wantBackoff, backoff); diff != "" {
+				t.Errorf("backoff given (-expected +got):\n%s", diff)
 			}
 			if n := files(); n != 0 {
 				t.Errorf("files left = %d, want 0", n)

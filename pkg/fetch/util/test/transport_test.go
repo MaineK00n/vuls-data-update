@@ -35,6 +35,17 @@ func TestCutBody(t *testing.T) {
 			wantCut: true,
 		},
 		{
+			// A body of just After bytes is read whole, and then fails as if
+			// more were to come.
+			name:    "body as long as the cut",
+			body:    "0123456789",
+			after:   10,
+			err:     errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer"),
+			want:    []string{"0123456789", "0123456789"},
+			wantErr: []string{"stream error: stream ID 1; INTERNAL_ERROR; received from peer", ""},
+			wantCut: true,
+		},
+		{
 			// A body shorter than After is read whole, and nothing is cut.
 			name:    "body too short",
 			body:    "0123456789",

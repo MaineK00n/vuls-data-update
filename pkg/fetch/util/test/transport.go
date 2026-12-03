@@ -9,9 +9,11 @@ import (
 // CutBody is a transport that hands on the responses of Next, except that the
 // body of the first one fails with Err once After bytes of it are read, as an
 // HTTP/2 stream reset or a dropped connection partway through a body does. A
-// fetch test sets it under its client to show that a body cut off partway is
-// asked for again. Cut says whether the body failed, so the test can tell a
-// retry from a cut that never happened because the body was shorter than After.
+// body of just After bytes fails too, after its last byte, however its reader
+// reports its end. A fetch test sets it under its client to show that a body
+// cut off partway is asked for again. Cut says whether the body failed, so the
+// test can tell a retry from a cut that never happened because the body was
+// shorter than After.
 type CutBody struct {
 	Next  http.RoundTripper
 	After int
@@ -63,5 +65,10 @@ func (b *cutBody) Read(p []byte) (int, error) {
 	}
 	n, err := b.ReadCloser.Read(p)
 	b.left -= n
+	if b.left <= 0 && err == io.EOF {
+		// The end is not handed on with the last byte read: the next read
+		// fails with Err, as it does when the end comes on a read of its own.
+		return n, nil
+	}
 	return n, err
 }
