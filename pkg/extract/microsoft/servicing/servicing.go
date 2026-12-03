@@ -13,7 +13,7 @@
 // decides it, within one series and one track.
 // The hotpatch series carry build numbers and are the exception: a hotpatch is
 // not cumulative past the baseline it was installed over, so they are chained
-// only back to the last baseline.
+// only back to the last baseline, and forward to the next one.
 //
 // Neither the directory an article sits in nor the series as a whole can be
 // used for this:
@@ -947,7 +947,28 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // for the hotpatch that follows one it names the month's monthly hotpatch or
 // nothing, never the out-of-band. So an out-of-band hotpatch takes the edge
 // its month's monthly one would, which is the edge cvrf records, and is
-// superseded by nothing.
+// superseded by no hotpatch.
+//
+// The next baseline supersedes what a quarter left standing: the monthly
+// hotpatches of its last month and every out-of-band one. No source records
+// that edge -- cvrf names only the cumulative update before a baseline as its
+// predecessor, and the Update Catalog has no hotpatch in it -- so it is read
+// from what Microsoft says of the two. A hotpatch "maintains parity with the
+// content of security updates issued to in the regular non-Hotpatch Windows
+// update channel", a baseline includes "all the updates in a comparable Latest
+// Cumulative Update for that month" (both from
+// learn.microsoft.com/windows-server/get-started/hotpatch), and those
+// "supersede the previous month's updates" (from
+// learn.microsoft.com/windows/deployment/windows-autopatch/manage/windows-autopatch-hotpatch-updates).
+// Installing the baseline restarts the device onto it and leaves the
+// hotpatches before it unneeded, which is replacement, and it is also what
+// meets a fix that could not be hotpatched. The release-information extractor
+// draws the same edge from the hotpatch calendars, which name the baseline's
+// KB; the two agree on every one both have.
+//
+// A baseline article names no update (see read), so the update is the
+// cumulative one the hotpatch series' OS series released that day for a build
+// the hotpatch series ships to; see baselineSeries.
 func chainHotpatch(as []article, baselines map[string][]time.Time) [][2]string {
 	var hs []article
 	for _, a := range as {
@@ -1004,5 +1025,98 @@ func chainHotpatch(as []article, baselines map[string][]time.Time) [][2]string {
 			links = append(links, [2]string{older.kbID, newer.kbID})
 		}
 	}
+
+	// Forward to the next baseline, from the monthly hotpatches of its
+	// quarter's last month and every out-of-band one.
+	majors := make(map[string][]int)
+	for _, a := range hs {
+		for _, b := range a.builds {
+			if !slices.Contains(majors[a.line], b.major) {
+				majors[a.line] = append(majors[a.line], b.major)
+			}
+		}
+	}
+	type quarterEnd struct {
+		line string
+		date time.Time
+	}
+	ends := make(map[quarterEnd][]article)
+	for _, a := range hs {
+		var next time.Time
+		for _, b := range baselines[a.line] {
+			if b.After(a.date) && (next.IsZero() || b.Before(next)) {
+				next = b
+			}
+		}
+		if next.IsZero() {
+			continue
+		}
+		e := quarterEnd{line: a.line, date: next}
+		ends[e] = append(ends[e], a)
+	}
+	for e, group := range ends {
+		kbID, ok := baselineKB(as, e.line, e.date, majors[e.line])
+		if !ok {
+			continue
+		}
+		last := 0
+		for _, a := range group {
+			if a.hotpatch == hotpatchMonthly {
+				last = max(last, months(a.date))
+			}
+		}
+		for _, a := range group {
+			if a.hotpatch == hotpatchMonthly && months(a.date) != last {
+				continue
+			}
+			links = append(links, [2]string{a.kbID, kbID})
+		}
+	}
+
 	return links
+}
+
+// baselineSeries is the OS series that files the cumulative update a hotpatch
+// series takes as its baseline, keyed by the hotpatch series' product: the
+// last segment of os/hotpatch/windows-server-2025 and of
+// os/hotpatch/preview/windows-11. Windows Server 2025 and Windows 11 24H2 share
+// the build 26100, so the product has to choose the series; the build alone
+// would find both. The Azure Automanage preview ran on build 17784, which no
+// OS series files a cumulative update for, and is mapped to none.
+var baselineSeries = map[string]string{
+	"windows-11":                      "os/windows-11",
+	"windows-server-2022":             "os/windows-server",
+	"windows-server-2025":             "os/windows-server",
+	"azure-automanage-windows-server": "",
+}
+
+// baselineKB is the KB of the cumulative update a hotpatch series took as its
+// baseline on date: the one its OS series released that day for a build the
+// hotpatch series ships to.
+func baselineKB(as []article, line string, date time.Time, majors []int) (string, bool) {
+	product := line[strings.LastIndex(line, "/")+1:]
+	target, ok := baselineSeries[product]
+	if !ok {
+		slog.Warn("no OS series known for hotpatch series, baseline left unchained", slog.String("series", line), slog.String("date", date.Format(time.DateOnly)))
+		return "", false
+	}
+	if target == "" {
+		slog.Debug("no OS series files the baseline of hotpatch series", slog.String("series", line), slog.String("date", date.Format(time.DateOnly)))
+		return "", false
+	}
+
+	var kbIDs []string
+	for _, a := range as {
+		if a.hotpatch != "" || a.line != target || !a.date.Equal(date) || slices.Contains(kbIDs, a.kbID) {
+			continue
+		}
+		if slices.ContainsFunc(a.builds, func(b build) bool { return slices.Contains(majors, b.major) }) {
+			kbIDs = append(kbIDs, a.kbID)
+		}
+	}
+	if len(kbIDs) != 1 {
+		slog.Warn("unexpected cumulative updates for hotpatch baseline, baseline left unchained", slog.String("series", line), slog.String("date", date.Format(time.DateOnly)), slog.String("os_series", target), slog.Any("majors", majors), slog.Any("kbs", kbIDs))
+		return "", false
+	}
+	return kbIDs[0], true
 }
