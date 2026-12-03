@@ -11,6 +11,9 @@ import (
 	utiltest "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/test"
 )
 
+// The fixture tarballs are made as kernel.org makes its own, so that they start
+// with the same pax global header: a commit of the tree with fixed dates,
+// archived with `git archive --format=tar --prefix=linux-<version>/ HEAD | xz -6 -T1`.
 func TestFetch(t *testing.T) {
 	tests := []struct {
 		name     string
