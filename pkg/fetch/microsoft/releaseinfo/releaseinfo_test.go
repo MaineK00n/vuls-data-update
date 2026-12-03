@@ -1,6 +1,7 @@
 package releaseinfo_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -117,11 +118,11 @@ func handler(t *testing.T, fixture string, redirect bool) http.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		if redirect && r.URL.RawQuery == "" {
-			http.Redirect(w, r, r.URL.Path+"?view=windows-server-2025", http.StatusMovedPermanently)
+			http.Redirect(w, r, fmt.Sprintf("%s?view=windows-server-2025", r.URL.Path), http.StatusMovedPermanently)
 			return
 		}
 
-		bs, err := os.ReadFile(filepath.Join("testdata", "fixtures", fixture, filepath.Clean(r.URL.Path)+".html"))
+		bs, err := os.ReadFile(filepath.Join("testdata", "fixtures", fixture, fmt.Sprintf("%s.html", filepath.Clean(r.URL.Path))))
 		if err != nil {
 			http.NotFound(w, r)
 			return
