@@ -438,8 +438,8 @@ func TestBufferBody_noBody(t *testing.T) {
 		body   io.ReadCloser
 	}{
 		{
-			// A body known to be empty is handed on as it is: there is
-			// nothing to read ahead.
+			// A body known to be empty is handed on as it is, rather than read
+			// ahead into an empty one.
 			name:   "buffered, a 204 with http.NoBody",
 			status: http.StatusNoContent,
 			body:   http.NoBody,
@@ -488,6 +488,11 @@ func TestBufferBody_noBody(t *testing.T) {
 			defer resp.Body.Close()
 			if resp.StatusCode != tt.status {
 				t.Errorf("status = %d, want %d", resp.StatusCode, tt.status)
+			}
+			// The client sets no timeout, so http.Client leaves the body it
+			// is given as it is.
+			if tt.body == http.NoBody && resp.Body != http.NoBody {
+				t.Errorf("body = %T, want http.NoBody, handed on as it is", resp.Body)
 			}
 			bs, err := io.ReadAll(resp.Body)
 			if err != nil {

@@ -206,10 +206,11 @@ func (t bufferBodyTransport) RoundTrip(req *http.Request) (*http.Response, error
 		return resp, nil
 	}
 	// Nor is there anything to read ahead without a body. http.NoBody is one
-	// known to be empty, such as a 204's, and a nil one, which http.Client
-	// replaces with an empty one, comes only from a RoundTripper other than
-	// http.Transport. Reading either does nothing, and spooling it could fail
-	// the request on a temporary directory it has no need of.
+	// known to be empty, such as a 204's. A nil one comes only from a
+	// RoundTripper other than http.Transport, and http.Client replaces it with
+	// an empty one, or fails the request if the content length says there is a
+	// body. Reading either does nothing, and spooling it could fail the
+	// request on a temporary directory it has no need of.
 	if resp.Body == nil || resp.Body == http.NoBody {
 		return resp, nil
 	}
