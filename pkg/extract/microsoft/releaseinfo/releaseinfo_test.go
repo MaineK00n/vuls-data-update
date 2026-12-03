@@ -154,12 +154,35 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
-			// Every row of one page skipped, here for KB cells restyled to the
-			// bare number, reads as no updates from it while the other pages
-			// read fine. That is not a dataset to replace the last one with.
+			// Every row of one page skipped, here for every KB cell left empty
+			// as for a month not shipped yet, reads as no updates from it while
+			// the other pages read fine. That is not a dataset to replace the last one with.
 			name:     "no update read",
 			args:     "./testdata/fixtures/no-update",
 			hasError: true,
+		},
+		{
+			// Fetch stores all three pages. One gone from the raw tree reads as
+			// nothing, and the other two would replace the dataset with a smaller
+			// one.
+			name:     "a page missing from the raw tree",
+			args:     "./testdata/fixtures/page-missing",
+			hasError: true,
+		},
+		{
+			// A KB cell that is not empty but not "KB<number>" is a restyled KB,
+			// not an unshipped month. Here it is a calendar baseline, whose loss
+			// would chain the hotpatches either side of it together.
+			name:     "KB cell restyled to the bare number",
+			args:     "./testdata/fixtures/kb-restyled",
+			hasError: true,
+		},
+		{
+			// A history row without a date only loses its tiebreak: KB3193821
+			// and KB3185611 share 10240.17113, and the KB number orders them as
+			// their dates do.
+			name: "release history row without its date",
+			args: "./testdata/fixtures/history-without-date",
 		},
 	}
 	for _, tt := range tests {
@@ -293,6 +316,40 @@ func TestChain(t *testing.T) {
 					Major:    26100,
 					Revision: 100,
 					Date:     time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 100,
+					Date:     time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+			},
+			want: map[string][]string{"5000002": {"5000001"}},
+		},
+		{
+			// A date that could not be read is no date, not the oldest: read as
+			// the zero time it would put KB5000002 first whatever it was.
+			name: "a date that could not be read leaves a shared revision to the KB number",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 100,
+					Date:     time.Time{},
 					Letter:   "B",
 					Hotpatch: false,
 					Baseline: false,
@@ -571,6 +628,81 @@ func TestChain(t *testing.T) {
 				},
 			},
 			want: map[string][]string{"5000003": {"5000002"}, "5000004": {"5000002"}, "5000005": {"5000002"}, "5000006": {"5000004", "5000003"}},
+		},
+		{
+			// The Windows Server calendar served after August 2026 still had July
+			// as a hotpatch built below the June baseline. Walked by revision,
+			// July sorts ahead of June: it is chained to May across the baseline,
+			// and the baseline's reset drops it from August's predecessors.
+			name: "a hotpatch built below a baseline released before it is left off the line",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 200,
+					Date:     time.Date(2026, time.May, 12, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 300,
+					Date:     time.Date(2026, time.June, 9, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: true,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000003",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 250,
+					Date:     time.Date(2026, time.July, 14, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000004",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 350,
+					Date:     time.Date(2026, time.August, 11, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000005",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 400,
+					Date:     time.Date(2026, time.September, 8, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+			},
+			want: map[string][]string{"5000005": {"5000004"}},
 		},
 		{
 			// KB4073290 is for x64-based systems and KB4073291 for x86-based ones.

@@ -8,15 +8,22 @@
 //
 // The order is the build number, within one release line. Revision order is
 // supersedence -- a cumulative update at .8973 contains .8894 -- and the date is
-// only a tiebreaker, for the two occasions Microsoft has shipped one build twice.
+// only a tiebreaker, for the four occasions Microsoft has shipped one build twice
+// on one line: 10240.17113 and 14393.187 (both B, September 2016, the latter on
+// the Windows 10 and Windows Server pages alike), 10240.17741 (OOB, January
+// 2018) and 15063.936 (OOB and C, February and March 2018).
 //
 // Three things decide which line an update belongs to, and all three are needed:
 //
 //   - The page. A build number is not unique across products: 26100 is Windows
-//     Server 2025 on one page and Windows 11 24H2 on another, each shipping its
-//     own KBs at revisions the other also ships. Keyed on the build alone the
-//     two interleave into one chain and each claims to supersede the other's
-//     updates.
+//     Server 2025 on one page and Windows 11 24H2 on another. The two share KBs
+//     -- 30 of them, KB5061977 and KB5070881 among them -- but not the rows
+//     around them: the Server 2025 history lists no D previews, so its optional
+//     line is out-of-band only, and KB5061977 (May 2025 OOB) is followed by
+//     KB5058499 (May 2025 D) on the Windows 11 page and by KB5064489 (July 2025
+//     OOB) on the Server one. Each page's line is right for its product, and
+//     the record carries both edges. Keyed on the build alone the two would
+//     interleave into one chain neither page lists.
 //
 //   - The build's major part, which is the release: an update to 22621 has
 //     nothing to do with one to 26100.
@@ -148,6 +155,10 @@ var (
 	buildSuffixPattern = regexp.MustCompile(`\s*\(OS build (\d+)\)$`)
 )
 
+// pages are the names fetch stores the release-information pages under, all of
+// which every run reads.
+var pages = []string{"windows-10", "windows-11", "windows-server"}
+
 // The lines a build runs at once. Kept as strings because they are a grouping
 // key and appear in warnings, where "hotpatch" says what "2" does not.
 const (
@@ -237,13 +248,6 @@ func Extract(args string, opts ...Option) error {
 		return errors.Wrapf(err, "read %s", args)
 	}
 
-	// Each page read has to hold updates (see read). A raw tree holding no page
-	// at all would still read as none, and writing that out would replace the
-	// dataset with an empty one, with the run green.
-	if len(us) == 0 {
-		return errors.Errorf("no update in %s", filepath.Join(args, "raw"))
-	}
-
 	kbs, err := chain(us)
 	if err != nil {
 		return errors.Wrap(err, "chain")
@@ -319,7 +323,10 @@ func Extract(args string, opts ...Option) error {
 func read(args string) ([]update, error) {
 	root := filepath.Join(args, "raw")
 
-	var us []update
+	var (
+		us   []update
+		read []string
+	)
 	if err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -357,10 +364,27 @@ func read(args string) ([]update, error) {
 			return errors.Errorf("no update in %s", p)
 		}
 		us = append(us, pus...)
+		read = append(read, rel)
 
 		return nil
 	}); err != nil {
 		return nil, errors.Wrapf(err, "walk %s", root)
+	}
+
+	// The check above sees only the pages that are there. One gone from the raw
+	// tree reads as nothing at all, and the rest would replace the dataset with
+	// a smaller one, so each is required by name, as fetch requires it.
+	required := make([]string, 0, len(pages))
+	missing := make([]string, 0, len(pages))
+	for _, p := range pages {
+		f := fmt.Sprintf("%s.json", p)
+		required = append(required, f)
+		if !slices.Contains(read, f) {
+			missing = append(missing, f)
+		}
+	}
+	if len(missing) > 0 {
+		return nil, errors.Errorf("unexpected raw pages. expected: %q, actual: %q, missing: %q", required, read, missing)
 	}
 
 	return us, nil
@@ -445,8 +469,9 @@ func parsePage(page releaseinfo.Page, name, raw string) ([]update, error) {
 			if hotpatch {
 				u.baseline = isBaseline(t, row, raw, u.kbID)
 
-				// On a hotpatch line the month places an update, not only a
-				// tie: a hotpatch links from those of the month before.
+				// On a hotpatch line the date places an update, not only a
+				// tie: the line is walked in date order, and a hotpatch links
+				// from those of the month before (see chainHotpatch).
 				if u.date.IsZero() {
 					return nil, errors.Errorf("unexpected availability date in hotpatch calendar. expected: %q, actual: none readable, label: %q, kb: %s", time.DateOnly, t.Label, u.kbID)
 				}
@@ -502,11 +527,20 @@ func parseRow(t releaseinfo.Table, row []releaseinfo.Cell, name, raw string) (up
 		return row[i]
 	}
 
-	m := kbPattern.FindStringSubmatch(cell(columnKB).Text)
-	if m == nil {
-		// A month the calendar has reached and Microsoft has not shipped yet.
+	// An empty KB cell is a month the calendar has reached and Microsoft has
+	// not shipped yet. One holding something else is a KB restyled out of the
+	// pattern, and skipping it as unshipped would lose the KB without a word --
+	// and, for a hotpatch calendar baseline, the quarter boundary with it,
+	// chaining the hotpatches either side of it together. Every cell on the
+	// pages as served on 2026-12-03 that the pattern does not match is empty.
+	kbText := strings.TrimSpace(cell(columnKB).Text)
+	if kbText == "" {
 		slog.Debug("row names no KB", slog.String("path", raw), slog.String("label", t.Label))
 		return update{}, false, nil
+	}
+	m := kbPattern.FindStringSubmatch(kbText)
+	if m == nil {
+		return update{}, false, errors.Errorf("unexpected KB article. expected: %q, actual: %q, path: %s, label: %q", "KB<number>", kbText, raw, t.Label)
 	}
 
 	// The build is the whole order. A row without one cannot be placed, and
@@ -534,15 +568,17 @@ func parseRow(t releaseinfo.Table, row []releaseinfo.Cell, name, raw string) (up
 		return unreadable()
 	}
 
-	// The date is a tiebreaker between two updates of one build, not the order,
-	// so an unreadable one costs the tie and not the row.
-	var date time.Time
-	if d := cell(columnDate).Text; d != "" {
-		date, err = time.Parse(time.DateOnly, d)
-		if err != nil {
-			slog.Warn("unexpected availability date", slog.String("path", raw), slog.String("kb", m[1]), slog.String("date", d))
-			date = time.Time{}
-		}
+	// In a release history the date is a tiebreaker between two updates of one
+	// build, not the order, so an empty or unreadable one costs the tie and not
+	// the row: it is left zero, which chain reads as no date rather than the
+	// oldest. A hotpatch calendar row without one fails in parsePage instead.
+	// Every row on the pages as served on 2026-12-03 that names a KB has a
+	// readable date.
+	d := strings.TrimSpace(cell(columnDate).Text)
+	date, err := time.Parse(time.DateOnly, d)
+	if err != nil {
+		slog.Warn("unexpected availability date", slog.String("path", raw), slog.String("kb", m[1]), slog.String("date", d))
+		date = time.Time{}
 	}
 
 	// An unreadable cadence leaves the update on the optional line, where it
@@ -646,9 +682,15 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 		// twice off the same cadence. The release date decides those, and the KB
 		// number only where even that ties -- ordering by the number alone would
 		// be right by the accident that Microsoft allocates them in order, and
-		// wrong the first time it does not.
+		// wrong the first time it does not. A row whose date could not be read
+		// has none to compare, rather than the oldest: read as the zero time it
+		// would be put first and superseded by the other, whichever came first.
 		slices.SortFunc(group, func(x, y update) int {
-			return cmp.Or(cmp.Compare(x.revision, y.revision), x.date.Compare(y.date), cmp.Compare(x.kbID, y.kbID))
+			byDate := 0
+			if !x.date.IsZero() && !y.date.IsZero() {
+				byDate = x.date.Compare(y.date)
+			}
+			return cmp.Or(cmp.Compare(x.revision, y.revision), byDate, cmp.Compare(x.kbID, y.kbID))
 		})
 		// A KB occupies one place on a line. Listed twice with another update
 		// between -- re-released at a later build -- it would supersede and be
@@ -752,7 +794,7 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 // it.
 type link struct{ older, newer string }
 
-// chainHotpatch links one hotpatch calendar's line, sorted by revision.
+// chainHotpatch links one hotpatch calendar's line.
 //
 // A hotpatch does not replace the baseline it installs on top of, and the next
 // baseline restarts the series rather than continuing it, so a hotpatch links
@@ -764,12 +806,36 @@ type link struct{ older, newer string }
 // Unlike servicing, no gap of more than a quarter is looked for: a calendar
 // names each baseline in a row of its own, and a Type it does not know is read
 // as one.
+//
+// The line is walked in date order, which is how a hotpatch finds its baseline:
+// the one released last before it. Revision order is the same order on a
+// calendar that is current, and the tie-break where two rows share a date. It
+// is not the same on one that is stale, and a calendar has been: the Windows
+// Server page served after August 2026 still had July as "Hotpatch
+// 26100.32860", below the June baseline's 26100.32995, while its release
+// history had July shipped as the baseline KB5099536 at 26100.33158. Walked by
+// revision, that row sorts ahead of the June baseline: it is chained to May
+// across it, and the June reset drops it from August's predecessors. A row
+// built below an update released before it cannot exist, so neither its date
+// nor its build places it. It is warned about and left off the line, and
+// warned rather than failed on because the July row stayed that way for more
+// than a month, which failing would have blocked extraction for.
 func chainHotpatch(group []update) []link {
 	month := func(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC) }
 
+	group = slices.Clone(group)
+	slices.SortStableFunc(group, func(x, y update) int { return x.date.Compare(y.date) })
+
 	var links []link
 	var monthly []update
+	var latest update
 	for _, u := range group {
+		if u.revision < latest.revision {
+			slog.Warn("hotpatch calendar row built below an update released before it, left unchained", slog.String("path", u.raw), slog.String("kb", u.kbID), slog.String("build", fmt.Sprintf("%d.%d", u.major, u.revision)), slog.String("date", u.date.Format(time.DateOnly)), slog.String("earlier_kb", latest.kbID), slog.String("earlier_build", fmt.Sprintf("%d.%d", latest.major, latest.revision)))
+			continue
+		}
+		latest = u
+
 		switch {
 		case u.baseline:
 			monthly = nil
