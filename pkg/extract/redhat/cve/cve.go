@@ -268,8 +268,9 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 // cpe:/o:redhat:enterprise_linux:10.2 and cpe:/o:redhat:enterprise_linux_eus:10.0,
 // "7" for cpe:/o:redhat:rhel_els:7, "2.1" for cpe:/o:redhat:enterprise_linux:2.1.
 // Like vex v1, it accepts both the /o and the /a part, and an error for a RHEL
-// CPE whose major is not a known one means the CPE format changed upstream, so
-// the extraction fails loudly instead of losing every entry with that CPE.
+// CPE with no version or a major that is not a known one means the CPE format
+// changed upstream, so the extraction fails loudly instead of losing every
+// entry with that CPE.
 //
 // The RHEL CPEs are those of the mainline (enterprise_linux), of ELS (Extended
 // Life Cycle Support, rhel_els), and of the update streams that branch off at a
@@ -298,7 +299,7 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 // to no repository.
 func rhelMajor(cpe string) (string, bool, error) {
 	ss := strings.Split(cpe, ":")
-	if len(ss) < 5 || ss[0] != "cpe" || (ss[1] != "/o" && ss[1] != "/a") || ss[2] != "redhat" {
+	if len(ss) < 4 || ss[0] != "cpe" || (ss[1] != "/o" && ss[1] != "/a") || ss[2] != "redhat" {
 		return "", false, nil
 	}
 
@@ -312,6 +313,9 @@ func rhelMajor(cpe string) (string, bool, error) {
 	}
 
 	major := func() string {
+		if len(ss) < 5 {
+			return ""
+		}
 		if ss[3] == "enterprise_linux" && ss[4] == "2.1" {
 			return "2.1"
 		}

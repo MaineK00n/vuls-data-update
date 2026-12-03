@@ -80,6 +80,10 @@ func TestRHELMajor(t *testing.T) {
 		{name: "not redhat", cpe: "cpe:/o:fedoraproject:fedora:40", want: ""},
 		{name: "unknown major", cpe: "cpe:/a:redhat:enterprise_linux:11", wantErr: true},
 		{name: "no major", cpe: "cpe:/o:redhat:rhel_els:", wantErr: true},
+		{name: "no version", cpe: "cpe:/o:redhat:enterprise_linux", wantErr: true},
+		{name: "no version of an update stream", cpe: "cpe:/a:redhat:rhel_eus", wantErr: true},
+		{name: "not RHEL with no version", cpe: "cpe:/a:redhat:jbosseapxp", want: ""},
+		{name: "vendor only", cpe: "cpe:/o:redhat", want: ""},
 		{name: "unknown major of an update stream", cpe: "cpe:/a:redhat:rhel_eus:11.0", wantErr: true},
 		{name: "unknown major of a variant", cpe: "cpe:/a:redhat:enterprise_linux:11::nfv", wantErr: true},
 	}
