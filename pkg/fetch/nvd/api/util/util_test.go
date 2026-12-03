@@ -30,14 +30,16 @@ func (f *errorReader) Read([]byte) (int, error) {
 var errStream = errors.New("stream error: stream ID 125; INTERNAL_ERROR; received from peer")
 
 // cancelReader ends the request's context when the body is read, as a caller
-// that gives up partway through a body does.
+// that gives up partway through a body does, and then fails as a body that
+// breaks off does. So an error that is the context's comes from retryablehttp
+// stopping on it, not from the read.
 type cancelReader struct {
 	cancel context.CancelFunc
 }
 
 func (r *cancelReader) Read([]byte) (int, error) {
 	r.cancel()
-	return 0, context.Canceled
+	return 0, errStream
 }
 
 type roundTripper struct {
@@ -193,8 +195,9 @@ func TestCheckRetry(t *testing.T) {
 	}
 }
 
-// TestCheckRetry_contextEnded checks that reading a body fails over to no
-// retry once the request's context has ended, though CheckRetry asks for one.
+// TestCheckRetry_contextEnded checks that a body that breaks off is not
+// retried once the request's context has ended, though CheckRetry asks for a
+// retry: retryablehttp returns the context's error instead of trying again.
 func TestCheckRetry_contextEnded(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
