@@ -15,9 +15,10 @@ import (
 
 func TestSIGProduct(t *testing.T) {
 	tests := []struct {
-		name string
-		args string
-		want bool
+		name    string
+		args    string
+		want    bool
+		wantErr bool
 	}{
 		{name: "SIG Cloud", args: "Rocky Linux 9 SIG Cloud x86_64", want: true},
 		{name: "SIG Cloud of 8", args: "Rocky Linux 8 SIG Cloud aarch64", want: true},
@@ -25,11 +26,18 @@ func TestSIGProduct(t *testing.T) {
 		{name: "distribution", args: "Rocky Linux 9 x86_64", want: false},
 		{name: "minor", args: "Rocky Linux 9.6 aarch64", want: false},
 		{name: "legacy", args: "Rocky Linux 9.0 x86_64 (Legacy)", want: false},
-		{name: "empty", args: "", want: false},
+		{name: "another product", args: "Rocky Linux 9 Cloud x86_64", wantErr: true},
+		{name: "another qualifier", args: "Rocky Linux 9 x86_64 (Cloud)", wantErr: true},
+		{name: "no arch", args: "Rocky Linux 9", wantErr: true},
+		{name: "empty", args: "", wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := errata.SIGProduct(tt.args); got != tt.want {
+			got, err := errata.SIGProduct(tt.args)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("SIGProduct() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if got != tt.want {
 				t.Errorf("SIGProduct() = %t, want %t", got, tt.want)
 			}
 		})
@@ -132,6 +140,14 @@ func TestKernelAdvisories(t *testing.T) {
 					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.61.1.el9_8.cloud.1.0", Variant: true},
 				},
 			}},
+		},
+		{
+			name: "product neither the distribution's nor a SIG's",
+			args: `{"name": "RXSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
+				{"nevra": "kernel-0:5.14.0-687.61.1.el9_8.cloud.1.0.src.rpm", "product_name": "Rocky Linux 9 Cloud x86_64"},
+				{"nevra": "kernel-0:5.14.0-687.61.1.el9_8.cloud.1.0.x86_64.rpm", "product_name": "Rocky Linux 9 Cloud x86_64"}
+			]}`,
+			wantErr: true,
 		},
 		{
 			name: "no source package",

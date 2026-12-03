@@ -80,13 +80,17 @@ func kernelAdvisories(path string, fetched errata.Advisory, raws []string) ([]rh
 		if err != nil {
 			return nil, errors.Wrap(err, "parse product name")
 		}
+		variant, err := sigProduct(p.ProductName)
+		if err != nil {
+			return nil, errors.Wrap(err, "parse product name")
+		}
 		builds[major] = append(builds[major], rhelkernel.Build{
 			Name:    name,
 			Arch:    arch,
 			Epoch:   epoch,
 			Version: version,
 			Release: release,
-			Variant: sigProduct(p.ProductName),
+			Variant: variant,
 		})
 	}
 
@@ -113,8 +117,19 @@ func kernelAdvisories(path string, fetched errata.Advisory, raws []string) ([]rh
 
 // sigProduct reports whether a product is one of a Rocky Linux SIG (Special
 // Interest Group), whose kernel is a variant of the distribution's, e.g.
-// "Rocky Linux 9 SIG Cloud x86_64".
-func sigProduct(product string) bool {
+// "Rocky Linux 9 SIG Cloud x86_64". The distribution's own products read
+// "Rocky Linux <version> <arch>", with " (Legacy)" for an older minor's. Any
+// other product is an error rather than taken for the distribution's: a SIG's
+// fixes taken for own fixes would take out builds of the distribution that
+// need not have them.
+func sigProduct(product string) (bool, error) {
 	_, rest, _ := strings.Cut(strings.TrimPrefix(product, "Rocky Linux "), " ")
-	return strings.HasPrefix(rest, "SIG ")
+	switch fs := strings.Fields(rest); {
+	case len(fs) > 0 && fs[0] == "SIG":
+		return true, nil
+	case len(fs) == 1, len(fs) == 2 && fs[1] == "(Legacy)":
+		return false, nil
+	default:
+		return false, errors.Errorf("unexpected product name format. expected: %q, actual: %q", "Rocky Linux <version>( SIG <name>) <arch>( (Legacy))", product)
+	}
 }
