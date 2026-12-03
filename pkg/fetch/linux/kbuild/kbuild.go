@@ -95,15 +95,19 @@ func Fetch(opts ...Option) error {
 	}
 
 	branches := slices.Sorted(maps.Keys(targets))
+	origins := make([]string, 0, len(branches))
 	for _, branch := range branches {
 		r := targets[branch]
 		slog.Info("Fetch Linux Kernel source", slog.String("version", r.Version))
 		if err := fetchSource(client, r, filepath.Join(options.dir, branch)); err != nil {
 			return errors.Wrapf(err, "fetch linux %s source", r.Version)
 		}
+		origins = append(origins, filepath.Join(branch, "origin"))
 	}
 
-	if err := util.EnsureWritten(options.dir, util.WithRequire(branches...)); err != nil {
+	// release.json and files.json are written whatever the tarball held, so
+	// what each branch is required to hold is the Kbuild files of its own.
+	if err := util.EnsureWritten(options.dir, util.WithRequire(origins...)); err != nil {
 		return errors.Wrapf(err, "ensure written %s", options.dir)
 	}
 
@@ -235,6 +239,14 @@ func fetchSource(client *utilhttp.Client, r Release, dir string) error {
 		if err := write(p, tr); err != nil {
 			return errors.Wrapf(err, "write %s", p)
 		}
+	}
+
+	// The tar reader stops at the end of the archive, before the xz reader has
+	// checked the rest of its stream: the check of the last block and the
+	// index and footer that close it. Reading the stream to its end is what
+	// makes a tarball cut off or damaged there an error.
+	if _, err := io.Copy(io.Discard, xr); err != nil {
+		return errors.Wrap(err, "read the rest of the xz stream")
 	}
 
 	slices.Sort(files)
