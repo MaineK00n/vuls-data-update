@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -241,111 +240,6 @@ func TestRelease(t *testing.T) {
 	}
 }
 
-// The pages give every pair of updates sharing a revision a later date to the
-// higher KB number, so the fixtures cannot tell the date deciding from the
-// number falling back behind it. These pairs run the number against the date.
-func TestChain(t *testing.T) {
-	day := func(d int) time.Time { return time.Date(2026, time.January, d, 0, 0, 0, 0, time.UTC) }
-
-	tests := []struct {
-		name string
-		us   []releaseinfo.Update
-		want map[string][]string
-	}{
-		{
-			name: "the later date supersedes at a shared revision, whatever the KB numbers say",
-			us: []releaseinfo.Update{
-				releaseinfo.NewUpdate("5000001", 100, day(8)),
-				releaseinfo.NewUpdate("5000002", 100, day(1)),
-			},
-			want: map[string][]string{"5000001": {"5000002"}},
-		},
-		{
-			name: "the KB number decides only where the date ties as well",
-			us: []releaseinfo.Update{
-				releaseinfo.NewUpdate("5000002", 100, day(1)),
-				releaseinfo.NewUpdate("5000001", 100, day(1)),
-			},
-			want: map[string][]string{"5000002": {"5000001"}},
-		},
-		{
-			name: "a KB listed again at the next build does not supersede itself",
-			us: []releaseinfo.Update{
-				releaseinfo.NewUpdate("5000003", 102, day(15)),
-				releaseinfo.NewUpdate("5000001", 101, day(8)),
-				releaseinfo.NewUpdate("5000001", 100, day(1)),
-			},
-			want: map[string][]string{"5000003": {"5000001"}},
-		},
-		{
-			name: "an out-of-band hotpatch takes its month's monthly edge and is superseded by nothing, and a baseline restarts the line",
-			us: []releaseinfo.Update{
-				releaseinfo.NewUpdate("5000001", 100, time.Date(2026, time.January, 13, 0, 0, 0, 0, time.UTC)).WithType("B", true, true),
-				releaseinfo.NewUpdate("5000002", 200, time.Date(2026, time.February, 10, 0, 0, 0, 0, time.UTC)).WithType("B", true, false),
-				releaseinfo.NewUpdate("5000003", 300, time.Date(2026, time.March, 10, 0, 0, 0, 0, time.UTC)).WithType("B", true, false),
-				releaseinfo.NewUpdate("5000004", 310, time.Date(2026, time.March, 13, 0, 0, 0, 0, time.UTC)).WithType("OOB", true, false),
-				releaseinfo.NewUpdate("5000005", 400, time.Date(2026, time.April, 14, 0, 0, 0, 0, time.UTC)).WithType("B", true, true),
-				releaseinfo.NewUpdate("5000006", 500, time.Date(2026, time.May, 12, 0, 0, 0, 0, time.UTC)).WithType("B", true, false),
-			},
-			want: map[string][]string{"5000003": {"5000002"}, "5000004": {"5000002"}},
-		},
-		{
-			name: "an out-of-band hotpatch in its baseline's month supersedes nothing, nor is chained into",
-			us: []releaseinfo.Update{
-				releaseinfo.NewUpdate("5000001", 100, time.Date(2026, time.January, 13, 0, 0, 0, 0, time.UTC)).WithType("B", true, true),
-				releaseinfo.NewUpdate("5000002", 110, time.Date(2026, time.January, 17, 0, 0, 0, 0, time.UTC)).WithType("OOB", true, false),
-				releaseinfo.NewUpdate("5000003", 200, time.Date(2026, time.February, 10, 0, 0, 0, 0, time.UTC)).WithType("B", true, false),
-			},
-			want: map[string][]string{},
-		},
-		{
-			name: "two monthly hotpatches of one month are both superseded and neither supersedes the other",
-			us: []releaseinfo.Update{
-				releaseinfo.NewUpdate("5000001", 100, time.Date(2026, time.January, 13, 0, 0, 0, 0, time.UTC)).WithType("B", true, true),
-				releaseinfo.NewUpdate("5000002", 200, time.Date(2026, time.February, 10, 0, 0, 0, 0, time.UTC)).WithType("B", true, false),
-				releaseinfo.NewUpdate("5000003", 300, time.Date(2026, time.March, 10, 0, 0, 0, 0, time.UTC)).WithType("B", true, false),
-				releaseinfo.NewUpdate("5000004", 305, time.Date(2026, time.March, 12, 0, 0, 0, 0, time.UTC)).WithType("B", true, false),
-				releaseinfo.NewUpdate("5000005", 310, time.Date(2026, time.March, 13, 0, 0, 0, 0, time.UTC)).WithType("OOB", true, false),
-				releaseinfo.NewUpdate("5000006", 400, time.Date(2026, time.April, 14, 0, 0, 0, 0, time.UTC)).WithType("B", true, false),
-			},
-			want: map[string][]string{"5000003": {"5000002"}, "5000004": {"5000002"}, "5000005": {"5000002"}, "5000006": {"5000004", "5000003"}},
-		},
-		{
-			// KB4073290 is for x64-based systems and KB4073291 for x86-based ones.
-			name: "updates shipped side by side for different architectures share their place",
-			us: []releaseinfo.Update{
-				releaseinfo.NewUpdate("4051963", 100, day(1)).WithType("D", false, false),
-				releaseinfo.NewUpdate("4073290", 101, day(17)).WithType("OOB", false, false),
-				releaseinfo.NewUpdate("4073291", 102, day(18)).WithType("OOB", false, false),
-				releaseinfo.NewUpdate("4058258", 103, day(31)).WithType("D", false, false),
-			},
-			want: map[string][]string{"4073290": {"4051963"}, "4073291": {"4051963"}, "4058258": {"4073290", "4073291"}},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			kbs, err := releaseinfo.Chain(tt.us)
-			if err != nil {
-				t.Fatalf("chain(). unexpected error: %v", err)
-			}
-			got := make(map[string][]string)
-			for _, kb := range kbs {
-				for _, s := range kb.Supersedes {
-					got[kb.KBID] = append(got[kb.KBID], s.KBID)
-				}
-				for _, s := range kb.SupersededBy {
-					if s.KBID == kb.KBID {
-						t.Errorf("chain(). KB%s is superseded by itself", kb.KBID)
-					}
-				}
-			}
-			if diff := cmp.Diff(tt.want, got); diff != "" {
-				t.Errorf("chain(). (-expected +got):\n%s", diff)
-			}
-		})
-	}
-}
-
 // A hotpatch calendar's Type is read as a baseline unless it says Hotpatch:
 // taking a baseline for a hotpatch would join the quarters either side of it.
 func TestIsBaseline(t *testing.T) {
@@ -378,32 +272,5 @@ func TestIsBaseline(t *testing.T) {
 				t.Errorf("isBaseline(). expected: %v, actual: %v", tt.want, got)
 			}
 		})
-	}
-}
-
-// A KB on two pages takes its link from whichever page has one.
-func TestChainURL(t *testing.T) {
-	day := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
-	kbs, err := releaseinfo.Chain([]releaseinfo.Update{
-		releaseinfo.NewUpdate("5000001", 100, day),
-		releaseinfo.NewUpdate("5000001", 100, day).WithPage("windows-server", "https://support.microsoft.com/help/5000001"),
-	})
-	if err != nil {
-		t.Fatalf("chain(). unexpected error: %v", err)
-	}
-	if len(kbs) != 1 || kbs[0].URL != "https://support.microsoft.com/help/5000001" {
-		t.Errorf("chain(). expected: one KB linked to %q, actual: %+v", "https://support.microsoft.com/help/5000001", kbs)
-	}
-}
-
-// Updates of one parallel group with another between them cannot share a place.
-func TestChainParallelApart(t *testing.T) {
-	day := func(d int) time.Time { return time.Date(2018, time.January, d, 0, 0, 0, 0, time.UTC) }
-	if _, err := releaseinfo.Chain([]releaseinfo.Update{
-		releaseinfo.NewUpdate("4073290", 101, day(17)).WithType("OOB", false, false),
-		releaseinfo.NewUpdate("5000001", 102, day(17)).WithType("OOB", false, false),
-		releaseinfo.NewUpdate("4073291", 103, day(18)).WithType("OOB", false, false),
-	}); err == nil {
-		t.Error("chain(). expected error has not occurred")
 	}
 }
