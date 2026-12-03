@@ -32,10 +32,6 @@
 			"segments": [
 				{
 					"ecosystem": "rocky:9"
-				},
-				{
-					"ecosystem": "rocky:9",
-					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
 				}
 			]
 		}
@@ -53,8 +49,7 @@
 			},
 			"segments": [
 				{
-					"ecosystem": "rocky:9",
-					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
+					"ecosystem": "rocky:9"
 				}
 			]
 		},
@@ -114,47 +109,6 @@
 							}
 						]
 					}
-				},
-				{
-					"criteria": {
-						"operator": "OR",
-						"criterions": [
-							{
-								"type": "version",
-								"version": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "fixed"
-									},
-									"package": {
-										"type": "binary",
-										"binary": {
-											"name": "kernel",
-											"architectures": [
-												"x86_64"
-											]
-										}
-									},
-									"affected": {
-										"type": "rpm",
-										"range": [
-											{
-												"lt": "0:5.14.0-687.59.1.el9_8"
-											},
-											{
-												"lt": "0:5.14.0-741.22.1.el9_9.cloud.1.0",
-												"ge": "0:5.14.0-688"
-											}
-										],
-										"fixed": [
-											"0:5.14.0-741.22.1.el9_9.cloud.1.0"
-										]
-									}
-								}
-							}
-						]
-					},
-					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
 				}
 			]
 		}
@@ -162,7 +116,6 @@
 	"data_source": {
 		"id": "rocky-errata",
 		"raws": [
-			"kernel/RLSA/2026/RLSA-2026:90008.json",
 			"kernel/RXSA/2026/RXSA-2026:90013.json"
 		]
 	}

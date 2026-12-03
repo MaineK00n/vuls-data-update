@@ -26,10 +26,10 @@ func TestExtract(t *testing.T) {
 		// has a release other than its source package's, so it is no kernel
 		// build and gives no hole. linux-firmware in the 9.8 and 9.9
 		// advisories is of a source package of its own and gets none. The
-		// SIG Cloud advisories (RXSA) get holes from the distribution's
-		// fixes, while their own fixes are none: CVE-2026-0004 is fixed in
-		// 9.8 by RXSA-2026:90011 only, CVE-2026-0005 also by
-		// RLSA-2026:90008, whose smaller fix starts the holes.
+		// SIG Cloud advisories (RXSA) are left as they are and give no
+		// fixes: CVE-2026-0004, fixed in 9.8 by RXSA-2026:90011 only, gets
+		// no hole, and CVE-2026-0005, fixed in 9.8 by RLSA-2026:90008 too,
+		// gets a hole from RLSA-2026:90008's fix.
 		{
 			name:   "kernel",
 			args:   "./testdata/fixtures/kernel",

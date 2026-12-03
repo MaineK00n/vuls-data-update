@@ -17,11 +17,10 @@
 // advisory of minor M listing a CVE, a kernel package fixed at f on an
 // architecture gets (-inf, f) minus [F_N, E:V-(N+1)) for every minor N < M,
 // where F_N is the greatest fixed version of that package on that
-// architecture among the advisories of minor N listing the CVE (a variant of
-// the kernel aside, see [Build.Variant]), and E:V are taken from F_N
-// (bpftool has a version of its own). Where a minor has no such advisory, or
-// its advisories lack the package or the architecture, there is no fix to go
-// by and nothing is taken out.
+// architecture among the advisories of minor N listing the CVE, and E:V are
+// taken from F_N (bpftool has a version of its own). Where a minor has no
+// such advisory, or its advisories lack the package or the architecture,
+// there is no fix to go by and nothing is taken out.
 //
 // The holes differ by CVE, while a condition applies to every CVE of the
 // advisory that carries its segment. So the CVEs with holes are grouped by
@@ -87,13 +86,6 @@ type Build struct {
 	Epoch   string
 	Version string
 	Release string
-	// Variant marks a build of a variant of the kernel, such as Rocky Linux
-	// SIG Cloud's 5.14.0-687.61.1.el9_8.cloud.1.0. Its criterion gets the
-	// holes of the older minors like any other, but its fix is not an own
-	// fix of its minor: the variant's release sorts just above the build it
-	// is made from, among the builds of the minor, and those builds need not
-	// have a fix the variant carries.
-	Variant bool
 
 	minor int
 }
@@ -217,9 +209,6 @@ func (x *Index) ExcludeFixedOlderMinors() error {
 	for _, a := range x.advisories {
 		for _, c := range a.CVEs {
 			for _, b := range a.Builds {
-				if b.Variant {
-					continue
-				}
 				k := ownKey{ecosystem: a.Ecosystem, cve: c, name: b.Name, arch: b.Arch}
 				if owns[k] == nil {
 					owns[k] = make(map[int]*ownFix)

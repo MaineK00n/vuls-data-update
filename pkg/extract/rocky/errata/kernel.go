@@ -21,9 +21,15 @@ import (
 // advisory, and of 9.6 those from 2025-10-04 on.
 //
 // Rocky Linux SIG Cloud's kernel (RXSA, e.g. 5.14.0-687.61.1.el9_8.cloud.1.0)
-// is written into rocky:<major> too. Its builds get the holes of the older
-// minors like the distribution's, but are a variant whose fixes are not own
-// fixes (see rhelkernel.Build.Variant).
+// is written into rocky:<major> too, but its builds are left out, and its
+// criteria keep their ranges. Its fixes are no own fixes: a SIG Cloud release
+// sorts just above the build it is made from, among the distribution's
+// builds of the minor, and those need not have a fix the SIG kernel carries.
+// Nor can its criteria take holes made of the distribution's versions: the
+// rpm comparison for rocky refuses a version with ".cloud" against one
+// without, and Affected.Accept skips a range it cannot compare, so a SIG
+// Cloud kernel would match none of the ranges, and the distribution's
+// kernels would match some.
 
 // kernelSRPMs are the source packages whose binaries are kernel builds.
 // kernel-rt is a source package of its own on Rocky Linux 8 and 9.0-9.2,
@@ -38,16 +44,15 @@ var kernelSRPMs = []string{"kernel", "kernel-rt"}
 // from, but list the source packages: a binary package is taken for a
 // kernel build when it has the release of a kernel source package of the
 // advisory, as the binary packages of a source package do (bpftool too, with
-// a version of its own). A build for a Rocky Linux SIG is a Variant.
+// a version of its own). A build for a Rocky Linux SIG is left out (see
+// above).
 //
 // A kernel's binary package the errata do not list that way keeps its range
 // and gives no own fix. That can leave a host that has its own minor's fix
 // reported, but never takes out a build without it. It is the case of the
 // x86_64 and noarch builds of RLSA-2022:7318 (5.14.0-70.30.1.el9_0, listed
 // with the source package of 5.14.0-70.30.1.el9 only, so 9.0 x86_64 gets no
-// holes) and of RXSA-2023:0101 (425.10.1el8_7.cloud, a dot missing), and of
-// the builds of the SIG Cloud advisories that list no source package at all
-// (e.g. RXSA-2024:4211).
+// holes).
 func kernelAdvisories(path string, fetched errata.Advisory, raws []string) ([]rhelkernel.Advisory, error) {
 	var releases []string
 	for _, p := range fetched.Packages {
@@ -80,9 +85,12 @@ func kernelAdvisories(path string, fetched errata.Advisory, raws []string) ([]rh
 		if err != nil {
 			return nil, errors.Wrap(err, "parse product name")
 		}
-		variant, err := sigProduct(p.ProductName)
+		sig, err := sigProduct(p.ProductName)
 		if err != nil {
 			return nil, errors.Wrap(err, "parse product name")
+		}
+		if sig {
+			continue
 		}
 		builds[major] = append(builds[major], rhelkernel.Build{
 			Name:    name,
@@ -90,7 +98,6 @@ func kernelAdvisories(path string, fetched errata.Advisory, raws []string) ([]rh
 			Epoch:   epoch,
 			Version: version,
 			Release: release,
-			Variant: variant,
 		})
 	}
 
@@ -116,12 +123,12 @@ func kernelAdvisories(path string, fetched errata.Advisory, raws []string) ([]rh
 }
 
 // sigProduct reports whether a product is one of a Rocky Linux SIG (Special
-// Interest Group), whose kernel is a variant of the distribution's, e.g.
-// "Rocky Linux 9 SIG Cloud x86_64". The distribution's own products read
-// "Rocky Linux <version> <arch>", with " (Legacy)" for an older minor's. Any
-// other product is an error rather than taken for the distribution's: a SIG's
-// fixes taken for own fixes would take out builds of the distribution that
-// need not have them.
+// Interest Group), whose kernel builds are left out, e.g. "Rocky Linux 9 SIG
+// Cloud x86_64". The distribution's own products read "Rocky Linux <version>
+// <arch>", with " (Legacy)" for an older minor's. Any other product is an
+// error rather than taken for the distribution's: a SIG's fixes taken for own
+// fixes would take out builds of the distribution that need not have them,
+// and its criteria would get holes vuls cannot compare them with.
 func sigProduct(product string) (bool, error) {
 	_, rest, _ := strings.Cut(strings.TrimPrefix(product, "Rocky Linux "), " ")
 	switch fs := strings.Fields(rest); {

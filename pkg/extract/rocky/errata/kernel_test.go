@@ -2,14 +2,22 @@ package errata_test
 
 import (
 	"encoding/json/v2"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
+	"github.com/pkg/errors"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/internal/rhelkernel"
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/rocky/errata"
+	dataTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data"
+	criteriaTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria"
+	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
 	vulnerabilityContentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/vulnerability/content"
+	utiltest "github.com/MaineK00n/vuls-data-update/pkg/extract/util/test"
 	fetchTypes "github.com/MaineK00n/vuls-data-update/pkg/fetch/rocky/errata"
 )
 
@@ -159,20 +167,14 @@ func TestKernelAdvisories(t *testing.T) {
 			},
 		},
 		{
-			name: "SIG Cloud",
+			name: "SIG Cloud build left out",
 			args: `{"name": "RXSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
 				{"nevra": "kernel-0:5.14.0-687.61.1.el9_8.cloud.1.0.src.rpm", "product_name": "Rocky Linux 9 SIG Cloud x86_64"},
 				{"nevra": "kernel-0:5.14.0-687.61.1.el9_8.cloud.1.0.x86_64.rpm", "product_name": "Rocky Linux 9 SIG Cloud x86_64"}
 			]}`,
-			want: []rhelkernel.Advisory{{
-				ID: "RXSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
-				Builds: []rhelkernel.Build{
-					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.61.1.el9_8.cloud.1.0", Variant: true},
-				},
-			}},
 		},
 		{
-			name: "SIG and distribution builds, each by its product",
+			name: "SIG build left out by its own product, beside a distribution build",
 			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.aarch64.rpm", "product_name": "Rocky Linux 9 aarch64"},
@@ -182,7 +184,6 @@ func TestKernelAdvisories(t *testing.T) {
 				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
 				Builds: []rhelkernel.Build{
 					{Name: "kernel", Arch: "aarch64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
-					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8", Variant: true},
 				},
 			}},
 		},
@@ -224,4 +225,78 @@ func TestKernelAdvisories(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestExtractComparableRanges checks that vuls can compare every range
+// endpoint written for the kernel advisories with its criterion's fixed
+// version. Affected.Accept skips a range whose endpoint the rpm comparison
+// for rocky refuses, e.g. a version with ".cloud" against one without: a SIG
+// Cloud kernel's criterion with holes made of the distribution's versions
+// would match no SIG Cloud kernel at all.
+func TestExtractComparableRanges(t *testing.T) {
+	fixturePath, err := utiltest.QueryUnescapeFileTree(t.TempDir(), filepath.Join("testdata", "fixtures", "kernel"))
+	if err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+	dir := t.TempDir()
+	if err := errata.Extract(fixturePath, errata.WithDir(dir)); err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+
+	if err := filepath.WalkDir(filepath.Join(dir, "data"), func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		bs, err := os.ReadFile(path)
+		if err != nil {
+			return errors.Wrapf(err, "read %s", path)
+		}
+		var data dataTypes.Data
+		if err := json.Unmarshal(bs, &data); err != nil {
+			return errors.Wrapf(err, "unmarshal %s", path)
+		}
+		for _, det := range data.Detections {
+			for _, c := range det.Conditions {
+				if err := checkComparable(c.Criteria); err != nil {
+					t.Errorf("%s, %s: %v", filepath.Base(path), c.Tag, err)
+				}
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+}
+
+// checkComparable returns an error for the first range endpoint in ca that
+// the rpm comparison for rocky cannot compare with its criterion's fixed
+// version.
+func checkComparable(ca criteriaTypes.Criteria) error {
+	for _, c := range ca.Criterias {
+		if err := checkComparable(c); err != nil {
+			return err
+		}
+	}
+	for _, c := range ca.Criterions {
+		if c.Version == nil || c.Version.Affected == nil {
+			continue
+		}
+		a := c.Version.Affected
+		for _, r := range a.Range {
+			for _, e := range []string{r.Equal, r.GreaterEqual, r.GreaterThan, r.LessEqual, r.LessThan} {
+				if e == "" {
+					continue
+				}
+				for _, f := range a.Fixed {
+					if _, err := a.Type.CompareVersions(ecosystemTypes.EcosystemTypeRocky, e, f); err != nil {
+						return errors.Wrapf(err, "compare %s with %s", e, f)
+					}
+				}
+			}
+		}
+	}
+	return nil
 }
