@@ -22,14 +22,16 @@ func CheckRetry(ctx context.Context, resp *http.Response, err error) (bool, erro
 
 	switch resp.StatusCode {
 	case http.StatusOK:
-		// NVD API rarely fails to send whole response body and results in unexpected EOF.
-		// Read whole body in advance, to let retryablehttp retry in case of errors.
+		// The NVD API at times breaks off a response partway through its body:
+		// with an unexpected EOF over HTTP/1.1, and with a stream error over
+		// HTTP/2 ("stream error: stream ID 125; INTERNAL_ERROR; received from
+		// peer"). Read the whole body in advance, so that retryablehttp retries
+		// the request when reading it fails, however it fails. A request whose
+		// context has ended is not retried all the same: retryablehttp stops on
+		// the context before it tries again.
 		body, err := io.ReadAll(resp.Body)
 		if err != nil {
-			if errors.Is(err, io.ErrUnexpectedEOF) {
-				return true, errors.Wrap(err, "read all response body")
-			}
-			return false, errors.Wrap(err, "read all response body")
+			return true, errors.Wrap(err, "read all response body")
 		}
 
 		_ = resp.Body.Close()

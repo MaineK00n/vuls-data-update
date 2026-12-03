@@ -2,6 +2,7 @@ package util_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -21,6 +22,22 @@ type errorReader struct {
 
 func (f *errorReader) Read([]byte) (int, error) {
 	return 0, f.readError
+}
+
+// errStream reads as the error net/http's HTTP/2 transport gives when the
+// server resets a stream partway through its body. Its type is unexported, so
+// only its text is reproduced.
+var errStream = errors.New("stream error: stream ID 125; INTERNAL_ERROR; received from peer")
+
+// cancelReader ends the request's context when the body is read, as a caller
+// that gives up partway through a body does.
+type cancelReader struct {
+	cancel context.CancelFunc
+}
+
+func (r *cancelReader) Read([]byte) (int, error) {
+	r.cancel()
+	return 0, context.Canceled
 }
 
 type roundTripper struct {
@@ -75,15 +92,25 @@ func TestCheckRetry(t *testing.T) {
 			wantReqCount: 2,
 		},
 		{
-			name:         "1st: 200 OK, but Read() return not unexpected EOF",
+			name:         "1st, 2nd: 200 OK, but Read() return an HTTP/2 stream error",
+			retry:        1,
+			errRespCount: 2,
+			errResponse: &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(&errorReader{readError: errStream}),
+			},
+			wantReqCount: 2,
+			wantErrorMsg: errStream.Error(),
+		},
+		{
+			name:         "1st: 200 OK, but Read() return an HTTP/2 stream error, 2nd: 200 OK, No error",
 			retry:        1,
 			errRespCount: 1,
 			errResponse: &http.Response{
 				StatusCode: http.StatusOK,
-				Body:       io.NopCloser(&errorReader{readError: errors.New("should not retry")}),
+				Body:       io.NopCloser(&errorReader{readError: errStream}),
 			},
-			wantReqCount: 1,
-			wantErrorMsg: "should not retry",
+			wantReqCount: 2,
 		},
 		{
 			name:         "1st: 403 Forbidden",
@@ -163,6 +190,32 @@ func TestCheckRetry(t *testing.T) {
 				t.Errorf("request count, got: %d, want: %d", rt.reqCount, tt.wantReqCount)
 			}
 		})
+	}
+}
+
+// TestCheckRetry_contextEnded checks that reading a body fails over to no
+// retry once the request's context has ended, though CheckRetry asks for one.
+func TestCheckRetry_contextEnded(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	rt := &roundTripper{
+		errRespCount: 2,
+		errResponse: &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(&cancelReader{cancel: cancel}),
+		},
+	}
+	c := utilhttp.NewClient(utilhttp.WithClientRetryMax(1), utilhttp.WithClientRetryWaitMin(10*time.Millisecond), utilhttp.WithClientRetryWaitMax(20*time.Millisecond), utilhttp.WithClientCheckRetry(nvdutil.CheckRetry), utilhttp.WithClientHTTPClient(&http.Client{Transport: rt}))
+
+	req, err := utilhttp.NewRequest(http.MethodGet, "http://nvd.example/rest/json/cves/2.0")
+	if err != nil {
+		t.Fatalf("new request: %s", err)
+	}
+	if _, err := c.Do(req.WithContext(ctx)); !errors.Is(err, context.Canceled) {
+		t.Errorf("err is not expected error, got: %+v, want: %+v", err, context.Canceled)
+	}
+	if rt.reqCount != 1 {
+		t.Errorf("request count, got: %d, want: %d", rt.reqCount, 1)
 	}
 }
 
