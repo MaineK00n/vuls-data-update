@@ -37,10 +37,11 @@ const (
 //
 // It is a stopgap until NVD serves or drops them: a page that holds them and
 // comes full fails the fetch, so the entry is removed rather than left behind.
-// The positions hold while the listing before them stays as it is (it is in
-// order of creation); a CPE removed before them moves them, and the page then
-// fails as a short page does. They apply to the full listing only, since a
-// lastMod window numbers its CPEs differently.
+// The check is in effect per page. The listing is in order of creation, so a
+// CPE removed before the slots moves them back by one, which changes nothing
+// unless it carries one across the start of a page; that page then fails as a
+// short page does. They apply to the full listing only, since a lastMod window
+// numbers its CPEs differently.
 var phantomSlots = [][2]int{{1884784, 1884789}}
 
 // phantomsIn counts the phantomSlots among the n positions from start.
@@ -266,13 +267,14 @@ func Fetch(opts ...Option) error {
 		if phantoms := phantomsIn(response.StartIndex, served); phantoms > 0 && options.lastModStartDate == nil && options.lastModEndDate == nil {
 			// The page holds phantomSlots, so it comes as many short. What it
 			// serves is counted from its own totalResults, which takes in
-			// what was added since the first call.
+			// what was added since the first call; a page is taken to agree
+			// with its own totalResults, as every one probed has.
 			switch actualResults {
 			case served - phantoms:
 			case served:
-				return errors.Errorf("startIndex %d served all %d results, its %d phantom slots included; remove them from phantomSlots", response.StartIndex, served, phantoms)
+				return errors.Errorf("startIndex %d served all %d results, the phantom slots among them included; remove them from phantomSlots", response.StartIndex, served)
 			default:
-				return errors.Errorf("unexpected results at startIndex: %d, expected: %d (%d less %d phantom slots) actual: %d", response.StartIndex, served-phantoms, served, phantoms, actualResults)
+				return errors.Errorf("unexpected results at startIndex: %d, expected: %d (%d, less phantom slots: %d) actual: %d", response.StartIndex, served-phantoms, served, phantoms, actualResults)
 			}
 		} else if response.StartIndex == finalStartIndex && !preciselyPaged {
 			// Allow the last page have more than expected results,

@@ -40,3 +40,6 @@ func SetPhantomSlots(slots [][2]int) (reset func()) {
 		phantomSlots = old
 	}
 }
+
+// PhantomsIn is phantomsIn, for its own test.
+var PhantomsIn = phantomsIn

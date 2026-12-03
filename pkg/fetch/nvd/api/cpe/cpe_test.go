@@ -24,6 +24,7 @@ func TestFetch(t *testing.T) {
 		// phantoms stands in for phantomSlots, which none of the fixtures
 		// reaches otherwise.
 		phantoms [][2]int
+		wantErr  string
 		hasError bool
 	}{
 		{
@@ -75,9 +76,17 @@ func TestFetch(t *testing.T) {
 			phantoms:      [][2]int{{7, 8}},
 		},
 		{
+			// CPEs were added after the first call, so the last page serves
+			// more than the first total left for it, less its phantom slot.
+			name:          "Phantom slot in a last page that grew",
+			fixturePrefix: "phantom-increase",
+			phantoms:      [][2]int{{6, 7}},
+		},
+		{
 			// Without the slot listed, the short page fails as before.
 			name:          "Phantom slot not listed",
 			fixturePrefix: "phantom",
+			wantErr:       "unexpected results at startIndex: 3, expected: 3 actual: 2",
 			hasError:      true,
 		},
 		{
@@ -86,6 +95,7 @@ func TestFetch(t *testing.T) {
 			name:          "Phantom slot served now",
 			fixturePrefix: "3_pages",
 			phantoms:      [][2]int{{4, 5}},
+			wantErr:       "remove them from phantomSlots",
 			hasError:      true,
 		},
 		{
@@ -93,6 +103,7 @@ func TestFetch(t *testing.T) {
 			name:          "Page shorter than its phantom slots",
 			fixturePrefix: "phantom-short",
 			phantoms:      [][2]int{{4, 5}},
+			wantErr:       "expected: 2 (3, less phantom slots: 1) actual: 1",
 			hasError:      true,
 		},
 		{
@@ -189,6 +200,9 @@ func TestFetch(t *testing.T) {
 			}))
 			dir := t.TempDir()
 			err := cpe.Fetch(append(tt.args, cpe.WithHTTPClient(ts.Client()), cpe.WithDir(dir), cpe.WithRetry(0), cpe.WithConcurrency(3), cpe.WithWait(0), cpe.WithResultsPerPage(3))...)
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("Fetch() error = %v, want it to contain %q", err, tt.wantErr)
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)
@@ -202,6 +216,33 @@ func TestFetch(t *testing.T) {
 					t.Error("unexpected error:", err)
 				}
 
+			}
+		})
+	}
+}
+
+func TestPhantomsIn(t *testing.T) {
+	tests := []struct {
+		name  string
+		slots [][2]int
+		start int
+		n     int
+		want  int
+	}{
+		{name: "slot inside the page", slots: [][2]int{{4, 9}}, start: 0, n: 10, want: 5},
+		{name: "slot before the page", slots: [][2]int{{4, 9}}, start: 10, n: 10, want: 0},
+		{name: "slot across the start of the page", slots: [][2]int{{8, 12}}, start: 10, n: 10, want: 2},
+		{name: "slot across the end of the page", slots: [][2]int{{8, 12}}, start: 0, n: 10, want: 2},
+		{name: "slot wider than the page", slots: [][2]int{{0, 30}}, start: 10, n: 10, want: 10},
+		{name: "several slots", slots: [][2]int{{1, 2}, {3, 5}, {12, 13}}, start: 0, n: 10, want: 3},
+		{name: "empty page", slots: [][2]int{{4, 9}}, start: 5, n: 0, want: 0},
+		{name: "no slots", start: 0, n: 10, want: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			defer cpe.SetPhantomSlots(tt.slots)()
+			if got := cpe.PhantomsIn(tt.start, tt.n); got != tt.want {
+				t.Errorf("PhantomsIn(%d, %d) = %d, want %d", tt.start, tt.n, got, tt.want)
 			}
 		})
 	}
