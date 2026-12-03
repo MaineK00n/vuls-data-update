@@ -16,8 +16,15 @@ import (
 )
 
 func CheckRetry(ctx context.Context, resp *http.Response, err error) (bool, error) {
-	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry {
-		return shouldRetry, errors.Wrap(err, "retry policy")
+	shouldRetry, policyErr := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err)
+	if shouldRetry {
+		return shouldRetry, errors.Wrap(policyErr, "retry policy")
+	}
+	// The policy gives up, with an error, on an ended context and on an error
+	// that no retry gets past, such as a certificate that does not verify.
+	// There is no response to look at then: for the latter, resp is nil.
+	if policyErr != nil {
+		return false, errors.Wrap(policyErr, "retry policy")
 	}
 
 	switch resp.StatusCode {

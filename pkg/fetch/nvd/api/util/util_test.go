@@ -3,11 +3,14 @@ package util_test
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -404,6 +407,46 @@ func TestFullURL(t *testing.T) {
 			}
 			if got != tt.want {
 				t.Errorf("FullURL() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestCheckRetry_noResponse checks that CheckRetry gives up with the retry
+// policy's error, rather than panic on a nil response, when a request ends
+// without one in a way the policy does not retry.
+func TestCheckRetry_noResponse(t *testing.T) {
+	ended, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	tests := []struct {
+		name string
+		ctx  context.Context
+		err  error
+	}{
+		{
+			name: "context ended",
+			ctx:  ended,
+			err:  context.Canceled,
+		},
+		{
+			name: "certificate that does not verify",
+			ctx:  t.Context(),
+			err: &url.Error{
+				Op:  "Get",
+				URL: "https://services.nvd.nist.gov/rest/json/cves/2.0",
+				Err: &tls.CertificateVerificationError{Err: x509.UnknownAuthorityError{}},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			retry, err := nvdutil.CheckRetry(tt.ctx, nil, tt.err)
+			if retry {
+				t.Error("CheckRetry() retry = true, want false")
+			}
+			if !errors.Is(err, tt.err) {
+				t.Errorf("CheckRetry() error = %v, want it to wrap %v", err, tt.err)
 			}
 		})
 	}
