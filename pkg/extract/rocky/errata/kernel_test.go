@@ -28,6 +28,7 @@ func TestSIGProduct(t *testing.T) {
 		{name: "legacy", args: "Rocky Linux 9.0 x86_64 (Legacy)", want: false},
 		{name: "another product", args: "Rocky Linux 9 Cloud x86_64", wantErr: true},
 		{name: "another qualifier", args: "Rocky Linux 9 x86_64 (Cloud)", wantErr: true},
+		{name: "more after the qualifier", args: "Rocky Linux 9.0 x86_64 (Legacy) Cloud", wantErr: true},
 		{name: "no arch", args: "Rocky Linux 9", wantErr: true},
 		{name: "empty", args: "", wantErr: true},
 	}
