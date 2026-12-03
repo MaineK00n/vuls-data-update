@@ -1,0 +1,16 @@
+{
+	"moniker": "longterm",
+	"version": "6.18.66",
+	"iseol": false,
+	"released": {
+		"timestamp": 1796039838,
+		"isodate": "2026-11-30"
+	},
+	"source": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.66.tar.xz",
+	"pgp": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.66.tar.sign",
+	"patch": {
+		"full": "https://cdn.kernel.org/pub/linux/kernel/v6.x/patch-6.18.66.xz"
+	},
+	"changelog": "https://cdn.kernel.org/pub/linux/kernel/v6.x/ChangeLog-6.18.66",
+	"gitweb": "https://git.kernel.org/stable/h/v6.18.66"
+}
