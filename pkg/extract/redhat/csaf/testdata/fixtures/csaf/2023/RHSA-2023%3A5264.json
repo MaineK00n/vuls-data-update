@@ -1,0 +1,695 @@
+{
+	"document": {
+		"aggregate_severity": {
+			"namespace": "https://access.redhat.com/security/updates/classification/",
+			"text": "Important"
+		},
+		"category": "csaf_security_advisory",
+		"csaf_version": "2.0",
+		"distribution": {
+			"text": "Copyright © Red Hat, Inc. All rights reserved.",
+			"tlp": {
+				"label": "WHITE",
+				"url": "https://www.first.org/tlp/"
+			}
+		},
+		"lang": "en",
+		"notes": [
+			{
+				"category": "summary",
+				"text": "An update for the virt:rhel and virt-devel:rhel modules is now available for Red Hat Enterprise Linux 8.\n\nRed Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.",
+				"title": "Topic"
+			},
+			{
+				"category": "general",
+				"text": "Kernel-based Virtual Machine (KVM) offers a full virtualization solution for Linux on numerous hardware platforms. The virt:rhel module contains packages which provide user-space components used to run virtual machines using KVM. The packages also provide APIs for managing and interacting with the virtualized systems.\n\nSecurity Fix(es):\n\n* QEMU: VNC: improper I/O watch removal in TLS handshake can lead to remote unauthenticated denial of service (CVE-2023-3354)\n\n* NTFS-3G: buffer overflow issue in NTFS-3G can cause code execution via crafted metadata in an NTFS image (CVE-2022-40284)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.\n\nBug Fix(es):\n\n* \"No bootable device\" with OS boot disk interface VirtIO-SCSI and with more than 9 VirtIO disks. (BZ#2228485)",
+				"title": "Details"
+			},
+			{
+				"category": "legal_disclaimer",
+				"text": "This content is licensed under the Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/). If you distribute this content, or a modified version of it, you must provide attribution to Red Hat Inc. and provide a link to the original.",
+				"title": "Terms of Use"
+			}
+		],
+		"publisher": {
+			"category": "vendor",
+			"contact_details": "https://access.redhat.com/security/team/contact/",
+			"issuing_authority": "Red Hat Product Security is responsible for vulnerability handling across all Red Hat products and services.",
+			"name": "Red Hat Product Security",
+			"namespace": "https://www.redhat.com"
+		},
+		"references": [
+			{
+				"category": "self",
+				"summary": "https://access.redhat.com/errata/RHSA-2023:5264",
+				"url": "https://access.redhat.com/errata/RHSA-2023:5264"
+			},
+			{
+				"category": "external",
+				"summary": "https://access.redhat.com/security/updates/classification/#important",
+				"url": "https://access.redhat.com/security/updates/classification/#important"
+			},
+			{
+				"category": "external",
+				"summary": "2216478",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2216478"
+			},
+			{
+				"category": "external",
+				"summary": "2228485",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2228485"
+			},
+			{
+				"category": "external",
+				"summary": "2236130",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2236130"
+			},
+			{
+				"category": "self",
+				"summary": "Canonical URL",
+				"url": "https://security.access.redhat.com/data/csaf/v2/advisories/2023/rhsa-2023_5264.json"
+			}
+		],
+		"title": "Red Hat Security Advisory: virt:rhel and virt-devel:rhel security and bug fix update",
+		"tracking": {
+			"current_release_date": "2026-11-26T16:44:23+00:00",
+			"generator": {
+				"date": "2026-11-26T16:44:23+00:00",
+				"engine": {
+					"name": "Red Hat SDEngine",
+					"version": "5.4.9"
+				}
+			},
+			"id": "RHSA-2023:5264",
+			"initial_release_date": "2023-09-19T15:13:14+00:00",
+			"revision_history": [
+				{
+					"date": "2023-09-19T15:13:14+00:00",
+					"number": "1",
+					"summary": "Initial version"
+				},
+				{
+					"date": "2023-09-19T15:13:14+00:00",
+					"number": "2",
+					"summary": "Last updated version"
+				},
+				{
+					"date": "2026-11-26T16:44:23+00:00",
+					"number": "3",
+					"summary": "Last generated version"
+				}
+			],
+			"status": "final",
+			"version": "3"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"branches": [
+					{
+						"branches": [
+							{
+								"category": "product_name",
+								"name": "Red Hat Enterprise Linux AppStream (v. 8)",
+								"product": {
+									"name": "Red Hat Enterprise Linux AppStream (v. 8)",
+									"product_id": "AppStream-8.8.0.Z.MAIN.EUS",
+									"product_identification_helper": {
+										"cpe": "cpe:/a:redhat:enterprise_linux:8::appstream"
+									}
+								}
+							},
+							{
+								"category": "product_name",
+								"name": "Red Hat Enterprise Linux CRB (v. 8)",
+								"product": {
+									"name": "Red Hat Enterprise Linux CRB (v. 8)",
+									"product_id": "CRB-8.8.0.Z.MAIN.EUS",
+									"product_identification_helper": {
+										"cpe": "cpe:/a:redhat:enterprise_linux:8::crb"
+									}
+								}
+							}
+						],
+						"category": "product_family",
+						"name": "Red Hat Enterprise Linux"
+					},
+					{
+						"branches": [
+							{
+								"category": "product_version",
+								"name": "libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+								"product": {
+									"name": "libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src (virt:rhel)",
+									"product_id": "libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/libvirt-python@8.0.0-2.module%2Bel8.8.0%2B16781%2B9f4724c2?arch=src&rpmmod=virt:rhel:8080020230901075317:63b34585"
+									}
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+								"product": {
+									"name": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src (virt:rhel)",
+									"product_id": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/SLOF@20210217-1.module%2Bel8.8.0%2B16781%2B9f4724c2?arch=src&rpmmod=virt:rhel:8080020230901075317:63b34585"
+									}
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+								"product": {
+									"name": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src (virt:rhel)",
+									"product_id": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/seabios@1.16.0-4.module%2Bel8.8.0%2B19627%2B2d14cb21?arch=src&rpmmod=virt:rhel:8080020230901075317:63b34585"
+									}
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+								"product": {
+									"name": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src (virt-devel:rhel)",
+									"product_id": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/SLOF@20210217-1.module%2Bel8.8.0%2B16781%2B9f4724c2?arch=src&rpmmod=virt-devel:rhel:8080020230901075317:63b34585"
+									}
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+								"product": {
+									"name": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src (virt-devel:rhel)",
+									"product_id": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/seabios@1.16.0-4.module%2Bel8.8.0%2B19627%2B2d14cb21?arch=src&rpmmod=virt-devel:rhel:8080020230901075317:63b34585"
+									}
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+								"product": {
+									"name": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src (virt-devel:rhel)",
+									"product_id": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/sgabios@0.20170427git-3.module%2Bel8.8.0%2B16781%2B9f4724c2?arch=src&epoch=1&rpmmod=virt-devel:rhel:8080020230901075317:63b34585"
+									}
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel",
+								"product": {
+									"name": "virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src (virt-devel:rhel)",
+									"product_id": "virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/virt-v2v@1.42.0-22.module%2Bel8.8.0%2B19067%2Bb66cdac6?arch=src&epoch=1&rpmmod=virt-devel:rhel:8080020230901075317:63b34585"
+									}
+								}
+							}
+						],
+						"category": "architecture",
+						"name": "src"
+					},
+					{
+						"branches": [
+							{
+								"category": "product_version",
+								"name": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+								"product": {
+									"name": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch (virt:rhel)",
+									"product_id": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/SLOF@20210217-1.module%2Bel8.8.0%2B16781%2B9f4724c2?arch=noarch&rpmmod=virt:rhel:8080020230901075317:63b34585"
+									}
+								}
+							}
+						],
+						"category": "architecture",
+						"name": "noarch"
+					},
+					{
+						"branches": [
+							{
+								"category": "product_version",
+								"name": "python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+								"product": {
+									"name": "python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64 (virt:rhel)",
+									"product_id": "python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/python3-libvirt@8.0.0-2.module%2Bel8.8.0%2B16781%2B9f4724c2?arch=x86_64&rpmmod=virt:rhel:8080020230901075317:63b34585"
+									}
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+								"product": {
+									"name": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64 (virt:rhel)",
+									"product_id": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/seabios@1.16.0-4.module%2Bel8.8.0%2B19627%2B2d14cb21?arch=x86_64&rpmmod=virt:rhel:8080020230901075317:63b34585"
+									}
+								}
+							}
+						],
+						"category": "architecture",
+						"name": "x86_64"
+					},
+					{
+						"branches": [
+							{
+								"category": "product_version",
+								"name": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+								"product": {
+									"name": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686 (virt-devel:rhel)",
+									"product_id": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/sgabios@0.20170427git-3.module%2Bel8.8.0%2B16781%2B9f4724c2?arch=i686&epoch=1&rpmmod=virt-devel:rhel:8080020230901075317:63b34585"
+									}
+								}
+							}
+						],
+						"category": "architecture",
+						"name": "i686"
+					}
+				],
+				"category": "vendor",
+				"name": "Red Hat"
+			}
+		],
+		"relationships": [
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch (virt:rhel) as a component of Red Hat Enterprise Linux AppStream (v. 8)",
+					"product_id": "AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel"
+				},
+				"product_reference": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+				"relates_to_product_reference": "AppStream-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src (virt:rhel) as a component of Red Hat Enterprise Linux AppStream (v. 8)",
+					"product_id": "AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel"
+				},
+				"product_reference": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+				"relates_to_product_reference": "AppStream-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src (virt:rhel) as a component of Red Hat Enterprise Linux AppStream (v. 8)",
+					"product_id": "AppStream-8.8.0.Z.MAIN.EUS:libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel"
+				},
+				"product_reference": "libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+				"relates_to_product_reference": "AppStream-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64 (virt:rhel) as a component of Red Hat Enterprise Linux AppStream (v. 8)",
+					"product_id": "AppStream-8.8.0.Z.MAIN.EUS:python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel"
+				},
+				"product_reference": "python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+				"relates_to_product_reference": "AppStream-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src (virt:rhel) as a component of Red Hat Enterprise Linux AppStream (v. 8)",
+					"product_id": "AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel"
+				},
+				"product_reference": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+				"relates_to_product_reference": "AppStream-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64 (virt:rhel) as a component of Red Hat Enterprise Linux AppStream (v. 8)",
+					"product_id": "AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel"
+				},
+				"product_reference": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+				"relates_to_product_reference": "AppStream-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src (virt-devel:rhel) as a component of Red Hat Enterprise Linux CRB (v. 8)",
+					"product_id": "CRB-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel"
+				},
+				"product_reference": "SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+				"relates_to_product_reference": "CRB-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src (virt-devel:rhel) as a component of Red Hat Enterprise Linux CRB (v. 8)",
+					"product_id": "CRB-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel"
+				},
+				"product_reference": "seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+				"relates_to_product_reference": "CRB-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686 (virt-devel:rhel) as a component of Red Hat Enterprise Linux CRB (v. 8)",
+					"product_id": "CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel"
+				},
+				"product_reference": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+				"relates_to_product_reference": "CRB-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src (virt-devel:rhel) as a component of Red Hat Enterprise Linux CRB (v. 8)",
+					"product_id": "CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel"
+				},
+				"product_reference": "sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+				"relates_to_product_reference": "CRB-8.8.0.Z.MAIN.EUS"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src (virt-devel:rhel) as a component of Red Hat Enterprise Linux CRB (v. 8)",
+					"product_id": "CRB-8.8.0.Z.MAIN.EUS:virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel"
+				},
+				"product_reference": "virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel",
+				"relates_to_product_reference": "CRB-8.8.0.Z.MAIN.EUS"
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2022-40284",
+			"cwe": {
+				"id": "CWE-120",
+				"name": "Buffer Copy without Checking Size of Input"
+			},
+			"discovery_date": "2023-08-29T00:00:00+00:00",
+			"ids": [
+				{
+					"system_name": "Red Hat Bugzilla ID",
+					"text": "2236130"
+				}
+			],
+			"notes": [
+				{
+					"category": "description",
+					"text": "A buffer overflow flaw was found in NTFS-3G.  This issue occurs via a crafted metadata in an NTFS image that can cause code execution. A local attacker can exploit this issue if the NTFS-3G binary is setuid root. A physically proximate attacker can exploit this issue if the NTFS-3G software is configured to execute upon attachment of an external storage device.\r\n\r\nAlso this vulnerability may allow an attacker using a maliciously crafted NTFS-formatted image file or external storage to potentially execute arbitrary privileged code, if the attacker has either local access and the ntfs-3g binary is setuid root, or if the attacker has physical access to an external port to a computer which is configured to run the ntfs-3g binary or one of the ntfsprogs tools when the external storage is plugged into the computer. This vulnerability results from incorrect validation of some of the NTFS metadata that could potentially cause buffer overflow, which could be exploited by an attacker.",
+					"title": "Vulnerability description"
+				},
+				{
+					"category": "summary",
+					"text": "NTFS-3G: buffer overflow issue in NTFS-3G can cause code execution via crafted metadata in an NTFS image",
+					"title": "Vulnerability summary"
+				},
+				{
+					"category": "other",
+					"text": "This flaw has a lower impact on Red Hat Enterprise Linux because the ntfs-3g tool is run in a supermin appliance, which is similar to a virtual machine instantiated on the fly, and it does not have the SUID bit set. Thus an attacker is very limited on what he can do to the vulnerable system.",
+					"title": "Statement"
+				},
+				{
+					"category": "general",
+					"text": "The CVSS score(s) listed for this vulnerability do not reflect the associated product's status, and are included for informational purposes to better understand the severity of this vulnerability.",
+					"title": "CVSS score applicability"
+				}
+			],
+			"product_status": {
+				"fixed": [
+					"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel"
+				]
+			},
+			"references": [
+				{
+					"category": "self",
+					"summary": "Canonical URL",
+					"url": "https://access.redhat.com/security/cve/CVE-2022-40284"
+				},
+				{
+					"category": "external",
+					"summary": "RHBZ#2236130",
+					"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2236130"
+				},
+				{
+					"category": "external",
+					"summary": "https://www.cve.org/CVERecord?id=CVE-2022-40284",
+					"url": "https://www.cve.org/CVERecord?id=CVE-2022-40284"
+				},
+				{
+					"category": "external",
+					"summary": "https://nvd.nist.gov/vuln/detail/CVE-2022-40284",
+					"url": "https://nvd.nist.gov/vuln/detail/CVE-2022-40284"
+				},
+				{
+					"category": "external",
+					"summary": "https://www.openwall.com/lists/oss-security/2022/10/31/2",
+					"url": "https://www.openwall.com/lists/oss-security/2022/10/31/2"
+				}
+			],
+			"release_date": "2022-10-31T00:00:00+00:00",
+			"remediations": [
+				{
+					"category": "vendor_fix",
+					"date": "2023-09-19T15:13:14+00:00",
+					"details": "For details on how to apply this update, which includes the changes described in this advisory, refer to:\n\nhttps://access.redhat.com/articles/11258",
+					"product_ids": [
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel"
+					],
+					"restart_required": {
+						"category": "none"
+					},
+					"url": "https://access.redhat.com/errata/RHSA-2023:5264"
+				},
+				{
+					"category": "workaround",
+					"details": "Mitigation for this issue is either not available or the currently available options don't meet the Red Hat Product Security criteria comprising ease of use and deployment, applicability to widespread installation base or stability.",
+					"product_ids": [
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel"
+					]
+				}
+			],
+			"scores": [
+				{
+					"cvss_v3": {
+						"attackComplexity": "LOW",
+						"attackVector": "LOCAL",
+						"availabilityImpact": "LOW",
+						"baseScore": 3.3,
+						"baseSeverity": "LOW",
+						"confidentialityImpact": "NONE",
+						"integrityImpact": "NONE",
+						"privilegesRequired": "LOW",
+						"scope": "UNCHANGED",
+						"userInteraction": "NONE",
+						"vectorString": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L",
+						"version": "3.1"
+					},
+					"products": [
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Low"
+				}
+			],
+			"title": "NTFS-3G: buffer overflow issue in NTFS-3G can cause code execution via crafted metadata in an NTFS image"
+		},
+		{
+			"acknowledgments": [
+				{
+					"names": [
+						"yexiao7",
+						"jiangyegen"
+					],
+					"organization": "Huawei Vulnerability Management Center"
+				}
+			],
+			"cve": "CVE-2023-3354",
+			"cwe": {
+				"id": "CWE-476",
+				"name": "NULL Pointer Dereference"
+			},
+			"discovery_date": "2023-06-21T00:00:00+00:00",
+			"ids": [
+				{
+					"system_name": "Red Hat Bugzilla ID",
+					"text": "2216478"
+				}
+			],
+			"notes": [
+				{
+					"category": "description",
+					"text": "A flaw was found in the QEMU built-in VNC server. When a client connects to the VNC server, QEMU checks whether the current number of connections crosses a certain threshold and if so, cleans up the previous connection. If the previous connection happens to be in the handshake phase and fails, QEMU cleans up the connection again, resulting in a NULL pointer dereference issue. This could allow a remote unauthenticated client to cause a denial of service.",
+					"title": "Vulnerability description"
+				},
+				{
+					"category": "summary",
+					"text": "QEMU: VNC: improper I/O watch removal in TLS handshake can lead to remote unauthenticated denial of service",
+					"title": "Vulnerability summary"
+				},
+				{
+					"category": "other",
+					"text": "The versions of `qemu-kvm` as shipped with Red Hat Enterprise Linux 6 and 7 are not affected by this flaw as they did not include the QIOChannel framework (introduced upstream in QEMU 2.10).",
+					"title": "Statement"
+				},
+				{
+					"category": "general",
+					"text": "The CVSS score(s) listed for this vulnerability do not reflect the associated product's status, and are included for informational purposes to better understand the severity of this vulnerability.",
+					"title": "CVSS score applicability"
+				}
+			],
+			"product_status": {
+				"fixed": [
+					"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+					"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+					"CRB-8.8.0.Z.MAIN.EUS:virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel"
+				]
+			},
+			"references": [
+				{
+					"category": "self",
+					"summary": "Canonical URL",
+					"url": "https://access.redhat.com/security/cve/CVE-2023-3354"
+				},
+				{
+					"category": "external",
+					"summary": "RHBZ#2216478",
+					"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2216478"
+				},
+				{
+					"category": "external",
+					"summary": "https://www.cve.org/CVERecord?id=CVE-2023-3354",
+					"url": "https://www.cve.org/CVERecord?id=CVE-2023-3354"
+				},
+				{
+					"category": "external",
+					"summary": "https://nvd.nist.gov/vuln/detail/CVE-2023-3354",
+					"url": "https://nvd.nist.gov/vuln/detail/CVE-2023-3354"
+				}
+			],
+			"release_date": "2023-06-28T00:00:00+00:00",
+			"remediations": [
+				{
+					"category": "vendor_fix",
+					"date": "2023-09-19T15:13:14+00:00",
+					"details": "For details on how to apply this update, which includes the changes described in this advisory, refer to:\n\nhttps://access.redhat.com/articles/11258",
+					"product_ids": [
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel"
+					],
+					"restart_required": {
+						"category": "none"
+					},
+					"url": "https://access.redhat.com/errata/RHSA-2023:5264"
+				}
+			],
+			"scores": [
+				{
+					"cvss_v3": {
+						"attackComplexity": "LOW",
+						"attackVector": "NETWORK",
+						"availabilityImpact": "HIGH",
+						"baseScore": 7.5,
+						"baseSeverity": "HIGH",
+						"confidentialityImpact": "NONE",
+						"integrityImpact": "NONE",
+						"privilegesRequired": "NONE",
+						"scope": "UNCHANGED",
+						"userInteraction": "NONE",
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+						"version": "3.1"
+					},
+					"products": [
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.noarch::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:libvirt-python-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:python3-libvirt-0:8.0.0-2.module+el8.8.0+16781+9f4724c2.x86_64::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt:rhel",
+						"AppStream-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.x86_64::virt:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:SLOF-0:20210217-1.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:seabios-0:1.16.0-4.module+el8.8.0+19627+2d14cb21.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.i686::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:sgabios-1:0.20170427git-3.module+el8.8.0+16781+9f4724c2.src::virt-devel:rhel",
+						"CRB-8.8.0.Z.MAIN.EUS:virt-v2v-1:1.42.0-22.module+el8.8.0+19067+b66cdac6.src::virt-devel:rhel"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Important"
+				}
+			],
+			"title": "QEMU: VNC: improper I/O watch removal in TLS handshake can lead to remote unauthenticated denial of service"
+		}
+	]
+}

@@ -1,0 +1,1714 @@
+{
+	"document": {
+		"aggregate_severity": {
+			"namespace": "https://access.redhat.com/security/updates/classification/",
+			"text": "Moderate"
+		},
+		"category": "csaf_security_advisory",
+		"csaf_version": "2.0",
+		"distribution": {
+			"text": "Copyright © Red Hat, Inc. All rights reserved.",
+			"tlp": {
+				"label": "WHITE",
+				"url": "https://www.first.org/tlp/"
+			}
+		},
+		"lang": "en",
+		"notes": [
+			{
+				"category": "summary",
+				"text": "Red Hat Ceph Storage 5.1 is now available.\n\nRed Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.",
+				"title": "Topic"
+			},
+			{
+				"category": "general",
+				"text": "Red Hat Ceph Storage is a scalable, open, software-defined storage platform that combines the most stable version of the Ceph storage system with a Ceph management platform, deployment utilities, and support services.\n\nSecurity Fix(es):\n\n* ceph object gateway: radosgw: CRLF injection (CVE-2021-3524)\n\n* ceph: RGW unauthenticated denial of service (CVE-2021-3531)\n\n* ceph: Ceph volume does not honour osd_dmcrypt_key_size (CVE-2021-3979)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.\n\nBug Fix(es)\n\nThese new packages include numerous bug fixes and enhancements. space precludes documenting all of these changes in this advisory. Users are directed to the Red Hat Ceph Storage Release Notes for information on the most significant of these changes:\n\nhttps://access.redhat.com/documentation/en-us/red_hat_ceph_storage/5.1/html/release_notes/index\n\nAll users of Red Hat Ceph Storage are advised to upgrade to these new packages, which provide numerous enhancements and bug fixes.",
+				"title": "Details"
+			},
+			{
+				"category": "legal_disclaimer",
+				"text": "This content is licensed under the Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/). If you distribute this content, or a modified version of it, you must provide attribution to Red Hat Inc. and provide a link to the original.",
+				"title": "Terms of Use"
+			}
+		],
+		"publisher": {
+			"category": "vendor",
+			"contact_details": "https://access.redhat.com/security/team/contact/",
+			"issuing_authority": "Red Hat Product Security is responsible for vulnerability handling across all Red Hat products and services.",
+			"name": "Red Hat Product Security",
+			"namespace": "https://www.redhat.com"
+		},
+		"references": [
+			{
+				"category": "self",
+				"summary": "https://access.redhat.com/errata/RHSA-2022:1174",
+				"url": "https://access.redhat.com/errata/RHSA-2022:1174"
+			},
+			{
+				"category": "external",
+				"summary": "https://access.redhat.com/security/updates/classification/#moderate",
+				"url": "https://access.redhat.com/security/updates/classification/#moderate"
+			},
+			{
+				"category": "external",
+				"summary": "https://access.redhat.com/documentation/en-us/red_hat_ceph_storage/5.1/html/release_notes/index",
+				"url": "https://access.redhat.com/documentation/en-us/red_hat_ceph_storage/5.1/html/release_notes/index"
+			},
+			{
+				"category": "external",
+				"summary": "1259160",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1259160"
+			},
+			{
+				"category": "external",
+				"summary": "1654660",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1654660"
+			},
+			{
+				"category": "external",
+				"summary": "1728344",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1728344"
+			},
+			{
+				"category": "external",
+				"summary": "1765484",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1765484"
+			},
+			{
+				"category": "external",
+				"summary": "1821249",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1821249"
+			},
+			{
+				"category": "external",
+				"summary": "1835563",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1835563"
+			},
+			{
+				"category": "external",
+				"summary": "1842808",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1842808"
+			},
+			{
+				"category": "external",
+				"summary": "1857447",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1857447"
+			},
+			{
+				"category": "external",
+				"summary": "1858720",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1858720"
+			},
+			{
+				"category": "external",
+				"summary": "1886120",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1886120"
+			},
+			{
+				"category": "external",
+				"summary": "1890109",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1890109"
+			},
+			{
+				"category": "external",
+				"summary": "1890113",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1890113"
+			},
+			{
+				"category": "external",
+				"summary": "1900127",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1900127"
+			},
+			{
+				"category": "external",
+				"summary": "1901644",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1901644"
+			},
+			{
+				"category": "external",
+				"summary": "1905470",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1905470"
+			},
+			{
+				"category": "external",
+				"summary": "1915362",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1915362"
+			},
+			{
+				"category": "external",
+				"summary": "1921204",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1921204"
+			},
+			{
+				"category": "external",
+				"summary": "1926629",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1926629"
+			},
+			{
+				"category": "external",
+				"summary": "1936370",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1936370"
+			},
+			{
+				"category": "external",
+				"summary": "1936415",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1936415"
+			},
+			{
+				"category": "external",
+				"summary": "1936887",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1936887"
+			},
+			{
+				"category": "external",
+				"summary": "1939064",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1939064"
+			},
+			{
+				"category": "external",
+				"summary": "1939959",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1939959"
+			},
+			{
+				"category": "external",
+				"summary": "1940813",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1940813"
+			},
+			{
+				"category": "external",
+				"summary": "1942510",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1942510"
+			},
+			{
+				"category": "external",
+				"summary": "1942593",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1942593"
+			},
+			{
+				"category": "external",
+				"summary": "1943494",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1943494"
+			},
+			{
+				"category": "external",
+				"summary": "1943967",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1943967"
+			},
+			{
+				"category": "external",
+				"summary": "1944009",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1944009"
+			},
+			{
+				"category": "external",
+				"summary": "1944503",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1944503"
+			},
+			{
+				"category": "external",
+				"summary": "1944769",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1944769"
+			},
+			{
+				"category": "external",
+				"summary": "1945583",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1945583"
+			},
+			{
+				"category": "external",
+				"summary": "1946478",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1946478"
+			},
+			{
+				"category": "external",
+				"summary": "1947024",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1947024"
+			},
+			{
+				"category": "external",
+				"summary": "1947087",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1947087"
+			},
+			{
+				"category": "external",
+				"summary": "1947497",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1947497"
+			},
+			{
+				"category": "external",
+				"summary": "1949359",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1949359"
+			},
+			{
+				"category": "external",
+				"summary": "1950644",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1950644"
+			},
+			{
+				"category": "external",
+				"summary": "1951674",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1951674"
+			},
+			{
+				"category": "external",
+				"summary": "1952120",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1952120"
+			},
+			{
+				"category": "external",
+				"summary": "1953903",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1953903"
+			},
+			{
+				"category": "external",
+				"summary": "1954392",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1954392"
+			},
+			{
+				"category": "external",
+				"summary": "1954971",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1954971"
+			},
+			{
+				"category": "external",
+				"summary": "1955326",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1955326"
+			},
+			{
+				"category": "external",
+				"summary": "1955513",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1955513"
+			},
+			{
+				"category": "external",
+				"summary": "1956601",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1956601"
+			},
+			{
+				"category": "external",
+				"summary": "1958758",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1958758"
+			},
+			{
+				"category": "external",
+				"summary": "1958927",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1958927"
+			},
+			{
+				"category": "external",
+				"summary": "1959159",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1959159"
+			},
+			{
+				"category": "external",
+				"summary": "1959354",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1959354"
+			},
+			{
+				"category": "external",
+				"summary": "1959508",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1959508"
+			},
+			{
+				"category": "external",
+				"summary": "1962744",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1962744"
+			},
+			{
+				"category": "external",
+				"summary": "1963947",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1963947"
+			},
+			{
+				"category": "external",
+				"summary": "1964312",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1964312"
+			},
+			{
+				"category": "external",
+				"summary": "1964453",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1964453"
+			},
+			{
+				"category": "external",
+				"summary": "1965186",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1965186"
+			},
+			{
+				"category": "external",
+				"summary": "1966522",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1966522"
+			},
+			{
+				"category": "external",
+				"summary": "1967122",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1967122"
+			},
+			{
+				"category": "external",
+				"summary": "1967440",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1967440"
+			},
+			{
+				"category": "external",
+				"summary": "1968563",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1968563"
+			},
+			{
+				"category": "external",
+				"summary": "1968579",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1968579"
+			},
+			{
+				"category": "external",
+				"summary": "1969545",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1969545"
+			},
+			{
+				"category": "external",
+				"summary": "1970324",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1970324"
+			},
+			{
+				"category": "external",
+				"summary": "1970549",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1970549"
+			},
+			{
+				"category": "external",
+				"summary": "1972274",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1972274"
+			},
+			{
+				"category": "external",
+				"summary": "1973155",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1973155"
+			},
+			{
+				"category": "external",
+				"summary": "1974882",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1974882"
+			},
+			{
+				"category": "external",
+				"summary": "1975338",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1975338"
+			},
+			{
+				"category": "external",
+				"summary": "1976874",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1976874"
+			},
+			{
+				"category": "external",
+				"summary": "1976920",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1976920"
+			},
+			{
+				"category": "external",
+				"summary": "1979476",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1979476"
+			},
+			{
+				"category": "external",
+				"summary": "1979546",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1979546"
+			},
+			{
+				"category": "external",
+				"summary": "1980785",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1980785"
+			},
+			{
+				"category": "external",
+				"summary": "1981606",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1981606"
+			},
+			{
+				"category": "external",
+				"summary": "1981852",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1981852"
+			},
+			{
+				"category": "external",
+				"summary": "1982277",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1982277"
+			},
+			{
+				"category": "external",
+				"summary": "1982965",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1982965"
+			},
+			{
+				"category": "external",
+				"summary": "1982995",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1982995"
+			},
+			{
+				"category": "external",
+				"summary": "1984368",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1984368"
+			},
+			{
+				"category": "external",
+				"summary": "1986160",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1986160"
+			},
+			{
+				"category": "external",
+				"summary": "1988274",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1988274"
+			},
+			{
+				"category": "external",
+				"summary": "1988287",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1988287"
+			},
+			{
+				"category": "external",
+				"summary": "1990382",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1990382"
+			},
+			{
+				"category": "external",
+				"summary": "1997332",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1997332"
+			},
+			{
+				"category": "external",
+				"summary": "1997964",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1997964"
+			},
+			{
+				"category": "external",
+				"summary": "1998009",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1998009"
+			},
+			{
+				"category": "external",
+				"summary": "1998010",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1998010"
+			},
+			{
+				"category": "external",
+				"summary": "2000085",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2000085"
+			},
+			{
+				"category": "external",
+				"summary": "2002359",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2002359"
+			},
+			{
+				"category": "external",
+				"summary": "2002428",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2002428"
+			},
+			{
+				"category": "external",
+				"summary": "2003207",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2003207"
+			},
+			{
+				"category": "external",
+				"summary": "2005959",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2005959"
+			},
+			{
+				"category": "external",
+				"summary": "2005962",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2005962"
+			},
+			{
+				"category": "external",
+				"summary": "2006174",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006174"
+			},
+			{
+				"category": "external",
+				"summary": "2006175",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006175"
+			},
+			{
+				"category": "external",
+				"summary": "2006178",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006178"
+			},
+			{
+				"category": "external",
+				"summary": "2006184",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006184"
+			},
+			{
+				"category": "external",
+				"summary": "2006193",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006193"
+			},
+			{
+				"category": "external",
+				"summary": "2006194",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006194"
+			},
+			{
+				"category": "external",
+				"summary": "2006217",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006217"
+			},
+			{
+				"category": "external",
+				"summary": "2006415",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006415"
+			},
+			{
+				"category": "external",
+				"summary": "2006703",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006703"
+			},
+			{
+				"category": "external",
+				"summary": "2006949",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2006949"
+			},
+			{
+				"category": "external",
+				"summary": "2007298",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2007298"
+			},
+			{
+				"category": "external",
+				"summary": "2007306",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2007306"
+			},
+			{
+				"category": "external",
+				"summary": "2007516",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2007516"
+			},
+			{
+				"category": "external",
+				"summary": "2007607",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2007607"
+			},
+			{
+				"category": "external",
+				"summary": "2008275",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2008275"
+			},
+			{
+				"category": "external",
+				"summary": "2008587",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2008587"
+			},
+			{
+				"category": "external",
+				"summary": "2008822",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2008822"
+			},
+			{
+				"category": "external",
+				"summary": "2008831",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2008831"
+			},
+			{
+				"category": "external",
+				"summary": "2008858",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2008858"
+			},
+			{
+				"category": "external",
+				"summary": "2009315",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2009315"
+			},
+			{
+				"category": "external",
+				"summary": "2009523",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2009523"
+			},
+			{
+				"category": "external",
+				"summary": "2009552",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2009552"
+			},
+			{
+				"category": "external",
+				"summary": "2010454",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2010454"
+			},
+			{
+				"category": "external",
+				"summary": "2011456",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2011456"
+			},
+			{
+				"category": "external",
+				"summary": "2013176",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2013176"
+			},
+			{
+				"category": "external",
+				"summary": "2013574",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2013574"
+			},
+			{
+				"category": "external",
+				"summary": "2014005",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2014005"
+			},
+			{
+				"category": "external",
+				"summary": "2014500",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2014500"
+			},
+			{
+				"category": "external",
+				"summary": "2015205",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2015205"
+			},
+			{
+				"category": "external",
+				"summary": "2016380",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2016380"
+			},
+			{
+				"category": "external",
+				"summary": "2017449",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2017449"
+			},
+			{
+				"category": "external",
+				"summary": "2017508",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2017508"
+			},
+			{
+				"category": "external",
+				"summary": "2017620",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2017620"
+			},
+			{
+				"category": "external",
+				"summary": "2017621",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2017621"
+			},
+			{
+				"category": "external",
+				"summary": "2017778",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2017778"
+			},
+			{
+				"category": "external",
+				"summary": "2017821",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2017821"
+			},
+			{
+				"category": "external",
+				"summary": "2017880",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2017880"
+			},
+			{
+				"category": "external",
+				"summary": "2017992",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2017992"
+			},
+			{
+				"category": "external",
+				"summary": "2018110",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2018110"
+			},
+			{
+				"category": "external",
+				"summary": "2018140",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2018140"
+			},
+			{
+				"category": "external",
+				"summary": "2018248",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2018248"
+			},
+			{
+				"category": "external",
+				"summary": "2018378",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2018378"
+			},
+			{
+				"category": "external",
+				"summary": "2019978",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2019978"
+			},
+			{
+				"category": "external",
+				"summary": "2021095",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021095"
+			},
+			{
+				"category": "external",
+				"summary": "2021177",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021177"
+			},
+			{
+				"category": "external",
+				"summary": "2021311",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021311"
+			},
+			{
+				"category": "external",
+				"summary": "2021387",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021387"
+			},
+			{
+				"category": "external",
+				"summary": "2021448",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021448"
+			},
+			{
+				"category": "external",
+				"summary": "2021458",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021458"
+			},
+			{
+				"category": "external",
+				"summary": "2021470",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021470"
+			},
+			{
+				"category": "external",
+				"summary": "2021600",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021600"
+			},
+			{
+				"category": "external",
+				"summary": "2021738",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021738"
+			},
+			{
+				"category": "external",
+				"summary": "2021926",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2021926"
+			},
+			{
+				"category": "external",
+				"summary": "2022052",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2022052"
+			},
+			{
+				"category": "external",
+				"summary": "2022190",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2022190"
+			},
+			{
+				"category": "external",
+				"summary": "2022531",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2022531"
+			},
+			{
+				"category": "external",
+				"summary": "2023171",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2023171"
+			},
+			{
+				"category": "external",
+				"summary": "2023377",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2023377"
+			},
+			{
+				"category": "external",
+				"summary": "2023598",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2023598"
+			},
+			{
+				"category": "external",
+				"summary": "2024029",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2024029"
+			},
+			{
+				"category": "external",
+				"summary": "2024154",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2024154"
+			},
+			{
+				"category": "external",
+				"summary": "2024176",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2024176"
+			},
+			{
+				"category": "external",
+				"summary": "2024788",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2024788"
+			},
+			{
+				"category": "external",
+				"summary": "2025497",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2025497"
+			},
+			{
+				"category": "external",
+				"summary": "2025800",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2025800"
+			},
+			{
+				"category": "external",
+				"summary": "2025870",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2025870"
+			},
+			{
+				"category": "external",
+				"summary": "2027374",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2027374"
+			},
+			{
+				"category": "external",
+				"summary": "2027446",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2027446"
+			},
+			{
+				"category": "external",
+				"summary": "2027728",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2027728"
+			},
+			{
+				"category": "external",
+				"summary": "2028247",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2028247"
+			},
+			{
+				"category": "external",
+				"summary": "2028416",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2028416"
+			},
+			{
+				"category": "external",
+				"summary": "2028477",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2028477"
+			},
+			{
+				"category": "external",
+				"summary": "2029455",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2029455"
+			},
+			{
+				"category": "external",
+				"summary": "2029695",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2029695"
+			},
+			{
+				"category": "external",
+				"summary": "2029778",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2029778"
+			},
+			{
+				"category": "external",
+				"summary": "2030617",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2030617"
+			},
+			{
+				"category": "external",
+				"summary": "2032764",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2032764"
+			},
+			{
+				"category": "external",
+				"summary": "2032875",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2032875"
+			},
+			{
+				"category": "external",
+				"summary": "2033543",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2033543"
+			},
+			{
+				"category": "external",
+				"summary": "2035490",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2035490"
+			},
+			{
+				"category": "external",
+				"summary": "2035531",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2035531"
+			},
+			{
+				"category": "external",
+				"summary": "2035566",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2035566"
+			},
+			{
+				"category": "external",
+				"summary": "2037330",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2037330"
+			},
+			{
+				"category": "external",
+				"summary": "2037349",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2037349"
+			},
+			{
+				"category": "external",
+				"summary": "2037691",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2037691"
+			},
+			{
+				"category": "external",
+				"summary": "2037768",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2037768"
+			},
+			{
+				"category": "external",
+				"summary": "2037990",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2037990"
+			},
+			{
+				"category": "external",
+				"summary": "2038036",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2038036"
+			},
+			{
+				"category": "external",
+				"summary": "2039276",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2039276"
+			},
+			{
+				"category": "external",
+				"summary": "2039413",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2039413"
+			},
+			{
+				"category": "external",
+				"summary": "2039899",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2039899"
+			},
+			{
+				"category": "external",
+				"summary": "2040243",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2040243"
+			},
+			{
+				"category": "external",
+				"summary": "2040528",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2040528"
+			},
+			{
+				"category": "external",
+				"summary": "2041660",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2041660"
+			},
+			{
+				"category": "external",
+				"summary": "2042692",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2042692"
+			},
+			{
+				"category": "external",
+				"summary": "2044756",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2044756"
+			},
+			{
+				"category": "external",
+				"summary": "2044836",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2044836"
+			},
+			{
+				"category": "external",
+				"summary": "2044978",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2044978"
+			},
+			{
+				"category": "external",
+				"summary": "2045886",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2045886"
+			},
+			{
+				"category": "external",
+				"summary": "2048734",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2048734"
+			},
+			{
+				"category": "external",
+				"summary": "2049542",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2049542"
+			},
+			{
+				"category": "external",
+				"summary": "2049851",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2049851"
+			},
+			{
+				"category": "external",
+				"summary": "2050261",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2050261"
+			},
+			{
+				"category": "external",
+				"summary": "2051525",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2051525"
+			},
+			{
+				"category": "external",
+				"summary": "2051894",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2051894"
+			},
+			{
+				"category": "external",
+				"summary": "2052205",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2052205"
+			},
+			{
+				"category": "external",
+				"summary": "2052614",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2052614"
+			},
+			{
+				"category": "external",
+				"summary": "2052616",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2052616"
+			},
+			{
+				"category": "external",
+				"summary": "2052927",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2052927"
+			},
+			{
+				"category": "external",
+				"summary": "2053645",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2053645"
+			},
+			{
+				"category": "external",
+				"summary": "2053652",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2053652"
+			},
+			{
+				"category": "external",
+				"summary": "2057414",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2057414"
+			},
+			{
+				"category": "external",
+				"summary": "2057496",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2057496"
+			},
+			{
+				"category": "external",
+				"summary": "2057528",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2057528"
+			},
+			{
+				"category": "external",
+				"summary": "2058047",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2058047"
+			},
+			{
+				"category": "external",
+				"summary": "2058049",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2058049"
+			},
+			{
+				"category": "external",
+				"summary": "2059452",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2059452"
+			},
+			{
+				"category": "external",
+				"summary": "2060519",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2060519"
+			},
+			{
+				"category": "external",
+				"summary": "2062627",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2062627"
+			},
+			{
+				"category": "external",
+				"summary": "2063702",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2063702"
+			},
+			{
+				"category": "external",
+				"summary": "2064327",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2064327"
+			},
+			{
+				"category": "external",
+				"summary": "2069407",
+				"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2069407"
+			},
+			{
+				"category": "self",
+				"summary": "Canonical URL",
+				"url": "https://security.access.redhat.com/data/csaf/v2/advisories/2022/rhsa-2022_1174.json"
+			}
+		],
+		"title": "Red Hat Security Advisory: Red Hat Ceph Storage 5.1 Security, Enhancement, and Bug Fix update",
+		"tracking": {
+			"current_release_date": "2026-11-26T16:19:22+00:00",
+			"generator": {
+				"date": "2026-11-26T16:19:22+00:00",
+				"engine": {
+					"name": "Red Hat SDEngine",
+					"version": "5.4.9"
+				}
+			},
+			"id": "RHSA-2022:1174",
+			"initial_release_date": "2022-04-04T10:23:54+00:00",
+			"revision_history": [
+				{
+					"date": "2022-04-04T10:23:54+00:00",
+					"number": "1",
+					"summary": "Initial version"
+				},
+				{
+					"date": "2022-04-04T10:23:54+00:00",
+					"number": "2",
+					"summary": "Last updated version"
+				},
+				{
+					"date": "2026-11-26T16:19:22+00:00",
+					"number": "3",
+					"summary": "Last generated version"
+				}
+			],
+			"status": "final",
+			"version": "3"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"branches": [
+					{
+						"branches": [
+							{
+								"category": "product_name",
+								"name": "Red Hat Ceph Storage 5.1 MON",
+								"product": {
+									"name": "Red Hat Ceph Storage 5.1 MON",
+									"product_id": "8Base-RHCEPH-5.1-MON",
+									"product_identification_helper": {
+										"cpe": "cpe:/a:redhat:ceph_storage:5.1::el8"
+									}
+								}
+							},
+							{
+								"category": "product_name",
+								"name": "Red Hat Ceph Storage 5.1 Tools",
+								"product": {
+									"name": "Red Hat Ceph Storage 5.1 Tools",
+									"product_id": "8Base-RHCEPH-5.1-Tools",
+									"product_identification_helper": {
+										"cpe": "cpe:/a:redhat:ceph_storage:5.1::el8"
+									}
+								}
+							},
+							{
+								"category": "product_name",
+								"name": "Red Hat Ceph Storage 5.1 OSD",
+								"product": {
+									"name": "Red Hat Ceph Storage 5.1 OSD",
+									"product_id": "8Base-RHCEPH-5.1-OSD",
+									"product_identification_helper": {
+										"cpe": "cpe:/a:redhat:ceph_storage:5.1::el8"
+									}
+								}
+							}
+						],
+						"category": "product_family",
+						"name": "Red Hat Ceph Storage"
+					},
+					{
+						"branches": [
+							{
+								"category": "product_version",
+								"name": "ceph-2:16.2.7-98.el8cp.src",
+								"product": {
+									"name": "ceph-2:16.2.7-98.el8cp.src",
+									"product_id": "ceph-2:16.2.7-98.el8cp.src",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/ceph@16.2.7-98.el8cp?arch=src&epoch=2"
+									}
+								}
+							}
+						],
+						"category": "architecture",
+						"name": "src"
+					},
+					{
+						"branches": [
+							{
+								"category": "product_version",
+								"name": "ceph-common-2:16.2.7-98.el8cp.x86_64",
+								"product": {
+									"name": "ceph-common-2:16.2.7-98.el8cp.x86_64",
+									"product_id": "ceph-common-2:16.2.7-98.el8cp.x86_64",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/redhat/ceph-common@16.2.7-98.el8cp?arch=x86_64&epoch=2"
+									}
+								}
+							}
+						],
+						"category": "architecture",
+						"name": "x86_64"
+					}
+				],
+				"category": "vendor",
+				"name": "Red Hat"
+			}
+		],
+		"relationships": [
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "ceph-2:16.2.7-98.el8cp.src as a component of Red Hat Ceph Storage 5.1 MON",
+					"product_id": "8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src"
+				},
+				"product_reference": "ceph-2:16.2.7-98.el8cp.src",
+				"relates_to_product_reference": "8Base-RHCEPH-5.1-MON"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "ceph-common-2:16.2.7-98.el8cp.x86_64 as a component of Red Hat Ceph Storage 5.1 MON",
+					"product_id": "8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64"
+				},
+				"product_reference": "ceph-common-2:16.2.7-98.el8cp.x86_64",
+				"relates_to_product_reference": "8Base-RHCEPH-5.1-MON"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "ceph-2:16.2.7-98.el8cp.src as a component of Red Hat Ceph Storage 5.1 OSD",
+					"product_id": "8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src"
+				},
+				"product_reference": "ceph-2:16.2.7-98.el8cp.src",
+				"relates_to_product_reference": "8Base-RHCEPH-5.1-OSD"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "ceph-common-2:16.2.7-98.el8cp.x86_64 as a component of Red Hat Ceph Storage 5.1 OSD",
+					"product_id": "8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64"
+				},
+				"product_reference": "ceph-common-2:16.2.7-98.el8cp.x86_64",
+				"relates_to_product_reference": "8Base-RHCEPH-5.1-OSD"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "ceph-2:16.2.7-98.el8cp.src as a component of Red Hat Ceph Storage 5.1 Tools",
+					"product_id": "8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src"
+				},
+				"product_reference": "ceph-2:16.2.7-98.el8cp.src",
+				"relates_to_product_reference": "8Base-RHCEPH-5.1-Tools"
+			},
+			{
+				"category": "default_component_of",
+				"full_product_name": {
+					"name": "ceph-common-2:16.2.7-98.el8cp.x86_64 as a component of Red Hat Ceph Storage 5.1 Tools",
+					"product_id": "8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+				},
+				"product_reference": "ceph-common-2:16.2.7-98.el8cp.x86_64",
+				"relates_to_product_reference": "8Base-RHCEPH-5.1-Tools"
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"acknowledgments": [
+				{
+					"names": [
+						"Sergey Bobrov"
+					],
+					"organization": "Kaspersky"
+				}
+			],
+			"cve": "CVE-2021-3524",
+			"cwe": {
+				"id": "CWE-20",
+				"name": "Improper Input Validation"
+			},
+			"discovery_date": "2021-04-15T00:00:00+00:00",
+			"flags": [],
+			"ids": [
+				{
+					"system_name": "Red Hat Bugzilla ID",
+					"text": "1951674"
+				}
+			],
+			"notes": [
+				{
+					"category": "description",
+					"text": "A flaw was found in the Red Hat Ceph Storage RadosGW (Ceph Object Gateway). The vulnerability is related to the injection of HTTP headers via a CORS ExposeHeader tag. The newline character in the ExposeHeader tag in the CORS configuration file generates a header injection in the response when making the CORS request. The highest threat from this vulnerability is to integrity.",
+					"title": "Vulnerability description"
+				},
+				{
+					"category": "summary",
+					"text": "gateway: radosgw: CRLF injection",
+					"title": "Vulnerability summary"
+				},
+				{
+					"category": "other",
+					"text": "* Red Hat Ceph Storage (RHCS) 4 is affected by this vulnerability. Note: although this issue affects the RadosGW S3 API, it does not affect the Swift API.\n* Red Hat OpenShift Container Storage (RHOCS) 4 shipped ceph package for the usage of RHOCS 4.2 only which has reached End of Life. The shipped version of ceph package is neither used nor supported with the release of RHOCS 4.3.\n* Red Hat Enterprise Linux 7 and 8 are not affected by this flaw, as the shipped versions of `ceph` are not compiled with RadosGW support.\n* Red Hat OpenStack Platform deployments use the ceph package directly from the Ceph channel; the RHOSP package will not be updated at this time.",
+					"title": "Statement"
+				},
+				{
+					"category": "general",
+					"text": "The CVSS score(s) listed for this vulnerability do not reflect the associated product's status, and are included for informational purposes to better understand the severity of this vulnerability.",
+					"title": "CVSS score applicability"
+				}
+			],
+			"product_status": {
+				"fixed": [
+					"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+					"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+					"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+					"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+					"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+					"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+				]
+			},
+			"references": [
+				{
+					"category": "self",
+					"summary": "Canonical URL",
+					"url": "https://access.redhat.com/security/cve/CVE-2021-3524"
+				},
+				{
+					"category": "external",
+					"summary": "RHBZ#1951674",
+					"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1951674"
+				},
+				{
+					"category": "external",
+					"summary": "https://www.cve.org/CVERecord?id=CVE-2021-3524",
+					"url": "https://www.cve.org/CVERecord?id=CVE-2021-3524"
+				},
+				{
+					"category": "external",
+					"summary": "https://nvd.nist.gov/vuln/detail/CVE-2021-3524",
+					"url": "https://nvd.nist.gov/vuln/detail/CVE-2021-3524"
+				}
+			],
+			"release_date": "2021-04-15T00:00:00+00:00",
+			"remediations": [
+				{
+					"category": "vendor_fix",
+					"date": "2022-04-04T10:23:54+00:00",
+					"details": "For details on how to apply this update, which includes the changes described in this advisory, refer to:\n\nhttps://access.redhat.com/articles/11258",
+					"product_ids": [
+						"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+					],
+					"restart_required": {
+						"category": "none"
+					},
+					"url": "https://access.redhat.com/errata/RHSA-2022:1174"
+				},
+				{
+					"category": "workaround",
+					"details": "Mitigation for this issue is either not available or the currently available options do not meet the Red Hat Product Security criteria comprising ease of use and deployment, applicability to widespread installation base or stability.",
+					"product_ids": [
+						"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+					]
+				}
+			],
+			"scores": [
+				{
+					"cvss_v3": {
+						"attackComplexity": "LOW",
+						"attackVector": "NETWORK",
+						"availabilityImpact": "NONE",
+						"baseScore": 6.5,
+						"baseSeverity": "MEDIUM",
+						"confidentialityImpact": "NONE",
+						"integrityImpact": "HIGH",
+						"privilegesRequired": "NONE",
+						"scope": "UNCHANGED",
+						"userInteraction": "REQUIRED",
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:N",
+						"version": "3.1"
+					},
+					"products": [
+						"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Moderate"
+				}
+			],
+			"title": "gateway: radosgw: CRLF injection"
+		},
+		{
+			"acknowledgments": [
+				{
+					"names": [
+						"Felix Hüttner"
+					],
+					"organization": "Schwarz IT"
+				}
+			],
+			"cve": "CVE-2021-3531",
+			"cwe": {
+				"id": "CWE-20",
+				"name": "Improper Input Validation"
+			},
+			"discovery_date": "2021-04-29T00:00:00+00:00",
+			"flags": [],
+			"ids": [
+				{
+					"system_name": "Red Hat Bugzilla ID",
+					"text": "1955326"
+				}
+			],
+			"notes": [
+				{
+					"category": "description",
+					"text": "A flaw was found in the Red Hat Ceph Storage RGW. When processing a GET Request for a swift URL that ends with two slashes, it can cause the RGW to crash, resulting in a denial of service. The highest threat from this vulnerability is to system availability.",
+					"title": "Vulnerability description"
+				},
+				{
+					"category": "summary",
+					"text": "ceph: RGW unauthenticated denial of service",
+					"title": "Vulnerability summary"
+				},
+				{
+					"category": "other",
+					"text": "* Red Hat OpenStack Platform deployments use the ceph package directly from the Ceph channel; the RHOSP package will not be updated at this time.\n* This issue did not affect the versions of ceph as shipped with Red Hat Enterprise Linux 8 as they did not include support for RGW.\n* Red Hat OpenShift Container Storage (RHOCS) 4 shipped ceph package for the usage of RHOCS 4.2 only, that has reached End Of Life. The shipped version of ceph package is no longer used and supported with the release of RHOCS 4.3.",
+					"title": "Statement"
+				},
+				{
+					"category": "general",
+					"text": "The CVSS score(s) listed for this vulnerability do not reflect the associated product's status, and are included for informational purposes to better understand the severity of this vulnerability.",
+					"title": "CVSS score applicability"
+				}
+			],
+			"product_status": {
+				"fixed": [
+					"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+					"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+					"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+					"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+					"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+					"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+				]
+			},
+			"references": [
+				{
+					"category": "self",
+					"summary": "Canonical URL",
+					"url": "https://access.redhat.com/security/cve/CVE-2021-3531"
+				},
+				{
+					"category": "external",
+					"summary": "RHBZ#1955326",
+					"url": "https://bugzilla.redhat.com/show_bug.cgi?id=1955326"
+				},
+				{
+					"category": "external",
+					"summary": "https://www.cve.org/CVERecord?id=CVE-2021-3531",
+					"url": "https://www.cve.org/CVERecord?id=CVE-2021-3531"
+				},
+				{
+					"category": "external",
+					"summary": "https://nvd.nist.gov/vuln/detail/CVE-2021-3531",
+					"url": "https://nvd.nist.gov/vuln/detail/CVE-2021-3531"
+				}
+			],
+			"release_date": "2021-05-13T00:00:00+00:00",
+			"remediations": [
+				{
+					"category": "vendor_fix",
+					"date": "2022-04-04T10:23:54+00:00",
+					"details": "For details on how to apply this update, which includes the changes described in this advisory, refer to:\n\nhttps://access.redhat.com/articles/11258",
+					"product_ids": [
+						"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+					],
+					"restart_required": {
+						"category": "none"
+					},
+					"url": "https://access.redhat.com/errata/RHSA-2022:1174"
+				}
+			],
+			"scores": [
+				{
+					"cvss_v3": {
+						"attackComplexity": "LOW",
+						"attackVector": "NETWORK",
+						"availabilityImpact": "LOW",
+						"baseScore": 5.3,
+						"baseSeverity": "MEDIUM",
+						"confidentialityImpact": "NONE",
+						"integrityImpact": "NONE",
+						"privilegesRequired": "NONE",
+						"scope": "UNCHANGED",
+						"userInteraction": "NONE",
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+						"version": "3.1"
+					},
+					"products": [
+						"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Moderate"
+				}
+			],
+			"title": "ceph: RGW unauthenticated denial of service"
+		},
+		{
+			"acknowledgments": [
+				{
+					"names": [
+						"Mark Kirkwood"
+					],
+					"organization": "Catalyst Cloud"
+				}
+			],
+			"cve": "CVE-2021-3979",
+			"cwe": {
+				"id": "CWE-287",
+				"name": "Improper Authentication"
+			},
+			"discovery_date": "2021-11-18T00:00:00+00:00",
+			"flags": [],
+			"ids": [
+				{
+					"system_name": "Red Hat Bugzilla ID",
+					"text": "2024788"
+				}
+			],
+			"notes": [
+				{
+					"category": "description",
+					"text": "A key length flaw was found in Red Hat Ceph Storage. An attacker can exploit the fact that the key length is incorrectly passed in an encryption algorithm to create a non random key, which is weaker and can be exploited for loss of confidentiality and integrity on encrypted disks.",
+					"title": "Vulnerability description"
+				},
+				{
+					"category": "summary",
+					"text": "ceph: Ceph volume does not honour osd_dmcrypt_key_size",
+					"title": "Vulnerability summary"
+				},
+				{
+					"category": "other",
+					"text": "Red Hat OpenStack Platform deployments use the ceph package directly from the Ceph channel; the RHOSP package will not be updated at this time.",
+					"title": "Statement"
+				},
+				{
+					"category": "general",
+					"text": "The CVSS score(s) listed for this vulnerability do not reflect the associated product's status, and are included for informational purposes to better understand the severity of this vulnerability.",
+					"title": "CVSS score applicability"
+				}
+			],
+			"product_status": {
+				"fixed": [
+					"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+					"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+					"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+					"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+					"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+					"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+				]
+			},
+			"references": [
+				{
+					"category": "self",
+					"summary": "Canonical URL",
+					"url": "https://access.redhat.com/security/cve/CVE-2021-3979"
+				},
+				{
+					"category": "external",
+					"summary": "RHBZ#2024788",
+					"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2024788"
+				},
+				{
+					"category": "external",
+					"summary": "https://www.cve.org/CVERecord?id=CVE-2021-3979",
+					"url": "https://www.cve.org/CVERecord?id=CVE-2021-3979"
+				},
+				{
+					"category": "external",
+					"summary": "https://nvd.nist.gov/vuln/detail/CVE-2021-3979",
+					"url": "https://nvd.nist.gov/vuln/detail/CVE-2021-3979"
+				}
+			],
+			"release_date": "2022-01-11T00:00:00+00:00",
+			"remediations": [
+				{
+					"category": "vendor_fix",
+					"date": "2022-04-04T10:23:54+00:00",
+					"details": "For details on how to apply this update, which includes the changes described in this advisory, refer to:\n\nhttps://access.redhat.com/articles/11258",
+					"product_ids": [
+						"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+					],
+					"restart_required": {
+						"category": "none"
+					},
+					"url": "https://access.redhat.com/errata/RHSA-2022:1174"
+				}
+			],
+			"scores": [
+				{
+					"cvss_v3": {
+						"attackComplexity": "LOW",
+						"attackVector": "NETWORK",
+						"availabilityImpact": "NONE",
+						"baseScore": 6.5,
+						"baseSeverity": "MEDIUM",
+						"confidentialityImpact": "LOW",
+						"integrityImpact": "LOW",
+						"privilegesRequired": "NONE",
+						"scope": "UNCHANGED",
+						"userInteraction": "NONE",
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+						"version": "3.1"
+					},
+					"products": [
+						"8Base-RHCEPH-5.1-MON:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-MON:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-OSD:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-OSD:ceph-common-2:16.2.7-98.el8cp.x86_64",
+						"8Base-RHCEPH-5.1-Tools:ceph-2:16.2.7-98.el8cp.src",
+						"8Base-RHCEPH-5.1-Tools:ceph-common-2:16.2.7-98.el8cp.x86_64"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Moderate"
+				}
+			],
+			"title": "ceph: Ceph volume does not honour osd_dmcrypt_key_size"
+		}
+	]
+}

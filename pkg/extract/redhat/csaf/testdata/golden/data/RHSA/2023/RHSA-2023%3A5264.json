@@ -1,0 +1,477 @@
+{
+	"id": "RHSA-2023:5264",
+	"advisories": [
+		{
+			"content": {
+				"id": "RHSA-2023:5264",
+				"title": "Red Hat Security Advisory: virt:rhel and virt-devel:rhel security and bug fix update",
+				"description": "Kernel-based Virtual Machine (KVM) offers a full virtualization solution for Linux on numerous hardware platforms. The virt:rhel module contains packages which provide user-space components used to run virtual machines using KVM. The packages also provide APIs for managing and interacting with the virtualized systems.\n\nSecurity Fix(es):\n\n* QEMU: VNC: improper I/O watch removal in TLS handshake can lead to remote unauthenticated denial of service (CVE-2023-3354)\n\n* NTFS-3G: buffer overflow issue in NTFS-3G can cause code execution via crafted metadata in an NTFS image (CVE-2022-40284)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.\n\nBug Fix(es):\n\n* \"No bootable device\" with OS boot disk interface VirtIO-SCSI and with more than 9 VirtIO disks. (BZ#2228485)",
+				"severity": [
+					{
+						"type": "vendor",
+						"source": "secalert@redhat.com",
+						"vendor": "Important"
+					}
+				],
+				"references": [
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://access.redhat.com/errata/RHSA-2023:5264"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://access.redhat.com/security/updates/classification/#important"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2216478"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2228485"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2236130"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://security.access.redhat.com/data/csaf/v2/advisories/2023/rhsa-2023_5264.json"
+					}
+				],
+				"published": "2023-09-19T15:13:14Z",
+				"modified": "2026-11-26T16:44:23Z"
+			},
+			"segments": [
+				{
+					"ecosystem": "redhat:8",
+					"tag": "8-fixed--f3f0ffd0-1e82-11e4"
+				}
+			]
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2022-40284",
+				"title": "NTFS-3G: buffer overflow issue in NTFS-3G can cause code execution via crafted metadata in an NTFS image",
+				"description": "A buffer overflow flaw was found in NTFS-3G.  This issue occurs via a crafted metadata in an NTFS image that can cause code execution. A local attacker can exploit this issue if the NTFS-3G binary is setuid root. A physically proximate attacker can exploit this issue if the NTFS-3G software is configured to execute upon attachment of an external storage device.\r\n\r\nAlso this vulnerability may allow an attacker using a maliciously crafted NTFS-formatted image file or external storage to potentially execute arbitrary privileged code, if the attacker has either local access and the ntfs-3g binary is setuid root, or if the attacker has physical access to an external port to a computer which is configured to run the ntfs-3g binary or one of the ntfsprogs tools when the external storage is plugged into the computer. This vulnerability results from incorrect validation of some of the NTFS metadata that could potentially cause buffer overflow, which could be exploited by an attacker.",
+				"severity": [
+					{
+						"type": "vendor",
+						"source": "secalert@redhat.com",
+						"vendor": "Low"
+					},
+					{
+						"type": "cvss_v31",
+						"source": "secalert@redhat.com",
+						"cvss_v31": {
+							"vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L",
+							"base_score": 3.3,
+							"base_severity": "LOW",
+							"temporal_score": 3.3,
+							"temporal_severity": "LOW",
+							"environmental_score": 3.3,
+							"environmental_severity": "LOW"
+						}
+					}
+				],
+				"cwe": [
+					{
+						"source": "secalert@redhat.com",
+						"cwe": [
+							"CWE-120"
+						]
+					}
+				],
+				"workarounds": [
+					{
+						"source": "secalert@redhat.com",
+						"description": "Mitigation for this issue is either not available or the currently available options don't meet the Red Hat Product Security criteria comprising ease of use and deployment, applicability to widespread installation base or stability."
+					}
+				],
+				"references": [
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://access.redhat.com/security/cve/CVE-2022-40284"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2236130"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://nvd.nist.gov/vuln/detail/CVE-2022-40284"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2022-40284"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://www.openwall.com/lists/oss-security/2022/10/31/2"
+					}
+				],
+				"published": "2022-10-31T00:00:00Z"
+			},
+			"segments": [
+				{
+					"ecosystem": "redhat:8",
+					"tag": "8-fixed--f3f0ffd0-1e82-11e4"
+				}
+			]
+		},
+		{
+			"content": {
+				"id": "CVE-2023-3354",
+				"title": "QEMU: VNC: improper I/O watch removal in TLS handshake can lead to remote unauthenticated denial of service",
+				"description": "A flaw was found in the QEMU built-in VNC server. When a client connects to the VNC server, QEMU checks whether the current number of connections crosses a certain threshold and if so, cleans up the previous connection. If the previous connection happens to be in the handshake phase and fails, QEMU cleans up the connection again, resulting in a NULL pointer dereference issue. This could allow a remote unauthenticated client to cause a denial of service.",
+				"severity": [
+					{
+						"type": "vendor",
+						"source": "secalert@redhat.com",
+						"vendor": "Important"
+					},
+					{
+						"type": "cvss_v31",
+						"source": "secalert@redhat.com",
+						"cvss_v31": {
+							"vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+							"base_score": 7.5,
+							"base_severity": "HIGH",
+							"temporal_score": 7.5,
+							"temporal_severity": "HIGH",
+							"environmental_score": 7.5,
+							"environmental_severity": "HIGH"
+						}
+					}
+				],
+				"cwe": [
+					{
+						"source": "secalert@redhat.com",
+						"cwe": [
+							"CWE-476"
+						]
+					}
+				],
+				"references": [
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://access.redhat.com/security/cve/CVE-2023-3354"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2216478"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://nvd.nist.gov/vuln/detail/CVE-2023-3354"
+					},
+					{
+						"source": "secalert@redhat.com",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2023-3354"
+					}
+				],
+				"published": "2023-06-28T00:00:00Z"
+			},
+			"segments": [
+				{
+					"ecosystem": "redhat:8",
+					"tag": "8-fixed--f3f0ffd0-1e82-11e4"
+				}
+			]
+		}
+	],
+	"detections": [
+		{
+			"ecosystem": "redhat:8",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterias": [
+							{
+								"operator": "OR",
+								"criterions": [
+									{
+										"type": "version",
+										"version": {
+											"vulnerable": true,
+											"fix_status": {
+												"class": "fixed"
+											},
+											"package": {
+												"type": "binary",
+												"binary": {
+													"name": "virt-devel:rhel::sgabios",
+													"architectures": [
+														"i686"
+													]
+												}
+											},
+											"affected": {
+												"type": "rpm",
+												"range": [
+													{
+														"lt": "1:0.20170427git-3.module+el8.8.0+16781+9f4724c2"
+													}
+												],
+												"fixed": [
+													"1:0.20170427git-3.module+el8.8.0+16781+9f4724c2"
+												]
+											}
+										}
+									},
+									{
+										"type": "version",
+										"version": {
+											"vulnerable": true,
+											"fix_status": {
+												"class": "fixed"
+											},
+											"package": {
+												"type": "source",
+												"source": {
+													"name": "virt-devel:rhel::SLOF"
+												}
+											},
+											"affected": {
+												"type": "unconverted",
+												"published": {
+													"fixed": "0:20210217-1.module+el8.8.0+16781+9f4724c2"
+												}
+											}
+										}
+									},
+									{
+										"type": "version",
+										"version": {
+											"vulnerable": true,
+											"fix_status": {
+												"class": "fixed"
+											},
+											"package": {
+												"type": "source",
+												"source": {
+													"name": "virt-devel:rhel::seabios"
+												}
+											},
+											"affected": {
+												"type": "unconverted",
+												"published": {
+													"fixed": "0:1.16.0-4.module+el8.8.0+19627+2d14cb21"
+												}
+											}
+										}
+									},
+									{
+										"type": "version",
+										"version": {
+											"vulnerable": true,
+											"fix_status": {
+												"class": "fixed"
+											},
+											"package": {
+												"type": "source",
+												"source": {
+													"name": "virt-devel:rhel::virt-v2v"
+												}
+											},
+											"affected": {
+												"type": "unconverted",
+												"published": {
+													"fixed": "1:1.42.0-22.module+el8.8.0+19067+b66cdac6"
+												}
+											}
+										}
+									}
+								],
+								"repositories": [
+									"codeready-builder-for-rhel-8-aarch64-debug-rpms",
+									"codeready-builder-for-rhel-8-aarch64-rpms",
+									"codeready-builder-for-rhel-8-aarch64-source-rpms",
+									"codeready-builder-for-rhel-8-ppc64le-debug-rpms",
+									"codeready-builder-for-rhel-8-ppc64le-rpms",
+									"codeready-builder-for-rhel-8-ppc64le-source-rpms",
+									"codeready-builder-for-rhel-8-s390x-debug-rpms",
+									"codeready-builder-for-rhel-8-s390x-rpms",
+									"codeready-builder-for-rhel-8-s390x-source-rpms",
+									"codeready-builder-for-rhel-8-x86_64-debug-rpms",
+									"codeready-builder-for-rhel-8-x86_64-rpms",
+									"codeready-builder-for-rhel-8-x86_64-source-rpms",
+									"codeready-builder-for-ubi-8-aarch64-debug-rpms",
+									"codeready-builder-for-ubi-8-aarch64-rpms",
+									"codeready-builder-for-ubi-8-aarch64-source-rpms",
+									"codeready-builder-for-ubi-8-ppc64le-debug-rpms",
+									"codeready-builder-for-ubi-8-ppc64le-rpms",
+									"codeready-builder-for-ubi-8-ppc64le-source-rpms",
+									"codeready-builder-for-ubi-8-s390x-debug-rpms",
+									"codeready-builder-for-ubi-8-s390x-rpms",
+									"codeready-builder-for-ubi-8-s390x-source-rpms",
+									"codeready-builder-for-ubi-8-x86_64-debug-rpms",
+									"codeready-builder-for-ubi-8-x86_64-rpms",
+									"codeready-builder-for-ubi-8-x86_64-source-rpms"
+								]
+							},
+							{
+								"operator": "OR",
+								"criterions": [
+									{
+										"type": "version",
+										"version": {
+											"vulnerable": true,
+											"fix_status": {
+												"class": "fixed"
+											},
+											"package": {
+												"type": "binary",
+												"binary": {
+													"name": "virt:rhel::SLOF",
+													"architectures": [
+														"noarch"
+													]
+												}
+											},
+											"affected": {
+												"type": "rpm",
+												"range": [
+													{
+														"lt": "0:20210217-1.module+el8.8.0+16781+9f4724c2"
+													}
+												],
+												"fixed": [
+													"0:20210217-1.module+el8.8.0+16781+9f4724c2"
+												]
+											}
+										}
+									},
+									{
+										"type": "version",
+										"version": {
+											"vulnerable": true,
+											"fix_status": {
+												"class": "fixed"
+											},
+											"package": {
+												"type": "binary",
+												"binary": {
+													"name": "virt:rhel::python3-libvirt",
+													"architectures": [
+														"x86_64"
+													]
+												}
+											},
+											"affected": {
+												"type": "rpm",
+												"range": [
+													{
+														"lt": "0:8.0.0-2.module+el8.8.0+16781+9f4724c2"
+													}
+												],
+												"fixed": [
+													"0:8.0.0-2.module+el8.8.0+16781+9f4724c2"
+												]
+											}
+										}
+									},
+									{
+										"type": "version",
+										"version": {
+											"vulnerable": true,
+											"fix_status": {
+												"class": "fixed"
+											},
+											"package": {
+												"type": "binary",
+												"binary": {
+													"name": "virt:rhel::seabios",
+													"architectures": [
+														"x86_64"
+													]
+												}
+											},
+											"affected": {
+												"type": "rpm",
+												"range": [
+													{
+														"lt": "0:1.16.0-4.module+el8.8.0+19627+2d14cb21"
+													}
+												],
+												"fixed": [
+													"0:1.16.0-4.module+el8.8.0+19627+2d14cb21"
+												]
+											}
+										}
+									},
+									{
+										"type": "version",
+										"version": {
+											"vulnerable": true,
+											"fix_status": {
+												"class": "fixed"
+											},
+											"package": {
+												"type": "source",
+												"source": {
+													"name": "virt:rhel::libvirt-python"
+												}
+											},
+											"affected": {
+												"type": "unconverted",
+												"published": {
+													"fixed": "0:8.0.0-2.module+el8.8.0+16781+9f4724c2"
+												}
+											}
+										}
+									}
+								],
+								"repositories": [
+									"rhel-8-appstream-rpms",
+									"rhel-8-for-aarch64-appstream-debug-rpms",
+									"rhel-8-for-aarch64-appstream-rpms",
+									"rhel-8-for-aarch64-appstream-source-rpms",
+									"rhel-8-for-ppc64le-appstream-debug-rpms",
+									"rhel-8-for-ppc64le-appstream-e4s-debug-rpms",
+									"rhel-8-for-ppc64le-appstream-e4s-rpms",
+									"rhel-8-for-ppc64le-appstream-e4s-source-rpms",
+									"rhel-8-for-ppc64le-appstream-rpms",
+									"rhel-8-for-ppc64le-appstream-source-rpms",
+									"rhel-8-for-s390x-appstream-debug-rpms",
+									"rhel-8-for-s390x-appstream-rpms",
+									"rhel-8-for-s390x-appstream-source-rpms",
+									"rhel-8-for-x86_64-appstream-debug-rpms",
+									"rhel-8-for-x86_64-appstream-e4s-debug-rpms",
+									"rhel-8-for-x86_64-appstream-e4s-rpms",
+									"rhel-8-for-x86_64-appstream-e4s-source-rpms",
+									"rhel-8-for-x86_64-appstream-rpms",
+									"rhel-8-for-x86_64-appstream-source-rpms",
+									"ubi-8-appstream-rpms",
+									"ubi-8-for-aarch64-appstream-debug-rpms",
+									"ubi-8-for-aarch64-appstream-rpms",
+									"ubi-8-for-aarch64-appstream-source-rpms",
+									"ubi-8-for-ppc64le-appstream-debug-rpms",
+									"ubi-8-for-ppc64le-appstream-rpms",
+									"ubi-8-for-ppc64le-appstream-source-rpms",
+									"ubi-8-for-s390x-appstream-debug-rpms",
+									"ubi-8-for-s390x-appstream-rpms",
+									"ubi-8-for-s390x-appstream-source-rpms",
+									"ubi-8-for-x86_64-appstream-debug-rpms",
+									"ubi-8-for-x86_64-appstream-rpms",
+									"ubi-8-for-x86_64-appstream-source-rpms"
+								]
+							}
+						]
+					},
+					"tag": "8-fixed--f3f0ffd0-1e82-11e4"
+				}
+			]
+		}
+	],
+	"data_source": {
+		"id": "redhat-csaf",
+		"raws": [
+			"csaf/2023/RHSA-2023:5264.json",
+			"repository2cpe/repository-to-cpe.json"
+		]
+	}
+}
