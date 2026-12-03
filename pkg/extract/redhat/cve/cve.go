@@ -358,9 +358,9 @@ var (
 //     none, so vuls gives the source package the epoch of a binary RPM built
 //     from it, and binary RPMs can have another epoch than their SRPM's. In
 //     RHSA-2021:0343, perl has epoch 4, perl-CPAN 0 and perl-Pod-Escapes 1, so
-//     a host with the fix would be reported; httpd has epoch 0 and mod_ssl 1,
-//     so a host without it would not. A criterion that compares right names
-//     the binary RPMs, as VEX and CSAF do.
+//     a host with the fix would be reported. In RHSA-2023:1593, httpd has
+//     epoch 0 and mod_ssl 1, so a host without the fix would not. A criterion
+//     that compares right names the binary RPMs, as VEX and CSAF do.
 //   - "update stream <CPE>" for a source RPM NEVR of an update stream (see
 //     rhelMajor), e.g. "update stream cpe:/a:redhat:rhel_eus:9.6", so a reader
 //     can tell which stream the fix is for. stream is the CPE of the update
