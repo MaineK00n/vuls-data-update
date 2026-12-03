@@ -65,8 +65,9 @@ const baseURL = "https://learn.microsoft.com"
 //
 // Windows Server has a page of its own even though its builds are the ones the
 // Windows 10 and 11 pages already list -- 26100 is Windows Server 2025 here and
-// Windows 11 24H2 there, each shipping its own KBs at revisions the other also
-// ships. Storing them apart is what keeps the two from being read as one line.
+// Windows 11 24H2 there. The two share KBs but list different rows for the
+// same build: the Server 2025 history has no D previews. Storing them apart is
+// what keeps each page's line from being read as one with the other's.
 var pages = []struct {
 	name string
 	path string
@@ -172,9 +173,10 @@ func Fetch(opts ...Option) error {
 
 // fetch stores each page as served.
 //
-// Three requests to one host, so the pipeline runs one at a time: there is
-// nothing here for concurrency to shorten, and learn.microsoft.com has no
-// reason to be asked three times at once for it.
+// Three requests to one host, so the pipeline runs one at a time unless
+// --concurrency says otherwise: 1 is the default, there being nothing here for
+// concurrency to shorten, and learn.microsoft.com no reason to be asked three
+// times at once for it.
 func (opts options) fetch() error {
 	slog.Info("Fetch Microsoft Release Information")
 
