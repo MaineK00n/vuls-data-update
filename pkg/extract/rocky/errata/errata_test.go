@@ -42,6 +42,14 @@ func TestExtract(t *testing.T) {
 			args:     "./testdata/fixtures/kernel-unordered",
 			hasError: true,
 		},
+		// A 9.8 build with .cloud in its release under the distribution's
+		// product: the 9.9 advisory's hole from its fix is a version vuls
+		// cannot compare with the ones around it.
+		{
+			name:     "kernel-uncomparable",
+			args:     "./testdata/fixtures/kernel-uncomparable",
+			hasError: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

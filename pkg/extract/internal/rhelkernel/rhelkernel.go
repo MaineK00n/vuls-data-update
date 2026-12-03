@@ -228,6 +228,9 @@ func (x *Index) ExcludeFixedOlderMinors() error {
 
 	plans := make(map[string]map[ecosystemTypes.Ecosystem][]*holeGroup)
 	for _, a := range x.advisories {
+		// the family vuls compares the versions of the ecosystem with, e.g.
+		// rocky for rocky:9
+		family, _, _ := strings.Cut(string(a.Ecosystem), ":")
 		groups := make(map[string]*holeGroup)
 		for _, c := range a.CVEs {
 			holes := make(map[criterionKey][]hole)
@@ -253,7 +256,7 @@ func (x *Index) ExcludeFixedOlderMinors() error {
 			}
 
 			for _, k := range slices.SortedFunc(maps.Keys(holes), compareCriterionKey) {
-				if err := checkHoles(k.fixed, holes[k]); err != nil {
+				if err := checkHoles(ecosystemTypes.Ecosystem(family), k.fixed, holes[k]); err != nil {
 					return errors.Wrapf(err, "check holes. advisory: %s, ecosystem: %s, cve: %s, package: %s.%s", a.ID, a.Ecosystem, c, k.name, k.arch)
 				}
 			}
@@ -290,15 +293,22 @@ func (x *Index) ExcludeFixedOlderMinors() error {
 
 // checkHoles checks that the holes, in ascending order of minor, are inside
 // (-inf, fixed) and leave something between each other, so that the ranges
-// around them are well ordered.
-func checkHoles(fixed string, holes []hole) error {
+// around them are well ordered. It compares the versions as vuls does for
+// family: vuls skips a range with an endpoint it cannot compare with the
+// installed version (e.g. one with .cloud against one without, for rocky),
+// so versions it cannot compare with each other are an error too.
+func checkHoles(family ecosystemTypes.Ecosystem, fixed string, holes []hole) error {
 	vs := make([]string, 0, 2*len(holes)+1)
 	for _, h := range holes {
 		vs = append(vs, h.from, h.to)
 	}
 	vs = append(vs, fixed)
 	for i := 1; i < len(vs); i++ {
-		if rpm.NewVersion(vs[i-1]).Compare(rpm.NewVersion(vs[i])) >= 0 {
+		n, err := rangeTypes.RangeTypeRPM.CompareVersions(family, vs[i-1], vs[i])
+		if err != nil {
+			return errors.Wrapf(err, "compare versions. family: %s", family)
+		}
+		if n >= 0 {
 			return errors.Errorf("unexpected order of versions. expected: %q, actual: %q", "strictly ascending", vs)
 		}
 	}
