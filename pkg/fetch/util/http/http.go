@@ -145,12 +145,15 @@ func NewClient(opts ...ClientOption) *Client {
 	}
 }
 
-// BufferBody returns a copy of hc that reads each response body whole before it
-// returns the response, for WithClientHTTPClient. A body cut off partway, as by
-// a connection reset, then fails the request within the retry loop and is asked
-// for again, where it would otherwise fail whatever reads the body. Each body is
-// held in memory, and a response streamed or upgraded is not handed on until it
-// ends, so it is for clients whose responses are documents of modest size.
+// BufferBody returns a copy of hc that reads the body of each successful (2xx)
+// response whole before it returns the response, for WithClientHTTPClient. A
+// body cut off partway, as by a connection reset, then fails the request within
+// the retry loop and is asked for again, where it would otherwise fail whatever
+// reads the body. A response of any other status is handed on as it is, for the
+// retry policy to judge by its status and headers, such as a 429's Retry-After,
+// whether or not its body arrives whole. Each body read is held in memory, and a
+// response streamed or upgraded is not handed on until it ends, so it is for
+// clients whose responses are documents of modest size.
 //
 // A nil hc stands for the pooled client that NewClient uses by default, as it
 // does for WithClientHTTPClient. hc itself is left as it was.
@@ -175,9 +178,10 @@ func wrapBodyTransport(hc *http.Client, spool bool) *http.Client {
 	return &c
 }
 
-// bufferBodyTransport reads each response body whole within the round trip, so
-// that an error in reading it is an error of the round trip, which the client
-// retries. It holds the body in memory, or with spool in a temporary file.
+// bufferBodyTransport reads the body of each 2xx response whole within the
+// round trip, so that an error in reading it is an error of the round trip,
+// which the client retries. It holds the body in memory, or with spool in a
+// temporary file.
 type bufferBodyTransport struct {
 	next  http.RoundTripper
 	spool bool
@@ -196,6 +200,9 @@ func (t bufferBodyTransport) RoundTrip(req *http.Request) (*http.Response, error
 		// As it is: the retry policy tells some errors apart by their type,
 		// such as a certificate that does not verify, which is not retried.
 		return nil, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return resp, nil
 	}
 	defer resp.Body.Close()
 

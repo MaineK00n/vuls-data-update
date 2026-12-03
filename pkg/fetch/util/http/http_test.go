@@ -274,8 +274,9 @@ func TestBufferBody(t *testing.T) {
 		// body is the response, sent whole or cut off halfway.
 		body string
 		// cut is how many responses are cut off partway through the body
-		// before one is sent whole.
+		// before one is sent whole, with status, or 200 if it is 0.
 		cut          int
+		status       int
 		want         string
 		wantRequests int
 		hasError     bool
@@ -299,6 +300,18 @@ func TestBufferBody(t *testing.T) {
 			hasError:     true,
 		},
 		{
+			// A response that did not succeed is handed on as it is, for the
+			// retry policy to judge by its status, cut body or not: a 403 is
+			// not retried.
+			name:         "buffered, a 403 cut off",
+			buffer:       true,
+			body:         `{"error":"forbidden"}`,
+			cut:          1,
+			status:       http.StatusForbidden,
+			wantRequests: 1,
+			hasError:     true,
+		},
+		{
 			// Without it, the response is returned once its header is in, and
 			// the cut fails whatever reads the body, with no retry.
 			name:         "not buffered",
@@ -318,6 +331,9 @@ func TestBufferBody(t *testing.T) {
 					return
 				}
 				// Half of the body, and then the connection is gone.
+				if tt.status != 0 {
+					w.WriteHeader(tt.status)
+				}
 				_, _ = io.WriteString(w, tt.body[:len(tt.body)/2])
 				_ = http.NewResponseController(w).Flush()
 				panic(http.ErrAbortHandler)
@@ -436,8 +452,8 @@ func TestSpoolBody(t *testing.T) {
 			hasError:     true,
 		},
 		{
-			// A 503 is spooled too, and its file goes when retryablehttp
-			// closes the body of a response it retries.
+			// A 503 is handed on unspooled, for the retry policy to judge by
+			// its status, and leaves no file.
 			name:         "503, then whole",
 			body:         `{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001"}}]}`,
 			cut:          2,
@@ -448,9 +464,11 @@ func TestSpoolBody(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// The files go to TMPDIR, which is watched for what is left.
+			// The files go to os.TempDir, which is watched for what is left.
+			// It reads TMPDIR on Unix and TMP on Windows.
 			tmp := t.TempDir()
 			t.Setenv("TMPDIR", tmp)
+			t.Setenv("TMP", tmp)
 			files := func() int {
 				es, err := os.ReadDir(tmp)
 				if err != nil {
