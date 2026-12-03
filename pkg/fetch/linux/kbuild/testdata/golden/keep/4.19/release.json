@@ -1,0 +1,10 @@
+{
+	"moniker": "",
+	"version": "4.19.325",
+	"iseol": false,
+	"released": {
+		"timestamp": 0,
+		"isodate": ""
+	},
+	"source": "https://cdn.kernel.org/pub/linux/kernel/v4.x/linux-4.19.325.tar.xz"
+}

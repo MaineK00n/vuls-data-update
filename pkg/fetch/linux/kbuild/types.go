@@ -9,13 +9,13 @@ type releases struct {
 
 // Release is an entry of kernel.org's releases.json.
 type Release struct {
-	Moniker  string `json:"moniker"`
+	Moniker  string `json:"moniker,omitempty"`
 	Version  string `json:"version"`
 	IsEOL    bool   `json:"iseol"`
 	Released struct {
 		Timestamp int64  `json:"timestamp"`
 		ISODate   string `json:"isodate"`
-	} `json:"released"`
+	} `json:"released,omitzero"`
 	Source *string `json:"source,omitempty"`
 	PGP    *string `json:"pgp,omitempty"`
 	Patch  *struct {

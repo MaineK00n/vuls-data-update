@@ -1,0 +1,10 @@
+{
+	"moniker": "",
+	"version": "7.3.6",
+	"iseol": false,
+	"released": {
+		"timestamp": 0,
+		"isodate": ""
+	},
+	"source": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.6.tar.xz"
+}

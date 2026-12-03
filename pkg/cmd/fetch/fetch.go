@@ -2420,14 +2420,20 @@ func newCmdLinuxKbuild() *cobra.Command {
 	}
 
 	cmd := &cobra.Command{
-		Use:   "linux-kbuild",
+		Use:   "linux-kbuild [<version>...]",
 		Short: "Fetch Linux Kernel Kbuild data source",
+		Long: heredoc.Doc(`
+			Fetch the Kbuild files of the latest release of each kernel branch kernel.org lists,
+			or, given versions, of those releases (the last of a branch past its end of life).
+			The branches a run does not write are left as they are.
+		`),
 		Example: heredoc.Doc(`
 			$ vuls-data-update fetch linux-kbuild
+			$ vuls-data-update fetch linux-kbuild 4.19.325 2.6.32.71
 		`),
-		Args: cobra.NoArgs,
-		RunE: func(_ *cobra.Command, _ []string) error {
-			if err := linuxKbuild.Fetch(linuxKbuild.WithDir(options.dir), linuxKbuild.WithRetry(options.retry)); err != nil {
+		Args: cobra.ArbitraryArgs,
+		RunE: func(_ *cobra.Command, args []string) error {
+			if err := linuxKbuild.Fetch(args, linuxKbuild.WithDir(options.dir), linuxKbuild.WithRetry(options.retry)); err != nil {
 				return errors.Wrap(err, "failed to fetch linux kbuild")
 			}
 			return nil
