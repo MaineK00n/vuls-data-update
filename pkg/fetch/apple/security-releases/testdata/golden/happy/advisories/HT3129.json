@@ -1,0 +1,49 @@
+{
+	"id": "HT3129",
+	"url": "https://support.apple.com/en-us/HT3129",
+	"title": "About the security content of iPhone v2.1",
+	"sections": [
+		{
+			"entries": [
+				{
+					"others": [
+						"This document describes the security content of iPhone v2.1."
+					]
+				},
+				{
+					"component": "iPhone v2.1"
+				},
+				{
+					"component": "Application Sandbox",
+					"available_for": [
+						"iPhone v2.0 through v2.0.2"
+					],
+					"impact": [
+						"An application may be able to read another application's files"
+					],
+					"description": [
+						"The Application Sandbox does not properly enforce access restrictions between third-party applications."
+					],
+					"ids": [
+						"CVE-ID: CVE-2008-3631"
+					]
+				},
+				{
+					"component": "CoreGraphics",
+					"available_for": [
+						"iPhone v1.0 through v2.0.2"
+					],
+					"impact": [
+						"Multiple vulnerabilities in FreeType v2.3.5"
+					],
+					"description": [
+						"Multiple vulnerabilities exist in FreeType v2.3.5, the most serious of which may lead to arbitrary code execution when accessing maliciously crafted font data."
+					],
+					"ids": [
+						"CVE-ID: CVE-2008-1806, CVE-2008-1807, CVE-2008-1808"
+					]
+				}
+			]
+		}
+	]
+}

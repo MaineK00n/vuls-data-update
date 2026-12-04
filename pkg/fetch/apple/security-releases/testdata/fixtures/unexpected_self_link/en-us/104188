@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head><title>Apple security updates (2010) - Apple Support</title></head>
+<body>
+<div class="main section viewport-content" role="main" id="content">
+    <div id="sections">
+        <div class="alignment">
+            <h1 class="gb-header">Apple security updates (2010)</h1>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph"><b>Name and information link - </b><b>Released for - </b><b>Release date</b></p>
+        </div>
+        <div class="alignment">
+            <ul role="list" class="list gb-list">
+                <!-- an in-page link back to this list: without the check it would name a release, and this page would be fetched as its advisory -->
+                <li role="listitem" class="gb-list_item">
+                    <p class="gb-paragraph"><a href="/kb/HT4417" class="gb-anchor">Java for Mac OS X 10.6 Update 3</a> - Mac OS X v10.6.4 - 19 Oct 2010 (<a href="#note" class="gb-anchor">note</a>)</p>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+</body>
+</html>
