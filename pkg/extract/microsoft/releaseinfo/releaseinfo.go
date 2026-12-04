@@ -706,13 +706,30 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 	// right by the accident that Microsoft allocates them in order, and wrong
 	// the first time it does not. A row whose date could not be read has none
 	// to compare, rather than the oldest: read as the zero time it would be put
-	// first and superseded by the other, whichever came first.
-	order := func(x, y update) int {
-		byDate := 0
-		if !x.date.IsZero() && !y.date.IsZero() {
-			byDate = x.date.Compare(y.date)
+	// first and superseded by the other, whichever came first. Where one has
+	// none, the build it shares goes by KB number throughout -- deciding pair
+	// by pair, by date where both have one, would let three at one build order
+	// in a ring, and the sort return a different line from run to run.
+	type build struct {
+		page            string
+		major, revision int
+	}
+	undated := make(map[build]bool)
+	for _, u := range us {
+		if u.date.IsZero() {
+			undated[build{page: u.page, major: u.major, revision: u.revision}] = true
 		}
-		return cmp.Or(cmp.Compare(x.revision, y.revision), byDate, cmp.Compare(x.kbID, y.kbID))
+	}
+	order := func(x, y update) int {
+		if c := cmp.Compare(x.revision, y.revision); c != 0 {
+			return c
+		}
+		if !undated[build{page: x.page, major: x.major, revision: x.revision}] {
+			if c := x.date.Compare(y.date); c != 0 {
+				return c
+			}
+		}
+		return cmp.Compare(x.kbID, y.kbID)
 	}
 
 	type cumulativeLine struct {
