@@ -17,7 +17,6 @@ import (
 	affectedTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected"
 	rangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected/range"
 	fixstatusTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/fixstatus"
-	vcPackageTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package"
 	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
 )
 
@@ -157,8 +156,7 @@ func fixOf(cn criterionTypes.Criterion, major string) (string, []string, evr, bo
 		return "", nil, evr{}, false
 	}
 	vc := cn.Version
-	if !vc.Vulnerable || vc.FixStatus == nil || vc.FixStatus.Class != fixstatusTypes.ClassFixed ||
-		vc.Package.Type != vcPackageTypes.PackageTypeBinary || vc.Package.Binary == nil ||
+	if !vc.Vulnerable || vc.FixStatus == nil || vc.FixStatus.Class != fixstatusTypes.ClassFixed || vc.Package.Binary == nil ||
 		vc.Affected == nil || vc.Affected.Type != rangeTypes.RangeTypeRPM || len(vc.Affected.Fixed) != 1 {
 		return "", nil, evr{}, false
 	}

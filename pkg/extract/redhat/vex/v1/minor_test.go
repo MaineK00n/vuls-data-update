@@ -350,6 +350,22 @@ func TestExcludeOwnFixes(t *testing.T) {
 							Type: criterionTypes.CriterionTypeVersion,
 							Version: &vcTypes.Criterion{
 								Vulnerable: true,
+								FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnfixed, Vendor: "Affected"},
+								Package: vcPackageTypes.Package{
+									Type:   vcPackageTypes.PackageTypeBinary,
+									Binary: &vcBinaryPackageTypes.Package{Name: "curl", Architectures: []string{"x86_64"}},
+								},
+								Affected: &affectedTypes.Affected{
+									Type:  rangeTypes.RangeTypeRPM,
+									Range: []rangeTypes.Range{{LessThan: "0:7.76.1-44.el9_9.1"}},
+									Fixed: []string{"0:7.76.1-44.el9_9.1"},
+								},
+							},
+						},
+						criterionTypes.Criterion{
+							Type: criterionTypes.CriterionTypeVersion,
+							Version: &vcTypes.Criterion{
+								Vulnerable: true,
 								FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
 								Package: vcPackageTypes.Package{
 									Type:   vcPackageTypes.PackageTypeSource,
@@ -414,6 +430,22 @@ func TestExcludeOwnFixes(t *testing.T) {
 							Package: vcPackageTypes.Package{
 								Type:   vcPackageTypes.PackageTypeBinary,
 								Binary: &vcBinaryPackageTypes.Package{Name: "curl", Architectures: []string{"x86_64"}},
+							},
+						},
+					},
+					criterionTypes.Criterion{
+						Type: criterionTypes.CriterionTypeVersion,
+						Version: &vcTypes.Criterion{
+							Vulnerable: true,
+							FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnfixed, Vendor: "Affected"},
+							Package: vcPackageTypes.Package{
+								Type:   vcPackageTypes.PackageTypeBinary,
+								Binary: &vcBinaryPackageTypes.Package{Name: "curl", Architectures: []string{"x86_64"}},
+							},
+							Affected: &affectedTypes.Affected{
+								Type:  rangeTypes.RangeTypeRPM,
+								Range: []rangeTypes.Range{{LessThan: "0:7.76.1-44.el9_9.1"}},
+								Fixed: []string{"0:7.76.1-44.el9_9.1"},
 							},
 						},
 					},
