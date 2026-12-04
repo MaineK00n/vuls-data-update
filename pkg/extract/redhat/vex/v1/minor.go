@@ -70,20 +70,14 @@ var kernelSRPMs = []string{"kernel", "kernel-rt"}
 // 40, 9, 8 and .8 in 40.el9_8.8.
 var zstreamRelease = regexp.MustCompile(`^(.+)\.el([0-9]+)_([0-9]+)(\..*)?$`)
 
-// families are the families vuls compares the versions of redhat:<major> by:
-// redhat for a RHEL host, centos for a CentOS one.
-var families = []ecosystemTypes.Ecosystem{ecosystemTypes.EcosystemTypeRedHat, ecosystemTypes.EcosystemTypeCentOS}
-
-// compareVersions compares v1 and v2 as vuls does for every family of
-// families. An error is a pair vuls does not compare for one of them.
+// compareVersions compares v1 and v2 as vuls does for a RHEL host. A CentOS
+// host reads the same data under the rules of centos, which refuse the same
+// pairs of the versions compared here: none of them is modular or a .centos
+// one.
 func compareVersions(v1, v2 string) (int, error) {
-	var n int
-	for _, f := range families {
-		m, err := rangeTypes.RangeTypeRPM.CompareVersions(f, v1, v2)
-		if err != nil {
-			return 0, errors.Wrapf(err, "compare versions. family: %s", f)
-		}
-		n = m
+	n, err := rangeTypes.RangeTypeRPM.CompareVersions(ecosystemTypes.EcosystemTypeRedHat, v1, v2)
+	if err != nil {
+		return 0, errors.Wrap(err, "compare versions")
 	}
 	return n, nil
 }
@@ -107,11 +101,11 @@ type evr struct {
 
 func parseEVR(s string) (evr, bool) {
 	e, vr, ok := strings.Cut(s, ":")
-	if !ok || e == "" {
+	if !ok {
 		return evr{}, false
 	}
 	v, r, ok := strings.Cut(vr, "-")
-	if !ok || v == "" || r == "" {
+	if !ok {
 		return evr{}, false
 	}
 	return evr{epoch: e, version: v, release: r}, true
@@ -130,15 +124,12 @@ type hole struct {
 // lineage returns the minor release of a fixed build of the major, and the
 // hole of the minor's builds from it on (see above). kernel tells whether it
 // is a kernel build. A release that names no minor gives false.
-func lineage(kernel bool, major string, v evr) (int, hole, bool) {
+func lineage(kernel bool, major string, v evr) (uint64, hole, bool) {
 	if kernel {
 		s, _, _ := strings.Cut(v.release, ".")
-		if s == "" || strings.ContainsFunc(s, func(r rune) bool { return r < '0' || r > '9' }) {
-			return 0, hole{}, false
-		}
-		// Only digits are left, so an error is an overflow, which no release
-		// number reaches: such a release names no minor, like a non-numeric one.
-		n, err := strconv.Atoi(s)
+		// An error is a first component that is not a number (or too large
+		// for one): such a release names no minor.
+		n, err := strconv.ParseUint(s, 10, 0)
 		if err != nil {
 			return 0, hole{}, false
 		}
@@ -146,20 +137,21 @@ func lineage(kernel bool, major string, v evr) (int, hole, bool) {
 	}
 
 	m := zstreamRelease.FindStringSubmatch(v.release)
-	if m == nil || m[2] != major {
+	if m == nil {
 		return 0, hole{}, false
 	}
-	// m[3] is digits, so an error is an overflow, as above.
-	n, err := strconv.Atoi(m[3])
+	// m[3] is digits, so an error is one too large for a number, as above.
+	n, err := strconv.ParseUint(m[3], 10, 0)
 	if err != nil {
 		return 0, hole{}, false
 	}
-	return n, hole{from: v.String(), to: fmt.Sprintf("%s:%s-%s.el%s_%d", v.epoch, v.version, m[1], major, n+1)}, true
+	return n, hole{from: v.String(), to: fmt.Sprintf("%s:%s-%s.el%s_%d", v.epoch, v.version, m[1], m[2], n+1)}, true
 }
 
 // fixOf returns the package, the architectures and the fixed version of a
 // criterion of a fixed binary package with the range (-inf, fixed), for a
-// non-modular version vuls compares with the major's; false for any other.
+// version vuls compares with the major's, which is not a modular one; false
+// for any other.
 func fixOf(cn criterionTypes.Criterion, major string) (string, []string, evr, bool) {
 	if cn.Type != criterionTypes.CriterionTypeVersion || cn.Version == nil {
 		return "", nil, evr{}, false
@@ -171,8 +163,7 @@ func fixOf(cn criterionTypes.Criterion, major string) (string, []string, evr, bo
 		return "", nil, evr{}, false
 	}
 	f := vc.Affected.Fixed[0]
-	// a modular package is named <module>:<stream>::<name>
-	if !slices.Equal(vc.Affected.Range, []rangeTypes.Range{{LessThan: f}}) || strings.Contains(vc.Package.Binary.Name, "::") || !ofMajor(f, major) {
+	if !slices.Equal(vc.Affected.Range, []rangeTypes.Range{{LessThan: f}}) || !ofMajor(f, major) {
 		return "", nil, evr{}, false
 	}
 	v, ok := parseEVR(f)
@@ -203,7 +194,7 @@ func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []s
 	}
 	slices.SortFunc(is, func(i, j int) int { return cmp.Compare(conds[i].Tag, conds[j].Tag) })
 
-	owns := make(map[fixKey]map[int]hole)
+	owns := make(map[fixKey]map[uint64]hole)
 	for _, i := range is {
 		if err := walkCriterions(conds[i].Criteria, func(cn criterionTypes.Criterion) error {
 			name, archs, v, ok := fixOf(cn, major)
@@ -218,7 +209,7 @@ func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []s
 			for _, a := range archs {
 				k := fixKey{kernel: kernel, name: name, arch: a}
 				if owns[k] == nil {
-					owns[k] = make(map[int]hole)
+					owns[k] = make(map[uint64]hole)
 				}
 				o, ok := owns[k][n]
 				if !ok {
@@ -229,9 +220,7 @@ func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []s
 				if err != nil {
 					return errors.Wrapf(err, "compare fixes of %s.%s", name, a)
 				}
-				// the greatest, and of equal ones the greatest string, so that
-				// the result does not depend on the order of the conditions
-				if c > 0 || c == 0 && h.from > o.from {
+				if c > 0 {
 					owns[k][n] = h
 				}
 			}
@@ -299,9 +288,11 @@ func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []s
 }
 
 // holesBelow returns, of the holes of a package on an architecture by minor,
-// those that start below f, in ascending order. Those touching each other are
-// merged, and one reaching f is cut at f.
-func holesBelow(holes map[int]hole, f string) ([]hole, error) {
+// those that start below f, in ascending order, those touching each other
+// merged. None of them reaches past f: f is no greater than the own fix of its
+// minor and release, the holes of the others hold none of their builds, and
+// a GA build (f with no minor) is below every z-stream build of its release.
+func holesBelow(holes map[uint64]hole, f string) ([]hole, error) {
 	hs := make([]hole, 0, len(holes))
 	for _, n := range slices.Sorted(maps.Keys(holes)) {
 		h := holes[n]
@@ -312,13 +303,6 @@ func holesBelow(holes map[int]hole, f string) ([]hole, error) {
 		// f's own minor, or a minor whose builds from its fix on are above f
 		if c >= 0 {
 			continue
-		}
-		c, err = compareVersions(h.to, f)
-		if err != nil {
-			return nil, errors.Wrapf(err, "compare the hole of minor %d with the fixed version", n)
-		}
-		if c >= 0 {
-			h.to = f
 		}
 		hs = append(hs, h)
 	}
@@ -430,7 +414,7 @@ func kernelReleases(apm map[assessment]productsWithMaxPid) []string {
 	for _, pmax := range apm {
 		for _, p2s := range pmax.p2sm {
 			for _, p2 := range p2s {
-				if !slices.Contains(kernelSRPMs, p2.name) || p2.modularitylabel != "" || !slices.Contains(p2.archs, "src") {
+				if !slices.Contains(kernelSRPMs, p2.name) || !slices.Contains(p2.archs, "src") {
 					continue
 				}
 				v, ok := parseEVR(p2.version)

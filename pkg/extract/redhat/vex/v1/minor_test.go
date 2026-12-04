@@ -307,6 +307,37 @@ func TestExcludeOwnFixes(t *testing.T) {
 						criterionTypes.Criterion{
 							Type: criterionTypes.CriterionTypeVersion,
 							Version: &vcTypes.Criterion{
+								FixStatus: &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+								Package: vcPackageTypes.Package{
+									Type:   vcPackageTypes.PackageTypeBinary,
+									Binary: &vcBinaryPackageTypes.Package{Name: "curl", Architectures: []string{"x86_64"}},
+								},
+								Affected: &affectedTypes.Affected{
+									Type:  rangeTypes.RangeTypeRPM,
+									Range: []rangeTypes.Range{{LessThan: "0:7.76.1-44.el9_9.1"}},
+									Fixed: []string{"0:7.76.1-44.el9_9.1"},
+								},
+							},
+						},
+						criterionTypes.Criterion{
+							Type: criterionTypes.CriterionTypeVersion,
+							Version: &vcTypes.Criterion{
+								Vulnerable: true,
+								FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+								Package: vcPackageTypes.Package{
+									Type:   vcPackageTypes.PackageTypeBinary,
+									Binary: &vcBinaryPackageTypes.Package{Name: "curl", Architectures: []string{"x86_64"}},
+								},
+								Affected: &affectedTypes.Affected{
+									Type:  rangeTypes.RangeTypeRPMVersionOnly,
+									Range: []rangeTypes.Range{{LessThan: "0:7.76.1-44.el9_9.1"}},
+									Fixed: []string{"0:7.76.1-44.el9_9.1"},
+								},
+							},
+						},
+						criterionTypes.Criterion{
+							Type: criterionTypes.CriterionTypeVersion,
+							Version: &vcTypes.Criterion{
 								Vulnerable: true,
 								FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnfixed, Vendor: "Affected"},
 								Package: vcPackageTypes.Package{
@@ -344,6 +375,37 @@ func TestExcludeOwnFixes(t *testing.T) {
 						rangeTypes.Range{LessThan: "0:7.76.1-44.el9_9.1"},
 						rangeTypes.Range{LessThan: "0:7.76.1-45.el9_9.1"},
 					),
+					criterionTypes.Criterion{
+						Type: criterionTypes.CriterionTypeVersion,
+						Version: &vcTypes.Criterion{
+							FixStatus: &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+							Package: vcPackageTypes.Package{
+								Type:   vcPackageTypes.PackageTypeBinary,
+								Binary: &vcBinaryPackageTypes.Package{Name: "curl", Architectures: []string{"x86_64"}},
+							},
+							Affected: &affectedTypes.Affected{
+								Type:  rangeTypes.RangeTypeRPM,
+								Range: []rangeTypes.Range{{LessThan: "0:7.76.1-44.el9_9.1"}},
+								Fixed: []string{"0:7.76.1-44.el9_9.1"},
+							},
+						},
+					},
+					criterionTypes.Criterion{
+						Type: criterionTypes.CriterionTypeVersion,
+						Version: &vcTypes.Criterion{
+							Vulnerable: true,
+							FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+							Package: vcPackageTypes.Package{
+								Type:   vcPackageTypes.PackageTypeBinary,
+								Binary: &vcBinaryPackageTypes.Package{Name: "curl", Architectures: []string{"x86_64"}},
+							},
+							Affected: &affectedTypes.Affected{
+								Type:  rangeTypes.RangeTypeRPMVersionOnly,
+								Range: []rangeTypes.Range{{LessThan: "0:7.76.1-44.el9_9.1"}},
+								Fixed: []string{"0:7.76.1-44.el9_9.1"},
+							},
+						},
+					},
 					criterionTypes.Criterion{
 						Type: criterionTypes.CriterionTypeVersion,
 						Version: &vcTypes.Criterion{
