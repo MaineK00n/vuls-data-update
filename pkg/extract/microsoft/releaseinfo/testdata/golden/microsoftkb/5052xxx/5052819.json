@@ -4,6 +4,11 @@
 	"products": [
 		"Windows Server 2022"
 	],
+	"supersedes": [
+		{
+			"kb_id": "5042881"
+		}
+	],
 	"data_source": {
 		"id": "microsoft-releaseinfo",
 		"raws": [

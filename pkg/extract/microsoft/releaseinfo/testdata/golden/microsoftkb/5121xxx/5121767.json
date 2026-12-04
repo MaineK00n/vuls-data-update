@@ -13,6 +13,9 @@
 	"supersedes": [
 		{
 			"kb_id": "5061977"
+		},
+		{
+			"kb_id": "5101650"
 		}
 	],
 	"data_source": {
