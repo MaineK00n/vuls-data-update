@@ -1,12 +1,15 @@
 package api
 
 import (
+	"cmp"
 	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -86,9 +89,13 @@ func Fetch(opts ...Option) error {
 		return errors.Wrap(err, "decode json")
 	}
 
+	// An advisory gathers every source package of one ID in one release. Ranging
+	// over the packages in name order keeps that order in Packages, and makes the
+	// description and scope those of the first package by name, so two fetches of
+	// the same JSON write the same files. The Debian bug is the package's own.
 	m := make(map[string]map[string]Advisory)
-	for pkg, cves := range as {
-		for id, cve := range cves {
+	for _, pkg := range slices.Sorted(maps.Keys(as)) {
+		for id, cve := range as[pkg] {
 			for code, release := range cve.Release {
 				if _, ok := m[code]; !ok {
 					m[code] = map[string]Advisory{}
@@ -100,12 +107,10 @@ func Fetch(opts ...Option) error {
 						Description: cve.Description,
 						Scope:       cve.Scope,
 					}
-					if cve.DebianBug != nil {
-						adv.DebianBug = cve.DebianBug
-					}
 				}
 				p := Package{
 					Name:         pkg,
+					DebianBug:    cve.DebianBug,
 					Status:       release.Status,
 					NoDSA:        release.NoDSA,
 					NoDSAReason:  release.NoDSAReason,
@@ -118,6 +123,9 @@ func Fetch(opts ...Option) error {
 						Version: v,
 					})
 				}
+				slices.SortFunc(p.Repository, func(a, b Repository) int {
+					return cmp.Compare(a.Name, b.Name)
+				})
 				adv.Packages = append(adv.Packages, p)
 				m[code][id] = adv
 			}
