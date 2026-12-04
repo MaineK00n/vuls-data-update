@@ -1,8 +1,11 @@
 package cvrf_cve_test
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -135,6 +138,48 @@ func TestFetch(t *testing.T) {
 				if err := utiltest.Diff(filepath.Join("testdata", "golden"), dir); err != nil {
 					t.Error("unexpected error:", err)
 				}
+			}
+		})
+	}
+}
+
+// TestCheckRetry_declined passes checkRetry the request errors that
+// retryablehttp's policy declines to retry. There is no response to look at,
+// and the policy's error is what checkRetry returns.
+func TestCheckRetry_declined(t *testing.T) {
+	tests := []struct {
+		name string
+		// cancel cancels the request's context first.
+		cancel  bool
+		err     error
+		wantErr string
+	}{
+		{
+			name:    "context cancelled",
+			cancel:  true,
+			err:     &url.Error{Op: "Get", URL: "https://ftp.suse.com/pub/projects/security/cvrf-cve.tar.bz2", Err: errors.New("context canceled")},
+			wantErr: "retry policy: context canceled",
+		},
+		{
+			name:    "too many redirects",
+			err:     &url.Error{Op: "Get", URL: "https://ftp.suse.com/pub/projects/security/cvrf-cve.tar.bz2", Err: errors.New("stopped after 10 redirects")},
+			wantErr: `retry policy: Get "https://ftp.suse.com/pub/projects/security/cvrf-cve.tar.bz2": stopped after 10 redirects`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			if tt.cancel {
+				cancel()
+			}
+
+			retry, err := cvrf_cve.CheckRetry(ctx, nil, tt.err)
+			if retry {
+				t.Error("checkRetry() retries, want it not to")
+			}
+			if err == nil || err.Error() != tt.wantErr {
+				t.Errorf("checkRetry() error = %v, want %q", err, tt.wantErr)
 			}
 		})
 	}
