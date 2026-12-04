@@ -64,6 +64,7 @@ import (
 	fortinetCSAF "github.com/MaineK00n/vuls-data-update/pkg/fetch/fortinet/csaf"
 	fortinetCVRF "github.com/MaineK00n/vuls-data-update/pkg/fetch/fortinet/cvrf"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/freebsd"
+	freexianELTSTrackerAPI "github.com/MaineK00n/vuls-data-update/pkg/fetch/freexian/elts/tracker/api"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/gentoo"
 	ghactionsOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/ghactions/osv"
 	gitOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/git/osv"
@@ -246,6 +247,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdFedoraAPI(), newCmdFedoraUpdateinfo(),
 		newCmdFortinetCSAF(), newCmdFortinetCVRF(),
 		newCmdFreeBSD(),
+		newCmdFreexianELTSTrackerAPI(),
 		newCmdGentoo(),
 		newCmdGHActionsOSV(),
 		newCmdGitOSV(),
@@ -1940,6 +1942,33 @@ func newCmdFreeBSD() *cobra.Command {
 		RunE: func(_ *cobra.Command, _ []string) error {
 			if err := freebsd.Fetch(freebsd.WithDir(options.dir), freebsd.WithRetry(options.retry)); err != nil {
 				return errors.Wrap(err, "failed to fetch freebsd")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+
+	return cmd
+}
+
+func newCmdFreexianELTSTrackerAPI() *cobra.Command {
+	options := &base{
+		dir:   filepath.Join(util.CacheDir(), "fetch", "freexian", "elts", "tracker", "api"),
+		retry: 3,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "freexian-elts-tracker-api",
+		Short: "Fetch Freexian ELTS Tracker API data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch freexian-elts-tracker-api
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := freexianELTSTrackerAPI.Fetch(freexianELTSTrackerAPI.WithDir(options.dir), freexianELTSTrackerAPI.WithRetry(options.retry)); err != nil {
+				return errors.Wrap(err, "failed to fetch freexian elts tracker api")
 			}
 			return nil
 		},
