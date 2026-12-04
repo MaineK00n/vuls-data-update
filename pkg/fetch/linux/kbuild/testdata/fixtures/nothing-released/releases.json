@@ -1,0 +1,43 @@
+{
+    "releases": [
+        {
+            "moniker": "mainline",
+            "version": "7.4-rc5",
+            "iseol": false,
+            "released": {
+                "timestamp": 1796039838,
+                "isodate": "2026-11-30"
+            },
+            "source": "https://git.kernel.org/torvalds/t/linux-7.4-rc5.tar.gz",
+            "pgp": null,
+            "patch": {
+                "full": "https://cdn.kernel.org/pub/linux/kernel/v7.x/patch-7.4-rc5.xz",
+                "incremental": null
+            },
+            "changelog": null,
+            "gitweb": "https://git.kernel.org/torvalds/h/v7.4-rc5",
+            "diffview": null
+        },
+        {
+            "moniker": "linux-next",
+            "version": "next-20261202",
+            "iseol": false,
+            "released": {
+                "timestamp": 1796039838,
+                "isodate": "2026-11-30"
+            },
+            "source": null,
+            "pgp": null,
+            "patch": {
+                "full": null,
+                "incremental": null
+            },
+            "changelog": null,
+            "gitweb": "https://git.kernel.org/next/linux-next/h/next-20261202",
+            "diffview": null
+        }
+    ],
+    "latest_stable": {
+        "version": "7.3.7"
+    }
+}
