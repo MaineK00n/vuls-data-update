@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -28,11 +29,15 @@ func TestFetch(t *testing.T) {
 		asString      string
 		asStringTimes int
 		stringBody    string
-		wantAsked     int
-		retry         int
-		hasError      bool
+		// stringHeader is set on the answers with stringBody.
+		stringHeader map[string]string
+		wantAsked    int
+		retry        int
+		hasError     bool
 		// wantErr, if set, is a part of the error's message.
 		wantErr string
+		// wantLogs are parts of what is logged.
+		wantLogs []string
 	}{
 		{
 			name: "happy",
@@ -45,8 +50,19 @@ func TestFetch(t *testing.T) {
 			asString:      "CVE-2023-6204.json",
 			asStringTimes: 1,
 			stringBody:    `"a string, not a CVE"`,
-			wantAsked:     2,
-			retry:         1,
+			stringHeader: map[string]string{
+				"Content-Type":           "application/json",
+				"Date":                   "Thu, 03 Dec 2026 09:12:34 GMT",
+				"X-Rh-Edge-Cache-Status": "Miss from child, Hit from parent",
+				"X-Rh-Edge-Request-Id":   "62f44574",
+			},
+			wantAsked: 2,
+			retry:     1,
+			// What was answered, and where it came from, is on record although
+			// asking again got the CVE.
+			wantLogs: []string{
+				`level=WARN msg="Red Hat answered a CVE with a body that is not a JSON object" url=https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2023-6204.json cache_status="Miss from child, Hit from parent" date="Thu, 03 Dec 2026 09:12:34 GMT" content_type=application/json request_id=62f44574 length=21 body="\"a string, not a CVE\""`,
+			},
 		},
 		{
 			// When the retries run out, the error quotes what was answered.
@@ -54,10 +70,13 @@ func TestFetch(t *testing.T) {
 			asString:      "CVE-2023-6204.json",
 			asStringTimes: 2,
 			stringBody:    `"a string, not a CVE"`,
-			wantAsked:     2,
-			retry:         1,
-			hasError:      true,
-			wantErr:       `unexpected response body. expected: "a JSON object", actual: "\"a string, not a CVE\"" (the first 21 of 21 bytes)`,
+			stringHeader: map[string]string{
+				"Content-Type": "application/json",
+			},
+			wantAsked: 2,
+			retry:     1,
+			hasError:  true,
+			wantErr:   `unexpected response body. expected: "a JSON object", actual: "\"a string, not a CVE\"" (the first 21 of 21 bytes)`,
 		},
 	}
 	for _, tt := range tests {
@@ -65,7 +84,9 @@ func TestFetch(t *testing.T) {
 			var asked atomic.Int64
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if path.Base(r.URL.Path) == tt.asString && asked.Add(1) <= int64(tt.asStringTimes) {
-					w.Header().Set("Content-Type", "application/json")
+					for k, v := range tt.stringHeader {
+						w.Header().Set(k, v)
+					}
 					if _, err := io.WriteString(w, tt.stringBody); err != nil {
 						t.Errorf("unexpected error: %v", err)
 					}
@@ -133,6 +154,11 @@ func TestFetch(t *testing.T) {
 				}
 			}))
 
+			var logs bytes.Buffer
+			prev := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+			t.Cleanup(func() { slog.SetDefault(prev) })
+
 			dir := t.TempDir()
 			err := cve.Fetch(cve.WithHTTPClient(ts.Client()), cve.WithPerPage(2), cve.WithDir(dir), cve.WithRetry(tt.retry), cve.WithConcurrency(1), cve.WithWait(0))
 			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
@@ -140,6 +166,11 @@ func TestFetch(t *testing.T) {
 			}
 			if n := asked.Load(); tt.asString != "" && n != int64(tt.wantAsked) {
 				t.Errorf("%s was asked for %d times, want %d", tt.asString, n, tt.wantAsked)
+			}
+			for _, want := range tt.wantLogs {
+				if !strings.Contains(logs.String(), want) {
+					t.Errorf("logs do not contain %q:\n%s", want, logs.String())
+				}
 			}
 			switch {
 			case err != nil && !tt.hasError:

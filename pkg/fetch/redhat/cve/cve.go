@@ -166,7 +166,11 @@ func Fetch(opts ...Option) error {
 //
 // What Red Hat answered is logged as a warning each time, so that it is on
 // record even when asking again gets the CVE, and quoted in the error when the
-// retries run out. Either way, at most maxQuotedBody bytes of it.
+// retries run out. Either way, at most maxQuotedBody bytes of it. The warning
+// also carries the headers that say where the answer came from: whether Red
+// Hat's edge served it from its cache (X-Rh-Edge-Cache-Status), when it was
+// made (Date), its media type, and the edge's request ID, by which Red Hat can
+// look it up.
 func checkCVE(ctx context.Context, resp *http.Response, err error) (bool, error) {
 	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry || err != nil {
 		return shouldRetry, errors.Wrap(err, "retry policy")
@@ -194,7 +198,15 @@ func checkCVE(ctx context.Context, resp *http.Response, err error) (bool, error)
 		u = resp.Request.URL.Redacted()
 	}
 	quoted := bs[:min(len(bs), maxQuotedBody)]
-	slog.Warn("Red Hat answered a CVE with a body that is not a JSON object", slog.String("url", u), slog.Int("length", len(bs)), slog.String("body", string(quoted)))
+	slog.Warn("Red Hat answered a CVE with a body that is not a JSON object",
+		slog.String("url", u),
+		slog.String("cache_status", resp.Header.Get("X-Rh-Edge-Cache-Status")),
+		slog.String("date", resp.Header.Get("Date")),
+		slog.String("content_type", resp.Header.Get("Content-Type")),
+		slog.String("request_id", resp.Header.Get("X-Rh-Edge-Request-Id")),
+		slog.Int("length", len(bs)),
+		slog.String("body", string(quoted)),
+	)
 	return true, errors.Errorf("unexpected response body. expected: %q, actual: %q (the first %d of %d bytes)", "a JSON object", quoted, len(quoted), len(bs))
 }
 
