@@ -2,10 +2,10 @@ package kbuild
 
 import (
 	"archive/tar"
+	"context"
 	"encoding/json/v2"
 	"fmt"
 	"io"
-	"io/fs"
 	"log/slog"
 	"maps"
 	"net/http"
@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/go-version"
 	"github.com/pkg/errors"
 	"github.com/ulikunitz/xz"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
@@ -31,8 +32,9 @@ const (
 )
 
 type options struct {
-	dir   string
-	retry int
+	dir         string
+	retry       int
+	concurrency int
 
 	// httpClient is only ever set by WithHTTPClient, which lives in
 	// export_test.go and is therefore absent from the production build.
@@ -63,6 +65,19 @@ func WithRetry(retry int) Option {
 	return retryOption(retry)
 }
 
+type concurrencyOption int
+
+func (c concurrencyOption) apply(opts *options) {
+	opts.concurrency = int(c)
+}
+
+// WithConcurrency sets how many tarballs are fetched at once. Each is
+// decompressed on a core of its own, so the default is the cores of a GitHub
+// hosted runner for a public repository (4).
+func WithConcurrency(concurrency int) Option {
+	return concurrencyOption(concurrency)
+}
+
 // Fetch writes, for each kernel branch, what the source tarball of its latest
 // release holds about how the kernel is built:
 //
@@ -77,19 +92,24 @@ func WithRetry(retry int) Option {
 // The branches are every one cdn.kernel.org has a tarball of, from 2.6.0 on,
 // found in its directory listings, and the stable and longterm ones
 // releases.json lists; a branch that has reached its end of life keeps its
-// last release. A branch already in dir at its latest release is left as it
-// is but for its release.json, so that only the branches with a new release
-// have their tarball fetched; a branch in dir that is no longer found is left
-// as it is too. dir is to hold what an earlier fetch wrote, as a checkout of
-// the repository the tree is distributed as does.
+// last release.
 func Fetch(opts ...Option) error {
 	options := &options{
-		dir:   filepath.Join(util.CacheDir(), "fetch", "linux", "kbuild"),
-		retry: 3,
+		dir:         filepath.Join(util.CacheDir(), "fetch", "linux", "kbuild"),
+		retry:       3,
+		concurrency: 4,
 	}
 
 	for _, o := range opts {
 		o.apply(options)
+	}
+
+	if options.concurrency < 1 {
+		return errors.Errorf("unexpected concurrency. expected: 1 or more, actual: %d", options.concurrency)
+	}
+
+	if err := util.RemoveAll(options.dir); err != nil {
+		return errors.Wrapf(err, "remove %s", options.dir)
 	}
 
 	slog.Info("Fetch Linux Kernel Kbuild")
@@ -111,52 +131,27 @@ func Fetch(opts ...Option) error {
 	if err != nil {
 		return errors.Wrap(err, "merge releases")
 	}
-	if len(targets) == 0 {
-		return errors.Errorf("unexpected releases. expected: a release with a tarball, actual: none in releases.json and the listings of %s", cdnURL)
-	}
-
-	existing, err := readBranches(options.dir)
-	if err != nil {
-		return errors.Wrapf(err, "read branches in %s", options.dir)
-	}
-	keep := []string{".git"}
-	reuse := make(map[string]bool)
-	for branch, version := range existing {
-		t, ok := targets[branch]
-		switch {
-		case !ok:
-			slog.Warn("Keep a branch no longer found", slog.String("branch", branch), slog.String("version", version))
-		case version == t.Version:
-			reuse[branch] = true
-		default:
-			continue
-		}
-		keep = append(keep, branch)
-	}
-	if err := util.RemoveAll(options.dir, util.WithKeep(keep...)); err != nil {
-		return errors.Wrapf(err, "remove %s", options.dir)
-	}
 
 	branches := slices.Sorted(maps.Keys(targets))
-	origins := make([]string, 0, len(keep)-1+len(branches))
-	for _, branch := range keep[1:] {
-		if !reuse[branch] {
-			origins = append(origins, filepath.Join(branch, "origin"))
-		}
-	}
+	origins := make([]string, 0, len(branches))
+	eg, ctx := errgroup.WithContext(context.Background())
+	eg.SetLimit(options.concurrency)
 	for _, branch := range branches {
-		r := targets[branch]
+		if ctx.Err() != nil {
+			break
+		}
 		origins = append(origins, filepath.Join(branch, "origin"))
-		if reuse[branch] {
-			if err := util.Write(filepath.Join(options.dir, branch, "release.json"), r); err != nil {
-				return errors.Wrapf(err, "write %s", filepath.Join(options.dir, branch, "release.json"))
+		r := targets[branch]
+		eg.Go(func() error {
+			slog.Info("Fetch Linux Kernel source", slog.String("version", r.Version))
+			if err := fetchSource(client, r, filepath.Join(options.dir, branch)); err != nil {
+				return errors.Wrapf(err, "fetch linux %s source", r.Version)
 			}
-			continue
-		}
-		slog.Info("Fetch Linux Kernel source", slog.String("version", r.Version))
-		if err := fetchSource(client, r, filepath.Join(options.dir, branch)); err != nil {
-			return errors.Wrapf(err, "fetch linux %s source", r.Version)
-		}
+			return nil
+		})
+	}
+	if err := eg.Wait(); err != nil {
+		return errors.Wrap(err, "fetch sources")
 	}
 
 	// release.json and files.json are written whatever the tarball held, so
@@ -168,56 +163,7 @@ func Fetch(opts ...Option) error {
 	return nil
 }
 
-// readBranches returns the release version of each branch directory under dir
-// that holds the files a fetch writes for it.
-func readBranches(dir string) (map[string]string, error) {
-	es, err := os.ReadDir(dir)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil, nil
-		}
-		return nil, errors.Wrapf(err, "read dir %s", dir)
-	}
-	m := make(map[string]string)
-	for _, e := range es {
-		if !e.IsDir() || !reBranch.MatchString(e.Name()) {
-			continue
-		}
-		complete := true
-		for _, name := range []string{"files.json", "origin"} {
-			if _, err := os.Stat(filepath.Join(dir, e.Name(), name)); err != nil {
-				if !errors.Is(err, fs.ErrNotExist) {
-					return nil, errors.Wrapf(err, "stat %s", filepath.Join(dir, e.Name(), name))
-				}
-				complete = false
-			}
-		}
-		if !complete {
-			continue
-		}
-		f, err := os.Open(filepath.Join(dir, e.Name(), "release.json"))
-		if err != nil {
-			if errors.Is(err, fs.ErrNotExist) {
-				continue
-			}
-			return nil, errors.Wrapf(err, "open %s", filepath.Join(dir, e.Name(), "release.json"))
-		}
-		var r Release
-		err = json.UnmarshalRead(f, &r)
-		f.Close()
-		if err != nil {
-			return nil, errors.Wrapf(err, "decode %s", filepath.Join(dir, e.Name(), "release.json"))
-		}
-		if branchOf(r.Version) != e.Name() {
-			return nil, errors.Errorf("unexpected release. expected: a release of %s, actual: %s", e.Name(), r.Version)
-		}
-		m[e.Name()] = r.Version
-	}
-	return m, nil
-}
-
 var (
-	reBranch  = regexp.MustCompile(`^(2\.6\.\d+|[3-9]\d*\.\d+)$`)
 	reVersion = regexp.MustCompile(`^(?:2\.6\.\d+(?:\.\d+)?|[3-9]\d*\.\d+(?:\.\d+)?)$`)
 
 	reHref = regexp.MustCompile(`href="([^"]+)"`)
