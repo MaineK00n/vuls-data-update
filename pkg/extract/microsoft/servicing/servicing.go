@@ -7,9 +7,10 @@
 // it out is this package's job.
 //
 // The order comes from two things, both in the title. Where Microsoft gives OS
-// build numbers, revision order within one build and one release cadence is
-// supersedence. Where it does not -- .NET Framework and the pre-Windows-10
-// rollups -- the release date decides it, within one series and one track.
+// build numbers, revision order within one build is supersedence -- within one
+// release cadence as well, for the updates before October 2019. Where it does
+// not -- .NET Framework and the pre-Windows-10 rollups -- the release date
+// decides it, within one series and one track.
 // The hotpatch series carry build numbers and are the exception: a hotpatch is
 // not cumulative past the baseline it was installed over, so they are chained
 // only back to the last baseline.
@@ -598,6 +599,10 @@ const (
 	trackUnknown      = ""
 )
 
+// oneLineSince is when a build line's monthly and optional releases became one
+// line, as releaseinfo finds it.
+var oneLineSince = time.Date(2019, time.October, 1, 0, 0, 0, 0, time.UTC)
+
 // isPatchTuesday reports whether t is the second Tuesday of its month, the day
 // Microsoft ships the cumulative update the build line is carried by. A Tuesday
 // falling on the 8th through the 14th is the second one of its month.
@@ -684,21 +689,24 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 	// chain and each claims to supersede the other's updates. Keyed this way
 	// os/windows-server confirms 156 of 156.
 	//
-	// A build line runs two releases a month and only one of them is the line.
-	// The cumulative update of the second Tuesday is what the next month's
-	// builds on; the optional releases of the weeks after it, and the
-	// out-of-band ones, carry the same fixes to the same build without the
-	// following month ever taking them up. Microsoft's revision numbers
+	// Until October 2019 a build line ran two releases a month and only one of
+	// them was the line. The cumulative update of the second Tuesday was what
+	// the next month's built on; the optional releases of the weeks after it,
+	// and the out-of-band ones, carried the same fixes to the same build without
+	// the following month ever taking them up. Microsoft's revision numbers
 	// interleave the two, so ordering by revision alone threads them into one
-	// chain -- msuc has KB4022727 of June 13th superseded by KB4025338 of July
-	// 11th, and KB4032695 of June 27th, whose revision falls between them,
+	// chain -- msuc has KB4022727 of June 13th, 2017 superseded by KB4025338 of
+	// July 11th, and KB4032695 of June 27th, whose revision falls between them,
 	// superseded by neither of them but by the next month's optional release.
-	// Splitting the two takes the build chains from 771 of 1,198 confirmed to
-	// 1,122 of 1,183.
+	// Since then it records the two as one line by revision, whatever the
+	// cadence: KB5132061, the security update of November 11th, 2026,
+	// supersedes the optional and the out-of-band releases of October as well as
+	// October's security update. releaseinfo has the evidence and the date
+	// (oneLineSince); the release history there reads the same lines out of
+	// Microsoft's cadence letters.
 	type buildLine struct {
-		series  string
-		major   int
-		monthly bool
+		series string
+		major  int
 	}
 	byBuild := make(map[buildLine][]article)
 	for _, a := range as {
@@ -706,7 +714,7 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 			continue
 		}
 		for _, b := range a.builds {
-			bl := buildLine{series: a.line, major: b.major, monthly: isPatchTuesday(a.date)}
+			bl := buildLine{series: a.line, major: b.major}
 			byBuild[bl] = append(byBuild[bl], a)
 		}
 	}
@@ -729,8 +737,26 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 		slices.SortFunc(group, func(x, y article) int {
 			return cmp.Or(cmp.Compare(revision(x), revision(y)), x.date.Compare(y.date), cmp.Compare(x.kbID, y.kbID))
 		})
-		for i := 1; i < len(group); i++ {
-			links = append(links, link{older: group[i-1].kbID, newer: group[i].kbID})
+		// An article released before oneLineSince links from the one before it
+		// on its own line, and one released since from the latest of either:
+		// the one before it by revision, and, where that is an optional one
+		// released before oneLineSince, the monthly one before that as well,
+		// which nothing would supersede otherwise.
+		latest := make(map[bool]article)
+		for _, a := range group {
+			monthly := isPatchTuesday(a.date)
+			switch {
+			case a.date.Before(oneLineSince):
+				if older, ok := latest[monthly]; ok {
+					links = append(links, link{older: older.kbID, newer: a.kbID})
+				}
+				latest[monthly] = a
+			default:
+				for _, older := range latest {
+					links = append(links, link{older: older.kbID, newer: a.kbID})
+				}
+				latest[true], latest[false] = a, a
+			}
 		}
 	}
 
@@ -902,8 +928,7 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // for the hotpatch that follows one it names the month's monthly hotpatch or
 // nothing, never the out-of-band. So an out-of-band hotpatch takes the edge
 // its month's monthly one would, which is the edge cvrf records, and is
-// superseded by nothing, as the build lines leave theirs out of the next
-// month's chain.
+// superseded by nothing.
 func chainHotpatch(as []article, baselines map[string][]time.Time) [][2]string {
 	var hs []article
 	for _, a := range as {
