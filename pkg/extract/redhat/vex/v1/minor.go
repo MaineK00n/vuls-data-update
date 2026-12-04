@@ -1,7 +1,6 @@
 package v1
 
 import (
-	"cmp"
 	"fmt"
 	"maps"
 	"regexp"
@@ -32,10 +31,10 @@ import (
 // excludeOwnFixes takes such builds out of the other minors' ranges, per CVE
 // (a file has one), package and architecture:
 //
-//   - A build tells its minor release by its release. The binary packages of
-//     the kernel source packages (kernelSRPMs) are numbered by minor in the
-//     first component, e.g. 611 in 5.14.0-611.49.1.el9_7, so all builds of
-//     minor N lie in [E:V-N, E:V-(N+1)). Any other package carries the minor
+//   - A build tells its minor release by its release. A kernel build (a binary
+//     package with the release of a kernel package, see kernelPackages) is
+//     numbered by minor in the first component, e.g. 611 in
+//     5.14.0-611.49.1.el9_7, so all builds of minor N lie in [E:V-N, E:V-(N+1)). Any other package carries the minor
 //     in the dist tag of its z-stream builds, e.g. el9_8 in 7.76.1-40.el9_8.8,
 //     and the later builds of minor N made from the same release B lie in
 //     [E:V-B.elM_N, E:V-B.elM_(N+1)).
@@ -58,11 +57,13 @@ import (
 // ESR) stay as they are. The conditions are one per assessment of the CVE
 // already, so the holes go into them in place, with no tag of their own.
 
-// kernelSRPMs are the source packages whose binary packages are numbered by
-// minor in the first component of their release. kernel-rt is a source package
-// of its own on RHEL 8 and 9.0-9.2, numbered like the kernel of the same minor
-// (e.g. 4.18.0-553.5.1.rt7.346.el8_10).
-var kernelSRPMs = []string{"kernel", "kernel-rt"}
+// kernelPackages are the source packages whose binary packages are numbered
+// by minor in the first component of their release, and the binary packages of
+// the same name, which have the release of their source package: a fix lists
+// either. kernel-rt is a source package of its own on RHEL 8 and 9.0-9.2,
+// numbered like the kernel of the same minor (e.g.
+// 4.18.0-553.5.1.rt7.346.el8_10).
+var kernelPackages = []string{"kernel", "kernel-rt"}
 
 // zstreamRelease matches the release of a z-stream build: the release B it is
 // made from, the major M and the minor N of el<M>_<N>, and what follows, e.g.
@@ -181,19 +182,11 @@ type fixKey struct {
 
 // excludeOwnFixes takes the builds that have their own minor's fix out of the
 // ranges of the other minors' fixes, in the conditions of redhat:<major> of a
-// CVE (see above). kernels are the releases of the kernel source packages
-// among the CVE's fixes of the major.
+// CVE (see above). kernels are the releases of the kernel packages among the
+// CVE's fixes of the major.
 func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []string) error {
-	// in the order of the tags, so that what fails first does not depend on
-	// the order the conditions were built in
-	is := make([]int, 0, len(conds))
-	for i := range conds {
-		is = append(is, i)
-	}
-	slices.SortFunc(is, func(i, j int) int { return cmp.Compare(conds[i].Tag, conds[j].Tag) })
-
 	owns := make(map[fixKey]map[uint64]hole)
-	for _, i := range is {
+	for i := range conds {
 		if err := walkCriterions(conds[i].Criteria, func(cn criterionTypes.Criterion) error {
 			name, archs, v, ok := fixOf(cn, major)
 			if !ok {
@@ -218,7 +211,10 @@ func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []s
 				if err != nil {
 					return errors.Wrapf(err, "compare fixes of %s.%s", name, a)
 				}
-				if c > 0 {
+				// the greatest, and of equal ones the greatest string, so that
+				// the result does not depend on the order the criteria were
+				// built in
+				if c > 0 || c == 0 && h.from > o.from {
 					owns[k][n] = h
 				}
 			}
@@ -228,7 +224,14 @@ func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []s
 		}
 	}
 
-	for _, i := range is {
+	// the holes below a fixed version, once per package and architecture: a
+	// fix is listed once per product (CPE) of the condition
+	type belowKey struct {
+		fixKey
+		fixed string
+	}
+	belows := make(map[belowKey][]hole)
+	for i := range conds {
 		ca, err := punchCriteria(conds[i].Criteria, func(cn criterionTypes.Criterion) ([]criterionTypes.Criterion, error) {
 			name, archs, v, ok := fixOf(cn, major)
 			if !ok {
@@ -244,9 +247,15 @@ func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []s
 			}
 			var splits []split
 			for _, a := range archs {
-				hs, err := holesBelow(owns[fixKey{kernel: kernel, name: name, arch: a}], f)
-				if err != nil {
-					return nil, errors.Wrapf(err, "take holes of %s.%s fixed at %s", name, a, f)
+				bk := belowKey{fixKey: fixKey{kernel: kernel, name: name, arch: a}, fixed: f}
+				hs, ok := belows[bk]
+				if !ok {
+					var err error
+					hs, err = holesBelow(owns[bk.fixKey], f)
+					if err != nil {
+						return nil, errors.Wrapf(err, "take holes of %s.%s fixed at %s", name, a, f)
+					}
+					belows[bk] = hs
 				}
 				j := slices.IndexFunc(splits, func(s split) bool { return slices.Equal(s.holes, hs) })
 				if j < 0 {
@@ -287,10 +296,13 @@ func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []s
 
 // holesBelow returns, of the holes of a package on an architecture by minor,
 // those that start below f, in ascending order, those touching each other
-// merged. None of them reaches past f. The own fix of f's minor is f or above
-// it, and a z-stream build of a GA build's release is above the GA build, so
-// a hole that starts below f is of another minor or release than f, does not
-// hold f, and ends at f at the latest.
+// merged. None of them reaches past f for a release of RHEL: the own fix of
+// f's minor is f or above it, and a z-stream build of a GA build's release is
+// above the GA build, so a hole that starts below f is of another minor or
+// release than f, does not hold f, and ends at f at the latest. Were one to
+// reach past f (a release with ~ or ^ after a dist tag, say), the range after
+// it would only be empty: the builds below f it takes out have the fix all the
+// same.
 func holesBelow(holes map[uint64]hole, f string) ([]hole, error) {
 	hs := make([]hole, 0, len(holes))
 	for _, n := range slices.Sorted(maps.Keys(holes)) {
@@ -406,14 +418,14 @@ func punchCriteria(ca criteriaTypes.Criteria, fn func(criterionTypes.Criterion) 
 	return c, nil
 }
 
-// kernelReleases returns the releases of the kernel source packages among the
+// kernelReleases returns the releases of the kernel packages among the
 // products of the assessments.
 func kernelReleases(apm map[assessment]productsWithMaxPid) []string {
 	var rs []string
 	for _, pmax := range apm {
 		for _, p2s := range pmax.p2sm {
 			for _, p2 := range p2s {
-				if !slices.Contains(kernelSRPMs, p2.name) || !slices.Contains(p2.archs, "src") {
+				if !slices.Contains(kernelPackages, p2.name) {
 					continue
 				}
 				v, ok := parseEVR(p2.version)

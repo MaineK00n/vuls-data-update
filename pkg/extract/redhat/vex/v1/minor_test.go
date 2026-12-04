@@ -467,6 +467,158 @@ func TestExcludeOwnFixes(t *testing.T) {
 				),
 			},
 		},
+		{
+			name: "epochs, the same and differing",
+			args: args{
+				major: "9",
+				conds: []conditionTypes.Condition{
+					condition("9.7",
+						fixed("openssl", []string{"x86_64"}, "1:3.5.1-7.el9_7"),
+						fixed("b", []string{"x86_64"}, "0:2.0-1.el9_7.1"),
+					),
+					condition("9.8",
+						fixed("openssl", []string{"x86_64"}, "1:3.5.9-1.el9_8.1"),
+						fixed("b", []string{"x86_64"}, "1:1.0-1.el9_8.1"),
+					),
+				},
+			},
+			want: []conditionTypes.Condition{
+				condition("9.7",
+					fixed("openssl", []string{"x86_64"}, "1:3.5.1-7.el9_7"),
+					fixed("b", []string{"x86_64"}, "0:2.0-1.el9_7.1"),
+				),
+				condition("9.8",
+					fixed("openssl", []string{"x86_64"}, "1:3.5.9-1.el9_8.1",
+						rangeTypes.Range{LessThan: "1:3.5.1-7.el9_7"},
+						rangeTypes.Range{GreaterEqual: "1:3.5.1-7.el9_8", LessThan: "1:3.5.9-1.el9_8.1"},
+					),
+					fixed("b", []string{"x86_64"}, "1:1.0-1.el9_8.1",
+						rangeTypes.Range{LessThan: "0:2.0-1.el9_7.1"},
+						rangeTypes.Range{GreaterEqual: "0:2.0-1.el9_8", LessThan: "1:1.0-1.el9_8.1"},
+					),
+				),
+			},
+		},
+		{
+			name: "two-digit minors",
+			args: args{
+				major: "8",
+				conds: []conditionTypes.Condition{
+					condition("8.9", fixed("a", []string{"x86_64"}, "0:1.0-1.el8_9.1")),
+					condition("8.10", fixed("a", []string{"x86_64"}, "0:1.0-1.el8_10.2")),
+					condition("ga", fixed("a", []string{"x86_64"}, "0:1.0-3.el8")),
+				},
+			},
+			want: []conditionTypes.Condition{
+				condition("8.9", fixed("a", []string{"x86_64"}, "0:1.0-1.el8_9.1")),
+				condition("8.10", fixed("a", []string{"x86_64"}, "0:1.0-1.el8_10.2",
+					rangeTypes.Range{LessThan: "0:1.0-1.el8_9.1"},
+					rangeTypes.Range{GreaterEqual: "0:1.0-1.el8_10", LessThan: "0:1.0-1.el8_10.2"},
+				)),
+				condition("ga", fixed("a", []string{"x86_64"}, "0:1.0-3.el8",
+					rangeTypes.Range{LessThan: "0:1.0-1.el8_9.1"},
+					rangeTypes.Range{GreaterEqual: "0:1.0-1.el8_10", LessThan: "0:1.0-1.el8_10.2"},
+					rangeTypes.Range{GreaterEqual: "0:1.0-1.el8_11", LessThan: "0:1.0-3.el8"},
+				)),
+			},
+		},
+		{
+			name: "a kernel hole ending at a GA kernel's fix",
+			args: args{
+				major: "9",
+				conds: []conditionTypes.Condition{
+					condition("9.6", fixed("kernel", []string{"x86_64"}, "0:5.14.0-570.119.1.el9_6")),
+					condition("ga", fixed("kernel", []string{"x86_64"}, "0:5.14.0-571.el9")),
+				},
+				kernels: []string{"570.119.1.el9_6", "571.el9"},
+			},
+			want: []conditionTypes.Condition{
+				condition("9.6", fixed("kernel", []string{"x86_64"}, "0:5.14.0-570.119.1.el9_6")),
+				condition("ga", fixed("kernel", []string{"x86_64"}, "0:5.14.0-571.el9",
+					rangeTypes.Range{LessThan: "0:5.14.0-570.119.1.el9_6"},
+				)),
+			},
+		},
+		{
+			name: "kernel-rt builds of RHEL 8",
+			args: args{
+				major: "8",
+				conds: []conditionTypes.Condition{
+					condition("8.8", fixed("kernel-rt", []string{"x86_64"}, "0:4.18.0-477.27.1.rt7.290.el8_8")),
+					condition("8.10", fixed("kernel-rt", []string{"x86_64"}, "0:4.18.0-553.5.1.rt7.346.el8_10")),
+				},
+				kernels: []string{"477.27.1.rt7.290.el8_8", "553.5.1.rt7.346.el8_10"},
+			},
+			want: []conditionTypes.Condition{
+				condition("8.8", fixed("kernel-rt", []string{"x86_64"}, "0:4.18.0-477.27.1.rt7.290.el8_8")),
+				condition("8.10", fixed("kernel-rt", []string{"x86_64"}, "0:4.18.0-553.5.1.rt7.346.el8_10",
+					rangeTypes.Range{LessThan: "0:4.18.0-477.27.1.rt7.290.el8_8"},
+					rangeTypes.Range{GreaterEqual: "0:4.18.0-478.el8", LessThan: "0:4.18.0-553.5.1.rt7.346.el8_10"},
+				)),
+			},
+		},
+		{
+			name: "criterions nested deeper",
+			args: args{
+				major: "9",
+				conds: []conditionTypes.Condition{
+					condition("9.8", fixed("curl", []string{"x86_64"}, "0:7.76.1-40.el9_8.8")),
+					{
+						Criteria: criteriaTypes.Criteria{
+							Operator: criteriaTypes.CriteriaOperatorTypeOR,
+							Criterias: []criteriaTypes.Criteria{{
+								Operator: criteriaTypes.CriteriaOperatorTypeOR,
+								Criterias: []criteriaTypes.Criteria{{
+									Operator:     criteriaTypes.CriteriaOperatorTypeOR,
+									Criterions:   []criterionTypes.Criterion{fixed("curl", []string{"x86_64"}, "0:7.76.1-44.el9_9.1")},
+									Repositories: []string{"rhel-9-for-x86_64-baseos-rpms"},
+								}},
+							}},
+						},
+						Tag: "9.9",
+					},
+				},
+			},
+			want: []conditionTypes.Condition{
+				condition("9.8", fixed("curl", []string{"x86_64"}, "0:7.76.1-40.el9_8.8")),
+				{
+					Criteria: criteriaTypes.Criteria{
+						Operator: criteriaTypes.CriteriaOperatorTypeOR,
+						Criterias: []criteriaTypes.Criteria{{
+							Operator: criteriaTypes.CriteriaOperatorTypeOR,
+							Criterias: []criteriaTypes.Criteria{{
+								Operator: criteriaTypes.CriteriaOperatorTypeOR,
+								Criterions: []criterionTypes.Criterion{fixed("curl", []string{"x86_64"}, "0:7.76.1-44.el9_9.1",
+									rangeTypes.Range{LessThan: "0:7.76.1-40.el9_8.8"},
+									rangeTypes.Range{GreaterEqual: "0:7.76.1-40.el9_9", LessThan: "0:7.76.1-44.el9_9.1"},
+								)},
+								Repositories: []string{"rhel-9-for-x86_64-baseos-rpms"},
+							}},
+						}},
+					},
+					Tag: "9.9",
+				},
+			},
+		},
+		{
+			name: "fixes of a minor equal in rpm but not as strings: the greatest string, whatever the order",
+			args: args{
+				major: "9",
+				conds: []conditionTypes.Condition{
+					condition("9.4-a", fixed("a", []string{"x86_64"}, "0:1.0-1.el9_4")),
+					condition("9.4-b", fixed("a", []string{"x86_64"}, "0:1.00-1.el9_4")),
+					condition("9.5", fixed("a", []string{"x86_64"}, "0:1.0-2.el9_5.1")),
+				},
+			},
+			want: []conditionTypes.Condition{
+				condition("9.4-a", fixed("a", []string{"x86_64"}, "0:1.0-1.el9_4")),
+				condition("9.4-b", fixed("a", []string{"x86_64"}, "0:1.00-1.el9_4")),
+				condition("9.5", fixed("a", []string{"x86_64"}, "0:1.0-2.el9_5.1",
+					rangeTypes.Range{LessThan: "0:1.00-1.el9_4"},
+					rangeTypes.Range{GreaterEqual: "0:1.00-1.el9_5", LessThan: "0:1.0-2.el9_5.1"},
+				)),
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
