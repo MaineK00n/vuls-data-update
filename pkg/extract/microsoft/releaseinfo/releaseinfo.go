@@ -517,11 +517,18 @@ func isLifecycle(t releaseinfo.Table) bool {
 
 // parseRow reads one row, reporting false for the ones that are not updates.
 func parseRow(t releaseinfo.Table, row []releaseinfo.Cell, name, raw string) (update, bool, error) {
+	// A row is free to hold a cell more than its header names -- one hotpatch
+	// row does -- but not one fewer. A row lacking a cell cannot say which
+	// column lost it, and the KB cell gone would read as a month not shipped
+	// yet, losing the KB without a word -- and, for a hotpatch calendar
+	// baseline, the quarter boundary with it. No row on the pages as served on
+	// 2026-12-03 is shorter than its header.
+	if len(row) < len(t.Header) {
+		return update{}, false, errors.Errorf("unexpected row length. expected: at least %d cells as in the header, actual: %d, path: %s, label: %q", len(t.Header), len(row), raw, t.Label)
+	}
 	cell := func(column string) releaseinfo.Cell {
 		i := slices.Index(t.Header, column)
-		// A row is free to hold a cell more than its header names -- one
-		// hotpatch row does -- so its length is checked rather than assumed.
-		if i < 0 || i >= len(row) {
+		if i < 0 {
 			return releaseinfo.Cell{}
 		}
 		return row[i]

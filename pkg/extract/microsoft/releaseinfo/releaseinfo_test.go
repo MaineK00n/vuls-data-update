@@ -178,6 +178,14 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// A row a cell short of its header fails the run. Here the June
+			// baseline lacks its KB cell, which would otherwise read as
+			// unshipped and lose the quarter boundary it marks.
+			name:     "row shorter than its header",
+			args:     "./testdata/fixtures/kb-cell-missing",
+			hasError: true,
+		},
+		{
 			// A history row without a date only loses its tiebreak: KB3193821
 			// and KB3185611 share 10240.17113, and the KB number orders them as
 			// their dates do.
