@@ -1,6 +1,7 @@
 package releaseinfo_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -1227,5 +1228,72 @@ func TestChainListedAgainAcrossLines(t *testing.T) {
 		},
 	}); err == nil {
 		t.Error("chain(). expected error has not occurred")
+	}
+}
+
+// Three updates at one build, one of them with no date, are ordered the same
+// whatever order the rows come in: by date pair by pair they would form a ring,
+// KB5000001 before KB5000002 and KB5000002 before KB5000003 by number but
+// KB5000003 before KB5000001 by date.
+func TestChainOrderOneBuildUndated(t *testing.T) {
+	us := []releaseinfo.Update{
+		{
+			KBID:     "5000002",
+			URL:      "",
+			Page:     "windows-10",
+			Release:  "Windows 10 Version 1607",
+			Major:    14393,
+			Revision: 100,
+			Date:     time.Time{},
+			Letter:   "B",
+			Hotpatch: false,
+			Baseline: false,
+			Raw:      "windows-10.json",
+		},
+		{
+			KBID:     "5000001",
+			URL:      "",
+			Page:     "windows-10",
+			Release:  "Windows 10 Version 1607",
+			Major:    14393,
+			Revision: 100,
+			Date:     time.Date(2016, time.September, 2, 0, 0, 0, 0, time.UTC),
+			Letter:   "B",
+			Hotpatch: false,
+			Baseline: false,
+			Raw:      "windows-10.json",
+		},
+		{
+			KBID:     "5000003",
+			URL:      "",
+			Page:     "windows-10",
+			Release:  "Windows 10 Version 1607",
+			Major:    14393,
+			Revision: 100,
+			Date:     time.Date(2016, time.September, 1, 0, 0, 0, 0, time.UTC),
+			Letter:   "B",
+			Hotpatch: false,
+			Baseline: false,
+			Raw:      "windows-10.json",
+		},
+	}
+	want := map[string][]string{"5000002": {"5000001"}, "5000003": {"5000002"}}
+
+	for _, perm := range [][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}} {
+		t.Run(fmt.Sprintf("%v", perm), func(t *testing.T) {
+			kbs, err := releaseinfo.Chain([]releaseinfo.Update{us[perm[0]], us[perm[1]], us[perm[2]]})
+			if err != nil {
+				t.Fatalf("chain(). unexpected error: %v", err)
+			}
+			got := make(map[string][]string)
+			for _, kb := range kbs {
+				for _, s := range kb.Supersedes {
+					got[kb.KBID] = append(got[kb.KBID], s.KBID)
+				}
+			}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("chain(). (-expected +got):\n%s", diff)
+			}
+		})
 	}
 }
