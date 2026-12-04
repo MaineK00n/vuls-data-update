@@ -55,7 +55,13 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// the listings hold no tarball, and releases.json no release
 			name:     "nothing-released",
+			hasError: true,
+		},
+		{
+			// v7.x/ is served, but holds no link the fetcher reads
+			name:     "unexpected-listing",
 			hasError: true,
 		},
 		{
