@@ -718,6 +718,53 @@ func TestChain(t *testing.T) {
 			want: map[string][]string{"5000005": {"5000004"}},
 		},
 		{
+			// June's baseline is left off the line, but July is built on it, not
+			// on May's hotpatch.
+			name: "a baseline built below the update before it still closes the quarter",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 300,
+					Date:     time.Date(2026, time.May, 12, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 250,
+					Date:     time.Date(2026, time.June, 9, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: true,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000003",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 350,
+					Date:     time.Date(2026, time.July, 14, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+			},
+			want: map[string][]string{},
+		},
+		{
 			// KB4073290 is for x64-based systems and KB4073291 for x86-based ones.
 			name: "updates shipped side by side for different architectures share their place",
 			us: []releaseinfo.Update{

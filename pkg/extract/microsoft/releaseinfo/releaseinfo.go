@@ -917,7 +917,8 @@ func chainCumulative(places [][]update) ([]link, error) {
 // built below an update released before it cannot exist, so neither its date
 // nor its build places it. It is warned about and left off the line, and
 // warned rather than failed on because the July row stayed that way for more
-// than a month, which failing would have blocked extraction for.
+// than a month, which failing would have blocked extraction for. A baseline
+// left off still closes the quarter before it.
 func chainHotpatch(group []update) []link {
 	month := func(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC) }
 
@@ -930,6 +931,11 @@ func chainHotpatch(group []update) []link {
 	for _, u := range group {
 		if u.revision < latest.revision {
 			slog.Warn("hotpatch calendar row built below an update released before it, left unchained", slog.String("path", u.raw), slog.String("kb", u.kbID), slog.String("build", fmt.Sprintf("%d.%d", u.major, u.revision)), slog.String("date", u.date.Format(time.DateOnly)), slog.String("earlier_kb", latest.kbID), slog.String("earlier_build", fmt.Sprintf("%d.%d", latest.major, latest.revision)))
+			// A baseline left off the line still closes the quarter before it:
+			// the monthly hotpatches after it are built on it, not on those.
+			if u.baseline {
+				monthly = nil
+			}
 			continue
 		}
 		latest = u
