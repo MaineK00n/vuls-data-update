@@ -187,8 +187,14 @@ func checkCVE(ctx context.Context, resp *http.Response, err error) (bool, error)
 		return false, nil
 	}
 
+	// http.Transport sets the request a response answers, but a RoundTripper
+	// of another kind need not.
+	var u string
+	if resp.Request != nil {
+		u = resp.Request.URL.Redacted()
+	}
 	quoted := bs[:min(len(bs), maxQuotedBody)]
-	slog.Warn("Red Hat answered a CVE with a body that is not a JSON object, so it is asked for again", slog.String("url", resp.Request.URL.Redacted()), slog.Int("length", len(bs)), slog.String("body", string(quoted)))
+	slog.Warn("Red Hat answered a CVE with a body that is not a JSON object", slog.String("url", u), slog.Int("length", len(bs)), slog.String("body", string(quoted)))
 	return true, errors.Errorf("unexpected response body. expected: %q, actual: %q (the first %d of %d bytes)", "a JSON object", quoted, len(quoted), len(bs))
 }
 

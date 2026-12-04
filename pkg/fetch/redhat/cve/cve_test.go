@@ -23,10 +23,12 @@ func TestFetch(t *testing.T) {
 	tests := []struct {
 		name string
 		// asString answers the first asStringTimes requests for the CVE file
-		// it names with stringBody, a JSON string, before the CVE itself.
+		// it names with stringBody, a JSON string, before the CVE itself, and
+		// wantAsked is how many times that file is asked for.
 		asString      string
 		asStringTimes int
 		stringBody    string
+		wantAsked     int
 		retry         int
 		hasError      bool
 		// wantErr, if set, is a part of the error's message.
@@ -43,6 +45,7 @@ func TestFetch(t *testing.T) {
 			asString:      "CVE-2023-6204.json",
 			asStringTimes: 1,
 			stringBody:    `"a string, not a CVE"`,
+			wantAsked:     2,
 			retry:         1,
 		},
 		{
@@ -51,6 +54,7 @@ func TestFetch(t *testing.T) {
 			asString:      "CVE-2023-6204.json",
 			asStringTimes: 2,
 			stringBody:    `"a string, not a CVE"`,
+			wantAsked:     2,
 			retry:         1,
 			hasError:      true,
 			wantErr:       `unexpected response body. expected: "a JSON object", actual: "\"a string, not a CVE\"" (the first 21 of 21 bytes)`,
@@ -58,9 +62,9 @@ func TestFetch(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var asString atomic.Int64
+			var asked atomic.Int64
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if path.Base(r.URL.Path) == tt.asString && asString.Add(1) <= int64(tt.asStringTimes) {
+				if path.Base(r.URL.Path) == tt.asString && asked.Add(1) <= int64(tt.asStringTimes) {
 					w.Header().Set("Content-Type", "application/json")
 					if _, err := io.WriteString(w, tt.stringBody); err != nil {
 						t.Errorf("unexpected error: %v", err)
@@ -134,8 +138,8 @@ func TestFetch(t *testing.T) {
 			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
 				t.Errorf("Fetch() error = %v, want it to contain %q", err, tt.wantErr)
 			}
-			if tt.asString != "" && asString.Load() < int64(tt.asStringTimes) {
-				t.Errorf("%s was asked for %d times, want at least %d", tt.asString, asString.Load(), tt.asStringTimes)
+			if n := asked.Load(); tt.asString != "" && n != int64(tt.wantAsked) {
+				t.Errorf("%s was asked for %d times, want %d", tt.asString, n, tt.wantAsked)
 			}
 			switch {
 			case err != nil && !tt.hasError:
