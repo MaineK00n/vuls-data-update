@@ -1,0 +1,253 @@
+{
+	"id": 7756,
+	"created_at": "2025-10-04T00:23:11.945317+00:00",
+	"updated_at": "2025-10-14T08:17:44.716578+00:00",
+	"published_at": "2025-10-04T00:11:30.916420+00:00",
+	"name": "RLSA-2025:7429",
+	"synopsis": "Important: redis:7 security update",
+	"description": "Redis is an advanced key-value store. It is often referred to as a data-structure server since keys can contain strings, hashes, lists, sets, and sorted sets. For performance, Redis works with an in-memory data set. You can persist it either by dumping the data set to disk every once in a while, or by appending each command to a log.\n\nSecurity Fix(es):\n\n* redis: Redis DoS Vulnerability due to unlimited growth of output buffers abused by unauthenticated client (CVE-2025-21605)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
+	"kind": "Security",
+	"severity": "Important",
+	"topic": "An update is available for module.redis, redis.\nThis update affects Rocky Linux 9.\nA Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE list",
+	"red_hat_advisory_id": 22531,
+	"affected_products": [
+		{
+			"id": 58030,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 9.6 aarch64",
+			"major_version": 9,
+			"arch": "aarch64"
+		},
+		{
+			"id": 58027,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 9.6 ppc64le",
+			"major_version": 9,
+			"arch": "ppc64le"
+		},
+		{
+			"id": 58028,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 9.6 s390x",
+			"major_version": 9,
+			"arch": "s390x"
+		},
+		{
+			"id": 58029,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 9.6 x86_64",
+			"major_version": 9,
+			"arch": "x86_64"
+		}
+	],
+	"cves": [
+		{
+			"id": 18251,
+			"cve": "CVE-2025-21605",
+			"cvss3_scoring_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+			"cvss3_base_score": "7.5",
+			"cwe": "CWE-770"
+		}
+	],
+	"fixes": [
+		{
+			"id": 43047,
+			"ticket_id": "2361883",
+			"source": "https://bugzilla.redhat.com/show_bug.cgi?id=2361883"
+		}
+	],
+	"packages": [
+		{
+			"id": 1564376,
+			"nevra": "redis-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.aarch64.rpm",
+			"checksum": "ad0b1a32cfeb1836a416decbc04d936d890ce7fd7df61583d9fcc518d1fbe6d9",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 aarch64"
+		},
+		{
+			"id": 1564377,
+			"nevra": "redis-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.ppc64le.rpm",
+			"checksum": "2a974c3fe7a6f1b30cfc4e3b5a9640a1c53e624fe7583539c253791efd66e12a",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 ppc64le"
+		},
+		{
+			"id": 1564378,
+			"nevra": "redis-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.s390x.rpm",
+			"checksum": "8a77bc2f4f807577976f21f628b2c0c995d0ee9155f8bfce7b4a02333f29d8b6",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 s390x"
+		},
+		{
+			"id": 1564379,
+			"nevra": "redis-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.src.rpm",
+			"checksum": "bce4575b8ae2a812bdbfae72795c5e42d6bfd8de8118ed4d624ae4b6ece49fd6",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 aarch64"
+		},
+		{
+			"id": 1564380,
+			"nevra": "redis-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.src.rpm",
+			"checksum": "bce4575b8ae2a812bdbfae72795c5e42d6bfd8de8118ed4d624ae4b6ece49fd6",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 ppc64le"
+		},
+		{
+			"id": 1564381,
+			"nevra": "redis-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.src.rpm",
+			"checksum": "bce4575b8ae2a812bdbfae72795c5e42d6bfd8de8118ed4d624ae4b6ece49fd6",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 s390x"
+		},
+		{
+			"id": 1564382,
+			"nevra": "redis-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.src.rpm",
+			"checksum": "bce4575b8ae2a812bdbfae72795c5e42d6bfd8de8118ed4d624ae4b6ece49fd6",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 x86_64"
+		},
+		{
+			"id": 1564383,
+			"nevra": "redis-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.x86_64.rpm",
+			"checksum": "eaa069258afc48e743f1123e2b8c63ff9b3129458b3b73de0721d35801acdfeb",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 x86_64"
+		},
+		{
+			"id": 1564384,
+			"nevra": "redis-debuginfo-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.aarch64.rpm",
+			"checksum": "d05a8d232ebe152002fe058b8fbfdefd62a49f5b8688f692e6fea5f495d5d322",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 aarch64"
+		},
+		{
+			"id": 1564385,
+			"nevra": "redis-debuginfo-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.ppc64le.rpm",
+			"checksum": "ef4a69950188feaf39dca9d4f22f455e9a34e183aa076ce497a50524559e3902",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 ppc64le"
+		},
+		{
+			"id": 1564386,
+			"nevra": "redis-debuginfo-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.s390x.rpm",
+			"checksum": "da07b55de91cab2e67b22fabda04759b3b827de8aa21ccc7aba6d9cf7d4c6f04",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 s390x"
+		},
+		{
+			"id": 1564387,
+			"nevra": "redis-debuginfo-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.x86_64.rpm",
+			"checksum": "2bf897505e587cc6397a9a536d1fd77f6771cd1a65557e1a25a5ef462237fe41",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 x86_64"
+		},
+		{
+			"id": 1564388,
+			"nevra": "redis-debugsource-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.aarch64.rpm",
+			"checksum": "a1e9b6ab3224cc7ceca28e9c9686e586418eb968cadfba5962de88849559aa2c",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 aarch64"
+		},
+		{
+			"id": 1564389,
+			"nevra": "redis-debugsource-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.ppc64le.rpm",
+			"checksum": "7f323cee0212d25ca6082fda158a0aa8d3287cf6437f6c480b502eba6f7b6752",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 ppc64le"
+		},
+		{
+			"id": 1564390,
+			"nevra": "redis-debugsource-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.s390x.rpm",
+			"checksum": "ae316a4eeee3677e95e0f4781e819b7c1bf6cd80baf6b7038a0dea62c24a9053",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 s390x"
+		},
+		{
+			"id": 1564391,
+			"nevra": "redis-debugsource-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.x86_64.rpm",
+			"checksum": "d089edea10b95ef8a99496093dae749e85822286329d5a69050556371bc3547f",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 x86_64"
+		},
+		{
+			"id": 1564392,
+			"nevra": "redis-devel-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.aarch64.rpm",
+			"checksum": "0fb216b40daf982bc0e0b85c6546747d1d2d9b2dd7973de3aa5e3a30316b2620",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 aarch64"
+		},
+		{
+			"id": 1564393,
+			"nevra": "redis-devel-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.ppc64le.rpm",
+			"checksum": "c77d16a43eb3c004bcd93df422394eeff16b831875f33c960851d5f62cb72ac3",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 ppc64le"
+		},
+		{
+			"id": 1564394,
+			"nevra": "redis-devel-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.s390x.rpm",
+			"checksum": "a4f1d275223d0168e8b3742c3b8821aba9cbf02a5962a5109a5d80d36d6571b5",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 s390x"
+		},
+		{
+			"id": 1564395,
+			"nevra": "redis-devel-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.x86_64.rpm",
+			"checksum": "dadbcd6e757135038a5389b1e039dec8cc72744b754c1a7cb48ea6d96cc88536",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 x86_64"
+		},
+		{
+			"id": 1564396,
+			"nevra": "redis-doc-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.noarch.rpm",
+			"checksum": "21cea4f84cdf4afa437c615224fd2e6686c545b3382e6dbe86271152be40b4f5",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 aarch64"
+		},
+		{
+			"id": 1564397,
+			"nevra": "redis-doc-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.noarch.rpm",
+			"checksum": "21cea4f84cdf4afa437c615224fd2e6686c545b3382e6dbe86271152be40b4f5",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 ppc64le"
+		},
+		{
+			"id": 1564398,
+			"nevra": "redis-doc-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.noarch.rpm",
+			"checksum": "21cea4f84cdf4afa437c615224fd2e6686c545b3382e6dbe86271152be40b4f5",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 s390x"
+		},
+		{
+			"id": 1564399,
+			"nevra": "redis-doc-0:7.2.8-1.module+el9.6.0+32036+eb8f79e6.noarch.rpm",
+			"checksum": "21cea4f84cdf4afa437c615224fd2e6686c545b3382e6dbe86271152be40b4f5",
+			"checksum_type": "sha256",
+			"repo_name": "AppStream",
+			"product_name": "Rocky Linux 9.6 x86_64"
+		}
+	]
+}
