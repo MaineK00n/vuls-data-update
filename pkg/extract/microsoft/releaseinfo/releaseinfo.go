@@ -966,8 +966,15 @@ func chainHotpatch(group []update) []link {
 // architectures with none in common, which therefore do not replace one another
 // however their builds run. Each is keyed by KB ID, and the KBs of one group
 // share a value. Over the edges on the pages as served on 2026-12-03, checked
-// against the architectures the Update Catalog lists, these two pairs are the
-// only ones sharing no architecture.
+// against the architectures the Update Catalog lists, this pair is the only one
+// sharing no architecture.
+//
+// The Catalog is not the whole of it. It lists KB5014697, Windows 11 Version
+// 21H2's security update of June 14th, 2022, for x64-based systems alone, so
+// that KB5016138, the out-of-band update of June 20th for ARM64-based ones,
+// looked parallel to it. The deployment table of that month ships KB5014697 for
+// ARM64 as well, and KB5016138 is cumulative and installed there in its place:
+// it does replace KB5014697, on ARM64.
 var parallelUpdates = map[string]string{
 	// Windows 10 Version 1709, January 2018: KB4073290 (16299.194, January
 	// 17th) is for x64-based systems and KB4073291 (16299.201, January 18th)
@@ -975,12 +982,4 @@ var parallelUpdates = map[string]string{
 	// (16299.214) after them is for both.
 	"4073290": "2018-01 1709",
 	"4073291": "2018-01 1709",
-
-	// Windows 11 Version 21H2, June 2022: KB5014697 (22000.739, June 14th) is
-	// for x64-based systems and KB5016138 (22000.740, June 20th) for
-	// ARM64-based ones; KB5014668 (22000.778) after them is for both. The one is
-	// filed under B and the other under OOB, and they would be split between
-	// two lines before October 2019.
-	"5014697": "2022-06 21H2",
-	"5016138": "2022-06 21H2",
 }
