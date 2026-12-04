@@ -3,7 +3,6 @@ package kbuild_test
 import (
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -18,9 +17,9 @@ import (
 // the directories as listings.
 func TestFetch(t *testing.T) {
 	tests := []struct {
-		name     string
-		existing bool // copy testdata/fixtures/<name>/existing into the output first
-		hasError bool
+		name        string
+		concurrency int
+		hasError    bool
 	}{
 		{
 			// the branches releases.json lists, found in the listings too
@@ -35,16 +34,9 @@ func TestFetch(t *testing.T) {
 			name: "eol",
 		},
 		{
-			// 7.3 is at an older release and is fetched again; 4.19 is no
-			// longer found and is left as it is
-			name:     "keep",
-			existing: true,
-		},
-		{
-			// 7.3 is at its latest release, so its tarball (not one here) is
-			// not fetched; only its release.json is written again
-			name:     "reuse",
-			existing: true,
+			// one tarball at a time gives what the default gives
+			name:        "happy",
+			concurrency: 1,
 		},
 		{
 			name:     "missing-tarball",
@@ -66,6 +58,12 @@ func TestFetch(t *testing.T) {
 			name:     "nothing-released",
 			hasError: true,
 		},
+		{
+			// refused before anything is requested
+			name:        "unexpected-concurrency",
+			concurrency: -1,
+			hasError:    true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -75,13 +73,11 @@ func TestFetch(t *testing.T) {
 			}))
 
 			dir := t.TempDir()
-			if tt.existing {
-				if err := os.CopyFS(dir, os.DirFS(filepath.Join("testdata", "fixtures", tt.name, "existing"))); err != nil {
-					t.Fatalf("copy existing. err: %v", err)
-				}
+			opts := []kbuild.Option{kbuild.WithHTTPClient(ts.Client()), kbuild.WithDir(dir), kbuild.WithRetry(0)}
+			if tt.concurrency != 0 {
+				opts = append(opts, kbuild.WithConcurrency(tt.concurrency))
 			}
-
-			err := kbuild.Fetch(kbuild.WithHTTPClient(ts.Client()), kbuild.WithDir(dir), kbuild.WithRetry(0))
+			err := kbuild.Fetch(opts...)
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)

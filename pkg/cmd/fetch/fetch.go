@@ -2414,9 +2414,13 @@ func newCmdK8sOSV() *cobra.Command {
 }
 
 func newCmdLinuxKbuild() *cobra.Command {
-	options := &base{
-		dir:   filepath.Join(util.CacheDir(), "fetch", "linux", "kbuild"),
-		retry: 3,
+	options := &struct {
+		base
+		concurrency int
+	}{
+		dir:         filepath.Join(util.CacheDir(), "fetch", "linux", "kbuild"),
+		retry:       3,
+		concurrency: 4,
 	}
 
 	cmd := &cobra.Command{
@@ -2425,15 +2429,13 @@ func newCmdLinuxKbuild() *cobra.Command {
 		Long: heredoc.Doc(`
 			Fetch the Kbuild files of the latest release of every kernel branch from 2.6.0 on,
 			found in the listings of cdn.kernel.org and in releases.json.
-			A branch already in the directory at its latest release is not fetched again,
-			so give the directory what the last fetch wrote (e.g. a restored dotgit checkout).
 		`),
 		Example: heredoc.Doc(`
 			$ vuls-data-update fetch linux-kbuild
 		`),
 		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			if err := linuxKbuild.Fetch(linuxKbuild.WithDir(options.dir), linuxKbuild.WithRetry(options.retry)); err != nil {
+			if err := linuxKbuild.Fetch(linuxKbuild.WithDir(options.dir), linuxKbuild.WithRetry(options.retry), linuxKbuild.WithConcurrency(options.concurrency)); err != nil {
 				return errors.Wrap(err, "failed to fetch linux kbuild")
 			}
 			return nil
@@ -2442,6 +2444,7 @@ func newCmdLinuxKbuild() *cobra.Command {
 
 	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
 	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+	cmd.Flags().IntVarP(&options.concurrency, "concurrency", "", options.concurrency, "number of tarballs fetched at once")
 
 	return cmd
 }
