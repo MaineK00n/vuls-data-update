@@ -287,9 +287,10 @@ func excludeOwnFixes(major string, conds []conditionTypes.Condition, kernels []s
 
 // holesBelow returns, of the holes of a package on an architecture by minor,
 // those that start below f, in ascending order, those touching each other
-// merged. None of them reaches past f: f is no greater than the own fix of its
-// minor and release, the holes of the others hold none of their builds, and
-// a GA build (f with no minor) is below every z-stream build of its release.
+// merged. None of them reaches past f. The own fix of f's minor is f or above
+// it, and a z-stream build of a GA build's release is above the GA build, so
+// a hole that starts below f is of another minor or release than f, does not
+// hold f, and ends at f at the latest.
 func holesBelow(holes map[uint64]hole, f string) ([]hole, error) {
 	hs := make([]hole, 0, len(holes))
 	for _, n := range slices.Sorted(maps.Keys(holes)) {
