@@ -83,9 +83,11 @@ func (t *tailReader) Read(p []byte) (int, error) {
 		t.zeros += n
 	default:
 		// the zeros so far, followed by a non-zero byte, were not padding
-		t.tail = append(t.tail, make([]byte, min(t.zeros, footerSize))...)
+		var zeros [footerSize]byte
+		t.tail = append(t.tail, zeros[:min(t.zeros, footerSize)]...)
 		t.tail = append(t.tail, p[max(0, i+1-footerSize):i+1]...)
-		t.tail = t.tail[max(0, len(t.tail)-footerSize):]
+		// moved to the front, so that the appends above reuse the array
+		t.tail = t.tail[:copy(t.tail, t.tail[max(0, len(t.tail)-footerSize):])]
 		t.zeros = n - (i + 1)
 	}
 	return n, err
