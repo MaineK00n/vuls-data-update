@@ -11,7 +11,7 @@ type releases struct {
 type Release struct {
 	Moniker  string `json:"moniker,omitempty"`
 	Version  string `json:"version"`
-	IsEOL    bool   `json:"iseol"`
+	IsEOL    *bool  `json:"iseol,omitempty"`
 	Released struct {
 		Timestamp int64  `json:"timestamp"`
 		ISODate   string `json:"isodate"`
