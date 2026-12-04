@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	v2 "github.com/MaineK00n/vuls-data-update/pkg/fetch/nvd/feed/cpematch/v2"
@@ -17,6 +18,7 @@ func TestFetch(t *testing.T) {
 		testdata string
 		// cut has the body of the first response fail partway.
 		cut      bool
+		wantErr  string
 		hasError bool
 	}{
 		{
@@ -37,6 +39,7 @@ func TestFetch(t *testing.T) {
 			// it is read.
 			name:     "empty feed",
 			testdata: "testdata/fixtures/empty.tar.gz",
+			wantErr:  "no file written under",
 			hasError: true,
 		},
 	}
@@ -53,12 +56,17 @@ func TestFetch(t *testing.T) {
 				cut = &utiltest.CutBody{Next: hc.Transport, After: 16, Err: errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer")}
 				hc, retry = &http.Client{Transport: cut}, 1
 			}
-			// The body is spooled in the output directory, as if TMPDIR were
-			// set to it, so the check of what the fetch wrote must not count
-			// the spooled file.
+			// The body is spooled in the output directory, as if the
+			// temporary directory were set to it, so the check of what the
+			// fetch wrote must not count the spooled file. os.TempDir reads
+			// TMPDIR on Unix and TMP on Windows.
 			dir := t.TempDir()
 			t.Setenv("TMPDIR", dir)
+			t.Setenv("TMP", dir)
 			err := v2.Fetch(v2.WithHTTPClient(hc), v2.WithDir(dir), v2.WithRetry(retry))
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("Fetch() error = %v, want it to contain %q", err, tt.wantErr)
+			}
 			if cut != nil && !cut.Cut() {
 				t.Error("no response was cut off")
 			}

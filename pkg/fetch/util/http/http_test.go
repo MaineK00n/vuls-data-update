@@ -276,8 +276,11 @@ func TestBufferBody(t *testing.T) {
 		body string
 		// cut is how many responses are cut off partway through the body
 		// before one is sent whole, with status, or 200 if it is 0.
-		cut          int
-		status       int
+		cut    int
+		status int
+		// wantStatus is the status of the response Get returns, or 0 if it
+		// returns none.
+		wantStatus   int
 		want         string
 		wantRequests int
 		hasError     bool
@@ -289,6 +292,7 @@ func TestBufferBody(t *testing.T) {
 			body:         `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`,
 			buffer:       true,
 			cut:          2,
+			wantStatus:   http.StatusOK,
 			want:         `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`,
 			wantRequests: 3,
 		},
@@ -297,18 +301,20 @@ func TestBufferBody(t *testing.T) {
 			body:         `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`,
 			buffer:       true,
 			cut:          3,
+			wantStatus:   0,
 			wantRequests: 3,
 			hasError:     true,
 		},
 		{
 			// A response that did not succeed is handed on as it is, for the
 			// retry policy to judge by its status, cut body or not: a 403 is
-			// not retried.
+			// not retried, and Get returns it, whose body then fails to read.
 			name:         "buffered, a 403 cut off",
 			buffer:       true,
 			body:         `{"error":"forbidden"}`,
 			cut:          1,
 			status:       http.StatusForbidden,
+			wantStatus:   http.StatusForbidden,
 			wantRequests: 1,
 			hasError:     true,
 		},
@@ -318,6 +324,7 @@ func TestBufferBody(t *testing.T) {
 			name:         "not buffered",
 			body:         `{"updates":[{"alias":"FEDORA-2026-c3ea7d7b0e"}]}`,
 			cut:          1,
+			wantStatus:   http.StatusOK,
 			wantRequests: 1,
 			hasError:     true,
 		},
@@ -350,15 +357,20 @@ func TestBufferBody(t *testing.T) {
 			}
 			client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(hc), utilhttp.WithClientRetryMax(2), utilhttp.WithClientRetryWaitMin(time.Millisecond), utilhttp.WithClientRetryWaitMax(time.Millisecond))
 
+			var status int
 			got, err := func() (string, error) {
 				resp, err := client.Get("https://example.com/updates")
 				if err != nil {
 					return "", err
 				}
 				defer resp.Body.Close()
+				status = resp.StatusCode
 				bs, err := io.ReadAll(resp.Body)
 				return string(bs), err
 			}()
+			if status != tt.wantStatus {
+				t.Errorf("status = %d, want %d", status, tt.wantStatus)
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)
