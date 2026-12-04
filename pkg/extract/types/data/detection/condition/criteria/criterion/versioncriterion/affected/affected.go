@@ -37,7 +37,8 @@ type Affected struct {
 	Published *Published `json:"published,omitempty"`
 }
 
-// Published is the vendor's statement of the fix, as published, at most
+// Published is the vendor's statement of the fix, or that none is needed, as
+// published, at most
 // re-rendered (a note's title and text joined, an advisory ID written as its
 // errata page); it never holds a reason or other text of the extractor's own.
 // A field may hold a comparable version, e.g. an RPM EVR when the package
@@ -48,13 +49,14 @@ type Published struct {
 	// "0:8.0.0-2.module+el8.8.0+16781+9f4724c2", or a module build,
 	// "redis:7-9050020250115104757.9".
 	Fixed string `json:"fixed,omitempty"`
-	// Description is the vendor's own text about the fix, e.g. "Click to Run",
-	// "Release Notes", "Customer Action Required: No", or the product the fix is
-	// for ("Red Hat Enterprise Linux 9.4 Extended Update Support"). A reason the
-	// extractor could not convert the fix goes in the extractor's code comment,
-	// not here.
+	// Description is the vendor's own text about the fix, or about there being
+	// none to apply, e.g. "Click to Run", "Release Notes", "Customer Action
+	// Required: No", or the product the fix is for ("Red Hat Enterprise Linux
+	// 9.4 Extended Update Support"). A reason the extractor could not convert
+	// the fix goes in the extractor's code comment, not here.
 	Description string `json:"description,omitempty"`
-	// URL is the vendor's link for the fix, e.g. an advisory page.
+	// URL is the link for the fix, as the vendor gives it or written from the
+	// vendor's identifier, e.g. an advisory page.
 	URL string `json:"url,omitempty"`
 }
 
