@@ -12,11 +12,11 @@ import (
 	"time"
 
 	"github.com/pkg/errors"
-	"github.com/ulikunitz/xz"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
+	utilxz "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/xz"
 )
 
 const dataURL = "https://security-metadata.canonical.com/osv/osv-all.tar.xz"
@@ -82,7 +82,7 @@ func Fetch(opts ...Option) error {
 		return errors.Errorf("error response with status code %d", resp.StatusCode)
 	}
 
-	xr, err := xz.NewReader(resp.Body)
+	xr, err := utilxz.NewReader(resp.Body)
 	if err != nil {
 		return errors.Wrap(err, "create xz reader")
 	}
@@ -159,6 +159,12 @@ func Fetch(opts ...Option) error {
 		default:
 			return errors.Errorf("unexpected ID prefix. expected: %q, actual: %q", []string{"UBUNTU-CVE-", "USN-", "LSN-"}, a.ID)
 		}
+	}
+
+	// The tar reader stops at the end of the archive. Reading the xz stream to
+	// its end is what makes a stream cut off or damaged after it an error.
+	if _, err := io.Copy(io.Discard, xr); err != nil {
+		return errors.Wrap(err, "read the rest of the xz stream")
 	}
 
 	if err := util.EnsureWritten(options.dir); err != nil {
