@@ -20,13 +20,13 @@ import (
 	"github.com/klauspost/compress/zstd"
 	"github.com/pkg/errors"
 	"github.com/schollz/progressbar/v3"
-	"github.com/ulikunitz/xz"
 	"golang.org/x/sync/errgroup"
 	"gopkg.in/yaml.v3"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
+	utilxz "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/xz"
 )
 
 const baseURL = "https://dl.rockylinux.org/"
@@ -535,7 +535,7 @@ func decompress(u string, r io.Reader) (io.ReadCloser, error) {
 		}
 		return gr, nil
 	case strings.HasSuffix(lu, ".xz"):
-		xr, err := xz.NewReader(r)
+		xr, err := utilxz.NewReader(r)
 		if err != nil {
 			return nil, errors.Wrap(err, "create xz reader")
 		}
