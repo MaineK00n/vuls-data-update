@@ -91,6 +91,7 @@ const (
 	MicrosoftMSUC              SourceID = "microsoft-msuc"
 	MicrosoftOfficeC2R         SourceID = "microsoft-office-c2r"
 	MicrosoftProduct           SourceID = "microsoft-product"
+	MicrosoftReleaseInfo       SourceID = "microsoft-releaseinfo"
 	MicrosoftServicing         SourceID = "microsoft-servicing"
 	MicrosoftVulnerability     SourceID = "microsoft-vulnerability"
 	MicrosoftWSUSSCN2          SourceID = "microsoft-wsusscn2"
