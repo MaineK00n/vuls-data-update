@@ -719,7 +719,7 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 		page  string
 		major int
 	}
-	cumulative := make(map[cumulativeLine][][]update)
+	cumulative := make(map[cumulativeLine][]update)
 
 	var links []link
 	for _, group := range byLine {
@@ -741,12 +741,19 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 			continue
 		}
 
+		cl := cumulativeLine{page: group[0].page, major: group[0].major}
+		cumulative[cl] = append(cumulative[cl], group...)
+	}
+	for _, line := range cumulative {
+		slices.SortFunc(line, order)
+
 		// Updates shipped side by side for different architectures share one
 		// place on the line: each replaces the update before them, and the one
-		// after replaces each.
+		// after replaces each. The two lines of a build are walked together
+		// here, since a pair may be split between them.
 		var places [][]update
 		placed := make(map[string]int)
-		for _, u := range group {
+		for _, u := range line {
 			g, ok := parallelUpdates[u.kbID]
 			if ok {
 				if i, seen := placed[g]; seen {
@@ -754,7 +761,7 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 					// between: chained as served, the two would replace each
 					// other's neighbours as well as the one between.
 					if i != len(places)-1 {
-						return nil, errors.Errorf("unexpected parallel updates. expected: KB%s next to the other updates of %q on one line, actual: another update between. page: %s, build: %d, line: %s", u.kbID, g, u.page, u.major, u.kind())
+						return nil, errors.Errorf("unexpected parallel updates. expected: KB%s next to the other updates of %q on one build, actual: another update between. page: %s, build: %d", u.kbID, g, u.page, u.major)
 					}
 					places[i] = append(places[i], u)
 					continue
@@ -763,11 +770,8 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 			}
 			places = append(places, []update{u})
 		}
-		cl := cumulativeLine{page: group[0].page, major: group[0].major}
-		cumulative[cl] = append(cumulative[cl], places...)
-	}
-	for _, places := range cumulative {
-		ls, err := chainCumulative(places, order)
+
+		ls, err := chainCumulative(places)
 		if err != nil {
 			return nil, errors.Wrap(err, "chain cumulative updates")
 		}
@@ -835,7 +839,7 @@ type link struct{ older, newer string }
 var oneLineSince = time.Date(2019, time.October, 1, 0, 0, 0, 0, time.UTC)
 
 // chainCumulative links the places of one build's monthly and optional lines,
-// each place the updates that share it.
+// in order, each place the updates that share it.
 //
 // A place released before oneLineSince links from the place before it on its
 // own line, and one released since from the latest place of either: that is the
@@ -848,9 +852,7 @@ var oneLineSince = time.Date(2019, time.October, 1, 0, 0, 0, 0, time.UTC)
 // A KB listed again since, with an update of the other line between, would
 // supersede and be superseded by that update at once, as one listed twice on
 // its own line would (see chain), so it fails too.
-func chainCumulative(places [][]update, order func(x, y update) int) ([]link, error) {
-	slices.SortFunc(places, func(x, y []update) int { return order(x[0], y[0]) })
-
+func chainCumulative(places [][]update) ([]link, error) {
 	var links []link
 	latest := make(map[string]int)
 	at := make(map[string]int)
@@ -963,11 +965,9 @@ func chainHotpatch(group []update) []link {
 // parallelUpdates groups updates Microsoft shipped side by side for different
 // architectures with none in common, which therefore do not replace one another
 // however their builds run. Each is keyed by KB ID, and the KBs of one group
-// share a value. Over the edges on the pages as served on 2026-10-27, checked
-// against the architectures the Update Catalog lists, this pair is the only one
-// sharing no architecture. KB5014697 (x64) and KB5016138 (ARM64), Windows 11
-// 21H2 in June 2022, are a split too, but filed under B and OOB they sit on
-// different lines, each between updates for both, and are left there.
+// share a value. Over the edges on the pages as served on 2026-12-03, checked
+// against the architectures the Update Catalog lists, these two pairs are the
+// only ones sharing no architecture.
 var parallelUpdates = map[string]string{
 	// Windows 10 Version 1709, January 2018: KB4073290 (16299.194, January
 	// 17th) is for x64-based systems and KB4073291 (16299.201, January 18th)
@@ -975,4 +975,12 @@ var parallelUpdates = map[string]string{
 	// (16299.214) after them is for both.
 	"4073290": "2018-01 1709",
 	"4073291": "2018-01 1709",
+
+	// Windows 11 Version 21H2, June 2022: KB5014697 (22000.739, June 14th) is
+	// for x64-based systems and KB5016138 (22000.740, June 20th) for
+	// ARM64-based ones; KB5014668 (22000.778) after them is for both. The one is
+	// filed under B and the other under OOB, and they would be split between
+	// two lines before October 2019.
+	"5014697": "2022-06 21H2",
+	"5016138": "2022-06 21H2",
 }

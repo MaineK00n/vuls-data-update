@@ -267,6 +267,7 @@ func TestExtractCadence(t *testing.T) {
 	tests := []struct {
 		name           string
 		articles       []article
+		kb             string
 		wantSupersedes []microsoftkbSupersedesTypes.Supersedes
 	}{
 		{
@@ -276,6 +277,7 @@ func TestExtractCadence(t *testing.T) {
 				{name: "2017/06/june-27-2017-kb5900002-os-build-15063-447", title: "June 27, 2017—KB5900002 (OS Build 15063.447)"},
 				{name: "2017/07/july-11-2017-kb5900003-os-build-15063-483", title: "July 11, 2017—KB5900003 (OS Build 15063.483)"},
 			},
+			kb:             "5900003",
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900001"}},
 		},
 		{
@@ -285,6 +287,7 @@ func TestExtractCadence(t *testing.T) {
 				{name: "2019/10/october-24-2019-kb5900002-os-build-18362-449", title: "October 24, 2019—KB5900002 (OS Build 18362.449)"},
 				{name: "2019/11/november-12-2019-kb5900003-os-build-18362-476", title: "November 12, 2019—KB5900003 (OS Build 18362.476)"},
 			},
+			kb:             "5900003",
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
 		},
 		{
@@ -297,7 +300,22 @@ func TestExtractCadence(t *testing.T) {
 				{name: "2019/09/september-26-2019-kb5900002-os-build-18362-387", title: "September 26, 2019—KB5900002 (OS Build 18362.387)"},
 				{name: "2019/10/october-8-2019-kb5900003-os-build-18362-418", title: "October 8, 2019—KB5900003 (OS Build 18362.418)"},
 			},
+			kb:             "5900003",
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900001"}, {KBID: "5900002"}},
+		},
+		{
+			// KB5014697 is for x64-based systems and KB5016138 for ARM64-based
+			// ones: the one does not replace the other, and the Preview after
+			// them replaces both.
+			name: "updates shipped side by side for different architectures share their place",
+			articles: []article{
+				{name: "2022/05/may-24-2022-kb5014019-os-build-22000-708-preview", title: "May 24, 2022—KB5014019 (OS Build 22000.708) Preview"},
+				{name: "2022/06/june-14-2022-kb5014697-os-build-22000-739", title: "June 14, 2022—KB5014697 (OS Build 22000.739)"},
+				{name: "2022/06/june-20-2022-kb5016138-os-build-22000-740-out-of-band", title: "June 20, 2022—KB5016138 (OS Build 22000.740) Out-of-band"},
+				{name: "2022/06/june-23-2022-kb5014668-os-build-22000-778-preview", title: "June 23, 2022—KB5014668 (OS Build 22000.778) Preview"},
+			},
+			kb:             "5014668",
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5014697"}, {KBID: "5016138"}},
 		},
 	}
 	for _, tt := range tests {
@@ -325,7 +343,7 @@ func TestExtractCadence(t *testing.T) {
 				t.Fatal("unexpected error:", err)
 			}
 
-			bs, err := os.ReadFile(filepath.Join(dir, "microsoftkb", "5900xxx", "5900003.json"))
+			bs, err := os.ReadFile(filepath.Join(dir, "microsoftkb", fmt.Sprintf("%sxxx", tt.kb[:len(tt.kb)-3]), fmt.Sprintf("%s.json", tt.kb)))
 			if err != nil {
 				t.Fatal("unexpected error:", err)
 			}
