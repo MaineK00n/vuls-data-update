@@ -599,6 +599,20 @@ const (
 	trackUnknown      = ""
 )
 
+// parallelUpdates groups updates Microsoft shipped side by side for different
+// architectures with none in common, which therefore do not replace one another
+// however their builds run. Each is keyed by KB ID, and the KBs of one group
+// share a value. releaseinfo names the same pairs, of which this is the one the
+// articles carry.
+var parallelUpdates = map[string]string{
+	// Windows 11 Version 21H2, June 2022: KB5014697 (22000.739, June 14th) is
+	// for x64-based systems and KB5016138 (22000.740, June 20th) for
+	// ARM64-based ones, as the Update Catalog lists them; KB5014668 (22000.778)
+	// after them is for both.
+	"5014697": "2022-06 21H2",
+	"5016138": "2022-06 21H2",
+}
+
 // oneLineSince is when a build line's monthly and optional releases became one
 // line, as releaseinfo finds it.
 var oneLineSince = time.Date(2019, time.October, 1, 0, 0, 0, 0, time.UTC)
@@ -737,25 +751,45 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 		slices.SortFunc(group, func(x, y article) int {
 			return cmp.Or(cmp.Compare(revision(x), revision(y)), x.date.Compare(y.date), cmp.Compare(x.kbID, y.kbID))
 		})
-		// An article released before oneLineSince links from the one before it
-		// on its own line, and one released since from the latest of either:
-		// the one before it by revision, and, where that is an optional one
-		// released before oneLineSince, the monthly one before that as well,
-		// which nothing would supersede otherwise.
-		latest := make(map[bool]article)
+		// Articles shipped side by side for different architectures share one
+		// place on the line: each replaces the one before them, and the one
+		// after replaces each. One found apart from the rest of its group is
+		// left a place of its own, and warned about.
+		var places [][]article
 		for _, a := range group {
-			monthly := isPatchTuesday(a.date)
+			if g, ok := parallelUpdates[a.kbID]; ok && len(places) > 0 {
+				if last := places[len(places)-1]; parallelUpdates[last[0].kbID] == g {
+					places[len(places)-1] = append(last, a)
+					continue
+				}
+				if slices.ContainsFunc(places, func(p []article) bool { return parallelUpdates[p[0].kbID] == g }) {
+					slog.Warn("parallel updates apart on a build line, chained as served", slog.String("series", bl.series), slog.Int("build", bl.major), slog.String("kb", a.kbID), slog.String("group", g))
+				}
+			}
+			places = append(places, []article{a})
+		}
+
+		// A place released before oneLineSince links from the one before it on
+		// its own line, and one released since from the latest of either: the
+		// one before it by revision, and, where that is an optional one released
+		// before oneLineSince, the monthly one before that as well, which
+		// nothing would supersede otherwise.
+		latest := make(map[bool][]article)
+		for _, p := range places {
+			monthly := isPatchTuesday(p[0].date)
+			var olders []article
 			switch {
-			case a.date.Before(oneLineSince):
-				if older, ok := latest[monthly]; ok {
-					links = append(links, link{older: older.kbID, newer: a.kbID})
-				}
-				latest[monthly] = a
+			case p[0].date.Before(oneLineSince):
+				olders = latest[monthly]
+				latest[monthly] = p
 			default:
-				for _, older := range latest {
-					links = append(links, link{older: older.kbID, newer: a.kbID})
+				olders = slices.Concat(latest[true], latest[false])
+				latest[true], latest[false] = p, p
+			}
+			for _, older := range olders {
+				for _, newer := range p {
+					links = append(links, link{older: older.kbID, newer: newer.kbID})
 				}
-				latest[true], latest[false] = a, a
 			}
 		}
 	}
