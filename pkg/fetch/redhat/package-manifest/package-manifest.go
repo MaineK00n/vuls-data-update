@@ -210,18 +210,21 @@ type page struct {
 // name would not be read, and its tables would be missing without a word. No
 // origin/ at all is no page; any other error, from the walk too, is returned.
 func findPages(origin string) ([]page, error) {
-	// WalkDir does not follow its root when that is a link, and origin/ is
-	// put in place by hand.
-	root, err := filepath.EvalSymlinks(origin)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil, nil
-		}
-		return nil, errors.Wrapf(err, "resolve %s", origin)
+	// A link is followed nowhere in origin/, nor as origin/ itself: the
+	// cleanup keeps origin/ by its name, and would remove what it links to
+	// when that is elsewhere under the output directory, once its pages
+	// were read.
+	switch fi, err := os.Lstat(origin); {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, nil
+	case err != nil:
+		return nil, errors.Wrapf(err, "lstat %s", origin)
+	case fi.Mode()&fs.ModeSymlink != 0:
+		return nil, errors.Errorf("unexpected origin/. expected: %s, actual: %s", "a directory", "a link")
 	}
 
 	var pages []page
-	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(origin, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -232,7 +235,7 @@ func findPages(origin string) ([]page, error) {
 			return errors.Errorf("unexpected entry. expected: %s, actual: %q", "a page, as a .html file", path)
 		}
 
-		rel, err := filepath.Rel(root, path)
+		rel, err := filepath.Rel(origin, path)
 		if err != nil {
 			return errors.Wrapf(err, "rel %s", path)
 		}
@@ -241,7 +244,7 @@ func findPages(origin string) ([]page, error) {
 
 		return nil
 	}); err != nil {
-		return nil, errors.Wrapf(err, "walk %s", root)
+		return nil, errors.Wrapf(err, "walk %s", origin)
 	}
 	slices.SortFunc(pages, comparePages)
 

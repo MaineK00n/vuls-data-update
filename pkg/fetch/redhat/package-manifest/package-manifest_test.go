@@ -170,33 +170,28 @@ func TestFetch(t *testing.T) {
 	}
 }
 
-// TestFetch_linkedOrigin checks that origin/ may be a link to the directory
-// that holds the pages, as one put in place by hand may be.
+// TestFetch_linkedOrigin checks that an origin/ that is a link is refused,
+// and the tree left as it was. The cleanup keeps origin/ by its name, so it
+// would remove the pages a link points to elsewhere under the output
+// directory, after they were read, and the run would pass.
 func TestFetch_linkedOrigin(t *testing.T) {
-	pages, dir := t.TempDir(), t.TempDir()
-	if err := os.CopyFS(pages, os.DirFS(filepath.Join("testdata", "fixtures", "happy", "origin"))); err != nil {
+	dir := t.TempDir()
+	if err := os.CopyFS(filepath.Join(dir, "saved"), os.DirFS(filepath.Join("testdata", "fixtures", "happy", "origin"))); err != nil {
 		t.Fatalf("copy the pages: %v", err)
 	}
-	if err := os.Symlink(pages, filepath.Join(dir, "origin")); err != nil {
+	if err := os.Symlink("saved", filepath.Join(dir, "origin")); err != nil {
 		t.Fatalf("link origin/: %v", err)
 	}
 
-	if err := packageManifest.Fetch(packageManifest.WithDir(dir)); err != nil {
-		t.Fatal("unexpected error:", err)
+	err := packageManifest.Fetch(packageManifest.WithDir(dir))
+	if err == nil || !strings.Contains(err.Error(), "unexpected origin/. expected: a directory, actual: a link") {
+		t.Errorf("Fetch() error = %v, want it to contain %q", err, "unexpected origin/. expected: a directory, actual: a link")
 	}
 
-	// The link is left as it is. It is replaced by what it links to, so that
-	// the tree can be compared with happy's.
-	if target, err := os.Readlink(filepath.Join(dir, "origin")); err != nil || target != pages {
-		t.Fatalf("origin/ after the run: link to %q, %v. want a link to %q", target, err, pages)
+	if target, err := os.Readlink(filepath.Join(dir, "origin")); err != nil || target != "saved" {
+		t.Errorf("origin/ after the run: a link to %q, %v. want a link to %q", target, err, "saved")
 	}
-	if err := os.Remove(filepath.Join(dir, "origin")); err != nil {
-		t.Fatalf("remove the link: %v", err)
-	}
-	if err := os.CopyFS(filepath.Join(dir, "origin"), os.DirFS(pages)); err != nil {
-		t.Fatalf("copy the pages: %v", err)
-	}
-	if err := utiltest.Diff(filepath.Join("testdata", "golden", "happy"), dir); err != nil {
+	if err := utiltest.Diff(filepath.Join("testdata", "fixtures", "happy", "origin"), filepath.Join(dir, "saved")); err != nil {
 		t.Error("unexpected error:", err)
 	}
 }
