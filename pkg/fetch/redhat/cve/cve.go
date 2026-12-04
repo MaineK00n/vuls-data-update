@@ -175,9 +175,10 @@ func checkCVE(ctx context.Context, resp *http.Response, err error) (bool, error)
 	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry || err != nil {
 		return shouldRetry, errors.Wrap(err, "retry policy")
 	}
-	// Another status is left to the continuation, its body unread: a 403 is
-	// not retried, and a 429 keeps its Retry-After for the backoff, whether
-	// or not their bodies arrive whole.
+	// A status the policy did not retry above (a 403, say) is left to the
+	// continuation, its body unread, so it fails on its status whether or not
+	// its body arrives whole. Nor is the body of one the policy retries (a
+	// 429, a 503) read anywhere, so the backoff gets its Retry-After.
 	if resp.StatusCode != http.StatusOK {
 		return false, nil
 	}
