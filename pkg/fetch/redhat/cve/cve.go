@@ -114,7 +114,7 @@ func Fetch(opts ...Option) error {
 
 	// The CVEs are asked for with a client of their own, as checkCVE wants an
 	// object where the pages of the list are arrays.
-	cveClient := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(options.httpClient)), utilhttp.WithClientCheckRetry(checkCVE))
+	cveClient := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient), utilhttp.WithClientCheckRetry(checkCVE))
 
 	slog.Info("Fetch RedHat CVEs")
 	if err := cveClient.PipelineGet(urls, options.concurrency, options.wait, false, func(resp *http.Response) error {
@@ -175,15 +175,21 @@ func checkCVE(ctx context.Context, resp *http.Response, err error) (bool, error)
 	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry || err != nil {
 		return shouldRetry, errors.Wrap(err, "retry policy")
 	}
+	// Another status is left to the continuation, its body unread: a 403 is
+	// not retried, and a 429 keeps its Retry-After for the backoff, whether
+	// or not their bodies arrive whole.
 	if resp.StatusCode != http.StatusOK {
 		return false, nil
 	}
 
-	// utilhttp.BufferBody has read the body ahead, so reading it here only
-	// copies it, and it is put back for whatever reads it next.
+	// A 200's body is read here, within the retry loop, so that one cut off
+	// partway is asked for again too. It is put back for the continuation.
 	bs, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return true, errors.Wrap(err, "read response body")
+	}
+	if err := resp.Body.Close(); err != nil {
+		return true, errors.Wrap(err, "close response body")
 	}
 	resp.Body = io.NopCloser(bytes.NewReader(bs))
 
