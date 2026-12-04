@@ -51,7 +51,13 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// cut off in the index
 			name:     "truncated-xz",
+			hasError: true,
+		},
+		{
+			// cut off right after its one block, before the index and footer
+			name:     "truncated-xz-index",
 			hasError: true,
 		},
 		{
@@ -62,6 +68,12 @@ func TestFetch(t *testing.T) {
 		{
 			// v7.x/ is served, but holds no link the fetcher reads
 			name:     "unexpected-listing",
+			hasError: true,
+		},
+		{
+			// eol with the listing of pub/linux/kernel/ cut off after v2.6/,
+			// leaving v4.x/ out
+			name:     "truncated-listing",
 			hasError: true,
 		},
 		{
