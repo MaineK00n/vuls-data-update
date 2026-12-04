@@ -28,20 +28,35 @@
 //   - The build's major part, which is the release: an update to 22621 has
 //     nothing to do with one to 26100.
 //
-//   - The cadence letter. A build line runs two lines at once and only one of
-//     them carries it. B is the second Tuesday, and is what the following month
-//     builds on; C and D are the optional previews of the weeks after it, and
-//     OOB is out-of-band. Those carry the same fixes to the same build without
-//     the next month's update ever taking them up, and Microsoft's revision
-//     numbers interleave the two, so ordering by revision alone threads them
-//     into one chain.
+//   - The cadence letter, until October 2019. B is the second Tuesday; C and D
+//     are the optional previews of the weeks after it, and OOB is out-of-band.
+//     Until then a build line ran two lines at once: B was what the following
+//     month built on, and the optional releases carried the same fixes to the
+//     same build without the next month's update ever taking them up. Since
+//     then it runs one, and every update supersedes the one before it by
+//     revision, whatever its letter.
 //
-// The servicing source splits that last one by asking whether the release date
-// falls on a second Tuesday, which is a reading of the calendar rather than of
-// what Microsoft said. Over the 1,944 rows these three pages carry, the letter
-// and the calendar disagree 18 times: twelve B releases did not ship on a second
-// Tuesday, and three D and three OOB releases did. Reading the letter puts all
-// eighteen on the line Microsoft filed them under.
+//     The Update Catalog records both. Taking every pair of updates adjacent by
+//     revision on one build line of these pages (2026-12-03) whose letters
+//     differ, B next to C, D or OOB, and looking the two up in it, it records
+//     the newer replacing the older for 3 of the 65 released before 2019-05,
+//     none of them on 15063, 16299 or 17134, and for 394 of the 405 released
+//     from 2019-10, on all 18 builds from 14393 to 28000 -- KB5132061 (2026-11
+//     B) replacing KB5127936 (2026-10 D) and KB5134133 (2026-10 OOB) as well as
+//     KB5127648 (2026-10 B). It records none of the other 11 the other way
+//     round. It holds both KBs of no such pair released from 2019-05 to
+//     2019-09, so the change is somewhere in those months; October is the
+//     first it shows, and the date an update was released decides how it is
+//     chained. The Catalog drops these edges as it expires the KBs, which is
+//     why this source carries them.
+//
+// Before October 2019 the servicing source tells the two lines apart by asking
+// whether the release date falls on a second Tuesday, which is a reading of
+// the calendar rather than of what Microsoft said. Over the 1,944 rows these
+// three pages carry, the letter and the calendar disagree 18 times: twelve B
+// releases did not ship on a second Tuesday, and three D and three OOB releases
+// did. Reading the letter puts all eighteen on the line Microsoft filed them
+// under.
 //
 // A and E appear seven times between them, first-week and fifth-week releases
 // from 2015 and 2016, and none of the seven is a second Tuesday. They are
@@ -257,19 +272,21 @@ func Extract(args string, opts ...Option) error {
 		return errors.Wrapf(err, "remove %s", options.dir)
 	}
 
-	// A release whose updates all landed on one line is a line that was not
-	// split. Every release Microsoft has run for a full month has both -- a
-	// second-Tuesday cumulative update and something optional after it -- so one
-	// with only monthly rows means the letters stopped being read, and one with
-	// no monthly rows means they stopped being read the other way. Neither shows
-	// in the output: the KBs are all there, chained into one long line that
-	// looks exactly like a right one.
+	// A release whose updates before October 2019 all landed on one line is a
+	// line that was not split. Every release Microsoft ran for a full month
+	// then has both -- a second-Tuesday cumulative update and something
+	// optional after it -- so one with only monthly rows means the letters
+	// stopped being read, and one with no monthly rows means they stopped being
+	// read the other way. Neither shows in the output: the KBs are all there,
+	// chained into one long line that looks exactly like a right one. The
+	// updates since are one line whatever their letters, so they are not
+	// counted.
 	//
 	// A release of fewer than three updates is not counted. 26H1 opened with
 	// two and was neither wrong nor finished.
 	kinds := make(map[string]map[string]int)
 	for _, u := range us {
-		if u.hotpatch {
+		if u.hotpatch || !u.date.Before(oneLineSince) {
 			continue
 		}
 		if kinds[u.release] == nil {
@@ -683,22 +700,30 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 		byLine[bl] = append(byLine[bl], u)
 	}
 
+	// Two updates do share a revision, where Microsoft has shipped a build
+	// twice off the same cadence. The release date decides those, and the KB
+	// number only where even that ties -- ordering by the number alone would be
+	// right by the accident that Microsoft allocates them in order, and wrong
+	// the first time it does not. A row whose date could not be read has none
+	// to compare, rather than the oldest: read as the zero time it would be put
+	// first and superseded by the other, whichever came first.
+	order := func(x, y update) int {
+		byDate := 0
+		if !x.date.IsZero() && !y.date.IsZero() {
+			byDate = x.date.Compare(y.date)
+		}
+		return cmp.Or(cmp.Compare(x.revision, y.revision), byDate, cmp.Compare(x.kbID, y.kbID))
+	}
+
+	type cumulativeLine struct {
+		page  string
+		major int
+	}
+	cumulative := make(map[cumulativeLine][][]update)
+
 	var links []link
 	for _, group := range byLine {
-		// Two updates do share a revision, where Microsoft has shipped a build
-		// twice off the same cadence. The release date decides those, and the KB
-		// number only where even that ties -- ordering by the number alone would
-		// be right by the accident that Microsoft allocates them in order, and
-		// wrong the first time it does not. A row whose date could not be read
-		// has none to compare, rather than the oldest: read as the zero time it
-		// would be put first and superseded by the other, whichever came first.
-		slices.SortFunc(group, func(x, y update) int {
-			byDate := 0
-			if !x.date.IsZero() && !y.date.IsZero() {
-				byDate = x.date.Compare(y.date)
-			}
-			return cmp.Or(cmp.Compare(x.revision, y.revision), byDate, cmp.Compare(x.kbID, y.kbID))
-		})
+		slices.SortFunc(group, order)
 		// A KB occupies one place on a line. Listed twice with another update
 		// between -- re-released at a later build -- it would supersede and be
 		// superseded by that update at once, and which place is the real one is
@@ -738,13 +763,15 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 			}
 			places = append(places, []update{u})
 		}
-		for i := 1; i < len(places); i++ {
-			for _, older := range places[i-1] {
-				for _, newer := range places[i] {
-					links = append(links, link{older: older.kbID, newer: newer.kbID})
-				}
-			}
+		cl := cumulativeLine{page: group[0].page, major: group[0].major}
+		cumulative[cl] = append(cumulative[cl], places...)
+	}
+	for _, places := range cumulative {
+		ls, err := chainCumulative(places, order)
+		if err != nil {
+			return nil, errors.Wrap(err, "chain cumulative updates")
 		}
+		links = append(links, ls...)
 	}
 
 	kbs := make(map[string]*microsoftkbTypes.KB, len(us))
@@ -800,6 +827,68 @@ func chain(us []update) ([]microsoftkbTypes.KB, error) {
 // link is one supersedence edge, from the update replaced to the one replacing
 // it.
 type link struct{ older, newer string }
+
+// oneLineSince is when a build line's monthly and optional releases became one
+// line. Before it, the next month's update did not take up an optional one; from
+// it, every update supersedes the one before it by revision, whatever its
+// cadence. See the package documentation.
+var oneLineSince = time.Date(2019, time.October, 1, 0, 0, 0, 0, time.UTC)
+
+// chainCumulative links the places of one build's monthly and optional lines,
+// each place the updates that share it.
+//
+// A place released before oneLineSince links from the place before it on its
+// own line, and one released since from the latest place of either: that is the
+// place before it by revision, and, where that is an optional one released
+// before oneLineSince, the monthly one before that as well, which nothing would
+// supersede otherwise. A place whose date could not be read is taken as released
+// before: it still links from its own line, and the place after it links from
+// the other line as well, an edge the chain carries anyway.
+//
+// A KB listed again since, with an update of the other line between, would
+// supersede and be superseded by that update at once, as one listed twice on
+// its own line would (see chain), so it fails too.
+func chainCumulative(places [][]update, order func(x, y update) int) ([]link, error) {
+	slices.SortFunc(places, func(x, y []update) int { return order(x[0], y[0]) })
+
+	var links []link
+	latest := make(map[string]int)
+	at := make(map[string]int)
+	for i, p := range places {
+		k := p[0].kind()
+		var olders []int
+		switch {
+		case p[0].date.Before(oneLineSince):
+			if j, ok := latest[k]; ok {
+				olders = []int{j}
+			}
+			latest[k] = i
+		default:
+			for _, l := range []string{kindMonthly, kindOptional} {
+				if j, ok := latest[l]; ok && !slices.Contains(olders, j) {
+					olders = append(olders, j)
+				}
+			}
+			for _, u := range p {
+				if j, ok := at[u.kbID]; ok && !slices.Contains(olders, j) {
+					return nil, errors.Errorf("KB%s is listed twice on one line with another update between. page: %s, build: %d, revisions: %d.%d, %d.%d", u.kbID, u.page, u.major, u.major, places[j][0].revision, u.major, u.revision)
+				}
+			}
+			latest[kindMonthly], latest[kindOptional] = i, i
+		}
+		for _, u := range p {
+			at[u.kbID] = i
+		}
+		for _, j := range olders {
+			for _, older := range places[j] {
+				for _, newer := range p {
+					links = append(links, link{older: older.kbID, newer: newer.kbID})
+				}
+			}
+		}
+	}
+	return links, nil
+}
 
 // chainHotpatch links one hotpatch calendar's line.
 //

@@ -53,7 +53,7 @@ import (
 // May's hotpatch at .32772, so a chain that took "not the second Tuesday" for
 // one line would splice an out-of-band cumulative update into the middle of a
 // hotpatch quarter. Its predecessor is January's out-of-band release, 462
-// revisions below it.
+// revisions below it, and June's cumulative update supersedes it.
 //
 // The Server 2025 RTM row names no KB, being the release rather than an update
 // to it. Rows like that are not the hotpatch calendars' alone.
@@ -69,6 +69,11 @@ import (
 // their builds -- the July 28th preview at .8973 supersedes the July 18th
 // out-of-band at .8894 -- so a chain that fell back on the number would invert
 // them.
+//
+// The monthly and the optional lines are one since October 2019, so KB5121767,
+// out-of-band at .8894, supersedes July's security update KB5101650 below it,
+// and the preview after it is superseded by August's KB5121003. 1709's January
+// 2018 is before then, and its two lines stay apart.
 //
 // One hotpatch row names no KB, being a month the calendar has reached and
 // Microsoft has not shipped; one carries a cell more than its header names; one
@@ -771,6 +776,159 @@ func TestChain(t *testing.T) {
 			},
 			want: map[string][]string{"4073290": {"4051963"}, "4073291": {"4051963"}, "4058258": {"4073290", "4073291"}},
 		},
+		{
+			name: "since October 2019 the monthly and the optional lines are one",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 100,
+					Date:     time.Date(2019, time.October, 8, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 101,
+					Date:     time.Date(2019, time.October, 24, 0, 0, 0, 0, time.UTC),
+					Letter:   "D",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000003",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 102,
+					Date:     time.Date(2019, time.November, 12, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+			},
+			want: map[string][]string{"5000002": {"5000001"}, "5000003": {"5000002"}},
+		},
+		{
+			// Before October 2019 the next month's update did not take up an optional
+			// one.
+			name: "before October 2019 the monthly and the optional lines stay apart",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 100,
+					Date:     time.Date(2018, time.January, 9, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 101,
+					Date:     time.Date(2018, time.January, 23, 0, 0, 0, 0, time.UTC),
+					Letter:   "C",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000003",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 102,
+					Date:     time.Date(2018, time.February, 13, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000004",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 103,
+					Date:     time.Date(2018, time.February, 27, 0, 0, 0, 0, time.UTC),
+					Letter:   "C",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+			},
+			want: map[string][]string{"5000003": {"5000001"}, "5000004": {"5000002"}},
+		},
+		{
+			// The September preview is the latest update below October's, and September's
+			// security update would be superseded by nothing were October's to take
+			// only the preview.
+			name: "the first update since October 2019 supersedes the latest of both lines",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 100,
+					Date:     time.Date(2019, time.September, 10, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 101,
+					Date:     time.Date(2019, time.September, 24, 0, 0, 0, 0, time.UTC),
+					Letter:   "C",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000003",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 1903",
+					Major:    18362,
+					Revision: 102,
+					Date:     time.Date(2019, time.October, 8, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+			},
+			want: map[string][]string{"5000003": {"5000001", "5000002"}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -910,6 +1068,54 @@ func TestChainParallelApart(t *testing.T) {
 			Hotpatch: false,
 			Baseline: false,
 			Raw:      "windows-11.json",
+		},
+	}); err == nil {
+		t.Error("chain(). expected error has not occurred")
+	}
+}
+
+// Since October 2019 a KB listed again with an update of the other line
+// between would supersede and be superseded by that update at once.
+func TestChainListedAgainAcrossLines(t *testing.T) {
+	if _, err := releaseinfo.Chain([]releaseinfo.Update{
+		{
+			KBID:     "5000001",
+			URL:      "",
+			Page:     "windows-10",
+			Release:  "Windows 10 Version 1903",
+			Major:    18362,
+			Revision: 100,
+			Date:     time.Date(2026, time.January, 13, 0, 0, 0, 0, time.UTC),
+			Letter:   "B",
+			Hotpatch: false,
+			Baseline: false,
+			Raw:      "windows-10.json",
+		},
+		{
+			KBID:     "5000002",
+			URL:      "",
+			Page:     "windows-10",
+			Release:  "Windows 10 Version 1903",
+			Major:    18362,
+			Revision: 101,
+			Date:     time.Date(2026, time.January, 27, 0, 0, 0, 0, time.UTC),
+			Letter:   "D",
+			Hotpatch: false,
+			Baseline: false,
+			Raw:      "windows-10.json",
+		},
+		{
+			KBID:     "5000001",
+			URL:      "",
+			Page:     "windows-10",
+			Release:  "Windows 10 Version 1903",
+			Major:    18362,
+			Revision: 102,
+			Date:     time.Date(2026, time.February, 10, 0, 0, 0, 0, time.UTC),
+			Letter:   "B",
+			Hotpatch: false,
+			Baseline: false,
+			Raw:      "windows-10.json",
 		},
 	}); err == nil {
 		t.Error("chain(). expected error has not occurred")
