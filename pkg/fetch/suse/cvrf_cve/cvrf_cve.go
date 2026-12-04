@@ -138,7 +138,10 @@ func Fetch(opts ...Option) error {
 // that ends partway through (as one still being written upstream, or one cut
 // off on the way), and an XML file in it that ends partway through.
 func checkRetry(ctx context.Context, resp *http.Response, err error) (bool, error) {
-	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry {
+	// The policy settles every request that failed, retried or not, such as
+	// one whose context was cancelled: only a response it has nothing to say
+	// about goes on, and that has one.
+	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry || err != nil {
 		return shouldRetry, errors.Wrap(err, "retry policy")
 	}
 
