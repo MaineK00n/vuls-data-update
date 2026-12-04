@@ -34,9 +34,10 @@ import (
 //   - A build tells its minor release by its release. A kernel build (a binary
 //     package with the release of a kernel package, see kernelPackages) is
 //     numbered by minor in the first component, e.g. 611 in
-//     5.14.0-611.49.1.el9_7, so all builds of minor N lie in [E:V-N, E:V-(N+1)). Any other package carries the minor
-//     in the dist tag of its z-stream builds, e.g. el9_8 in 7.76.1-40.el9_8.8,
-//     and the later builds of minor N made from the same release B lie in
+//     5.14.0-611.49.1.el9_7, so all builds of minor N lie in
+//     [E:V-N, E:V-(N+1)). Any other package carries the minor in the dist tag
+//     of its z-stream builds, e.g. el9_8 in 7.76.1-40.el9_8.8, and the later
+//     builds of minor N made from the same release B lie in
 //     [E:V-B.elM_N, E:V-B.elM_(N+1)).
 //   - The own fix F_N of minor N is the greatest fixed version of the package
 //     on the architecture among the fixes of minor N, in any stream: the data
