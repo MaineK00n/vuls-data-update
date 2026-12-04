@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"path"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/fortinet/cvrf"
@@ -17,6 +18,8 @@ func TestFetch(t *testing.T) {
 		name     string
 		args     []string
 		hasError bool
+		// wantErr, if set, is a part of the error's message.
+		wantErr string
 	}{
 		{
 			name: "happy path",
@@ -28,9 +31,40 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// A bot check of about 2.4 KB: only its start is quoted.
 			name:     "text/html",
 			args:     []string{"FG-IR-24-259"},
 			hasError: true,
+			wantErr:  `unexpected media type "text/html". response body, cut to 512 bytes: "<html>\n<head></head>\n<body>\n<script`,
+		},
+		{
+			// A page shorter than that is quoted whole.
+			name:     "text/html, short",
+			args:     []string{"FG-IR-24-260"},
+			hasError: true,
+			wantErr:  `unexpected media type "text/html". response body: "<html><body>Forbidden</body></html>"`,
+		},
+		{
+			// One byte more than is quoted: the quote ends after 512.
+			name:     "text/html, 513 bytes",
+			args:     []string{"FG-IR-24-262"},
+			hasError: true,
+			wantErr:  fmt.Sprintf("response body, cut to 512 bytes: %q", strings.Repeat("a", 512)),
+		},
+		{
+			// Exactly as much as is quoted: the whole body, not cut.
+			name:     "text/html, 512 bytes",
+			args:     []string{"FG-IR-24-263"},
+			hasError: true,
+			wantErr:  fmt.Sprintf("response body: %q", strings.Repeat("a", 512)),
+		},
+		{
+			// A page cut off within the 513 bytes that are read fails on
+			// reading it, not on its media type with whatever was read.
+			name:     "text/html, cut off",
+			args:     []string{"FG-IR-24-261"},
+			hasError: true,
+			wantErr:  `read the body of media type "text/html": unexpected EOF`,
 		},
 		{
 			// A real advisory, with its ID intact and its title emptied: CVRF
@@ -58,12 +92,46 @@ eval(function(p,a,c,k,e,d){e=function(c){return(c<a?'':e(parseInt(c/a)))+((c=c%a
 `); err != nil {
 						t.Errorf("unexpected error: %v", err)
 					}
+				case "FG-IR-24-260":
+					w.Header().Set("Content-Type", "text/html")
+					w.WriteHeader(http.StatusOK)
+					if _, err := fmt.Fprint(w, "<html><body>Forbidden</body></html>"); err != nil {
+						t.Errorf("unexpected error: %v", err)
+					}
+				case "FG-IR-24-262":
+					w.Header().Set("Content-Type", "text/html")
+					w.WriteHeader(http.StatusOK)
+					if _, err := fmt.Fprint(w, strings.Repeat("a", 512)+"b"); err != nil {
+						t.Errorf("unexpected error: %v", err)
+					}
+				case "FG-IR-24-263":
+					w.Header().Set("Content-Type", "text/html")
+					w.WriteHeader(http.StatusOK)
+					if _, err := fmt.Fprint(w, strings.Repeat("a", 512)); err != nil {
+						t.Errorf("unexpected error: %v", err)
+					}
+				case "FG-IR-24-261":
+					// A tenth of the body it announces, and then the
+					// connection is gone.
+					w.Header().Set("Content-Type", "text/html")
+					w.Header().Set("Content-Length", "1000")
+					w.WriteHeader(http.StatusOK)
+					if _, err := fmt.Fprint(w, strings.Repeat("x", 100)); err != nil {
+						t.Errorf("unexpected error: %v", err)
+					}
+					if err := http.NewResponseController(w).Flush(); err != nil {
+						t.Errorf("unexpected error: %v", err)
+					}
+					panic(http.ErrAbortHandler)
 				default:
 					http.ServeFile(w, r, filepath.Join("testdata", "fixtures", fmt.Sprintf("%s.xml", path.Base(r.URL.Path))))
 				}
 			}))
 			dir := t.TempDir()
 			err := cvrf.Fetch(tt.args, cvrf.WithHTTPClient(ts.Client()), cvrf.WithDir(dir), cvrf.WithRetry(0), cvrf.WithConcurrency(1), cvrf.WithWait(0))
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("Fetch() error = %v, want it to contain %q", err, tt.wantErr)
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)
