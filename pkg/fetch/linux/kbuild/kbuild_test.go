@@ -14,26 +14,36 @@ import (
 // The fixture tarballs are made as kernel.org makes its own, so that they start
 // with the same pax global header: a commit of the tree with fixed dates,
 // archived with `git archive --format=tar --prefix=linux-<version>/ HEAD | xz -6 -T1`.
-// Each case serves its fixture directory at the paths of the URLs requested.
+// Each case serves its fixture directory at the paths of the URLs requested,
+// the directories as listings.
 func TestFetch(t *testing.T) {
 	tests := []struct {
 		name     string
-		versions []string
 		existing bool // copy testdata/fixtures/<name>/existing into the output first
 		hasError bool
 	}{
 		{
+			// the branches releases.json lists, found in the listings too
 			name: "happy",
 		},
 		{
 			name: "same-branch",
 		},
 		{
-			name:     "versions",
-			versions: []string{"2.6.32.71", "4.19.325"},
+			// branches releases.json no longer lists, found in the listings
+			// only, 2.6.32 in v2.6/longterm/v2.6.32/
+			name: "eol",
 		},
 		{
+			// 7.3 is at an older release and is fetched again; 4.19 is no
+			// longer found and is left as it is
 			name:     "keep",
+			existing: true,
+		},
+		{
+			// 7.3 is at its latest release, so its tarball (not one here) is
+			// not fetched; only its release.json is written again
+			name:     "reuse",
 			existing: true,
 		},
 		{
@@ -56,16 +66,6 @@ func TestFetch(t *testing.T) {
 			name:     "nothing-released",
 			hasError: true,
 		},
-		{
-			name:     "unexpected-version",
-			versions: []string{"2.4.37"},
-			hasError: true,
-		},
-		{
-			name:     "two-versions-of-a-branch",
-			versions: []string{"4.19.324", "4.19.325"},
-			hasError: true,
-		},
 	}
 
 	for _, tt := range tests {
@@ -81,7 +81,7 @@ func TestFetch(t *testing.T) {
 				}
 			}
 
-			err := kbuild.Fetch(tt.versions, kbuild.WithHTTPClient(ts.Client()), kbuild.WithDir(dir), kbuild.WithRetry(0))
+			err := kbuild.Fetch(kbuild.WithHTTPClient(ts.Client()), kbuild.WithDir(dir), kbuild.WithRetry(0))
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)
