@@ -5102,16 +5102,15 @@ func newCmdRedHatPackageManifest() *cobra.Command {
 
 			To update the tables, save the pages again, put each over the one at
 			its path, and run the fetch again. It never writes origin/, and
-			rebuilds the rest of <dir> from it. In a repository that keeps the
-			pages, such as the raw repository below, commit origin/ with the
-			tables, and push the repository: a run elsewhere reads only the pages
-			pushed. It fails, writing nothing, when
+			rebuilds the rest of <dir> from it. It fails, writing nothing, when
 			origin/ has no page, on anything in origin/ but pages, on a page put at
 			another path than its URL's, naming the path, and on a page with no
 			table, such as the one that lists RHEL 10's repository pages.
 
-			vuls-data-db keeps the pages it reads in origin/ of its raw repository:
-			the last two examples pull the repository and read them.
+			In a repository that keeps the pages, such as the raw repository that
+			vuls-data-db reads them from, commit origin/ with the tables, and push
+			the repository: a run elsewhere reads only the pages pushed. The last
+			two examples pull that repository and read its pages.
 		`),
 		Example: heredoc.Doc(`
 			$ vuls-data-update fetch redhat-package-manifest
