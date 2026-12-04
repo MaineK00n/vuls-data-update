@@ -283,11 +283,25 @@ var errUnknownVariant = errors.New("unknown RHEL CPE variant")
 //
 // A RHEL CPE can name a variant, a repository of the product, as its last
 // part. These variants carry RHEL's own builds, and are accepted like the plain
-// CPE: crb, nfv, realtime, highavailability, resilientstorage, sap, sap_hana
-// and extensions. Since the upstream update of 2026-11-27, many fixes are
-// listed only under them, e.g. the EUS 9.4 kernel fix of CVE-2019-25162,
+// CPE:
+//
+//   - baseos, appstream, crb, nfv, realtime, highavailability, resilientstorage,
+//     sap, sap_hana and extensions, the repositories of RHEL 8 and later. Red
+//     Hat's VEX names cpe:/o:redhat:enterprise_linux:9::baseos and
+//     cpe:/a:redhat:enterprise_linux:9::appstream "Red Hat Enterprise Linux
+//     BaseOS (v. 9)" and "Red Hat Enterprise Linux AppStream (v. 9)" (CVE-2024-6923),
+//     and uses them for the update streams too (rhel_eus:9.2::appstream).
+//   - server, client, workstation and computenode, the variants of RHEL 5 to 7,
+//     which repository-to-cpe maps to the RHEL repositories
+//     (enterprise_linux:7::server to rhel-7-server-rpms, rhel_eus:7.6::server
+//     to rhel-7-server-eus-rpms, ...).
+//
+// Since the upstream update of 2026-11-27, many fixes are listed only under a
+// variant, e.g. the EUS 9.4 kernel fix of CVE-2019-25162,
 // kernel-0:5.14.0-427.57.1.el9_4, only under rhel_eus:9.4::crb, ::nfv and
-// ::realtime.
+// ::realtime. No entry names baseos, appstream, server, client, workstation or
+// computenode as of 2026-12-02; they are accepted so that a later relabel to
+// them is recorded rather than left out.
 //
 // It returns "" for every other CPE, whose entries are left out, being no fix of
 // a RHEL package:
@@ -351,7 +365,8 @@ func rhelMajor(cpe string) (string, error) {
 		return "", errors.Wrapf(errUnknownVariant, "cpe: %q", cpe)
 	}
 	switch ss[6] {
-	case "crb", "nfv", "realtime", "highavailability", "resilientstorage", "sap", "sap_hana", "extensions":
+	case "baseos", "appstream", "crb", "nfv", "realtime", "highavailability", "resilientstorage", "sap", "sap_hana", "extensions",
+		"server", "client", "workstation", "computenode":
 		return major, nil
 	case "fastdatapath", "hypervisor", "hypervisor_power", "supplementary":
 		return "", nil

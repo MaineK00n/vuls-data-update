@@ -28,8 +28,9 @@ func TestExtract(t *testing.T) {
 	}{
 		{
 			// CVE-2026-88893 also lists a package of an unexpected format and
-			// an entry of an unknown RHEL CPE variant, which are skipped with a
-			// warning. CVE-2019-25162 lists the EUS 9.4 kernel fix only under
+			// an entry of an unknown RHEL CPE variant (::nosuchvariant), which
+			// are skipped with a warning, and one of ::appstream, which is
+			// recorded. CVE-2019-25162 lists the EUS 9.4 kernel fix only under
 			// the variants ::crb, ::nfv and ::realtime, which give one
 			// criterion; CVE-2023-30441 only under ::supplementary, which is
 			// left out.
@@ -89,6 +90,15 @@ func TestRHELMajor(t *testing.T) {
 		{name: "rhel_e4s", cpe: "cpe:/a:redhat:rhel_e4s:9.2", want: "9"},
 		{name: "rhel_tus", cpe: "cpe:/o:redhat:rhel_tus:6.6", want: "6"},
 		{name: "rhel_mission_critical", cpe: "cpe:/o:redhat:rhel_mission_critical:6.2", want: "6"},
+		{name: "baseos", cpe: "cpe:/o:redhat:enterprise_linux:9::baseos", want: "9"},
+		{name: "appstream", cpe: "cpe:/a:redhat:enterprise_linux:9::appstream", want: "9"},
+		{name: "appstream of an update stream", cpe: "cpe:/a:redhat:rhel_eus:9.2::appstream", want: "9"},
+		{name: "server", cpe: "cpe:/o:redhat:enterprise_linux:7::server", want: "7"},
+		{name: "server of an update stream", cpe: "cpe:/o:redhat:rhel_eus:7.6::server", want: "7"},
+		{name: "client", cpe: "cpe:/o:redhat:enterprise_linux:6::client", want: "6"},
+		{name: "workstation", cpe: "cpe:/o:redhat:enterprise_linux:7::workstation", want: "7"},
+		{name: "computenode", cpe: "cpe:/o:redhat:rhel_eus:6.7::computenode", want: "6"},
+		{name: "server of rhel_els", cpe: "cpe:/o:redhat:rhel_els:6::server", want: "6"},
 		{name: "crb", cpe: "cpe:/a:redhat:rhel_eus:9.4::crb", want: "9"},
 		{name: "nfv", cpe: "cpe:/a:redhat:enterprise_linux:8::nfv", want: "8"},
 		{name: "realtime", cpe: "cpe:/a:redhat:rhel_eus:9.4::realtime", want: "9"},
@@ -102,7 +112,7 @@ func TestRHELMajor(t *testing.T) {
 		{name: "hypervisor of rhel_els", cpe: "cpe:/o:redhat:rhel_els:7::hypervisor", want: ""},
 		{name: "hypervisor_power", cpe: "cpe:/o:redhat:enterprise_linux:7::hypervisor_power", want: ""},
 		{name: "supplementary", cpe: "cpe:/a:redhat:enterprise_linux:8::supplementary", want: ""},
-		{name: "unknown variant", cpe: "cpe:/a:redhat:enterprise_linux:9::appstream", wantErr: cve.ErrUnknownVariant},
+		{name: "unknown variant", cpe: "cpe:/a:redhat:enterprise_linux:9::nosuchvariant", wantErr: cve.ErrUnknownVariant},
 		{name: "update part", cpe: "cpe:/o:redhat:enterprise_linux:9:ga", wantErr: cve.ErrUnknownVariant},
 		{name: "part after the variant", cpe: "cpe:/a:redhat:enterprise_linux:9::crb:en", wantErr: cve.ErrUnknownVariant},
 		{name: "layered product", cpe: "cpe:/a:redhat:logging:5.8::el9", want: ""},
