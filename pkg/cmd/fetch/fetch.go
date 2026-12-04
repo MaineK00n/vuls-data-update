@@ -5077,34 +5077,47 @@ func newCmdRedHatPackageManifest() *cobra.Command {
 	}
 
 	cmd := &cobra.Command{
-		Use:   "redhat-package-manifest [<saved page>...]",
+		Use:   "redhat-package-manifest",
 		Short: "Fetch RedHat Enterprise Linux Package Manifest tables",
 		Long: heredoc.Doc(`
-			Fetch the tables of the RHEL package manifests from the pages kept in
-			<dir>/origin, after storing there the saved pages given.
+			Fetch the tables of the RHEL package manifests from the pages in
+			<dir>/origin.
 
 			docs.redhat.com answers 403 to a client it does not take for a browser,
 			and its robots.txt disallows the single-page manifests, so the pages are
-			saved from a browser by hand. A page given is stored cut down to its
-			<article> element, at the path of its URL (its canonical link) under
+			not fetched. Save each page from a browser by hand, in a private window
+			so that nothing of your account is saved with it ("Save Page As", HTML
+			only), and put it in <dir>/origin as saved, at the path of its URL under
 			https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/
 			with ".html" added, e.g.
 
-			  <dir>/origin/9/html-single/package_manifest/index.html
-			  <dir>/origin/10/plan-baseos.html
+			  .../red_hat_enterprise_linux/9/html-single/package_manifest/index
+			    -> <dir>/origin/9/html-single/package_manifest/index.html
+			  .../red_hat_enterprise_linux/10/plan-baseos
+			    -> <dir>/origin/10/plan-baseos.html
 
-			origin/ is kept from one run to the next, and the rest of <dir> is
-			rebuilt from it. The fetch fails on a page given that is not a page of
-			the manifest, on anything in origin/ but such pages, and on a page with
-			no table, such as the one that lists RHEL 10's repository pages.
+			RHEL 8 and 9 publish the manifest as one page, and RHEL 10 as a page
+			for each repository, which .../red_hat_enterprise_linux/10/plan-repositories
+			lists. The README the fetch writes in <dir> lists the pages in origin/.
+
+			To update the tables, save the pages again, put each over the one at
+			its path, and run the fetch again. It never writes origin/, and
+			rebuilds the rest of <dir> from it. It fails, writing nothing, when
+			origin/ has no page, on anything in origin/ but pages, on a page put at
+			another path than its URL's, naming the path, and on a page with no
+			table, such as the one that lists RHEL 10's repository pages.
+
+			vuls-data-db keeps the pages it reads in origin/ of its raw repository:
+			the last two examples pull the repository and read them.
 		`),
 		Example: heredoc.Doc(`
-			$ vuls-data-update fetch redhat-package-manifest ~/Downloads/plan-baseos.html
 			$ vuls-data-update fetch redhat-package-manifest
+			$ vuls-data-update dotgit pull --restore --dir . --checkout main ghcr.io/vulsio/vuls-data-db:vuls-data-raw-redhat-package-manifest
+			$ vuls-data-update fetch redhat-package-manifest --dir ghcr.io/vulsio/vuls-data-db/vuls-data-raw-redhat-package-manifest
 		`),
-		Args: cobra.ArbitraryArgs,
-		RunE: func(_ *cobra.Command, args []string) error {
-			if err := redhatPackageManifest.Fetch(args, redhatPackageManifest.WithDir(options.dir)); err != nil {
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := redhatPackageManifest.Fetch(redhatPackageManifest.WithDir(options.dir)); err != nil {
 				return errors.Wrap(err, "failed to fetch redhat package manifest")
 			}
 			return nil

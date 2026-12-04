@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
-	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -21,8 +20,8 @@ import (
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 )
 
-// baseURL is where the pages are published: the page stored as
-// origin/<path>.html is the one at <baseURL><path>.
+// baseURL is where the pages are published: the page put in origin/ as
+// <path>.html is the one at <baseURL><path>.
 const baseURL = "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/"
 
 var (
@@ -31,7 +30,6 @@ var (
 	pagePath     = regexp.MustCompile(`^[0-9]+(/[A-Za-z0-9_-]+)+$`)
 	articleStart = regexp.MustCompile(`<article[\s>]`)
 	articleEnd   = regexp.MustCompile(`</article>`)
-	tableStart   = regexp.MustCompile(`<table[\s>]`)
 )
 
 type options struct {
@@ -52,18 +50,20 @@ func WithDir(dir string) Option {
 	return dirOption(dir)
 }
 
-// Fetch writes the tables of the package manifest pages kept in origin/ under
-// the output directory, after storing there the saved pages it is given.
+// Fetch writes the tables of the package manifest pages in origin/ under the
+// output directory.
 //
 // docs.redhat.com answers 403 to a client it does not take for a browser, and
 // its robots.txt disallows the single-page manifests of RHEL 8 and 9, so the
-// pages are saved by hand rather than fetched, and origin/ keeps them from one
-// run to the next. A saved page is stored cut down to its <article> element,
-// which holds the text of the document and every table, at the path of its
-// URL under baseURL with ".html" added: RHEL 8 and 9 publish the manifest as
-// one page, <major>/html-single/package_manifest/index, and RHEL 10 as a page
-// for each repository, such as 10/plan-baseos.
-func Fetch(saved []string, opts ...Option) error {
+// pages are not fetched. They are saved from a browser by hand and put in
+// origin/ as saved, each at the path of its URL under baseURL with ".html"
+// added: RHEL 8 and 9 publish the manifest as one page,
+// <major>/html-single/package_manifest/index, and RHEL 10 as a page for each
+// repository, such as 10/plan-baseos. The tables are read from the <article>
+// element of each page, which holds the text of the document and every table.
+// Fetch never writes origin/, and rebuilds the rest of the output directory
+// from it.
+func Fetch(opts ...Option) error {
 	options := &options{
 		dir: filepath.Join(util.CacheDir(), "fetch", "redhat", "package-manifest"),
 	}
@@ -72,42 +72,35 @@ func Fetch(saved []string, opts ...Option) error {
 		o.apply(options)
 	}
 
-	given := make(map[string][]byte, len(saved)) // the name a page is stored under in origin/ -> the page, cut down
-	from := make(map[string]string, len(saved))  // the name a page is stored under in origin/ -> the file it is saved as
-	for _, s := range saved {
-		name, article, err := cut(s)
-		if err != nil {
-			return errors.Wrapf(err, "cut %s", s)
-		}
-		if prev, ok := from[name]; ok {
-			return errors.Errorf("duplicate page. %s and %s are both %s", prev, s, name)
-		}
-		given[name], from[name] = article, s
-	}
-
 	origin := filepath.Join(options.dir, "origin")
-	pages, err := listPages(origin, slices.Collect(maps.Keys(given)))
-	if err != nil {
-		return errors.Wrapf(err, "list pages in %s", origin)
+	pages, err := findPages(origin)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return errors.Wrapf(err, "find pages in %s", origin)
+	}
+	if len(pages) == 0 {
+		// Nothing can fetch the pages, so say what puts them there.
+		return errors.Errorf("no page in %s. The pages are not fetched: save each page of the manifest from a browser, and put it there as saved, at the path of its URL under %s with \".html\" added (e.g. %s for %s), or copy origin/ from where the pages are kept, such as the raw repository. Then run the fetch again", origin, baseURL, filepath.Join(origin, "10", "plan-baseos.html"), fmt.Sprintf("%s10/plan-baseos", baseURL))
 	}
 
 	// Every table is read before anything is written, so that a run that
-	// fails, on a page given or on one stored, leaves the tree as it was: a
-	// page given is not stored unless the whole of origin/ reads with it.
+	// fails leaves the tree as it was.
 	var tables []table
 	written := make(map[string]string) // the file a table is written to -> the page it is read from
 	for _, p := range pages {
 		slog.Info("Read RHEL Package Manifest", slog.String("version", p.major), slog.String("page", p.path))
 
-		bs, ok := given[p.path]
-		if !ok {
-			bs, err = os.ReadFile(filepath.Join(origin, filepath.FromSlash(p.path)))
-			if err != nil {
-				return errors.Wrapf(err, "read %s", filepath.Join(origin, filepath.FromSlash(p.path)))
-			}
+		path := filepath.Join(origin, filepath.FromSlash(p.path))
+		bs, err := os.ReadFile(path)
+		if err != nil {
+			return errors.Wrapf(err, "read %s", path)
 		}
 
-		ts, err := readPage(p.major, bs)
+		article, err := cut(p.path, bs)
+		if err != nil {
+			return errors.Wrapf(err, "cut %s", path)
+		}
+
+		ts, err := readPage(p.major, article)
 		if err != nil {
 			return errors.Wrapf(err, "read RHEL %s package manifest. page: %s", p.major, p.path)
 		}
@@ -137,25 +130,6 @@ func Fetch(saved []string, opts ...Option) error {
 	}
 	if npackage == 0 || nmodule == 0 {
 		return errors.Errorf("unexpected tables. expected: %s, actual: %d package and %d module tables", "a package and a module table at least", npackage, nmodule)
-	}
-
-	for _, p := range pages {
-		article, ok := given[p.path]
-		if !ok {
-			continue
-		}
-		slog.Info("Store RHEL Package Manifest page", slog.String("page", p.path), slog.String("from", from[p.path]))
-
-		path, err := utilfilepath.Join(origin, filepath.FromSlash(p.path))
-		if err != nil {
-			return errors.Wrap(err, "join")
-		}
-		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-			return errors.Wrapf(err, "mkdir %s", filepath.Dir(path))
-		}
-		if err := os.WriteFile(path, article, 0666); err != nil {
-			return errors.Wrapf(err, "write %s", path)
-		}
 	}
 
 	// origin/ is the input, which no fetch can rebuild, so it is kept with
@@ -189,113 +163,73 @@ func Fetch(saved []string, opts ...Option) error {
 	return nil
 }
 
-// cut reads the page saved at path into the name it is stored under in
-// origin/, and its <article> element, byte for byte. The page's canonical link
-// names its URL.
-func cut(path string) (string, []byte, error) {
-	bs, err := os.ReadFile(path)
-	if err != nil {
-		return "", nil, errors.Wrapf(err, "read %s", path)
-	}
-
+// cut reads the <article> element of the page put in origin/ at path, byte for
+// byte, after checking that path is the one the page's canonical link names: a
+// page put anywhere else would be read as another page, and as one of another
+// release when it is put under another.
+func cut(path string, bs []byte) ([]byte, error) {
 	doc, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
 	if err != nil {
-		return "", nil, errors.Wrap(err, "parse html")
+		return nil, errors.Wrap(err, "parse html")
 	}
 	links := doc.Find(`link[rel="canonical"]`)
 	if links.Length() != 1 {
-		return "", nil, errors.Errorf("unexpected number of canonical links. expected: %d, actual: %d", 1, links.Length())
+		return nil, errors.Errorf("unexpected number of canonical links. expected: %d, actual: %d", 1, links.Length())
 	}
 	href, _ := links.Attr("href")
 	u, err := url.Parse(href)
 	if err != nil {
-		return "", nil, errors.Wrapf(err, "parse %q", href)
+		return nil, errors.Wrapf(err, "parse %q", href)
 	}
 	// RHEL 10's pages name localhost as the host of their canonical link, so
 	// only the path is read.
 	rel, ok := strings.CutPrefix(u.Path, "/en/documentation/red_hat_enterprise_linux/")
 	if !ok || !pagePath.MatchString(rel) {
-		return "", nil, errors.Errorf("unexpected canonical link. expected: %s, actual: %q", fmt.Sprintf("%s<major>/<page>", baseURL), href)
+		return nil, errors.Errorf("unexpected canonical link. expected: %s, actual: %q", fmt.Sprintf("%s<major>/<page>", baseURL), href)
+	}
+	if want := fmt.Sprintf("%s.html", rel); path != want {
+		return nil, errors.Errorf("unexpected path of the page. expected: %q, actual: %q", fmt.Sprintf("origin/%s", want), fmt.Sprintf("origin/%s", path))
 	}
 
 	starts, ends := articleStart.FindAllIndex(bs, -1), articleEnd.FindAllIndex(bs, -1)
 	if len(starts) != 1 || len(ends) != 1 || ends[0][0] < starts[0][0] {
-		return "", nil, errors.Errorf("unexpected article element. expected: %s, actual: %d start tags and %d end tags", "one of each", len(starts), len(ends))
-	}
-	article := bs[starts[0][0]:ends[0][1]]
-	if !tableStart.Match(article) {
-		return "", nil, errors.New("no table found in the article")
+		return nil, errors.Errorf("unexpected article element. expected: %s, actual: %d start tags and %d end tags", "one of each", len(starts), len(ends))
 	}
 
-	return fmt.Sprintf("%s.html", rel), append(bytes.Clone(article), '\n'), nil
+	return bs[starts[0][0]:ends[0][1]], nil
 }
 
 type page struct {
-	major string
+	major string // the first segment of path, which cut checks is the release of the page
 	path  string // relative to origin/, slash-separated, e.g. 10/plan-baseos.html
 }
 
-// listPages lists the pages stored in origin/, and those to be stored there
-// under the names given, over a page of the same name.
-func listPages(origin string, given []string) ([]page, error) {
-	pages, err := findPages(origin)
-	if err != nil {
-		// No page has been stored yet, and the pages given are the first.
-		if !errors.Is(err, fs.ErrNotExist) || len(given) == 0 {
-			return nil, errors.Wrapf(err, "find pages in %s", origin)
-		}
-		pages = nil
-	}
-
-	for _, name := range given {
-		if slices.ContainsFunc(pages, func(p page) bool { return p.path == name }) {
-			continue
-		}
-		major, _, _ := strings.Cut(name, "/")
-		pages = append(pages, page{major: major, path: name})
-	}
-	slices.SortFunc(pages, comparePages)
-
-	return pages, nil
-}
-
-// findPages lists every .html file in each directory of dir, as a page of the
-// major release the directory is named for. Anything else there fails: a page
-// put anywhere else, or stored under another name, would not be read, and its
-// tables would be missing without a word.
-func findPages(dir string) ([]page, error) {
-	es, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, errors.Wrapf(err, "read %s", dir)
-	}
-
+// findPages lists the pages in origin/: every file there, at any depth, which
+// has to be a .html file. Anything else fails, as a page saved under another
+// name would not be read, and its tables would be missing without a word.
+func findPages(origin string) ([]page, error) {
 	var pages []page
-	for _, e := range es {
-		if !e.IsDir() {
-			return nil, errors.Errorf("unexpected entry. expected: %s, actual: %q", "a directory for a major release", filepath.Join(dir, e.Name()))
+	if err := filepath.WalkDir(origin, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
 		}
-
-		if err := filepath.WalkDir(filepath.Join(dir, e.Name()), func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if d.IsDir() {
-				return nil
-			}
-			if !d.Type().IsRegular() || filepath.Ext(path) != ".html" {
-				return errors.Errorf("unexpected entry. expected: %s, actual: %q", "a page, as a .html file", path)
-			}
-
-			rel, err := filepath.Rel(dir, path)
-			if err != nil {
-				return errors.Wrapf(err, "rel %s", path)
-			}
-			pages = append(pages, page{major: e.Name(), path: filepath.ToSlash(rel)})
-
+		if d.IsDir() {
 			return nil
-		}); err != nil {
-			return nil, errors.Wrapf(err, "walk %s", filepath.Join(dir, e.Name()))
 		}
+		if !d.Type().IsRegular() || filepath.Ext(path) != ".html" {
+			return errors.Errorf("unexpected entry. expected: %s, actual: %q", "a page, as a .html file", path)
+		}
+
+		rel, err := filepath.Rel(origin, path)
+		if err != nil {
+			return errors.Wrapf(err, "rel %s", path)
+		}
+		major, _, _ := strings.Cut(filepath.ToSlash(rel), "/")
+		pages = append(pages, page{major: major, path: filepath.ToSlash(rel)})
+
+		return nil
+	}); err != nil {
+		return nil, errors.Wrapf(err, "walk %s", origin)
 	}
 	slices.SortFunc(pages, comparePages)
 
@@ -319,15 +253,16 @@ type table struct {
 	value any
 }
 
-// readPage reads the tables of a page of the given major release.
-func readPage(major string, bs []byte) ([]table, error) {
-	doc, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
+// readPage reads the tables of the <article> element of a page of the given
+// major release.
+func readPage(major string, article []byte) ([]table, error) {
+	doc, err := goquery.NewDocumentFromReader(bytes.NewReader(article))
 	if err != nil {
 		return nil, errors.Wrap(err, "parse html")
 	}
 
-	// A page kept for its tables that holds none is not a page of the
-	// manifest. cut refuses one, but origin/ can be changed by hand.
+	// A page put in origin/ for its tables that holds none is not a page of
+	// the manifest, such as the one that lists RHEL 10's repository pages.
 	ss := doc.Find("table")
 	if ss.Length() == 0 {
 		return nil, errors.New("no table found")
@@ -349,16 +284,20 @@ func readme(pages []page) []byte {
 	var b strings.Builder
 	b.WriteString(`## Repository of Red Hat Package Manifest data accumulation
 
-All the data in this repository are fetched from following pages by Red Hat, Inc.
+All the data in this repository are fetched from following pages by Red Hat, Inc., each kept in origin/ at the path given.
 
 `)
 	for _, p := range pages {
-		fmt.Fprintf(&b, "- %s%s\n", baseURL, strings.TrimSuffix(filepath.ToSlash(p.path), ".html"))
+		fmt.Fprintf(&b, "- %s%s (origin/%s)\n", baseURL, strings.TrimSuffix(p.path, ".html"), p.path)
 	}
 	b.WriteString(`
-docs.redhat.com refuses automated clients, so the pages are saved from a browser by hand. origin/ keeps them, each at the path of its URL and cut down to its article element, and the tables in package/ and module/ are read from them. To store pages saved again, run in this repository:
+docs.redhat.com refuses automated clients, so the pages are saved from a browser by hand, and origin/ keeps each as saved. The tables in package/ and module/ are read from them.
 
-    vuls-data-update fetch redhat-package-manifest --dir . <saved page>...
+To update the tables, save each page above again from a browser, in a private window so that nothing of your account is saved with it ("Save Page As", HTML only), and put it over the one at its path in origin/. Put a page that is new at the path of its URL with ".html" added, such as a page RHEL 10 adds for a repository (https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/plan-repositories lists them), and delete from origin/ a page Red Hat no longer publishes. Then run in this repository:
+
+    vuls-data-update fetch redhat-package-manifest --dir .
+
+It reads every page in origin/, and fails, writing nothing, on a page put at another path than its URL's, naming the path.
 
 ### Copyright and License notice
 
@@ -366,7 +305,7 @@ Copyright © Red Hat, Inc.
 The text of and illustrations in this document are licensed by Red Hat under a Creative Commons Attribution–Share Alike 3.0 Unported license ("CC-BY-SA"). An explanation of CC-BY-SA is available at http://creativecommons.org/licenses/by-sa/3.0/. In accordance with CC-BY-SA, if you distribute this document or an adaptation of it, you must provide the URL for the original version.
 Red Hat, as the licensor of this document, waives the right to enforce, and agrees not to assert, Section 4d of CC-BY-SA to the fullest extent permitted by applicable law.
 
-The pages in origin/ are the documents above, cut down to their article element. Those of RHEL 8 and 9 carry their Legal Notice in it. For those of RHEL 10, see https://docs.redhat.com/en/legal-notice.
+The pages in origin/ are the documents above, as saved from docs.redhat.com. Those of RHEL 8 and 9 carry their Legal Notice. For those of RHEL 10, see https://docs.redhat.com/en/legal-notice.
 `)
 	return []byte(b.String())
 }
