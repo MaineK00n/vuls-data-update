@@ -3,12 +3,15 @@ package cve_test
 import (
 	"bytes"
 	"encoding/json/v2"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path"
 	"path/filepath"
 	"strconv"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -18,16 +21,52 @@ import (
 
 func TestFetch(t *testing.T) {
 	tests := []struct {
-		name     string
-		hasError bool
+		name string
+		// asString answers the first asStringTimes requests for the CVE file
+		// it names with stringBody, a JSON string, before the CVE itself.
+		asString      string
+		asStringTimes int
+		stringBody    string
+		retry         int
+		hasError      bool
+		// wantErr, if set, is a part of the error's message.
+		wantErr string
 	}{
 		{
 			name: "happy",
 		},
+		{
+			// Red Hat now and then answers a CVE it lists with a JSON string
+			// for a while. The CVE is asked for again, and the fetch comes
+			// out as if it had not been.
+			name:          "a CVE answered with a JSON string, then itself",
+			asString:      "CVE-2023-6204.json",
+			asStringTimes: 1,
+			stringBody:    `"a string, not a CVE"`,
+			retry:         1,
+		},
+		{
+			// When the retries run out, the error quotes what was answered.
+			name:          "a CVE answered with a JSON string every time",
+			asString:      "CVE-2023-6204.json",
+			asStringTimes: 2,
+			stringBody:    `"a string, not a CVE"`,
+			retry:         1,
+			hasError:      true,
+			wantErr:       `unexpected response body. expected: "a JSON object", actual: "\"a string, not a CVE\"" (the first 21 of 21 bytes)`,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			var asString atomic.Int64
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if path.Base(r.URL.Path) == tt.asString && asString.Add(1) <= int64(tt.asStringTimes) {
+					w.Header().Set("Content-Type", "application/json")
+					if _, err := io.WriteString(w, tt.stringBody); err != nil {
+						t.Errorf("unexpected error: %v", err)
+					}
+					return
+				}
 				switch path.Base(r.URL.Path) {
 				case "cve.json":
 					f, err := os.Open(filepath.Join("testdata", "fixtures", "cve.json"))
@@ -91,7 +130,13 @@ func TestFetch(t *testing.T) {
 			}))
 
 			dir := t.TempDir()
-			err := cve.Fetch(cve.WithHTTPClient(ts.Client()), cve.WithPerPage(2), cve.WithDir(dir), cve.WithRetry(0), cve.WithConcurrency(1), cve.WithWait(0))
+			err := cve.Fetch(cve.WithHTTPClient(ts.Client()), cve.WithPerPage(2), cve.WithDir(dir), cve.WithRetry(tt.retry), cve.WithConcurrency(1), cve.WithWait(0))
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("Fetch() error = %v, want it to contain %q", err, tt.wantErr)
+			}
+			if tt.asString != "" && asString.Load() < int64(tt.asStringTimes) {
+				t.Errorf("%s was asked for %d times, want at least %d", tt.asString, asString.Load(), tt.asStringTimes)
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)

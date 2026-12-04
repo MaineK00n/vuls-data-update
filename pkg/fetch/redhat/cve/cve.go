@@ -1,6 +1,7 @@
 package cve
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/v2"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/hashicorp/go-retryablehttp"
 	"github.com/pkg/errors"
 	"github.com/schollz/progressbar/v3"
 	"golang.org/x/sync/errgroup"
@@ -22,6 +24,10 @@ import (
 const (
 	dataURLFormat  = "https://access.redhat.com/hydra/rest/securitydata/cve.json?page=%d&after=%s&before=%s&per_page=%d"
 	defaultPerPage = 1000
+
+	// maxQuotedBody is how many bytes, at most, of a body that is not a CVE
+	// are quoted in the warning and the error about it.
+	maxQuotedBody = 512
 )
 
 type options struct {
@@ -106,8 +112,12 @@ func Fetch(opts ...Option) error {
 		return errors.Wrap(err, "list cve url")
 	}
 
+	// The CVEs are asked for with a client of their own, as checkCVE wants an
+	// object where the pages of the list are arrays.
+	cveClient := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(options.httpClient)), utilhttp.WithClientCheckRetry(checkCVE))
+
 	slog.Info("Fetch RedHat CVEs")
-	if err := client.PipelineGet(urls, options.concurrency, options.wait, false, func(resp *http.Response) error {
+	if err := cveClient.PipelineGet(urls, options.concurrency, options.wait, false, func(resp *http.Response) error {
 		defer resp.Body.Close()
 
 		if resp.StatusCode != http.StatusOK {
@@ -147,6 +157,39 @@ func Fetch(opts ...Option) error {
 	}
 
 	return nil
+}
+
+// checkCVE retries what retryablehttp's ErrorPropagatedRetryPolicy retries,
+// and a 200 whose body is not a JSON object. Red Hat's API answered 12 of the
+// 69,232 CVEs it listed on 2026-12-03 with a JSON string, and the next day
+// answered each of them with the CVE, so the CVE is asked for again.
+//
+// What Red Hat answered is logged as a warning each time, so that it is on
+// record even when asking again gets the CVE, and quoted in the error when the
+// retries run out. Either way, at most maxQuotedBody bytes of it.
+func checkCVE(ctx context.Context, resp *http.Response, err error) (bool, error) {
+	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry || err != nil {
+		return shouldRetry, errors.Wrap(err, "retry policy")
+	}
+	if resp.StatusCode != http.StatusOK {
+		return false, nil
+	}
+
+	// utilhttp.BufferBody has read the body ahead, so reading it here only
+	// copies it, and it is put back for whatever reads it next.
+	bs, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return true, errors.Wrap(err, "read response body")
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(bs))
+
+	if b := bytes.TrimSpace(bs); len(b) > 0 && b[0] == '{' {
+		return false, nil
+	}
+
+	quoted := bs[:min(len(bs), maxQuotedBody)]
+	slog.Warn("Red Hat answered a CVE with a body that is not a JSON object, so it is asked for again", slog.String("url", resp.Request.URL.Redacted()), slog.Int("length", len(bs)), slog.String("body", string(quoted)))
+	return true, errors.Errorf("unexpected response body. expected: %q, actual: %q (the first %d of %d bytes)", "a JSON object", quoted, len(quoted), len(bs))
 }
 
 func (opts options) list(client *utilhttp.Client) ([]string, error) {
