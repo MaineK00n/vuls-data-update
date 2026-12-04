@@ -27,9 +27,7 @@ const baseURL = "https://docs.redhat.com/en/documentation/red_hat_enterprise_lin
 var (
 	// pagePath is the path of a page under baseURL: a major release, then the
 	// page, in segments that hold no dot.
-	pagePath     = regexp.MustCompile(`^[0-9]+(/[A-Za-z0-9_-]+)+$`)
-	articleStart = regexp.MustCompile(`<article[\s>]`)
-	articleEnd   = regexp.MustCompile(`</article>`)
+	pagePath = regexp.MustCompile(`^[0-9]+(/[A-Za-z0-9_-]+)+$`)
 )
 
 type options struct {
@@ -79,7 +77,7 @@ func Fetch(opts ...Option) error {
 	}
 	if len(pages) == 0 {
 		// Nothing can fetch the pages, so say what puts them there.
-		return errors.Errorf("no page in %s. The pages are not fetched: save each page of the manifest from a browser, and put it there as saved, at the path of its URL under %s with \".html\" added (e.g. %s for %s), or copy origin/ from where the pages are kept, such as the raw repository. Then run the fetch again", origin, baseURL, filepath.Join(origin, "10", "plan-baseos.html"), fmt.Sprintf("%s10/plan-baseos", baseURL))
+		return errors.Errorf("no page in %s. The pages are not fetched: save each page of the manifest from a browser, and put it in origin/ as saved, at the path of its URL under %s with \".html\" added, e.g. origin/10/plan-baseos.html for %s10/plan-baseos. Or copy origin/ from where the pages are kept, such as the raw repository. Then run the fetch again", origin, baseURL, baseURL)
 	}
 
 	// Every table is read before anything is written, so that a run that
@@ -95,9 +93,9 @@ func Fetch(opts ...Option) error {
 			return errors.Wrapf(err, "read %s", path)
 		}
 
-		article, err := cut(p.path, bs)
+		article, err := parsePage(p.path, bs)
 		if err != nil {
-			return errors.Wrapf(err, "cut %s", path)
+			return errors.Wrapf(err, "parse %s", path)
 		}
 
 		ts, err := readPage(p.major, article)
@@ -163,11 +161,14 @@ func Fetch(opts ...Option) error {
 	return nil
 }
 
-// cut reads the <article> element of the page put in origin/ at path, byte for
-// byte, after checking that path is the one the page's canonical link names: a
-// page put anywhere else would be read as another page, and as one of another
-// release when it is put under another.
-func cut(path string, bs []byte) ([]byte, error) {
+// parsePage parses the page put in origin/ at path into its <article>
+// element, which holds the text of the document and every table, after
+// checking that path is the one the page's canonical link names: a page put
+// anywhere else would be read as another page, and as one of another release
+// when it is put under another. The page is parsed whole, so that the site
+// around the document, such as a script that holds markup as text, is not
+// taken for part of it.
+func parsePage(path string, bs []byte) (*goquery.Selection, error) {
 	doc, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
 	if err != nil {
 		return nil, errors.Wrap(err, "parse html")
@@ -191,16 +192,16 @@ func cut(path string, bs []byte) ([]byte, error) {
 		return nil, errors.Errorf("unexpected path of the page. expected: %q, actual: %q", fmt.Sprintf("origin/%s", want), fmt.Sprintf("origin/%s", path))
 	}
 
-	starts, ends := articleStart.FindAllIndex(bs, -1), articleEnd.FindAllIndex(bs, -1)
-	if len(starts) != 1 || len(ends) != 1 || ends[0][0] < starts[0][0] {
-		return nil, errors.Errorf("unexpected article element. expected: %s, actual: %d start tags and %d end tags", "one of each", len(starts), len(ends))
+	articles := doc.Find("article")
+	if articles.Length() != 1 {
+		return nil, errors.Errorf("unexpected number of article elements. expected: %d, actual: %d", 1, articles.Length())
 	}
 
-	return bs[starts[0][0]:ends[0][1]], nil
+	return articles, nil
 }
 
 type page struct {
-	major string // the first segment of path, which cut checks is the release of the page
+	major string // the first segment of path, which parsePage checks is the release of the page
 	path  string // relative to origin/, slash-separated, e.g. 10/plan-baseos.html
 }
 
@@ -208,8 +209,15 @@ type page struct {
 // has to be a .html file. Anything else fails, as a page saved under another
 // name would not be read, and its tables would be missing without a word.
 func findPages(origin string) ([]page, error) {
+	// WalkDir does not follow its root when that is a link, and origin/ is
+	// put in place by hand.
+	root, err := filepath.EvalSymlinks(origin)
+	if err != nil {
+		return nil, errors.Wrapf(err, "resolve %s", origin)
+	}
+
 	var pages []page
-	if err := filepath.WalkDir(origin, func(path string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -220,7 +228,7 @@ func findPages(origin string) ([]page, error) {
 			return errors.Errorf("unexpected entry. expected: %s, actual: %q", "a page, as a .html file", path)
 		}
 
-		rel, err := filepath.Rel(origin, path)
+		rel, err := filepath.Rel(root, path)
 		if err != nil {
 			return errors.Wrapf(err, "rel %s", path)
 		}
@@ -229,7 +237,7 @@ func findPages(origin string) ([]page, error) {
 
 		return nil
 	}); err != nil {
-		return nil, errors.Wrapf(err, "walk %s", origin)
+		return nil, errors.Wrapf(err, "walk %s", root)
 	}
 	slices.SortFunc(pages, comparePages)
 
@@ -253,17 +261,12 @@ type table struct {
 	value any
 }
 
-// readPage reads the tables of the <article> element of a page of the given
+// readPage reads the tables in the <article> element of a page of the given
 // major release.
-func readPage(major string, article []byte) ([]table, error) {
-	doc, err := goquery.NewDocumentFromReader(bytes.NewReader(article))
-	if err != nil {
-		return nil, errors.Wrap(err, "parse html")
-	}
-
+func readPage(major string, article *goquery.Selection) ([]table, error) {
 	// A page put in origin/ for its tables that holds none is not a page of
 	// the manifest, such as the one that lists RHEL 10's repository pages.
-	ss := doc.Find("table")
+	ss := article.Find("table")
 	if ss.Length() == 0 {
 		return nil, errors.New("no table found")
 	}
@@ -297,7 +300,7 @@ To update the tables, save each page above again from a browser, in a private wi
 
     vuls-data-update fetch redhat-package-manifest --dir .
 
-It reads every page in origin/, and fails, writing nothing, on a page put at another path than its URL's, naming the path.
+It reads every page in origin/, and fails, writing nothing, on a page put at another path than its URL's, naming the path. Then commit origin/ with the tables it rebuilt, and push the repository where it is pulled from: a run elsewhere reads only the pages pushed.
 
 ### Copyright and License notice
 
@@ -434,9 +437,11 @@ func findReference(s *goquery.Selection) (string, error) {
 		}
 	}
 
+	// The title is looked for before the table, up to the <article> element
+	// that holds it: the site around the document is not part of it.
 	title := func() *goquery.Selection {
 		cur := s
-		for cur.Length() > 0 {
+		for cur.Length() > 0 && !cur.Is("article") {
 			for _, p := range cur.PrevAll().EachIter() {
 				if p.HasClass("title") {
 					return p

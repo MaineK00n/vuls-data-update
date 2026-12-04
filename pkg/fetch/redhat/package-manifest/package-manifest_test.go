@@ -15,6 +15,7 @@ func TestFetch(t *testing.T) {
 	tests := []struct {
 		name     string
 		dir      string // the tree the run starts in: the pages put in origin/, and what the last run left
+		mkdir    string // a directory the run starts with, which git cannot carry empty
 		golden   string
 		wantErr  string
 		hasError bool
@@ -27,6 +28,9 @@ func TestFetch(t *testing.T) {
 			// DocBook, where a table is named by the anchor of its title.
 			// RHEL 10 publishes a page for each repository, built with
 			// DITA-OT, where it is named by the ids of its header cells.
+			// RHEL 10's CRB page carries some of the site around the
+			// document: a script that holds an <article> element as text,
+			// and a table of its own, neither of which is part of it.
 			name:   "happy",
 			dir:    filepath.Join("testdata", "fixtures", "happy"),
 			golden: filepath.Join("testdata", "golden", "happy"),
@@ -42,7 +46,14 @@ func TestFetch(t *testing.T) {
 			// No page has been put in origin/, and the error says how to put
 			// them there.
 			name:     "no-origin",
-			wantErr:  "no page in",
+			wantErr:  `/origin. The pages are not fetched: save each page of the manifest from a browser, and put it in origin/ as saved, at the path of its URL under https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/ with ".html" added, e.g. origin/10/plan-baseos.html for https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/plan-baseos. Or copy origin/ from where the pages are kept, such as the raw repository. Then run the fetch again`,
+			hasError: true,
+		},
+		{
+			// origin/ is there, with no page in it.
+			name:     "empty-origin",
+			mkdir:    filepath.Join("origin", "10"),
+			wantErr:  `/origin. The pages are not fetched: save each page of the manifest from a browser, and put it in origin/ as saved, at the path of its URL under https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/ with ".html" added, e.g. origin/10/plan-baseos.html for https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/plan-baseos. Or copy origin/ from where the pages are kept, such as the raw repository. Then run the fetch again`,
 			hasError: true,
 		},
 		{
@@ -73,13 +84,13 @@ func TestFetch(t *testing.T) {
 		{
 			name:     "no-article",
 			dir:      filepath.Join("testdata", "fixtures", "no-article"),
-			wantErr:  "unexpected article element",
+			wantErr:  "unexpected number of article elements. expected: 1, actual: 0",
 			hasError: true,
 		},
 		{
 			name:     "two-articles",
 			dir:      filepath.Join("testdata", "fixtures", "two-articles"),
-			wantErr:  "unexpected article element",
+			wantErr:  "unexpected number of article elements. expected: 1, actual: 2",
 			hasError: true,
 		},
 		{
@@ -88,6 +99,14 @@ func TestFetch(t *testing.T) {
 			name:     "no-table",
 			dir:      filepath.Join("testdata", "fixtures", "no-table"),
 			wantErr:  "page: 10/plan-repositories.html: no table found",
+			hasError: true,
+		},
+		{
+			// A table of RHEL 9's with no title before it in the <article>.
+			// The site around the document has one, which names no table.
+			name:     "no-title",
+			dir:      filepath.Join("testdata", "fixtures", "no-title"),
+			wantErr:  "find reference: no title found",
 			hasError: true,
 		},
 		{
@@ -124,6 +143,11 @@ func TestFetch(t *testing.T) {
 					t.Fatalf("copy %s: %v", tt.dir, err)
 				}
 			}
+			if tt.mkdir != "" {
+				if err := os.MkdirAll(filepath.Join(dir, tt.mkdir), 0o755); err != nil {
+					t.Fatalf("mkdir %s: %v", tt.mkdir, err)
+				}
+			}
 
 			err := packageManifest.Fetch(packageManifest.WithDir(dir))
 			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
@@ -143,6 +167,37 @@ func TestFetch(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestFetch_linkedOrigin checks that origin/ may be a link to the directory
+// that holds the pages, as one put in place by hand may be.
+func TestFetch_linkedOrigin(t *testing.T) {
+	pages, dir := t.TempDir(), t.TempDir()
+	if err := os.CopyFS(pages, os.DirFS(filepath.Join("testdata", "fixtures", "happy", "origin"))); err != nil {
+		t.Fatalf("copy the pages: %v", err)
+	}
+	if err := os.Symlink(pages, filepath.Join(dir, "origin")); err != nil {
+		t.Fatalf("link origin/: %v", err)
+	}
+
+	if err := packageManifest.Fetch(packageManifest.WithDir(dir)); err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+
+	// The link is left as it is. It is replaced by what it links to, so that
+	// the tree can be compared with happy's.
+	if target, err := os.Readlink(filepath.Join(dir, "origin")); err != nil || target != pages {
+		t.Fatalf("origin/ after the run: link to %q, %v. want a link to %q", target, err, pages)
+	}
+	if err := os.Remove(filepath.Join(dir, "origin")); err != nil {
+		t.Fatalf("remove the link: %v", err)
+	}
+	if err := os.CopyFS(filepath.Join(dir, "origin"), os.DirFS(pages)); err != nil {
+		t.Fatalf("copy the pages: %v", err)
+	}
+	if err := utiltest.Diff(filepath.Join("testdata", "golden", "happy"), dir); err != nil {
+		t.Error("unexpected error:", err)
 	}
 }
 

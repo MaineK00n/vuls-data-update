@@ -17,7 +17,7 @@ To update the tables, save each page above again from a browser, in a private wi
 
     vuls-data-update fetch redhat-package-manifest --dir .
 
-It reads every page in origin/, and fails, writing nothing, on a page put at another path than its URL's, naming the path.
+It reads every page in origin/, and fails, writing nothing, on a page put at another path than its URL's, naming the path. Then commit origin/ with the tables it rebuilt, and push the repository where it is pulled from: a run elsewhere reads only the pages pushed.
 
 ### Copyright and License notice
 

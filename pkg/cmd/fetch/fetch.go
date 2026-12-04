@@ -5102,7 +5102,10 @@ func newCmdRedHatPackageManifest() *cobra.Command {
 
 			To update the tables, save the pages again, put each over the one at
 			its path, and run the fetch again. It never writes origin/, and
-			rebuilds the rest of <dir> from it. It fails, writing nothing, when
+			rebuilds the rest of <dir> from it. In a repository that keeps the
+			pages, such as the raw repository below, commit origin/ with the
+			tables, and push the repository: a run elsewhere reads only the pages
+			pushed. It fails, writing nothing, when
 			origin/ has no page, on anything in origin/ but pages, on a page put at
 			another path than its URL's, naming the path, and on a page with no
 			table, such as the one that lists RHEL 10's repository pages.
