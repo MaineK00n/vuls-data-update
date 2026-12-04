@@ -199,19 +199,28 @@ func findReleases(client *utilhttp.Client) (map[string]Release, error) {
 		if err != nil {
 			return nil, errors.Wrapf(err, "list %s", u)
 		}
+		// Every listing followed holds releases or directories of them. One
+		// holding neither is one whose links are no longer read as before, and
+		// going on would write the tree without its branches.
+		recognized := false
 		for _, h := range hrefs {
 			if reListingDir.MatchString(h) {
 				queue = append(queue, fmt.Sprintf("%s%s", u, h))
+				recognized = true
 				continue
 			}
 			sm := reTarball.FindStringSubmatch(h)
 			if sm == nil || !reVersion.MatchString(sm[1]) {
 				continue
 			}
+			recognized = true
 			source := fmt.Sprintf("%s%s", u, h)
 			if err := putLatest(m, Release{Version: sm[1], Source: &source}); err != nil {
 				return nil, errors.Wrap(err, "put a release")
 			}
+		}
+		if !recognized {
+			return nil, errors.Errorf("unexpected listing of %s. expected: links to linux-<version>.tar.xz or to directories of them, actual: none in %d links", u, len(hrefs))
 		}
 	}
 	return m, nil
