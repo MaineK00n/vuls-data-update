@@ -67,56 +67,39 @@ func (r *Reader) Read(p []byte) (int, error) {
 // zero bytes that end it, which are stream padding when the body is whole.
 type tailReader struct {
 	r     io.Reader
-	n     int64
-	tail  [footerSize]byte
-	zeros int64
+	tail  []byte
+	zeros int
 }
 
 func (t *tailReader) Read(p []byte) (int, error) {
 	n, err := t.r.Read(p)
 
-	t.n += int64(n)
 	i := n - 1
 	for i >= 0 && p[i] == 0 {
 		i--
 	}
 	switch {
 	case i < 0:
-		t.zeros += int64(n)
+		t.zeros += n
 	default:
 		// the zeros so far, followed by a non-zero byte, were not padding
-		t.push(make([]byte, min(t.zeros, footerSize)))
-		t.push(p[:i+1])
-		t.zeros = int64(n - (i + 1))
+		t.tail = append(t.tail, make([]byte, min(t.zeros, footerSize))...)
+		t.tail = append(t.tail, p[max(0, i+1-footerSize):i+1]...)
+		t.tail = t.tail[max(0, len(t.tail)-footerSize):]
+		t.zeros = n - (i + 1)
 	}
 	return n, err
 }
 
-func (t *tailReader) push(bs []byte) {
-	switch {
-	case len(bs) >= footerSize:
-		copy(t.tail[:], bs[len(bs)-footerSize:])
-	default:
-		copy(t.tail[:], t.tail[len(bs):])
-		copy(t.tail[footerSize-len(bs):], bs)
-	}
-}
-
-// checkEnd reads the rest of the body, and reports whether it ended with a
-// stream footer and stream padding, a multiple of 4 zero bytes.
+// checkEnd reads the rest of the body, which the xz reader has read to its
+// end when it reports io.EOF, and reports whether it ended with a stream
+// footer followed by stream padding, a multiple of 4 zero bytes.
 func (t *tailReader) checkEnd() error {
-	n, err := io.Copy(io.Discard, t)
-	if err != nil {
+	if _, err := io.Copy(io.Discard, t); err != nil {
 		return errors.Wrap(err, "read the rest of the body")
 	}
-	if n > 0 {
-		return errors.Errorf("unexpected end of xz streams. expected: the end of the body, actual: %d bytes after", n)
-	}
-	if t.zeros%4 != 0 {
-		return errors.Errorf("unexpected stream padding. expected: a multiple of 4 zero bytes, actual: %d", t.zeros)
-	}
-	if t.n-t.zeros < footerSize || !bytes.Equal(t.tail[10:], []byte("YZ")) || binary.LittleEndian.Uint32(t.tail[:4]) != crc32.ChecksumIEEE(t.tail[4:10]) {
-		return errors.Errorf("unexpected end of xz streams. expected: a stream footer, actual: %x", t.tail[max(0, footerSize-int(t.n-t.zeros)):])
+	if len(t.tail) < footerSize || t.zeros%4 != 0 || !bytes.Equal(t.tail[10:], []byte("YZ")) || binary.LittleEndian.Uint32(t.tail[:4]) != crc32.ChecksumIEEE(t.tail[4:10]) {
+		return errors.Errorf("unexpected end of xz streams. expected: a stream footer followed by a multiple of 4 zero bytes, actual: %x followed by %d zero bytes", t.tail, t.zeros)
 	}
 	return nil
 }
