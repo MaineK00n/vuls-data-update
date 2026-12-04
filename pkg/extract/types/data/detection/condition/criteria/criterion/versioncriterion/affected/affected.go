@@ -38,11 +38,11 @@ type Affected struct {
 }
 
 // Published is the vendor's statement of the fix, or that none is needed, as
-// published, at most
-// re-rendered (a note's title and text joined, an advisory ID written as its
-// errata page); it never holds a reason or other text of the extractor's own.
-// A field may hold a comparable version, e.g. an RPM EVR when the package
-// rather than the fix could not be converted, but detection never compares it.
+// published, at most re-rendered (a note's title and text joined, an advisory
+// ID written as its errata page); it never holds a reason or other text of the
+// extractor's own. A field may hold a comparable version, e.g. an RPM EVR when
+// the package rather than the fix could not be converted, but detection never
+// compares it.
 type Published struct {
 	// Fixed is the fixed release as the vendor names it, e.g.
 	// "https://aka.ms/OfficeSecurityReleases", "11.0 RC1", "17.10.5.1",
