@@ -2,9 +2,12 @@ package kbuild
 
 import (
 	"archive/tar"
+	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json/v2"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"log/slog"
 	"maps"
@@ -243,6 +246,11 @@ func listDir(client *utilhttp.Client, u string) ([]string, error) {
 	if err != nil {
 		return nil, errors.Wrap(err, "read response body")
 	}
+	// A listing cut off partway still holds the links before the cut, and the
+	// branches after it would be written as deleted.
+	if !bytes.HasSuffix(bytes.TrimSpace(bs), []byte("</html>")) {
+		return nil, errors.Errorf("unexpected end of the listing. expected: %q, actual: %q", "</html>", bs[max(0, len(bs)-len("</html>")):])
+	}
 	ms := reHref.FindAllSubmatch(bs, -1)
 	hrefs := make([]string, 0, len(ms))
 	for _, m := range ms {
@@ -365,7 +373,8 @@ func fetchSource(client *utilhttp.Client, r Release, dir string) error {
 		return errors.Errorf("error response with status code %d from %s", resp.StatusCode, *r.Source)
 	}
 
-	xr, err := xz.NewReader(resp.Body)
+	body := &tailReader{r: resp.Body}
+	xr, err := xz.NewReader(body)
 	if err != nil {
 		return errors.Wrap(err, "create xz reader")
 	}
@@ -417,6 +426,21 @@ func fetchSource(client *utilhttp.Client, r Release, dir string) error {
 	if _, err := io.Copy(io.Discard, xr); err != nil {
 		return errors.Wrap(err, "read the rest of the xz stream")
 	}
+	// The xz reader also takes a body that ends where the header of the next
+	// block would start as the end of the stream, without reading the index
+	// and footer (ulikunitz/xz#83). So the body has to have ended with a
+	// stream footer: the CRC32 of the backward size and stream flags that
+	// follow it, and the magic "YZ".
+	n, err := io.Copy(io.Discard, body)
+	if err != nil {
+		return errors.Wrap(err, "read the rest of the body")
+	}
+	if n > 0 {
+		return errors.Errorf("unexpected end of %s. expected: the end of the xz stream, actual: %d bytes after it", *r.Source, n)
+	}
+	if footer := body.tail; body.n < int64(len(footer)) || !bytes.Equal(footer[10:], []byte("YZ")) || binary.LittleEndian.Uint32(footer[:4]) != crc32.ChecksumIEEE(footer[4:10]) {
+		return errors.Errorf("unexpected end of %s. expected: an xz stream footer, actual: %x", *r.Source, footer)
+	}
 
 	slices.Sort(files)
 	if err := util.Write(filepath.Join(dir, "files.json"), files); err != nil {
@@ -428,6 +452,27 @@ func fetchSource(client *utilhttp.Client, r Release, dir string) error {
 	}
 
 	return nil
+}
+
+// tailReader keeps the last 12 bytes, the size of an xz stream footer, of what
+// is read through it.
+type tailReader struct {
+	r    io.Reader
+	n    int64
+	tail [12]byte
+}
+
+func (t *tailReader) Read(p []byte) (int, error) {
+	n, err := t.r.Read(p)
+	switch {
+	case n >= len(t.tail):
+		copy(t.tail[:], p[n-len(t.tail):n])
+	default:
+		copy(t.tail[:], t.tail[n:])
+		copy(t.tail[len(t.tail)-n:], p[:n])
+	}
+	t.n += int64(n)
+	return n, err
 }
 
 // isKbuild reports whether the file at name, a path in the tree, is one Kbuild
