@@ -72,7 +72,7 @@ func Fetch(opts ...Option) error {
 
 	origin := filepath.Join(options.dir, "origin")
 	pages, err := findPages(origin)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err != nil {
 		return errors.Wrapf(err, "find pages in %s", origin)
 	}
 	if len(pages) == 0 {
@@ -207,12 +207,16 @@ type page struct {
 
 // findPages lists the pages in origin/: every file there, at any depth, which
 // has to be a .html file. Anything else fails, as a page saved under another
-// name would not be read, and its tables would be missing without a word.
+// name would not be read, and its tables would be missing without a word. No
+// origin/ at all is no page; any other error, from the walk too, is returned.
 func findPages(origin string) ([]page, error) {
 	// WalkDir does not follow its root when that is a link, and origin/ is
 	// put in place by hand.
 	root, err := filepath.EvalSymlinks(origin)
 	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		}
 		return nil, errors.Wrapf(err, "resolve %s", origin)
 	}
 
@@ -287,7 +291,7 @@ func readme(pages []page) []byte {
 	var b strings.Builder
 	b.WriteString(`## Repository of Red Hat Package Manifest data accumulation
 
-All the data in this repository are fetched from following pages by Red Hat, Inc., each kept in origin/ at the path given.
+All the data in this repository are read from the following pages by Red Hat, Inc., each kept in origin/ at the path given.
 
 `)
 	for _, p := range pages {
