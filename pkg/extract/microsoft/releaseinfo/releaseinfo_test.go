@@ -930,9 +930,10 @@ func TestChain(t *testing.T) {
 			want: map[string][]string{"5000003": {"5000001", "5000002"}},
 		},
 		{
-			// KB5014697 is for x64-based systems and KB5016138 for ARM64-based
-			// ones, filed under B and OOB.
-			name: "updates shipped side by side for different architectures share their place across the two lines",
+			// KB5016138, filed under OOB, is cumulative, for ARM64-based systems
+			// only, and installed there instead of KB5014697, filed under B,
+			// which ships for ARM64 as well as x64.
+			name: "an out-of-band update for one architecture supersedes the security update before it",
 			us: []releaseinfo.Update{
 				{
 					KBID:     "5014019",
@@ -987,7 +988,7 @@ func TestChain(t *testing.T) {
 					Raw:      "windows-11.json",
 				},
 			},
-			want: map[string][]string{"5014697": {"5014019"}, "5016138": {"5014019"}, "5014668": {"5014697", "5016138"}},
+			want: map[string][]string{"5014697": {"5014019"}, "5016138": {"5014697"}, "5014668": {"5016138"}},
 		},
 	}
 	for _, tt := range tests {

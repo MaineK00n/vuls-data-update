@@ -304,18 +304,18 @@ func TestExtractCadence(t *testing.T) {
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900001"}, {KBID: "5900002"}},
 		},
 		{
-			// KB5014697 is for x64-based systems and KB5016138 for ARM64-based
-			// ones: the one does not replace the other, and the Preview after
-			// them replaces both.
-			name: "updates shipped side by side for different architectures share their place",
+			// KB5016138 is cumulative, for ARM64-based systems only, and to be
+			// installed there instead of KB5014697, which ships for ARM64 as well
+			// as x64.
+			name: "an out-of-band update for one architecture supersedes the security update before it",
 			articles: []article{
 				{name: "2022/05/may-24-2022-kb5014019-os-build-22000-708-preview", title: "May 24, 2022—KB5014019 (OS Build 22000.708) Preview"},
 				{name: "2022/06/june-14-2022-kb5014697-os-build-22000-739", title: "June 14, 2022—KB5014697 (OS Build 22000.739)"},
 				{name: "2022/06/june-20-2022-kb5016138-os-build-22000-740-out-of-band", title: "June 20, 2022—KB5016138 (OS Build 22000.740) Out-of-band"},
 				{name: "2022/06/june-23-2022-kb5014668-os-build-22000-778-preview", title: "June 23, 2022—KB5014668 (OS Build 22000.778) Preview"},
 			},
-			kb:             "5014668",
-			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5014697"}, {KBID: "5016138"}},
+			kb:             "5016138",
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5014697"}},
 		},
 		{
 			// KB3200970 was 14393.447 on November 8th, 2016 and 14393.448 the
