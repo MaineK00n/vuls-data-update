@@ -3,6 +3,7 @@ package servicing_test
 import (
 	"bytes"
 	"encoding/json/v2"
+	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -38,9 +39,9 @@ import (
 // os/windows-11 carries build numbers, and holds three lines at once. 26200 and
 // 26100 run together; 28000 is a version of its own and links to neither. The
 // cumulative update of the second Tuesday and the out-of-band and Preview that
-// follow it are separate lines too, in the same builds -- the July 28th Preview
-// at .8973 supersedes the July 18th Out-of-band at .8894 and not the 14th's
-// cumulative update, which the next month's will.
+// follow it are one line in the same builds, as they have been since October
+// 2019 -- the July 18th Out-of-band at .8894 supersedes the 14th's cumulative
+// update, and the July 28th Preview at .8973 the Out-of-band.
 //
 // os/windows-server is there for the build number that is not unique: Windows
 // Server 2025 is 26100 as Windows 11 24H2 is, with its own KB at a revision
@@ -251,6 +252,89 @@ func TestExtractHotpatchGap(t *testing.T) {
 
 			if got := strings.Contains(logs.String(), "hotpatches further apart than a quarter"); got != tt.wantLog {
 				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
+			}
+		})
+	}
+}
+
+// Until October 2019 a build line ran a monthly and an optional line, and the
+// next month's update did not take up the optional one; since, it runs one.
+func TestExtractCadence(t *testing.T) {
+	type article struct {
+		name  string
+		title string
+	}
+	tests := []struct {
+		name           string
+		articles       []article
+		wantSupersedes []microsoftkbSupersedesTypes.Supersedes
+	}{
+		{
+			name: "before October 2019 the next month's update supersedes the monthly one alone",
+			articles: []article{
+				{name: "2017/06/june-13-2017-kb5900001-os-build-15063-413", title: "June 13, 2017—KB5900001 (OS Build 15063.413)"},
+				{name: "2017/06/june-27-2017-kb5900002-os-build-15063-447", title: "June 27, 2017—KB5900002 (OS Build 15063.447)"},
+				{name: "2017/07/july-11-2017-kb5900003-os-build-15063-483", title: "July 11, 2017—KB5900003 (OS Build 15063.483)"},
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900001"}},
+		},
+		{
+			name: "since October 2019 it supersedes the optional one before it",
+			articles: []article{
+				{name: "2019/10/october-8-2019-kb5900001-os-build-18362-418", title: "October 8, 2019—KB5900001 (OS Build 18362.418)"},
+				{name: "2019/10/october-24-2019-kb5900002-os-build-18362-449", title: "October 24, 2019—KB5900002 (OS Build 18362.449)"},
+				{name: "2019/11/november-12-2019-kb5900003-os-build-18362-476", title: "November 12, 2019—KB5900003 (OS Build 18362.476)"},
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
+		},
+		{
+			// The September Preview is the one below it, and September's
+			// cumulative update would be superseded by nothing were October's to
+			// take only the Preview.
+			name: "the first since October 2019 supersedes the latest of both lines",
+			articles: []article{
+				{name: "2019/09/september-10-2019-kb5900001-os-build-18362-356", title: "September 10, 2019—KB5900001 (OS Build 18362.356)"},
+				{name: "2019/09/september-26-2019-kb5900002-os-build-18362-387", title: "September 26, 2019—KB5900002 (OS Build 18362.387)"},
+				{name: "2019/10/october-8-2019-kb5900003-os-build-18362-418", title: "October 8, 2019—KB5900003 (OS Build 18362.418)"},
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900001"}, {KBID: "5900002"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			args := t.TempDir()
+			for _, a := range tt.articles {
+				p := filepath.Join(args, "raw", "os", "windows-10", fmt.Sprintf("%s.json", a.name))
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				bs, err := json.Marshal(map[string]string{
+					"url":   fmt.Sprintf("https://support.microsoft.com/en-us/servicing/os/windows-10/%s", a.name),
+					"title": a.title,
+				})
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if err := os.WriteFile(p, bs, 0o644); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+			}
+
+			dir := t.TempDir()
+			if err := servicing.Extract(args, servicing.WithDir(dir)); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			bs, err := os.ReadFile(filepath.Join(dir, "microsoftkb", "5900xxx", "5900003.json"))
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			var kb microsoftkbTypes.KB
+			if err := json.Unmarshal(bs, &kb); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if diff := cmp.Diff(tt.wantSupersedes, kb.Supersedes); diff != "" {
+				t.Errorf("supersedes. (-expected +got):\n%s", diff)
 			}
 		})
 	}
