@@ -1,6 +1,7 @@
 package cve_test
 
 import (
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -26,8 +27,12 @@ func TestExtract(t *testing.T) {
 		hasError bool
 	}{
 		{
-			// CVE-2026-88893 also lists a package of an unexpected format,
-			// which is skipped with a warning.
+			// CVE-2026-88893 also lists a package of an unexpected format and
+			// an entry of an unknown RHEL CPE variant, which are skipped with a
+			// warning. CVE-2019-25162 lists the EUS 9.4 kernel fix only under
+			// the variants ::crb, ::nfv and ::realtime, which give one
+			// criterion; CVE-2023-30441 only under ::supplementary, which is
+			// left out.
 			name:   "happy",
 			args:   filepath.Join("testdata", "fixtures", "happy"),
 			golden: filepath.Join("testdata", "golden", "happy"),
@@ -69,7 +74,7 @@ func TestRHELMajor(t *testing.T) {
 		name    string
 		cpe     string
 		want    string
-		wantErr bool
+		wantErr error
 	}{
 		{name: "enterprise_linux /o", cpe: "cpe:/o:redhat:enterprise_linux:9", want: "9"},
 		{name: "enterprise_linux /a", cpe: "cpe:/a:redhat:enterprise_linux:8", want: "8"},
@@ -84,31 +89,58 @@ func TestRHELMajor(t *testing.T) {
 		{name: "rhel_e4s", cpe: "cpe:/a:redhat:rhel_e4s:9.2", want: "9"},
 		{name: "rhel_tus", cpe: "cpe:/o:redhat:rhel_tus:6.6", want: "6"},
 		{name: "rhel_mission_critical", cpe: "cpe:/o:redhat:rhel_mission_critical:6.2", want: "6"},
-		{name: "variant", cpe: "cpe:/a:redhat:enterprise_linux:8::nfv", want: ""},
-		{name: "variant of rhel_els", cpe: "cpe:/o:redhat:rhel_els:7::hypervisor", want: ""},
-		{name: "variant of an update stream", cpe: "cpe:/a:redhat:rhel_eus:9.4::highavailability", want: ""},
+		{name: "crb", cpe: "cpe:/a:redhat:rhel_eus:9.4::crb", want: "9"},
+		{name: "nfv", cpe: "cpe:/a:redhat:enterprise_linux:8::nfv", want: "8"},
+		{name: "realtime", cpe: "cpe:/a:redhat:rhel_eus:9.4::realtime", want: "9"},
+		{name: "highavailability", cpe: "cpe:/a:redhat:rhel_eus:9.4::highavailability", want: "9"},
+		{name: "resilientstorage", cpe: "cpe:/a:redhat:rhel_eus_long_life:8.4::resilientstorage", want: "8"},
+		{name: "sap", cpe: "cpe:/a:redhat:rhel_e4s:9.2::sap", want: "9"},
+		{name: "sap_hana", cpe: "cpe:/a:redhat:enterprise_linux:8::sap_hana", want: "8"},
+		{name: "extensions", cpe: "cpe:/a:redhat:enterprise_linux:9::extensions", want: "9"},
+		{name: "fastdatapath", cpe: "cpe:/o:redhat:enterprise_linux:9::fastdatapath", want: ""},
+		{name: "hypervisor", cpe: "cpe:/o:redhat:enterprise_linux:7::hypervisor", want: ""},
+		{name: "hypervisor of rhel_els", cpe: "cpe:/o:redhat:rhel_els:7::hypervisor", want: ""},
+		{name: "hypervisor_power", cpe: "cpe:/o:redhat:enterprise_linux:7::hypervisor_power", want: ""},
+		{name: "supplementary", cpe: "cpe:/a:redhat:enterprise_linux:8::supplementary", want: ""},
+		{name: "unknown variant", cpe: "cpe:/a:redhat:enterprise_linux:9::appstream", wantErr: cve.ErrUnknownVariant},
+		{name: "update part", cpe: "cpe:/o:redhat:enterprise_linux:9:ga", wantErr: cve.ErrUnknownVariant},
+		{name: "part after the variant", cpe: "cpe:/a:redhat:enterprise_linux:9::crb:en", wantErr: cve.ErrUnknownVariant},
 		{name: "layered product", cpe: "cpe:/a:redhat:logging:5.8::el9", want: ""},
 		{name: "add-on", cpe: "cpe:/a:redhat:rhel_software_collections:3::el7", want: ""},
 		{name: "add-on without channel suffix", cpe: "cpe:/a:redhat:rhel_extras:6", want: ""},
 		{name: "not redhat", cpe: "cpe:/o:fedoraproject:fedora:40", want: ""},
-		{name: "unknown major", cpe: "cpe:/a:redhat:enterprise_linux:11", wantErr: true},
-		{name: "no major", cpe: "cpe:/o:redhat:rhel_els:", wantErr: true},
-		{name: "no version", cpe: "cpe:/o:redhat:enterprise_linux", wantErr: true},
-		{name: "no version of an update stream", cpe: "cpe:/a:redhat:rhel_eus", wantErr: true},
 		{name: "not RHEL with no version", cpe: "cpe:/a:redhat:jbosseapxp", want: ""},
 		{name: "vendor only", cpe: "cpe:/o:redhat", want: ""},
-		{name: "unknown major of an update stream", cpe: "cpe:/a:redhat:rhel_eus:11.0", wantErr: true},
-		{name: "unknown major of a variant", cpe: "cpe:/a:redhat:enterprise_linux:11::nfv", wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := cve.RHELMajor(tt.cpe)
-			if (err != nil) != tt.wantErr {
+			if (err != nil) != (tt.wantErr != nil) || (tt.wantErr != nil && !errors.Is(err, tt.wantErr)) {
 				t.Errorf("RHELMajor() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 			if got != tt.want {
 				t.Errorf("RHELMajor() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// A RHEL CPE with no version or an unknown major fails the extraction, unlike
+// an unknown variant.
+func TestRHELMajor_error(t *testing.T) {
+	for _, cpe := range []string{
+		"cpe:/a:redhat:enterprise_linux:11",
+		"cpe:/o:redhat:rhel_els:",
+		"cpe:/o:redhat:enterprise_linux",
+		"cpe:/a:redhat:rhel_eus",
+		"cpe:/a:redhat:rhel_eus:11.0",
+		"cpe:/a:redhat:enterprise_linux:11::nfv",
+	} {
+		t.Run(cpe, func(t *testing.T) {
+			got, err := cve.RHELMajor(cpe)
+			if err == nil || errors.Is(err, cve.ErrUnknownVariant) {
+				t.Errorf("RHELMajor() = (%q, %v), want an error other than ErrUnknownVariant", got, err)
 			}
 		})
 	}

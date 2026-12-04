@@ -221,6 +221,10 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 	for _, r := range fetched.AffectedRelease {
 		major, err := rhelMajor(r.Cpe)
 		if err != nil {
+			if errors.Is(err, errUnknownVariant) {
+				slog.Warn("skip affected_release entry of an unknown RHEL CPE variant", slog.String("vulnerability_id", fetched.Name), slog.String("cpe", r.Cpe))
+				continue
+			}
 			return nil, errors.Wrapf(err, "detect major version of %q", r.Cpe)
 		}
 		if major == "" || r.Package == nil {
@@ -257,14 +261,19 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 	return ds, nil
 }
 
+// errUnknownVariant is what rhelMajor answers for a RHEL CPE whose variant
+// (cpe:/o:redhat:enterprise_linux:9::<variant>) is in neither of its lists.
+var errUnknownVariant = errors.New("unknown RHEL CPE variant")
+
 // rhelMajor returns the RHEL major release that a RHEL CPE names: "9" for
-// cpe:/o:redhat:enterprise_linux:9, cpe:/a:redhat:enterprise_linux:9 and
-// cpe:/a:redhat:rhel_eus:9.6, "10" for cpe:/o:redhat:enterprise_linux:10.2 and
-// cpe:/o:redhat:enterprise_linux_eus:10.0, "7" for cpe:/o:redhat:rhel_els:7,
-// "2.1" for cpe:/o:redhat:enterprise_linux:2.1. Like vex v1, it accepts both the
-// /o and the /a part, and an error for a RHEL CPE with no version or a major
-// that is not a known one means the CPE format changed upstream, so the
-// extraction fails loudly instead of losing every entry with that CPE.
+// cpe:/o:redhat:enterprise_linux:9, cpe:/a:redhat:enterprise_linux:9,
+// cpe:/a:redhat:rhel_eus:9.6 and cpe:/a:redhat:rhel_eus:9.4::nfv, "10" for
+// cpe:/o:redhat:enterprise_linux:10.2 and cpe:/o:redhat:enterprise_linux_eus:10.0,
+// "7" for cpe:/o:redhat:rhel_els:7, "2.1" for cpe:/o:redhat:enterprise_linux:2.1.
+// Like vex v1, it accepts both the /o and the /a part, and an error for a RHEL
+// CPE with no version or a major that is not a known one means the CPE format
+// changed upstream, so the extraction fails loudly instead of losing every
+// entry with that CPE.
 //
 // The RHEL CPEs are those of the mainline (enterprise_linux), of ELS (Extended
 // Life Cycle Support, rhel_els), and of the update streams that branch off at a
@@ -272,22 +281,37 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 // (rhel_eus_long_life), AUS, E4S, TUS and Mission Critical
 // (rhel_mission_critical).
 //
+// A RHEL CPE can name a variant, a repository of the product, as its last
+// part. These variants carry RHEL's own builds, and are accepted like the plain
+// CPE: crb, nfv, realtime, highavailability, resilientstorage, sap, sap_hana
+// and extensions. Since the upstream update of 2026-11-27, many fixes are
+// listed only under them, e.g. the EUS 9.4 kernel fix of CVE-2019-25162,
+// kernel-0:5.14.0-427.57.1.el9_4, only under rhel_eus:9.4::crb, ::nfv and
+// ::realtime.
+//
 // It returns "" for every other CPE, whose entries are left out, being no fix of
 // a RHEL package:
 //
-//   - a RHEL CPE with a variant (cpe:/a:redhat:enterprise_linux:8::nfv,
-//     cpe:/o:redhat:enterprise_linux:9::fastdatapath, ...), which names an
-//     add-on repository, and
+//   - a RHEL CPE with a variant that ships other builds: fastdatapath (the Fast
+//     Datapath libreswan-0:5.3.3-3.el9fdp in CVE-2026-77205, beside RHEL 9's
+//     libreswan 4), hypervisor and hypervisor_power (Red Hat Virtualization), and
+//     supplementary (IBM Java, whose entries name "Red Hat Enterprise Linux 8"
+//     as their product, so under redhat:8 they would read as RHEL's fixes), and
 //   - an add-on (rhel_extras, rhel_software_collections, ...) or a layered
 //     product (cpe:/a:redhat:openshift:4.18::el9,
 //     cpe:/a:redhat:logging:5.8::el9).
 //
-// Some of them build packages under a RHEL package's name (the Fast Datapath
-// libreswan-0:5.3.3-3.el9fdp in CVE-2026-77205, beside RHEL 9's libreswan 4),
-// so under a RHEL ecosystem they would read as RHEL's fixes. vex v1 and csaf
-// keep them apart with the repositories that repository-to-cpe maps their CPE
-// to; enterprise_linux:9, rhel_eus:9.6 and most other RHEL CPEs of this API map
-// to no repository.
+// vex v1 and csaf keep these apart with the repositories that repository-to-cpe
+// maps their CPE to; enterprise_linux:9, rhel_eus:9.6 and most other RHEL CPEs
+// of this API map to no repository.
+//
+// A variant in neither list, or another part after the version, is answered
+// with errUnknownVariant, and the caller leaves the entry out with a warning:
+// it can be a repository of RHEL's own builds, as crb and nfv are, or of other
+// builds, as supplementary is, so it is not recorded before someone has looked
+// at it, but silently leaving it out would hide a relabel like the one of
+// 2026-11-27. Failing the extraction would stop the whole data source over
+// entries that only feed unconverted criteria.
 func rhelMajor(cpe string) (string, error) {
 	ss := strings.Split(cpe, ":")
 	if len(ss) < 4 || ss[0] != "cpe" || (ss[1] != "/o" && ss[1] != "/a") || ss[2] != "redhat" {
@@ -320,11 +344,20 @@ func rhelMajor(cpe string) (string, error) {
 		return "", errors.Errorf("no major version detected for RHEL CPE. cpe: %q", cpe)
 	}
 
-	if slices.ContainsFunc(ss[5:], func(s string) bool { return s != "" }) {
-		return "", nil
+	if !slices.ContainsFunc(ss[5:], func(s string) bool { return s != "" }) {
+		return major, nil
 	}
-
-	return major, nil
+	if len(ss) != 7 || ss[5] != "" {
+		return "", errors.Wrapf(errUnknownVariant, "cpe: %q", cpe)
+	}
+	switch ss[6] {
+	case "crb", "nfv", "realtime", "highavailability", "resilientstorage", "sap", "sap_hana", "extensions":
+		return major, nil
+	case "fastdatapath", "hypervisor", "hypervisor_power", "supplementary":
+		return "", nil
+	default:
+		return "", errors.Wrapf(errUnknownVariant, "cpe: %q", cpe)
+	}
 }
 
 var (
