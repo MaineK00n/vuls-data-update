@@ -755,8 +755,23 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 		// place on the line: each replaces the one before them, and the one
 		// after replaces each. One found apart from the rest of its group is
 		// left a place of its own, and warned about.
+		//
+		// A KB keeps the place it is first found at. Microsoft does release one
+		// again -- KB3200970 was 14393.447 on November 8th, 2016 and .448 the
+		// day after -- and taken a second time it lands on the other line before
+		// oneLineSince, or past the updates between, superseding them and
+		// superseded by them. One found again past another update is warned
+		// about.
 		var places [][]article
+		at := make(map[string]int)
 		for _, a := range group {
+			if i, ok := at[a.kbID]; ok {
+				if i != len(places)-1 {
+					slog.Warn("a KB listed twice on a build line with another update between, chained at the first", slog.String("series", bl.series), slog.Int("build", bl.major), slog.String("kb", a.kbID))
+				}
+				continue
+			}
+			at[a.kbID] = len(places)
 			if g, ok := parallelUpdates[a.kbID]; ok && len(places) > 0 {
 				if last := places[len(places)-1]; parallelUpdates[last[0].kbID] == g {
 					places[len(places)-1] = append(last, a)

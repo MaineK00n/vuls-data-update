@@ -317,6 +317,34 @@ func TestExtractCadence(t *testing.T) {
 			kb:             "5014668",
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5014697"}, {KBID: "5016138"}},
 		},
+		{
+			// KB3200970 was 14393.447 on November 8th, 2016 and 14393.448 the
+			// day after. Taken a second time on the optional line, it would
+			// supersede October's optional release and be superseded by
+			// December's.
+			name: "a KB released again on another date keeps its first place",
+			articles: []article{
+				{name: "2016/10/october-27-2016-kb5900001-os-build-14393-351", title: "October 27, 2016—KB5900001 (OS Build 14393.351)"},
+				{name: "2016/11/november-8-2016-kb5900002-os-build-14393-447", title: "November 8, 2016—KB5900002 (OS Build 14393.447)"},
+				{name: "2016/11/november-9-2016-kb5900002-os-build-14393-448", title: "November 9, 2016—KB5900002 (OS Build 14393.448)"},
+				{name: "2016/12/december-9-2016-kb5900003-os-build-14393-479", title: "December 9, 2016—KB5900003 (OS Build 14393.479)"},
+			},
+			kb:             "5900003",
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900001"}},
+		},
+		{
+			// Taken again past KB5900002, KB5900001 would supersede it and be
+			// superseded by it.
+			name: "a KB listed again past another update is not chained there",
+			articles: []article{
+				{name: "2020/01/january-14-2020-kb5900000-os-build-18362-592", title: "January 14, 2020—KB5900000 (OS Build 18362.592)"},
+				{name: "2020/02/february-11-2020-kb5900001-os-build-18362-657", title: "February 11, 2020—KB5900001 (OS Build 18362.657)"},
+				{name: "2020/02/february-27-2020-kb5900002-os-build-18362-693", title: "February 27, 2020—KB5900002 (OS Build 18362.693)"},
+				{name: "2020/03/march-10-2020-kb5900001-os-build-18362-720", title: "March 10, 2020—KB5900001 (OS Build 18362.720)"},
+			},
+			kb:             "5900001",
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900000"}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
