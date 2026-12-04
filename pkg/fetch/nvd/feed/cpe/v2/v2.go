@@ -72,7 +72,7 @@ func Fetch(opts ...Option) error {
 	}
 
 	slog.Info("Fetch NVD CPE Dictionary Feed 2.0")
-	resp, err := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient)).Get(options.baseURL)
+	resp, err := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(options.httpClient))).Get(options.baseURL)
 	if err != nil {
 		return errors.Wrap(err, "fetch cpe dictionary feed 2.0")
 	}
@@ -132,6 +132,12 @@ func Fetch(opts ...Option) error {
 				return errors.Wrapf(err, "write %s", dst)
 			}
 		}
+	}
+
+	// The body is spooled in os.TempDir, which may lie within options.dir, so
+	// it is closed, and its file gone, before what was written is checked.
+	if err := resp.Body.Close(); err != nil {
+		return errors.Wrap(err, "close response body")
 	}
 
 	if err := util.EnsureWritten(options.dir); err != nil {

@@ -1,9 +1,7 @@
 package util
 
 import (
-	"bytes"
 	"context"
-	"io"
 	"math"
 	"net/http"
 	"net/url"
@@ -15,26 +13,23 @@ import (
 	"github.com/pkg/errors"
 )
 
+// CheckRetry retries what retryablehttp's ErrorPropagatedRetryPolicy retries,
+// and a 408, and fails on any status but 200. It leaves the body alone: the
+// NVD API clients wrap their *http.Client in utilhttp.BufferBody, which reads
+// each body within the request, so a body the API cuts off partway, which it
+// now and then does, fails the request itself, and the policy retries that as
+// it does any error of a request. A client without it would not retry a cut
+// body at all.
 func CheckRetry(ctx context.Context, resp *http.Response, err error) (bool, error) {
-	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry {
+	// The policy settles every request that failed, retried or not, such as
+	// one whose context was cancelled while its body was read: only a response
+	// it has nothing to say about goes on to the status, and that has one.
+	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry || err != nil {
 		return shouldRetry, errors.Wrap(err, "retry policy")
 	}
 
 	switch resp.StatusCode {
 	case http.StatusOK:
-		// NVD API rarely fails to send whole response body and results in unexpected EOF.
-		// Read whole body in advance, to let retryablehttp retry in case of errors.
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			if errors.Is(err, io.ErrUnexpectedEOF) {
-				return true, errors.Wrap(err, "read all response body")
-			}
-			return false, errors.Wrap(err, "read all response body")
-		}
-
-		_ = resp.Body.Close()
-		resp.Body = io.NopCloser(bytes.NewBuffer(body))
-
 		return false, nil
 	case http.StatusRequestTimeout: // NVD JSON API returns 408 infreqently.
 		return true, errors.Errorf("unexpected HTTP status %s", resp.Status)
