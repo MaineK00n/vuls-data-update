@@ -12,6 +12,7 @@ import (
 
 	"github.com/pkg/errors"
 
+	"github.com/MaineK00n/vuls-data-update/pkg/extract/internal/rhelkernel"
 	dataTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data"
 	advisoryTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/advisory"
 	advisoryContentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/advisory/content"
@@ -82,6 +83,7 @@ func Extract(args string, opts ...Option) error {
 	if err != nil {
 		return errors.Wrapf(err, "read dir %s", args)
 	}
+	var kernels rhelkernel.Index
 	for _, entry := range entries {
 		if !entry.IsDir() || entry.Name() == ".git" {
 			continue
@@ -128,10 +130,22 @@ func Extract(args string, opts ...Option) error {
 				return errors.Wrapf(err, "write %s", p)
 			}
 
+			ks, err := kernelAdvisories(p, a, r.Paths())
+			if err != nil {
+				return errors.Wrapf(err, "find kernel builds in %s", path)
+			}
+			for _, k := range ks {
+				kernels.Add(k)
+			}
+
 			return nil
 		}); err != nil {
 			return errors.Wrapf(err, "walk %s", args)
 		}
+	}
+
+	if err := kernels.ExcludeFixedOlderMinors(); err != nil {
+		return errors.Wrap(err, "exclude kernels of older minors with their own fix")
 	}
 
 	if err := util.Write(filepath.Join(options.dir, "datasource.json"), datasourceTypes.DataSource{
@@ -172,20 +186,15 @@ func extract(fetched errata.Advisory, raws []string) (dataTypes.Data, error) {
 		}
 		m := make(map[int]map[nevr][]string)
 		for _, p := range fetched.Packages {
-			nevra := strings.Split(strings.TrimSuffix(p.NEVRA, ".rpm"), "-")
-			if len(nevra) < 3 {
-				return nil, errors.Errorf("unexpected nevra format. expected: %q, actual: %q", "<name>-<epoch>:<version>-<release>.<arch>", p.NEVRA)
-			}
-			release, arch, ok := strings.CutLast(nevra[len(nevra)-1], ".")
-			if !ok {
-				return nil, errors.Errorf("unexpected nevra format. expected: %q, actual: %q", "<name>-<epoch>:<version>-<release>.<arch>", p.NEVRA)
+			name, ev, release, arch, err := parseNEVRA(p.NEVRA)
+			if err != nil {
+				return nil, errors.Wrap(err, "parse nevra")
 			}
 
-			name := strings.Join(nevra[:len(nevra)-2], "-")
 			if p.ModuleName != nil && p.ModuleStream != nil {
 				name = fmt.Sprintf("%s:%s::%s", *p.ModuleName, *p.ModuleStream, name)
 			}
-			evr := fmt.Sprintf("%s-%s", nevra[len(nevra)-2], release)
+			evr := fmt.Sprintf("%s-%s", ev, release)
 
 			// If it is detected in the source package, it will cause false positives in the binary package of the unaffected arch, so do not add it.
 			if arch == "src" {
@@ -207,13 +216,9 @@ func extract(fetched errata.Advisory, raws []string) (dataTypes.Data, error) {
 			// 	return nil, errors.Errorf("major version of the affected product is not found. product name: %q", p.ProductName)
 			// }
 
-			lhs, _, ok := strings.Cut(strings.TrimPrefix(p.ProductName, "Rocky Linux "), " ")
-			if !ok {
-				return nil, errors.Errorf("unexpected product name format. expected: %q, actual: %q", "Rocky Linux <major>( SIG Cloud) <arch>", p.ProductName)
-			}
-			v, err := strconv.Atoi(strings.Split(lhs, ".")[0])
+			v, err := majorOf(p.ProductName)
 			if err != nil {
-				return nil, errors.Wrapf(err, "unexpected product name format. expected: %q, actual: %q", "Rocky Linux <major>( SIG Cloud) <arch>", p.ProductName)
+				return nil, errors.Wrap(err, "parse product name")
 			}
 
 			if _, ok := m[v]; !ok {
@@ -378,4 +383,33 @@ func extract(fetched errata.Advisory, raws []string) (dataTypes.Data, error) {
 			Raws: raws,
 		},
 	}, nil
+}
+
+// parseNEVRA splits the file name of a package,
+// "<name>-<epoch>:<version>-<release>.<arch>.rpm", into its name,
+// "<epoch>:<version>", release and arch.
+func parseNEVRA(s string) (name, ev, release, arch string, err error) {
+	nevra := strings.Split(strings.TrimSuffix(s, ".rpm"), "-")
+	if len(nevra) < 3 {
+		return "", "", "", "", errors.Errorf("unexpected nevra format. expected: %q, actual: %q", "<name>-<epoch>:<version>-<release>.<arch>", s)
+	}
+	release, arch, ok := strings.CutLast(nevra[len(nevra)-1], ".")
+	if !ok {
+		return "", "", "", "", errors.Errorf("unexpected nevra format. expected: %q, actual: %q", "<name>-<epoch>:<version>-<release>.<arch>", s)
+	}
+	return strings.Join(nevra[:len(nevra)-2], "-"), nevra[len(nevra)-2], release, arch, nil
+}
+
+// majorOf returns the major version of a product, e.g. 9 for
+// "Rocky Linux 9.6 x86_64" or "Rocky Linux 9 SIG Cloud x86_64".
+func majorOf(product string) (int, error) {
+	lhs, _, ok := strings.Cut(strings.TrimPrefix(product, "Rocky Linux "), " ")
+	if !ok {
+		return 0, errors.Errorf("unexpected product name format. expected: %q, actual: %q", "Rocky Linux <major>( SIG Cloud) <arch>", product)
+	}
+	v, err := strconv.Atoi(strings.Split(lhs, ".")[0])
+	if err != nil {
+		return 0, errors.Wrapf(err, "unexpected product name format. expected: %q, actual: %q", "Rocky Linux <major>( SIG Cloud) <arch>", product)
+	}
+	return v, nil
 }
