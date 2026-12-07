@@ -67,6 +67,30 @@
           "urgency": "not yet assigned"
         }
       }
+    },
+    "CVE-2023-1055": {
+      "description": "A flaw was found in RHDS 11 and RHDS 12. While browsing entries LDAP tries to decode the userPassword attribute instead of the userCertificate attribute which could lead into sensitive information leaked. An attacker with a local account where the cockpit-389-ds is running can list the processes and display the hashed passwords. The highest threat from this vulnerability is to data confidentiality.",
+      "debianbug": 1034891,
+      "scope": "local",
+      "releases": {
+        "bookworm": {
+          "status": "open",
+          "repositories": {
+            "bookworm": "2.3.1+dfsg1-1+deb12u1"
+          },
+          "urgency": "not yet assigned",
+          "nodsa": "Minor issue",
+          "nodsa_reason": ""
+        },
+        "sid": {
+          "status": "resolved",
+          "repositories": {
+            "sid": "3.3.1-3"
+          },
+          "fixed_version": "2.3.4+dfsg1-1",
+          "urgency": "not yet assigned"
+        }
+      }
     }
   },
   "wordpress": {
@@ -87,6 +111,215 @@
           },
           "fixed_version": "0",
           "urgency": "unimportant"
+        }
+      }
+    }
+  },
+  "adplug": {
+    "CVE-2026-110875": {
+      "description": "AdPlug through 2.4 contains a heap-based buffer overflow in CksmPlayer::update() in src/ksm.cpp that writes past the fixed databuf[2048] array without bounds checking. Attackers can supply a crafted .ksm module whose notes share one time slot to overflow the heap player object, causing memory corruption and denial of service.",
+      "scope": "local",
+      "releases": {
+        "bookworm": {
+          "status": "undetermined",
+          "repositories": {
+            "bookworm": "2.3.3+dfsg-2"
+          },
+          "urgency": "not yet assigned"
+        },
+        "sid": {
+          "status": "undetermined",
+          "repositories": {
+            "sid": "2.4+dfsg-2"
+          },
+          "urgency": "not yet assigned"
+        }
+      }
+    }
+  },
+  "7zip": {
+    "CVE-2026-125742": {
+      "description": "7-Zip before 26.06 contains a heap out-of-bounds write vulnerability in the LZX decoder that lets attackers corrupt memory when a continuation CAB volume declares a smaller window. Attackers can entice victims to extract crafted multi-volume CAB archives, where a stale _pos value bypasses bounds checks, enabling arbitrary code execution.",
+      "scope": "local",
+      "releases": {
+        "bookworm": {
+          "status": "open",
+          "repositories": {
+            "bookworm": "22.01+really26.01+dfsg-0+deb12u1",
+            "bookworm-security": "22.01+really26.02+dfsg-0+deb12u1"
+          },
+          "urgency": "not yet assigned",
+          "nodsa": "Minor issue, revisit when spu is ready",
+          "nodsa_reason": "postponed"
+        },
+        "sid": {
+          "status": "resolved",
+          "repositories": {
+            "sid": "26.06+dfsg-1"
+          },
+          "fixed_version": "26.06+dfsg-1",
+          "urgency": "not yet assigned"
+        }
+      }
+    },
+    "CVE-2022-47111": {
+      "description": "7-Zip 22.01 does not report an error for certain invalid xz files, involving block flags and reserved bits. Some later versions are unaffected.",
+      "scope": "local",
+      "releases": {
+        "bookworm": {
+          "status": "open",
+          "repositories": {
+            "bookworm": "22.01+really26.01+dfsg-0+deb12u1",
+            "bookworm-security": "22.01+really26.02+dfsg-0+deb12u1"
+          },
+          "urgency": "unimportant"
+        },
+        "sid": {
+          "status": "open",
+          "repositories": {
+            "sid": "26.06+dfsg-1"
+          },
+          "urgency": "unimportant"
+        }
+      }
+    }
+  },
+  "dnsdist": {
+    "CVE-2025-30193": {
+      "description": "In some circumstances, when DNSdist is configured to allow an unlimited number of queries on a single, incoming TCP connection from a client, an attacker can cause a denial of service by crafting a TCP exchange that triggers an exhaustion of the stack and a crash of DNSdist, causing a denial of service.  The remedy is: upgrade to the patched 1.9.10 version.  A workaround is to restrict the maximum number of queries on incoming TCP connections to a safe value, like 50, via the setMaxTCPQueriesPerConnection setting.  We would like to thank Renaud Allard for bringing this issue to our attention.",
+      "debianbug": 1106207,
+      "scope": "local",
+      "releases": {
+        "bookworm": {
+          "status": "open",
+          "repositories": {
+            "bookworm": "1.7.3-2"
+          },
+          "urgency": "end-of-life"
+        },
+        "sid": {
+          "status": "resolved",
+          "repositories": {
+            "sid": "2.1.4-1"
+          },
+          "fixed_version": "1.9.10-1",
+          "urgency": "not yet assigned"
+        }
+      }
+    }
+  },
+  "asterisk": {
+    "CVE-2007-2293": {
+      "description": "Multiple stack-based buffer overflows in the process_sdp function in chan_sip.c of the SIP channel T.38 SDP parser in Asterisk before 1.4.3 allow remote attackers to execute arbitrary code via a long (1) T38FaxRateManagement or (2) T38FaxUdpEC SDP parameter in an SIP message, as demonstrated using SIP INVITE.",
+      "scope": "local",
+      "releases": {
+        "sid": {
+          "status": "resolved",
+          "repositories": {
+            "sid": "1:22.10.1+dfsg+~cs6.17.60671434-1"
+          },
+          "fixed_version": "1:1.4.3~dfsg-1",
+          "urgency": "high"
+        }
+      }
+    }
+  },
+  "heimdal": {
+    "CVE-2002-1235": {
+      "description": "The kadm_ser_in function in (1) the Kerberos v4compatibility administration daemon (kadmind4) in the MIT Kerberos 5 (krb5) krb5-1.2.6 and earlier, (2) kadmind in KTH Kerberos 4 (eBones) before 1.2.1, and (3) kadmind in KTH Kerberos 5 (Heimdal) before 0.5.1 when compiled with Kerberos 4 support, does not properly verify the length field of a request, which allows remote attackers to execute arbitrary code via a buffer overflow attack.",
+      "scope": "local",
+      "releases": {
+        "bookworm": {
+          "status": "resolved",
+          "repositories": {
+            "bookworm": "7.8.git20221117.28daf24+dfsg-2"
+          },
+          "fixed_version": "0.4e-22",
+          "urgency": "not yet assigned"
+        },
+        "sid": {
+          "status": "resolved",
+          "repositories": {
+            "sid": "7.8.git20240113.1b4565a+dfsg-2"
+          },
+          "fixed_version": "0.4e-22",
+          "urgency": "not yet assigned"
+        }
+      }
+    }
+  },
+  "krb5": {
+    "CVE-2002-1235": {
+      "description": "The kadm_ser_in function in (1) the Kerberos v4compatibility administration daemon (kadmind4) in the MIT Kerberos 5 (krb5) krb5-1.2.6 and earlier, (2) kadmind in KTH Kerberos 4 (eBones) before 1.2.1, and (3) kadmind in KTH Kerberos 5 (Heimdal) before 0.5.1 when compiled with Kerberos 4 support, does not properly verify the length field of a request, which allows remote attackers to execute arbitrary code via a buffer overflow attack.",
+      "scope": "local",
+      "releases": {
+        "bookworm": {
+          "status": "resolved",
+          "repositories": {
+            "bookworm": "1.20.1-2+deb12u5",
+            "bookworm-security": "1.20.1-2+deb12u5"
+          },
+          "fixed_version": "1.2.6-2",
+          "urgency": "not yet assigned"
+        },
+        "sid": {
+          "status": "resolved",
+          "repositories": {
+            "sid": "1.22.3-1"
+          },
+          "fixed_version": "1.2.6-2",
+          "urgency": "not yet assigned"
+        }
+      }
+    }
+  },
+  "cups": {
+    "CVE-2005-2097": {
+      "description": "xpdf and kpdf do not properly validate the \"loca\" table in PDF files, which allows local users to cause a denial of service (disk consumption and hang) via a PDF file with a \"broken\" loca table, which causes a large temporary file to be created when xpdf attempts to reconstruct the information.",
+      "debianbug": 324464,
+      "scope": "local",
+      "releases": {
+        "bookworm": {
+          "status": "resolved",
+          "repositories": {
+            "bookworm": "2.4.2-3+deb12u9",
+            "bookworm-security": "2.4.2-3+deb12u10"
+          },
+          "fixed_version": "1.1.22-7",
+          "urgency": "not yet assigned"
+        },
+        "sid": {
+          "status": "resolved",
+          "repositories": {
+            "sid": "2.4.20-3"
+          },
+          "fixed_version": "1.1.22-7",
+          "urgency": "not yet assigned"
+        }
+      }
+    }
+  },
+  "xpdf": {
+    "CVE-2005-2097": {
+      "description": "xpdf and kpdf do not properly validate the \"loca\" table in PDF files, which allows local users to cause a denial of service (disk consumption and hang) via a PDF file with a \"broken\" loca table, which causes a large temporary file to be created when xpdf attempts to reconstruct the information.",
+      "debianbug": 322462,
+      "scope": "local",
+      "releases": {
+        "bookworm": {
+          "status": "resolved",
+          "repositories": {
+            "bookworm": "3.04+git20220601-1"
+          },
+          "fixed_version": "3.00-15",
+          "urgency": "low"
+        },
+        "sid": {
+          "status": "resolved",
+          "repositories": {
+            "sid": "3.04+git20260802-1"
+          },
+          "fixed_version": "3.00-15",
+          "urgency": "low"
         }
       }
     }

@@ -1,0 +1,100 @@
+{
+	"id": "TEMP-0000000-0CA7E3",
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "TEMP-0000000-0CA7E3",
+				"severity": [
+					{
+						"type": "vendor",
+						"source": "security-tracker.debian.org",
+						"vendor": "unimportant"
+					}
+				],
+				"references": [
+					{
+						"source": "security-tracker.debian.org",
+						"url": "https://security-tracker.debian.org/tracker/TEMP-0000000-0CA7E3"
+					}
+				]
+			},
+			"segments": [
+				{
+					"ecosystem": "debian:11",
+					"tag": "wordpress"
+				},
+				{
+					"ecosystem": "debian:sid",
+					"tag": "wordpress"
+				}
+			]
+		}
+	],
+	"detections": [
+		{
+			"ecosystem": "debian:11",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": false,
+									"fix_status": {
+										"class": "not-affected",
+										"vendor": "not-affected"
+									},
+									"package": {
+										"type": "source",
+										"source": {
+											"name": "wordpress"
+										}
+									}
+								}
+							}
+						]
+					},
+					"tag": "wordpress"
+				}
+			]
+		},
+		{
+			"ecosystem": "debian:sid",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": false,
+									"fix_status": {
+										"class": "not-affected",
+										"vendor": "not-affected"
+									},
+									"package": {
+										"type": "source",
+										"source": {
+											"name": "wordpress"
+										}
+									}
+								}
+							}
+						]
+					},
+					"tag": "wordpress"
+				}
+			]
+		}
+	],
+	"data_source": {
+		"id": "debian-security-tracker-api",
+		"raws": [
+			"happy/bullseye/TEMP/TEMP-0000000-0CA7E3.json",
+			"happy/sid/TEMP/TEMP-0000000-0CA7E3.json"
+		]
+	}
+}
