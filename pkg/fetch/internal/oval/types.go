@@ -382,7 +382,9 @@ type States struct {
 }
 
 // EntityState is an entity of a state: EntityStateSimpleBaseType, as the
-// entities of the states the types hold restrict it.
+// entities of the states the types hold restrict it. A state holds each of its
+// entities as a pointer that is omitted when nil only, so that an entity the
+// state names, even an empty one, is told from one it does not name.
 type EntityState struct {
 	Text           string `xml:",chardata" json:"text,omitempty"`
 	Datatype       string `xml:"datatype,attr" json:"datatype,omitempty"`
