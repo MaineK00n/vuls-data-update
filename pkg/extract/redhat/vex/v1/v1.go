@@ -1031,6 +1031,10 @@ func buildDataComponents(doc v1.Document, baseVulnerability vulnerabilityContent
 			continue
 		}
 
+		if err := excludeOwnFixes(major, conds, kernelReleases(apm)); err != nil {
+			return nil, nil, nil, errors.Wrapf(err, "exclude the builds with their own minor's fix. ecosystem: %s", es)
+		}
+
 		ds = append(ds, detectionTypes.Detection{
 			Ecosystem:  es,
 			Conditions: conds,
