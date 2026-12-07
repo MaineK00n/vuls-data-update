@@ -3,66 +3,84 @@
 	"version": "635",
 	"class": "patch",
 	"metadata": {
-		"Title": "ALSA-2023:5363: nodejs:18 security, bug fix, and enhancement update (Important)",
+		"title": "ALSA-2023:5363: nodejs:18 security, bug fix, and enhancement update (Important)",
 		"reference": [
 			{
-				"ref_id": "ALSA-2023:5363",
 				"source": "ALSA",
+				"ref_id": "ALSA-2023:5363",
 				"ref_url": "https://errata.almalinux.org/9/ALSA-2023-5363.html"
 			},
 			{
-				"ref_id": "CVE-2022-25883",
 				"source": "CVE",
+				"ref_id": "CVE-2022-25883",
 				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-25883"
 			},
 			{
-				"ref_id": "CVE-2023-32002",
 				"source": "CVE",
+				"ref_id": "CVE-2023-32002",
 				"ref_url": "https://access.redhat.com/security/cve/CVE-2023-32002"
 			},
 			{
-				"ref_id": "CVE-2023-32006",
 				"source": "CVE",
+				"ref_id": "CVE-2023-32006",
 				"ref_url": "https://access.redhat.com/security/cve/CVE-2023-32006"
 			},
 			{
-				"ref_id": "CVE-2023-32559",
 				"source": "CVE",
+				"ref_id": "CVE-2023-32559",
 				"ref_url": "https://access.redhat.com/security/cve/CVE-2023-32559"
 			},
 			{
-				"ref_id": "ALSA-2023:5363",
 				"source": "ALSA",
+				"ref_id": "ALSA-2023:5363",
 				"ref_url": "https://errata.almalinux.org/9/ALSA-2023-5363.html"
 			}
 		],
-		"Description": "Node.js is a software development platform for building fast and scalable network applications in the JavaScript programming language. \n\nThe following packages have been upgraded to a later upstream version: nodejs (18). (BZ#2223313, BZ#2234404)\n\nSecurity Fix(es):\n\n* nodejs: Permissions policies can be bypassed via Module._load (CVE-2023-32002)\n* nodejs-semver: Regular expression denial of service (CVE-2022-25883)\n* nodejs: Permissions policies can impersonate other modules in using module.constructor.createRequire() (CVE-2023-32006)\n* nodejs: Permissions policies can be bypassed via process.binding (CVE-2023-32559)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
+		"description": "Node.js is a software development platform for building fast and scalable network applications in the JavaScript programming language. \n\nThe following packages have been upgraded to a later upstream version: nodejs (18). (BZ#2223313, BZ#2234404)\n\nSecurity Fix(es):\n\n* nodejs: Permissions policies can be bypassed via Module._load (CVE-2023-32002)\n* nodejs-semver: Regular expression denial of service (CVE-2022-25883)\n* nodejs: Permissions policies can impersonate other modules in using module.constructor.createRequire() (CVE-2023-32006)\n* nodejs: Permissions policies can be bypassed via process.binding (CVE-2023-32559)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
 		"advisory": {
 			"from": "packager@almalinux.org",
-			"Severity": "Important",
-			"Rights": "Copyright 2023 AlmaLinux OS",
+			"severity": "Important",
+			"rights": "Copyright 2023 AlmaLinux OS",
 			"issued": {
 				"date": "2023-09-26"
 			},
 			"updated": {
 				"date": "2023-09-26"
 			},
-			"affected_cpe_list": {
-				"Cpe": [
-					"cpe:/a:almalinux:almalinux:9",
-					"cpe:/a:almalinux:almalinux:9::appstream",
-					"cpe:/a:almalinux:almalinux:9::crb",
-					"cpe:/a:almalinux:almalinux:9::highavailability",
-					"cpe:/a:almalinux:almalinux:9::nfv",
-					"cpe:/a:almalinux:almalinux:9::realtime",
-					"cpe:/a:almalinux:almalinux:9::resilientstorage",
-					"cpe:/a:almalinux:almalinux:9::sap",
-					"cpe:/a:almalinux:almalinux:9::sap_hana",
-					"cpe:/a:almalinux:almalinux:9::supplementary",
-					"cpe:/o:almalinux:almalinux:9",
-					"cpe:/o:almalinux:almalinux:9::baseos"
-				]
-			},
+			"cve": [
+				{
+					"text": "CVE-2022-25883",
+					"href": "https://access.redhat.com/security/cve/CVE-2022-25883",
+					"public": "20230621",
+					"impact": "Moderate",
+					"cwe": "CWE-1333",
+					"cvss3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+				},
+				{
+					"text": "CVE-2023-32002",
+					"href": "https://access.redhat.com/security/cve/CVE-2023-32002",
+					"public": "20230809",
+					"impact": "Important",
+					"cwe": "CWE-213->CWE-1268",
+					"cvss3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+				},
+				{
+					"text": "CVE-2023-32006",
+					"href": "https://access.redhat.com/security/cve/CVE-2023-32006",
+					"public": "20230809",
+					"impact": "Moderate",
+					"cwe": "CWE-213",
+					"cvss3": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:H/A:N"
+				},
+				{
+					"text": "CVE-2023-32559",
+					"href": "https://access.redhat.com/security/cve/CVE-2023-32559",
+					"public": "20230809",
+					"impact": "Moderate",
+					"cwe": "CWE-94",
+					"cvss3": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H"
+				}
+			],
 			"bugzilla": [
 				{
 					"href": "https://bugzilla.redhat.com/2216475",
@@ -81,40 +99,22 @@
 					"id": "2230956"
 				}
 			],
-			"cve": [
-				{
-					"text": "CVE-2022-25883",
-					"public": "20230621",
-					"href": "https://access.redhat.com/security/cve/CVE-2022-25883",
-					"impact": "Moderate",
-					"cwe": "CWE-1333",
-					"cvss3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-				},
-				{
-					"text": "CVE-2023-32002",
-					"public": "20230809",
-					"href": "https://access.redhat.com/security/cve/CVE-2023-32002",
-					"impact": "Important",
-					"cwe": "CWE-213->CWE-1268",
-					"cvss3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
-				},
-				{
-					"text": "CVE-2023-32006",
-					"public": "20230809",
-					"href": "https://access.redhat.com/security/cve/CVE-2023-32006",
-					"impact": "Moderate",
-					"cwe": "CWE-213",
-					"cvss3": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:H/A:N"
-				},
-				{
-					"text": "CVE-2023-32559",
-					"public": "20230809",
-					"href": "https://access.redhat.com/security/cve/CVE-2023-32559",
-					"impact": "Moderate",
-					"cwe": "CWE-94",
-					"cvss3": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H"
-				}
-			]
+			"affected_cpe_list": {
+				"cpe": [
+					"cpe:/a:almalinux:almalinux:9",
+					"cpe:/a:almalinux:almalinux:9::appstream",
+					"cpe:/a:almalinux:almalinux:9::crb",
+					"cpe:/a:almalinux:almalinux:9::highavailability",
+					"cpe:/a:almalinux:almalinux:9::nfv",
+					"cpe:/a:almalinux:almalinux:9::realtime",
+					"cpe:/a:almalinux:almalinux:9::resilientstorage",
+					"cpe:/a:almalinux:almalinux:9::sap",
+					"cpe:/a:almalinux:almalinux:9::sap_hana",
+					"cpe:/a:almalinux:almalinux:9::supplementary",
+					"cpe:/o:almalinux:almalinux:9",
+					"cpe:/o:almalinux:almalinux:9::baseos"
+				]
+			}
 		}
 	},
 	"criteria": {

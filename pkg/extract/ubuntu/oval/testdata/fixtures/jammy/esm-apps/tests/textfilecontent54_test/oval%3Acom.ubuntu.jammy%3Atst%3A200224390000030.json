@@ -6,6 +6,5 @@
 	"comment": "Does the 'gcc-msp430' package exist?",
 	"object": {
 		"object_ref": "oval:com.ubuntu.jammy:obj:200224390000030"
-	},
-	"state": {}
+	}
 }

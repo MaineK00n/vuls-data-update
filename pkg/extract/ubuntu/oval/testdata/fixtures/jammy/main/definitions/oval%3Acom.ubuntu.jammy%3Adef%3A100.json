@@ -1,16 +1,10 @@
 {
-	"class": "inventory",
 	"id": "oval:com.ubuntu.jammy:def:100",
 	"version": "1",
+	"class": "inventory",
 	"metadata": {
-		"title": "Check that Ubuntu 22.04 LTS (jammy) is installed.",
-		"affected": {},
-		"reference": {},
-		"advisory": {
-			"cve": {}
-		}
+		"title": "Check that Ubuntu 22.04 LTS (jammy) is installed."
 	},
-	"notes": {},
 	"criteria": {
 		"criterions": [
 			{
