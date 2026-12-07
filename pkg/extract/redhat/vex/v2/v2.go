@@ -323,7 +323,7 @@ func walkProductTree(trackingID string, pt v2.ProductTree, c2r map[string][]stri
 			}
 			pih := branch.Product.ProductIdentificationHelper
 			if pih != nil {
-				if pih.Hashes != nil || pih.ModuleNumbers != nil || pih.SBOMURLs != nil || pih.SerialNumbers != nil || pih.SKUs != nil || pih.XGenericURIs != nil {
+				if pih.Hashes != nil || pih.ModelNumbers != nil || pih.PURLs != nil || pih.SBOMURLs != nil || pih.SerialNumbers != nil || pih.SKUs != nil || pih.XGenericURIs != nil {
 					return errors.Errorf("unexpected product identification helper method. tracking_id: %q, product_id: %q", trackingID, branch.Product.ProductID)
 				}
 				switch branch.Category {

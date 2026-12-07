@@ -108,6 +108,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Use after free in V8",
 					"details": ""
 				}
 			]
@@ -143,6 +144,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Inappropriate implementation in Browser UI",
 					"details": ""
 				}
 			]
@@ -178,6 +180,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Use after free in Navigation",
 					"details": ""
 				}
 			]
@@ -213,6 +216,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Out of bounds memory access in V8",
 					"details": ""
 				}
 			]
@@ -248,6 +252,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Heap buffer overflow in V8",
 					"details": ""
 				}
 			]
@@ -283,6 +288,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Use after free in Network",
 					"details": ""
 				}
 			]
@@ -318,6 +324,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Heap buffer overflow in GPU",
 					"details": ""
 				}
 			]
@@ -353,6 +360,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Out of bounds read in V8",
 					"details": ""
 				}
 			]
@@ -388,6 +396,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Improper Limitation of a Pathname to a Restricted Directory in DevTools",
 					"details": ""
 				}
 			]
@@ -423,6 +432,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Use after free in Profiles",
 					"details": ""
 				}
 			]
@@ -458,6 +468,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Inappropriate implementation in Browser UI",
 					"details": ""
 				}
 			]
@@ -493,6 +504,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Out of bounds read in PDFium",
 					"details": ""
 				}
 			]
@@ -528,6 +540,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Out of bounds read in Media",
 					"details": ""
 				}
 			]
@@ -563,6 +576,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Inappropriate implementation in Media Stream",
 					"details": ""
 				}
 			]
@@ -598,6 +612,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Inappropriate implementation in Selection",
 					"details": ""
 				}
 			]
@@ -633,6 +648,7 @@
 			"threats": [
 				{
 					"category": "impact",
+					"description": "Inappropriate implementation in Permission Prompts",
 					"details": ""
 				}
 			]
