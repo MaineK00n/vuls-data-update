@@ -4,93 +4,84 @@
 	"class": "patch",
 	"metadata": {
 		"title": "RHSA-2022:5214: kpatch-patch security update (Important)",
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Red Hat Enterprise Linux 9"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "RHSA",
 				"ref_id": "RHSA-2022:5214",
-				"ref_url": "https://access.redhat.com/errata/RHSA-2022:5214",
-				"source": "RHSA"
+				"ref_url": "https://access.redhat.com/errata/RHSA-2022:5214"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-1012",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-1012",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-1012"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-1966",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-1966",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-1966"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-27666",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-27666",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-27666"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-32250",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-32250",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-32250"
 			}
 		],
 		"description": "This is a kernel live patch module which is automatically loaded by the RPM post-install script to modify the code of a running kernel.\n\nSecurity Fix(es):\n\n* kernel: Small table perturb size in the TCP source port generation algorithm can lead to information leak (CVE-2022-1012)\n\n* kernel: a use-after-free write in the netfilter subsystem can lead to privilege escalation to root (CVE-2022-1966)\n\n* kernel: buffer overflow in IPsec ESP transformation code (CVE-2022-27666)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
 		"advisory": {
 			"from": "secalert@redhat.com",
 			"severity": "Important",
+			"rights": "Copyright 2022 Red Hat, Inc.",
+			"issued": {
+				"date": "2022-06-28"
+			},
 			"updated": {
 				"date": "2022-06-28"
 			},
 			"cve": [
 				{
 					"text": "CVE-2022-1012",
-					"cvss3": "6.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:L",
-					"cwe": "CWE-200",
 					"href": "https://access.redhat.com/security/cve/CVE-2022-1012",
+					"public": "20220502:0430",
 					"impact": "moderate",
-					"public": "20220502:0430"
+					"cwe": "CWE-200",
+					"cvss3": "6.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:L"
 				},
 				{
 					"text": "CVE-2022-1966",
-					"cwe": "CWE-416",
 					"href": "https://access.redhat.com/security/cve/CVE-2022-1966",
-					"public": "20220602"
+					"public": "20220602",
+					"cwe": "CWE-416"
 				},
 				{
 					"text": "CVE-2022-27666",
-					"cvss3": "7.8/CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
-					"cwe": "CWE-122",
 					"href": "https://access.redhat.com/security/cve/CVE-2022-27666",
+					"public": "20220311:0630",
 					"impact": "important",
-					"public": "20220311:0630"
+					"cwe": "CWE-122",
+					"cvss3": "7.8/CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
 				},
 				{
 					"text": "CVE-2022-32250",
-					"cvss3": "7.8/CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
-					"cwe": "CWE-416",
 					"href": "https://access.redhat.com/security/cve/CVE-2022-32250",
+					"public": "20220531",
 					"impact": "important",
-					"public": "20220531"
+					"cwe": "CWE-416",
+					"cvss3": "7.8/CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
 				}
 			],
-			"affected": {},
-			"affected_cpe_list": {
-				"cpe": [
-					"cpe:/a:redhat:enterprise_linux:9",
-					"cpe:/a:redhat:enterprise_linux:9::appstream",
-					"cpe:/a:redhat:enterprise_linux:9::crb",
-					"cpe:/a:redhat:enterprise_linux:9::highavailability",
-					"cpe:/a:redhat:enterprise_linux:9::nfv",
-					"cpe:/a:redhat:enterprise_linux:9::realtime",
-					"cpe:/a:redhat:enterprise_linux:9::resilientstorage",
-					"cpe:/a:redhat:enterprise_linux:9::sap",
-					"cpe:/a:redhat:enterprise_linux:9::sap_hana",
-					"cpe:/a:redhat:enterprise_linux:9::supplementary",
-					"cpe:/o:redhat:enterprise_linux:9",
-					"cpe:/o:redhat:enterprise_linux:9::baseos"
-				]
-			},
-			"rights": "Copyright 2022 Red Hat, Inc.",
-			"issued": {
-				"date": "2022-06-28"
-			},
 			"bugzilla": [
 				{
 					"text": "kernel: buffer overflow in IPsec ESP transformation code",
@@ -112,13 +103,23 @@
 					"href": "https://bugzilla.redhat.com/2093146",
 					"id": "2093146"
 				}
-			]
-		},
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Red Hat Enterprise Linux 9"
-			]
+			],
+			"affected_cpe_list": {
+				"cpe": [
+					"cpe:/a:redhat:enterprise_linux:9",
+					"cpe:/a:redhat:enterprise_linux:9::appstream",
+					"cpe:/a:redhat:enterprise_linux:9::crb",
+					"cpe:/a:redhat:enterprise_linux:9::highavailability",
+					"cpe:/a:redhat:enterprise_linux:9::nfv",
+					"cpe:/a:redhat:enterprise_linux:9::realtime",
+					"cpe:/a:redhat:enterprise_linux:9::resilientstorage",
+					"cpe:/a:redhat:enterprise_linux:9::sap",
+					"cpe:/a:redhat:enterprise_linux:9::sap_hana",
+					"cpe:/a:redhat:enterprise_linux:9::supplementary",
+					"cpe:/o:redhat:enterprise_linux:9",
+					"cpe:/o:redhat:enterprise_linux:9::baseos"
+				]
+			}
 		}
 	},
 	"criteria": {

@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268019",
 	"version": "635",
-	"name": "python3-jwcrypto"
+	"name": {
+		"text": "python3-jwcrypto"
+	}
 }

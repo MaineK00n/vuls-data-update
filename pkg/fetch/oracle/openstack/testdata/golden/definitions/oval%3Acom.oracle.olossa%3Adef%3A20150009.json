@@ -4,12 +4,14 @@
 	"class": "patch",
 	"metadata": {
 		"title": "\nOLOSSA-2015-0009:  openstack-keystone security update (IMPORTANT)\n",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Oracle Linux 6"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Oracle Linux 6"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "olossa",
@@ -33,8 +35,8 @@
 				{
 					"text": "CVE-2014-3621",
 					"href": "https://linux.oracle.com/cve/CVE-2014-3621.html",
-					"cvss2": "3.6/AV:N/AC:H/Au:S/C:P/I:P/A:N",
-					"public": "20140916"
+					"public": "20140916",
+					"cvss2": "3.6/AV:N/AC:H/Au:S/C:P/I:P/A:N"
 				}
 			],
 			"affected_cpe_list": {

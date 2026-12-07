@@ -177,7 +177,7 @@ func Fetch(opts ...Option) error {
 		_ = bar.Close()
 
 		slog.Info("Fetch RedHat Objects", slog.String("version", v))
-		bar = progressbar.Default(int64(len(root.Objects.RpminfoObject) + 1 + len(root.Objects.Textfilecontent54Object) + 1))
+		bar = progressbar.Default(int64(len(root.Objects.RpminfoObject) + len(root.Objects.UnameObject) + len(root.Objects.Textfilecontent54Object) + len(root.Objects.RpmverifyfileObject)))
 		for _, object := range root.Objects.RpminfoObject {
 			p, err := utilfilepath.Join(options.dir, v, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
@@ -189,17 +189,17 @@ func Fetch(opts ...Option) error {
 			}
 			_ = bar.Add(1)
 		}
-		if root.Objects.UnameObject.ID != "" {
-			p, err := utilfilepath.Join(options.dir, v, "objects", "uname_object", fmt.Sprintf("%s.json", root.Objects.UnameObject.ID))
+		for _, object := range root.Objects.UnameObject {
+			p, err := utilfilepath.Join(options.dir, v, "objects", "uname_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
 
-			if err := util.Write(p, root.Objects.UnameObject); err != nil {
+			if err := util.Write(p, object); err != nil {
 				return errors.Wrapf(err, "write %s", p)
 			}
+			_ = bar.Add(1)
 		}
-		_ = bar.Add(1)
 		for _, object := range root.Objects.Textfilecontent54Object {
 			p, err := utilfilepath.Join(options.dir, v, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
@@ -211,17 +211,17 @@ func Fetch(opts ...Option) error {
 			}
 			_ = bar.Add(1)
 		}
-		if root.Objects.RpmverifyfileObject.ID != "" {
-			p, err := utilfilepath.Join(options.dir, v, "objects", "rpmverifyfile_object", fmt.Sprintf("%s.json", root.Objects.RpmverifyfileObject.ID))
+		for _, object := range root.Objects.RpmverifyfileObject {
+			p, err := utilfilepath.Join(options.dir, v, "objects", "rpmverifyfile_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
 
-			if err := util.Write(p, root.Objects.RpmverifyfileObject); err != nil {
+			if err := util.Write(p, object); err != nil {
 				return errors.Wrapf(err, "write %s", p)
 			}
+			_ = bar.Add(1)
 		}
-		_ = bar.Add(1)
 		_ = bar.Close()
 
 		slog.Info("Fetch RedHat States", slog.String("version", v))
@@ -273,18 +273,18 @@ func Fetch(opts ...Option) error {
 		_ = bar.Close()
 
 		slog.Info("Fetch RedHat Variables", slog.String("version", v))
-		bar = progressbar.Default(1)
-		if root.Variables.LocalVariable.ID != "" {
-			p, err := utilfilepath.Join(options.dir, v, "variables", "local_variable", fmt.Sprintf("%s.json", root.Variables.LocalVariable.ID))
+		bar = progressbar.Default(int64(len(root.Variables.LocalVariable)))
+		for _, variable := range root.Variables.LocalVariable {
+			p, err := utilfilepath.Join(options.dir, v, "variables", "local_variable", fmt.Sprintf("%s.json", variable.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
 
-			if err := util.Write(p, root.Variables.LocalVariable); err != nil {
+			if err := util.Write(p, variable); err != nil {
 				return errors.Wrapf(err, "write %s", p)
 			}
+			_ = bar.Add(1)
 		}
-		_ = bar.Add(1)
 		_ = bar.Close()
 	}
 

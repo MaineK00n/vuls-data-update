@@ -1,6 +1,7 @@
 {
-	"xmlns": "http://oval.mitre.org/XMLSchema/oval-definitions-5#linux",
 	"id": "oval:com.oracle.olamsa:obj:20250002002",
 	"version": "501",
-	"name": "ol-automation-manager"
+	"name": {
+		"text": "ol-automation-manager"
+	}
 }

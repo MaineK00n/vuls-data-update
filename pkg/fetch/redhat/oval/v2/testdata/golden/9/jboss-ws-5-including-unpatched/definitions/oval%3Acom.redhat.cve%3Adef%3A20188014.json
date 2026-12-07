@@ -6,9 +6,9 @@
 		"title": "CVE-2018-8014 tomcat: Insecure defaults in CORS filter enable 'supportsCredentials' for all origins (moderate)",
 		"reference": [
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2018-8014",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2018-8014",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2018-8014"
 			}
 		],
 		"description": "DOCUMENTATION: The MITRE CVE dictionary describes this issue as: The defaults settings for the CORS filter provided in Apache Tomcat 9.0.0.M1 to 9.0.8, 8.5.0 to 8.5.31, 8.0.0.RC1 to 8.0.52, 7.0.41 to 7.0.88 are insecure and enable 'supportsCredentials' for all origins. It is expected that users of the CORS filter will have configured it appropriately for their environment rather than using it in the default configuration. Therefore, it is expected that most users will not be impacted by this issue. \n            \n            MITIGATION: When using the CORS filter, it is recommended to configure it explicitly for your environment.  In particular, the combination of `cors.allowed.origins = *` and `cors.support.credentials = True` should be avoided as this  can leave your application vulnerable to cross-site scripting (XSS). For details on configuring CORS filter, please refer to https://tomcat.apache.org/tomcat-7.0-doc/config/filter.html#CORS_Filter",
@@ -21,11 +21,11 @@
 			"cve": [
 				{
 					"text": "CVE-2018-8014",
-					"cvss3": "5.7/CVSS:3.0/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:N/A:N",
-					"cwe": "CWE-284",
 					"href": "https://access.redhat.com/security/cve/CVE-2018-8014",
+					"public": "20180517",
 					"impact": "moderate",
-					"public": "20180517"
+					"cwe": "CWE-284",
+					"cvss3": "5.7/CVSS:3.0/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:N/A:N"
 				}
 			],
 			"affected": {

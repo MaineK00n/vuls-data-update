@@ -1,10 +1,9 @@
 {
-	"check": "at least one",
-	"comment": "python2-libs is installed",
 	"id": "oval:com.redhat.cve:tst:20074559007",
 	"version": "636",
+	"check": "at least one",
+	"comment": "python2-libs is installed",
 	"object": {
 		"object_ref": "oval:com.redhat.cve:obj:20074559004"
-	},
-	"state": {}
+	}
 }

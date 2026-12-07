@@ -4,12 +4,14 @@
 	"class": "patch",
 	"metadata": {
 		"title": "\nELSA-2023-12342:  virt:kvm_utils security update (IMPORTANT)\n",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Oracle Linux 8"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Oracle Linux 8"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "elsa",
@@ -38,14 +40,14 @@
 				{
 					"text": "CVE-2023-0664",
 					"href": "https://linux.oracle.com/cve/CVE-2023-0664.html",
-					"cvss3": "7.8/CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
-					"public": "20230220"
+					"public": "20230220",
+					"cvss3": "7.8/CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
 				},
 				{
 					"text": "CVE-2022-4144",
 					"href": "https://linux.oracle.com/cve/CVE-2022-4144.html",
-					"cvss3": "6.5/CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:C/C:N/I:N/A:H",
-					"public": "20221129"
+					"public": "20221129",
+					"cvss3": "6.5/CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:C/C:N/I:N/A:H"
 				}
 			],
 			"affected_cpe_list": {

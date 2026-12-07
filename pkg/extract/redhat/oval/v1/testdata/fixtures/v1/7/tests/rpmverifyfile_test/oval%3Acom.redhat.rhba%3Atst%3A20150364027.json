@@ -1,12 +1,14 @@
 {
-	"check": "at least one",
-	"comment": "Red Hat Enterprise Linux 7 is installed",
 	"id": "oval:com.redhat.rhba:tst:20150364027",
 	"version": "641",
+	"check": "at least one",
+	"comment": "Red Hat Enterprise Linux 7 is installed",
 	"object": {
 		"object_ref": "oval:com.redhat.rhba:obj:20150364014"
 	},
-	"state": {
-		"state_ref": "oval:com.redhat.rhba:ste:20150364007"
-	}
+	"state": [
+		{
+			"state_ref": "oval:com.redhat.rhba:ste:20150364007"
+		}
+	]
 }

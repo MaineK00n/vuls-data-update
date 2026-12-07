@@ -4,13 +4,15 @@
 	"class": "patch",
 	"metadata": {
 		"title": "\nELSA-2024-1828:  java-21-openjdk security update (MODERATE)\n",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Oracle Linux 8",
-				"Oracle Linux 9"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Oracle Linux 8",
+					"Oracle Linux 9"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "elsa",

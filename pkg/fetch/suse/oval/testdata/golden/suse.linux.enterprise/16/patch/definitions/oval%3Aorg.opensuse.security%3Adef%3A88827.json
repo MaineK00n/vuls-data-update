@@ -4,178 +4,186 @@
 	"class": "patch",
 	"metadata": {
 		"title": "389-ds-3.0.6~git86.dce421a0d-160000.2.2 on GA media (Moderate)",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"SUSE Linux Enterprise Server 16.0"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"SUSE Linux Enterprise Server 16.0"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2014-8105",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2014-8105/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2014-8105/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2014-8112",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2014-8112/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2014-8112/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2015-1854",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2015-1854/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2015-1854/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2015-3230",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2015-3230/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2015-3230/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2016-4992",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2016-4992/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2016-4992/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2016-5416",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2016-5416/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2016-5416/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2017-15134",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2017-15134/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2017-15134/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2017-15135",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2017-15135/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2017-15135/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2018-1054",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2018-1054/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2018-1054/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2018-10850",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2018-10850/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2018-10850/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2018-10871",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2018-10871/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2018-10871/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2018-1089",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2018-1089/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2018-1089/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2018-10935",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2018-10935/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2018-10935/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2018-14624",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2018-14624/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2018-14624/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2018-14638",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2018-14638/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2018-14638/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2018-14648",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2018-14648/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2018-14648/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-14824",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2019-14824/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2019-14824/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-3883",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2019-3883/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2019-3883/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2021-3652",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2021-3652/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2021-3652/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2021-4091",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2021-4091/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2021-4091/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2021-45710",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2021-45710/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2021-45710/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-0918",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2022-0918/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2022-0918/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-0996",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2022-0996/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2022-0996/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-1949",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2022-1949/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2022-1949/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-2850",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2022-2850/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2022-2850/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2024-1062",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2024-1062/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2024-1062/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2024-2199",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2024-2199/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2024-2199/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2024-3657",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2024-3657/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2024-3657/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2024-5953",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2024-5953/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2024-5953/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2024-6237",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2024-6237/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2024-6237/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2025-2487",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2025-2487/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2025-2487/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2025-3416",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2025-3416/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2025-3416/"
 			}
 		],
 		"description": "\nThese are all security issues fixed in the 389-ds-3.0.6~git86.dce421a0d-160000.2.2 package on the GA media of SUSE Linux Enterprise Server 16.0.\t\t",
 		"advisory": {
 			"from": "security@suse.de",
 			"severity": "Moderate",
+			"issued": {
+				"date": "2025-11-01"
+			},
+			"updated": {
+				"date": "2025-11-01"
+			},
 			"cve": [
 				{
 					"text": "CVE-2014-8105 at SUSE",
@@ -524,12 +532,6 @@
 					"href": "https://nvd.nist.gov/vuln/detail/CVE-2025-3416"
 				}
 			],
-			"issued": {
-				"date": "2025-11-01"
-			},
-			"updated": {
-				"date": "2025-11-01"
-			},
 			"affected_cpe_list": {
 				"cpe": [
 					"cpe:/o:suse:sles:16:16.0:server"

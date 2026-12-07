@@ -1,14 +1,17 @@
 {
-	"class": "patch",
 	"id": "oval:com.ubuntu.jammy:def:65611000000",
 	"version": "1",
+	"class": "patch",
 	"metadata": {
 		"title": "USN-6561-1 -- libssh vulnerability",
-		"description": "Fabian Bäumer, Marcus Brinkmann, Jörg Schwenk discovered that the SSH protocol was vulnerable to a prefix truncation attack. If a remote attacker was able to intercept SSH communications, extension negotiation messages could be truncated, possibly leading to certain algorithms and features being downgraded. This issue is known as the Terrapin attack. This update adds protocol extensions to mitigate this issue.  Update Instructions:  Run `sudo pro fix USN-6561-1` to fix the vulnerability. The problem can be corrected by updating your system to the following package versions:  libssh-gcrypt-dev - 0.9.6-2ubuntu0.22.04.2 libssh-doc - 0.9.6-2ubuntu0.22.04.2 libssh-4 - 0.9.6-2ubuntu0.22.04.2 libssh-dev - 0.9.6-2ubuntu0.22.04.2 libssh-gcrypt-4 - 0.9.6-2ubuntu0.22.04.2 No subscription required",
-		"affected": {
-			"family": "unix",
-			"platform": "Ubuntu 22.04 LTS"
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Ubuntu 22.04 LTS"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "USN",
@@ -21,6 +24,7 @@
 				"ref_url": "https://ubuntu.com/security/CVE-2023-48795"
 			}
 		],
+		"description": "Fabian Bäumer, Marcus Brinkmann, Jörg Schwenk discovered that the SSH protocol was vulnerable to a prefix truncation attack. If a remote attacker was able to intercept SSH communications, extension negotiation messages could be truncated, possibly leading to certain algorithms and features being downgraded. This issue is known as the Terrapin attack. This update adds protocol extensions to mitigate this issue.  Update Instructions:  Run `sudo pro fix USN-6561-1` to fix the vulnerability. The problem can be corrected by updating your system to the following package versions:  libssh-gcrypt-dev - 0.9.6-2ubuntu0.22.04.2 libssh-doc - 0.9.6-2ubuntu0.22.04.2 libssh-4 - 0.9.6-2ubuntu0.22.04.2 libssh-dev - 0.9.6-2ubuntu0.22.04.2 libssh-gcrypt-4 - 0.9.6-2ubuntu0.22.04.2 No subscription required",
 		"advisory": {
 			"from": "security@ubuntu.com",
 			"severity": "Medium",
@@ -31,8 +35,8 @@
 				{
 					"text": "CVE-2023-48795",
 					"href": "https://ubuntu.com/security/CVE-2023-48795",
-					"priority": "medium",
 					"public": "20231218",
+					"priority": "medium",
 					"cvss_score": "5.9",
 					"cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N",
 					"cvss_severity": "medium",

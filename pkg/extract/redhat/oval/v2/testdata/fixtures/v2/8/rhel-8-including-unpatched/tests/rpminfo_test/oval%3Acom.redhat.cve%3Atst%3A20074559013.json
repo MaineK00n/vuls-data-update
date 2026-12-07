@@ -1,10 +1,9 @@
 {
-	"check": "at least one",
-	"comment": "python2-tools is installed",
 	"id": "oval:com.redhat.cve:tst:20074559013",
 	"version": "636",
+	"check": "at least one",
+	"comment": "python2-tools is installed",
 	"object": {
 		"object_ref": "oval:com.redhat.cve:obj:20074559007"
-	},
-	"state": {}
+	}
 }

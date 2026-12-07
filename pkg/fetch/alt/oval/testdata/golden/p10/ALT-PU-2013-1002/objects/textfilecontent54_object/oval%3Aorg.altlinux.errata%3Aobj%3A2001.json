@@ -2,12 +2,12 @@
 	"id": "oval:org.altlinux.errata:obj:2001",
 	"version": "1",
 	"comment": "Evaluate `/etc/os-release` file content",
-	"path": {
-		"text": "/etc",
-		"datatype": "string"
-	},
 	"filepath": {
 		"text": "os-release",
+		"datatype": "string"
+	},
+	"path": {
+		"text": "/etc",
 		"datatype": "string"
 	},
 	"pattern": {

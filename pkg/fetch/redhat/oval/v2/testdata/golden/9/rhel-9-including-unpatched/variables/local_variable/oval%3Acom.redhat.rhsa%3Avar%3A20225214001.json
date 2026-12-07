@@ -1,17 +1,23 @@
 {
-	"comment": "Get saved_entry in /boot/grub2/grubenv",
-	"datatype": "int",
 	"id": "oval:com.redhat.rhsa:var:20225214001",
 	"version": "635",
+	"datatype": "int",
+	"comment": "Get saved_entry in /boot/grub2/grubenv",
 	"arithmetic": {
 		"arithmetic_operation": "add",
-		"literal_component": {
-			"text": "1",
-			"datatype": "int"
-		},
-		"object_component": {
-			"item_field": "text",
-			"object_ref": "oval:com.redhat.rhsa:obj:20225214004"
-		}
+		"components": [
+			{
+				"literal_component": {
+					"text": "1",
+					"datatype": "int"
+				}
+			},
+			{
+				"object_component": {
+					"object_ref": "oval:com.redhat.rhsa:obj:20225214004",
+					"item_field": "text"
+				}
+			}
+		]
 	}
 }

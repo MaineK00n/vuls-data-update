@@ -4,13 +4,15 @@
 	"class": "patch",
 	"metadata": {
 		"title": "\nELSA-2024-90012:  Unbreakable Enterprise kernel security update (IMPORTANT)\n",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Oracle Linux 7",
-				"Oracle Linux 8"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Oracle Linux 7",
+					"Oracle Linux 8"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "elsa",

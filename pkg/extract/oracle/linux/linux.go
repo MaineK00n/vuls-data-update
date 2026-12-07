@@ -194,8 +194,8 @@ func (e extractor) extract(def linux.Definition) (dataTypes.Data, error) {
 		vs := make([]vulnerabilityTypes.Vulnerability, 0, len(def.Metadata.Advisory.Cve))
 		for _, cve := range def.Metadata.Advisory.Cve {
 			var ss []severityTypes.Severity
-			if cve.CVSS2 != "" {
-				_, rhs, _ := strings.Cut(cve.CVSS2, "/")
+			if cve.Cvss2 != "" {
+				_, rhs, _ := strings.Cut(cve.Cvss2, "/")
 				v2, err := cvssV2Types.Parse(strings.TrimPrefix(rhs, "CVSS:2/")) // e.g. AV:L/AC:L/Au:N/C:C/I:C/A:C ; oval:com.oracle.elsa-201729301 CVE-2017-1000111, CVSS:2/AV:N/AC:M/Au:N/C:N/I:N/A:C ; oval:com.oracle.elsa-20184110 CVE-2018-1093
 				if err != nil {
 					slog.Warn("failed to parse CVSSv2", slog.String("cve", cve.Text), slog.Any("err", err))
@@ -210,8 +210,8 @@ func (e extractor) extract(def linux.Definition) (dataTypes.Data, error) {
 					})
 				}
 			}
-			if cve.CVSS3 != "" {
-				_, rhs, _ := strings.Cut(cve.CVSS3, "/")
+			if cve.Cvss3 != "" {
+				_, rhs, _ := strings.Cut(cve.Cvss3, "/")
 				switch {
 				case strings.HasPrefix(rhs, "CVSS:3.0"):
 					v30, err := cvssV30Types.Parse(rhs)
@@ -241,7 +241,7 @@ func (e extractor) extract(def linux.Definition) (dataTypes.Data, error) {
 						CVSSv31: v31,
 					})
 				default:
-					return nil, errors.Errorf("unexpected CVSSv3 string. expected: %q, actual: %q", "<score>/CVSS:3.[01]/<vector>", cve.CVSS3)
+					return nil, errors.Errorf("unexpected CVSSv3 string. expected: %q, actual: %q", "<score>/CVSS:3.[01]/<vector>", cve.Cvss3)
 				}
 			}
 
@@ -418,12 +418,15 @@ func (e extractor) evalCriterions(pkgs []ovalPackage, criterions []linux.Criteri
 			if err != nil {
 				return errors.Wrapf(err, "read rpminfo object. ref: %s", test.Object.ObjectRef)
 			}
-			state, err := e.readRpminfoState(test.State.StateRef)
+			if len(test.State) != 1 {
+				return errors.Errorf("unexpected number of states. test: %s, expected: %d, actual: %d", test.ID, 1, len(test.State))
+			}
+			state, err := e.readRpminfoState(test.State[0].StateRef)
 			if err != nil {
-				return errors.Wrapf(err, "read rpminfo state. ref: %s", test.State.StateRef)
+				return errors.Wrapf(err, "read rpminfo state. ref: %s", test.State[0].StateRef)
 			}
 
-			switch obj.Name {
+			switch obj.Name.Text {
 			case "oraclelinux-release":
 				switch {
 				case state.Version != nil:
@@ -444,7 +447,7 @@ func (e extractor) evalCriterions(pkgs []ovalPackage, criterions []linux.Criteri
 						return errors.Errorf("unexpected evr operation: %s", state.Evr.Operation)
 					}
 					for i := range pkgs {
-						pkgs[i].name = obj.Name
+						pkgs[i].name = obj.Name.Text
 						pkgs[i].fixedVersion = state.Evr.Text
 					}
 				case state.SignatureKeyid != nil:
@@ -467,9 +470,15 @@ func (e extractor) evalCriterions(pkgs []ovalPackage, criterions []linux.Criteri
 			if err != nil {
 				return errors.Wrapf(err, "read textfilecontent54_object. ref: %s", test.Object.ObjectRef)
 			}
-			state, err := e.readTextfilecontent54OState(test.State.StateRef)
+			if len(test.State) != 1 {
+				return errors.Errorf("unexpected number of states. test: %s, expected: %d, actual: %d", test.ID, 1, len(test.State))
+			}
+			state, err := e.readTextfilecontent54OState(test.State[0].StateRef)
 			if err != nil {
-				return errors.Wrapf(err, "read textfilecontent54_state. ref: %s", test.State.StateRef)
+				return errors.Wrapf(err, "read textfilecontent54_state. ref: %s", test.State[0].StateRef)
+			}
+			if state.Text == nil {
+				return errors.Errorf("text is empty. ref: %s", test.State[0].StateRef)
 			}
 
 			if !strings.HasPrefix(obj.Filepath.Text, "/etc/dnf/modules.d/") {

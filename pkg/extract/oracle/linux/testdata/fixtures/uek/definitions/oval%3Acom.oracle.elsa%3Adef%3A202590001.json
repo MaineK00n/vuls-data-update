@@ -4,13 +4,15 @@
 	"class": "patch",
 	"metadata": {
 		"title": "\nELSA-2025-90001:  Unbreakable Enterprise kernel security update (IMPORTANT)\n",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Oracle Linux 8",
-				"Oracle Linux 9"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Oracle Linux 8",
+					"Oracle Linux 9"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "elsa",

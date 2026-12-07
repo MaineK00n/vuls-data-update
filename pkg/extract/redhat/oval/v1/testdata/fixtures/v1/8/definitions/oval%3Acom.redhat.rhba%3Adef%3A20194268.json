@@ -1,30 +1,32 @@
 {
-	"class": "patch",
 	"id": "oval:com.redhat.rhba:def:20194268",
 	"version": "635",
+	"class": "patch",
 	"metadata": {
 		"title": "RHBA-2019:4268: idm:DL1 bug fix update (Important)",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Red Hat Enterprise Linux 8"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Red Hat Enterprise Linux 8"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "RHSA",
 				"ref_id": "RHBA-2019:4268",
-				"ref_url": "https://access.redhat.com/errata/RHBA-2019:4268",
-				"source": "RHSA"
+				"ref_url": "https://access.redhat.com/errata/RHBA-2019:4268"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-10195",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-10195",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-10195"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-14867",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-14867",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-14867"
 			}
 		],
 		"description": "Bug Fix(es):\n\n* IPA upgrade fails for latest ipa package when adtrust is installed (BZ#1773516)",
@@ -42,18 +44,18 @@
 				{
 					"text": "CVE-2019-10195",
 					"href": "https://access.redhat.com/security/cve/CVE-2019-10195",
-					"impact": "moderate",
 					"public": "20191126",
+					"impact": "moderate",
 					"cwe": "CWE-532->CWE-200",
-					"cvss_3": "5.7/CVSS:3.0/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:N/A:N"
+					"cvss3": "5.7/CVSS:3.0/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:N/A:N"
 				},
 				{
 					"text": "CVE-2019-14867",
 					"href": "https://access.redhat.com/security/cve/CVE-2019-14867",
-					"impact": "important",
 					"public": "20190826",
+					"impact": "important",
 					"cwe": "(CWE-94|CWE-400)",
-					"cvss_3": "8.8/CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
+					"cvss3": "8.8/CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				}
 			],
 			"bugzilla": [

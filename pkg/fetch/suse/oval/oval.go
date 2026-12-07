@@ -179,13 +179,13 @@ func Fetch(opts ...Option) error {
 				return errors.Wrapf(err, "write %s", p)
 			}
 		}
-		if root.Objects.UnameObject.ID != "" {
-			p, err := utilfilepath.Join(options.dir, fn.os, fn.version, fn.ovalType(), "objects", "uname_object", fmt.Sprintf("%s.json", root.Objects.UnameObject.ID))
+		for _, object := range root.Objects.UnameObject {
+			p, err := utilfilepath.Join(options.dir, fn.os, fn.version, fn.ovalType(), "objects", "uname_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
 
-			if err := util.Write(p, root.Objects.UnameObject); err != nil {
+			if err := util.Write(p, object); err != nil {
 				return errors.Wrapf(err, "write %s", p)
 			}
 		}

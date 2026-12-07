@@ -3,56 +3,84 @@
 	"version": "635",
 	"class": "patch",
 	"metadata": {
-		"Title": "ALSA-2022:7071: firefox security update (Important)",
+		"title": "ALSA-2022:7071: firefox security update (Important)",
 		"reference": [
 			{
-				"ref_id": "ALSA-2022:7071",
 				"source": "ALSA",
+				"ref_id": "ALSA-2022:7071",
 				"ref_url": "https://errata.almalinux.org/9/ALSA-2022-7071.html"
 			},
 			{
-				"ref_id": "CVE-2022-42927",
 				"source": "CVE",
+				"ref_id": "CVE-2022-42927",
 				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-42927"
 			},
 			{
-				"ref_id": "CVE-2022-42928",
 				"source": "CVE",
+				"ref_id": "CVE-2022-42928",
 				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-42928"
 			},
 			{
-				"ref_id": "CVE-2022-42929",
 				"source": "CVE",
+				"ref_id": "CVE-2022-42929",
 				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-42929"
 			},
 			{
-				"ref_id": "CVE-2022-42932",
 				"source": "CVE",
+				"ref_id": "CVE-2022-42932",
 				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-42932"
 			},
 			{
-				"ref_id": "ALSA-2022:7071",
 				"source": "ALSA",
+				"ref_id": "ALSA-2022:7071",
 				"ref_url": "https://errata.almalinux.org/9/ALSA-2022-7071.html"
 			}
 		],
-		"Description": "Mozilla Firefox is an open-source web browser, designed for standards compliance, performance, and portability.\n\nThis update upgrades Firefox to version 102.4.0 ESR.\n\nSecurity Fix(es):\n\n* Mozilla: Same-origin policy violation could have leaked cross-origin URLs (CVE-2022-42927)\n* Mozilla: Memory Corruption in JS Engine (CVE-2022-42928)\n* Mozilla: Denial of Service via window.print (CVE-2022-42929)\n* Mozilla: Memory safety bugs fixed in Firefox 106 and Firefox ESR 102.4 (CVE-2022-42932)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
+		"description": "Mozilla Firefox is an open-source web browser, designed for standards compliance, performance, and portability.\n\nThis update upgrades Firefox to version 102.4.0 ESR.\n\nSecurity Fix(es):\n\n* Mozilla: Same-origin policy violation could have leaked cross-origin URLs (CVE-2022-42927)\n* Mozilla: Memory Corruption in JS Engine (CVE-2022-42928)\n* Mozilla: Denial of Service via window.print (CVE-2022-42929)\n* Mozilla: Memory safety bugs fixed in Firefox 106 and Firefox ESR 102.4 (CVE-2022-42932)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
 		"advisory": {
 			"from": "packager@almalinux.org",
-			"Severity": "Important",
-			"Rights": "Copyright 2022 AlmaLinux OS",
+			"severity": "Important",
+			"rights": "Copyright 2022 AlmaLinux OS",
 			"issued": {
 				"date": "2022-10-20"
 			},
 			"updated": {
 				"date": "2022-10-20"
 			},
-			"affected_cpe_list": {
-				"Cpe": [
-					"cpe:/a:almalinux:almalinux:9",
-					"cpe:/a:almalinux:almalinux:9::appstream"
-				]
-			},
+			"cve": [
+				{
+					"text": "CVE-2022-42927",
+					"href": "https://access.redhat.com/security/cve/CVE-2022-42927",
+					"public": "20221018",
+					"impact": "Important",
+					"cwe": "CWE-829",
+					"cvss3": "CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
+				},
+				{
+					"text": "CVE-2022-42928",
+					"href": "https://access.redhat.com/security/cve/CVE-2022-42928",
+					"public": "20221018",
+					"impact": "Important",
+					"cwe": "CWE-120",
+					"cvss3": "CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
+				},
+				{
+					"text": "CVE-2022-42929",
+					"href": "https://access.redhat.com/security/cve/CVE-2022-42929",
+					"public": "20221018",
+					"impact": "Moderate",
+					"cwe": "CWE-400",
+					"cvss3": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"
+				},
+				{
+					"text": "CVE-2022-42932",
+					"href": "https://access.redhat.com/security/cve/CVE-2022-42932",
+					"public": "20221018",
+					"impact": "Moderate",
+					"cwe": "CWE-120",
+					"cvss3": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"
+				}
+			],
 			"bugzilla": [
 				{
 					"href": "https://bugzilla.redhat.com/2136156",
@@ -71,40 +99,12 @@
 					"id": "2136159"
 				}
 			],
-			"cve": [
-				{
-					"text": "CVE-2022-42927",
-					"public": "20221018",
-					"href": "https://access.redhat.com/security/cve/CVE-2022-42927",
-					"impact": "Important",
-					"cwe": "CWE-829",
-					"cvss3": "CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
-				},
-				{
-					"text": "CVE-2022-42928",
-					"public": "20221018",
-					"href": "https://access.redhat.com/security/cve/CVE-2022-42928",
-					"impact": "Important",
-					"cwe": "CWE-120",
-					"cvss3": "CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
-				},
-				{
-					"text": "CVE-2022-42929",
-					"public": "20221018",
-					"href": "https://access.redhat.com/security/cve/CVE-2022-42929",
-					"impact": "Moderate",
-					"cwe": "CWE-400",
-					"cvss3": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"
-				},
-				{
-					"text": "CVE-2022-42932",
-					"public": "20221018",
-					"href": "https://access.redhat.com/security/cve/CVE-2022-42932",
-					"impact": "Moderate",
-					"cwe": "CWE-120",
-					"cvss3": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"
-				}
-			]
+			"affected_cpe_list": {
+				"cpe": [
+					"cpe:/a:almalinux:almalinux:9",
+					"cpe:/a:almalinux:almalinux:9::appstream"
+				]
+			}
 		}
 	},
 	"criteria": {

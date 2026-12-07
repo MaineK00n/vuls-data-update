@@ -1,6 +1,7 @@
 {
-	"xmlns": "http://oval.mitre.org/XMLSchema/oval-definitions-5#linux",
 	"id": "oval:com.oracle.elsa:obj:20244197011",
 	"version": "501",
-	"name": "mod_http2"
+	"name": {
+		"text": "mod_http2"
+	}
 }

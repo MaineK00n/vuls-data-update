@@ -1,10 +1,9 @@
 {
 	"id": "oval:org.debian.oval:tst:2",
 	"version": "1",
-	"check": "all",
 	"check_existence": "at_least_one_exists",
+	"check": "all",
 	"comment": "Installed architecture is all",
-	"xmlns": "http://oval.mitre.org/XMLSchema/oval-definitions-5#unix",
 	"object": {
 		"object_ref": "oval:org.debian.oval:obj:2"
 	}

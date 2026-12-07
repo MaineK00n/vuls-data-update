@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhsa:obj:20226750001",
 	"version": "634",
-	"Name": "openstack-barbican"
+	"name": {
+		"text": "openstack-barbican"
+	}
 }
