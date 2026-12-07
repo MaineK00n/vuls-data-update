@@ -105,7 +105,17 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "decode json")
 		}
 
-		p, err := utilfilepath.Join(options.dir, fmt.Sprintf("%s.json", strings.TrimPrefix(vex.Metadata.ID, "https://github.com/canonical/ubuntu-security-notices/blob/main/vex/")))
+		id := vex.ID
+		if id == "" && vex.Metadata != nil {
+			// A document of Ubuntu's older shape holds its @id in metadata.
+			id = vex.Metadata.ID
+		}
+		name, ok := strings.CutPrefix(id, "https://github.com/canonical/ubuntu-security-notices/blob/main/vex/")
+		if !ok || name == "" {
+			return errors.Errorf("unexpected @id format in %s. expected: %q, actual: %q", hdr.Name, "https://github.com/canonical/ubuntu-security-notices/blob/main/vex/<path>", id)
+		}
+
+		p, err := utilfilepath.Join(options.dir, fmt.Sprintf("%s.json", name))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

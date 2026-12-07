@@ -20,6 +20,13 @@ func TestFetch(t *testing.T) {
 			name:     "happy path",
 			testdata: "testdata/fixtures/vex-all.tar.xz",
 		},
+		{
+			// A document whose @id is not read would be written to .json,
+			// over every other such document, so it fails the fetch instead.
+			name:     "unexpected @id",
+			testdata: "testdata/fixtures/unexpected-id.tar.xz",
+			hasError: true,
+		},
 	}
 
 	for _, tt := range tests {
