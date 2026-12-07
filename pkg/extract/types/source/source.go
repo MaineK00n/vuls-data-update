@@ -62,6 +62,7 @@ const (
 	FortinetCSAF               SourceID = "fortinet-csaf"
 	FortinetCVRF               SourceID = "fortinet-cvrf"
 	FreeBSD                    SourceID = "freebsd"
+	FreexianELTSTrackerAPI     SourceID = "freexian-elts-tracker-api"
 	Gentoo                     SourceID = "gentoo"
 	GitHubActionsOSV           SourceID = "github-actions-osv"
 	GitOSV                     SourceID = "git-osv"
