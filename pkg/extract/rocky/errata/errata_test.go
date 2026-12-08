@@ -23,24 +23,37 @@ func TestExtract(t *testing.T) {
 		// advisory after being fixed by an older minor's (9.7, 9.8 -> 9.9,
 		// 9.0, 9.1 -> 9.4 with 9.2 and 9.3 absent, the kernel-rt source
 		// package of 8.8 -> 8.10). The x86_64 build of RLSA-2026:90001 (9.0)
-		// has a release other than its source package's, so it is no kernel
-		// build and gives no hole. linux-firmware in the 9.8 and 9.9
-		// advisories is of a source package of its own and gets none. The
-		// SIG Cloud advisories (RXSA) are left as they are and give no
-		// fixes: CVE-2026-0004, fixed in 9.8 by RXSA-2026:90011 only, gets
-		// no hole, and CVE-2026-0005, fixed in 9.8 by RLSA-2026:90008 too,
-		// gets a hole from RLSA-2026:90008's fix.
+		// has a release other than its source package's, so it goes by its
+		// dist tag, and gives no hole to the kernel builds. linux-firmware in
+		// the 9.8 and 9.9 advisories is of a source package of its own and
+		// goes by its dist tag: 9.9's gets a hole from 9.8's, and the groups
+		// with it get the tag of any other hole. The SIG Cloud advisories
+		// (RXSA) are left as they are and give no fixes: CVE-2026-0004, fixed
+		// in 9.8 by RXSA-2026:90011 only, gets no hole, and CVE-2026-0005,
+		// fixed in 9.8 by RLSA-2026:90008 too, gets a hole from
+		// RLSA-2026:90008's fix.
 		{
 			name:   "kernel",
 			args:   "./testdata/fixtures/kernel",
 			golden: "./testdata/golden/kernel",
 		},
-		// bpftool of 9.9 older than bpftool of 9.8: the ranges around 9.8's
-		// fix cannot be ordered.
+		// bpftool of 9.9 older than bpftool of 9.8: 9.8's hole starts above
+		// 9.9's fix and goes nowhere, while 9.9's starts below 9.8's fix and
+		// goes into it, under the tag of any other hole.
 		{
-			name:     "kernel-unordered",
-			args:     "./testdata/fixtures/kernel-unordered",
-			hasError: true,
+			name:   "kernel-unordered",
+			args:   "./testdata/fixtures/kernel-unordered",
+			golden: "./testdata/golden/kernel-unordered",
+		},
+		// Synthetic advisories of updates: curl and libcurl fixed in 9.8 and
+		// listed again by 9.9 (CVE-2026-0101; CVE-2026-0103 is 9.9's only),
+		// libnghttp2 fixed by a GA build of 9.9, which gets 9.8's hole too,
+		// and lrzsz of 10.3 made from a lower release than 10.2's, whose
+		// fixed builds go out of 10.2's range.
+		{
+			name:   "zstream",
+			args:   "./testdata/fixtures/zstream",
+			golden: "./testdata/golden/zstream",
 		},
 		// A 9.8 build with .cloud in its release under the distribution's
 		// product: the 9.9 advisory's hole from its fix is a version vuls

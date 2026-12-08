@@ -11,7 +11,7 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/pkg/errors"
 
-	"github.com/MaineK00n/vuls-data-update/pkg/extract/internal/rhelkernel"
+	"github.com/MaineK00n/vuls-data-update/pkg/extract/internal/rhelminor"
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/rocky/errata"
 	dataTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data"
 	criteriaTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria"
@@ -53,16 +53,16 @@ func TestSIGProduct(t *testing.T) {
 	}
 }
 
-func TestKernelAdvisories(t *testing.T) {
+func TestMinorAdvisories(t *testing.T) {
 	cves := []vulnerabilityContentTypes.VulnerabilityID{"CVE-2026-0001"}
 	tests := []struct {
 		name    string
 		args    string // the advisory, as the raw errata have it
-		want    []rhelkernel.Advisory
+		want    []rhelminor.Advisory
 		wantErr bool
 	}{
 		{
-			name: "binaries of the kernel source package",
+			name: "binaries of the kernel source package, and of another",
 			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"},
@@ -70,11 +70,27 @@ func TestKernelAdvisories(t *testing.T) {
 				{"nevra": "linux-firmware-0:20260801-149.el9_8.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
 				{"nevra": "linux-firmware-0:20260801-149.el9_8.noarch.rpm", "product_name": "Rocky Linux 9 x86_64"}
 			]}`,
-			want: []rhelkernel.Advisory{{
+			want: []rhelminor.Advisory{{
 				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
-				Builds: []rhelkernel.Build{
-					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
-					{Name: "bpftool", Arch: "x86_64", Epoch: "0", Version: "7.6.0", Release: "687.59.1.el9_8"},
+				Builds: []rhelminor.Build{
+					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8", Kernel: true},
+					{Name: "bpftool", Arch: "x86_64", Epoch: "0", Version: "7.6.0", Release: "687.59.1.el9_8", Kernel: true},
+					{Name: "linux-firmware", Arch: "noarch", Epoch: "0", Version: "20260801", Release: "149.el9_8"},
+				},
+			}},
+		},
+		{
+			name: "packages of no kernel",
+			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
+				{"nevra": "curl-0:7.76.1-40.el9_8.8.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "curl-0:7.76.1-40.el9_8.8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "libcurl-0:7.76.1-40.el9_8.8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"}
+			]}`,
+			want: []rhelminor.Advisory{{
+				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
+				Builds: []rhelminor.Build{
+					{Name: "curl", Arch: "x86_64", Epoch: "0", Version: "7.76.1", Release: "40.el9_8.8"},
+					{Name: "libcurl", Arch: "x86_64", Epoch: "0", Version: "7.76.1", Release: "40.el9_8.8"},
 				},
 			}},
 		},
@@ -86,10 +102,11 @@ func TestKernelAdvisories(t *testing.T) {
 				{"nevra": "kernel-0:5.14.0-70.30.1.el9.aarch64.rpm", "product_name": "Rocky Linux 9.0 aarch64 (Legacy)"},
 				{"nevra": "kernel-0:5.14.0-70.30.1.el9_0.x86_64.rpm", "product_name": "Rocky Linux 9.0 x86_64 (Legacy)"}
 			]}`,
-			want: []rhelkernel.Advisory{{
+			want: []rhelminor.Advisory{{
 				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
-				Builds: []rhelkernel.Build{
-					{Name: "kernel", Arch: "aarch64", Epoch: "0", Version: "5.14.0", Release: "70.30.1.el9"},
+				Builds: []rhelminor.Build{
+					{Name: "kernel", Arch: "aarch64", Epoch: "0", Version: "5.14.0", Release: "70.30.1.el9", Kernel: true},
+					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "70.30.1.el9_0"},
 				},
 			}},
 		},
@@ -99,6 +116,12 @@ func TestKernelAdvisories(t *testing.T) {
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "module_name": "kernel", "module_stream": "rhel9", "product_name": "Rocky Linux 9 x86_64"},
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"}
 			]}`,
+			want: []rhelminor.Advisory{{
+				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
+				Builds: []rhelminor.Build{
+					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
+				},
+			}},
 		},
 		{
 			name: "modular binary package",
@@ -107,12 +130,19 @@ func TestKernelAdvisories(t *testing.T) {
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"},
 				{"nevra": "kmod-example-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "module_name": "kmod-example", "module_stream": "rhel9", "product_name": "Rocky Linux 9 x86_64"}
 			]}`,
-			want: []rhelkernel.Advisory{{
+			want: []rhelminor.Advisory{{
 				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
-				Builds: []rhelkernel.Build{
-					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
+				Builds: []rhelminor.Build{
+					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8", Kernel: true},
 				},
 			}},
+		},
+		{
+			name: "module package without module info",
+			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
+				{"nevra": "nodejs-1:20.19.5-1.module+el9.7.0+40345+2bf6a5a1.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "nodejs-1:20.19.5-1.module+el9.7.0+40345+2bf6a5a1.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"}
+			]}`,
 		},
 		{
 			name: "source package with a module name only",
@@ -120,6 +150,12 @@ func TestKernelAdvisories(t *testing.T) {
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "module_name": "kernel", "product_name": "Rocky Linux 9 x86_64"},
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"}
 			]}`,
+			want: []rhelminor.Advisory{{
+				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
+				Builds: []rhelminor.Build{
+					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
+				},
+			}},
 		},
 		{
 			name: "source package with a module stream only",
@@ -127,6 +163,12 @@ func TestKernelAdvisories(t *testing.T) {
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.src.rpm", "module_stream": "rhel9", "product_name": "Rocky Linux 9 x86_64"},
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"}
 			]}`,
+			want: []rhelminor.Advisory{{
+				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
+				Builds: []rhelminor.Build{
+					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
+				},
+			}},
 		},
 		{
 			name: "binary packages with a module name or stream only",
@@ -136,10 +178,10 @@ func TestKernelAdvisories(t *testing.T) {
 				{"nevra": "kmod-a-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "module_name": "kmod-a", "product_name": "Rocky Linux 9 x86_64"},
 				{"nevra": "kmod-b-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "module_stream": "rhel9", "product_name": "Rocky Linux 9 x86_64"}
 			]}`,
-			want: []rhelkernel.Advisory{{
+			want: []rhelminor.Advisory{{
 				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
-				Builds: []rhelkernel.Build{
-					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
+				Builds: []rhelminor.Build{
+					{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8", Kernel: true},
 				},
 			}},
 		},
@@ -151,17 +193,17 @@ func TestKernelAdvisories(t *testing.T) {
 				{"nevra": "kernel-0:4.18.0-553.5.1.el8_10.src.rpm", "product_name": "Rocky Linux 8 x86_64"},
 				{"nevra": "kernel-0:4.18.0-553.5.1.el8_10.x86_64.rpm", "product_name": "Rocky Linux 8 x86_64"}
 			]}`,
-			want: []rhelkernel.Advisory{
+			want: []rhelminor.Advisory{
 				{
 					ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:8", Raws: []string{"raw"}, CVEs: cves,
-					Builds: []rhelkernel.Build{
-						{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "4.18.0", Release: "553.5.1.el8_10"},
+					Builds: []rhelminor.Build{
+						{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "4.18.0", Release: "553.5.1.el8_10", Kernel: true},
 					},
 				},
 				{
 					ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
-					Builds: []rhelkernel.Build{
-						{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
+					Builds: []rhelminor.Build{
+						{Name: "kernel", Arch: "x86_64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8", Kernel: true},
 					},
 				},
 			},
@@ -180,10 +222,10 @@ func TestKernelAdvisories(t *testing.T) {
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.aarch64.rpm", "product_name": "Rocky Linux 9 aarch64"},
 				{"nevra": "kernel-0:5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 SIG Cloud x86_64"}
 			]}`,
-			want: []rhelkernel.Advisory{{
+			want: []rhelminor.Advisory{{
 				ID: "RLSA-2026:1", Path: "path", Ecosystem: "rocky:9", Raws: []string{"raw"}, CVEs: cves,
-				Builds: []rhelkernel.Build{
-					{Name: "kernel", Arch: "aarch64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8"},
+				Builds: []rhelminor.Build{
+					{Name: "kernel", Arch: "aarch64", Epoch: "0", Version: "5.14.0", Release: "687.59.1.el9_8", Kernel: true},
 				},
 			}},
 		},
@@ -204,8 +246,8 @@ func TestKernelAdvisories(t *testing.T) {
 		{
 			name: "no epoch",
 			args: `{"name": "RLSA-2026:1", "cves": [{"cve": "CVE-2026-0001"}], "packages": [
-				{"nevra": "kernel-5.14.0-687.59.1.el9_8.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
-				{"nevra": "kernel-5.14.0-687.59.1.el9_8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"}
+				{"nevra": "curl-7.76.1-40.el9_8.8.src.rpm", "product_name": "Rocky Linux 9 x86_64"},
+				{"nevra": "curl-7.76.1-40.el9_8.8.x86_64.rpm", "product_name": "Rocky Linux 9 x86_64"}
 			]}`,
 			wantErr: true,
 		},
@@ -216,11 +258,11 @@ func TestKernelAdvisories(t *testing.T) {
 			if err := json.Unmarshal([]byte(tt.args), &a); err != nil {
 				t.Fatal("unexpected error:", err)
 			}
-			got, err := errata.KernelAdvisories("path", a, []string{"raw"})
+			got, err := errata.MinorAdvisories("path", a, []string{"raw"})
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("KernelAdvisories() error = %v, wantErr %v", err, tt.wantErr)
+				t.Fatalf("MinorAdvisories() error = %v, wantErr %v", err, tt.wantErr)
 			}
-			if diff := cmp.Diff(tt.want, got, cmpopts.IgnoreUnexported(rhelkernel.Build{}), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tt.want, got, cmpopts.IgnoreUnexported(rhelminor.Build{}), cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("(-expected +got):\n%s", diff)
 			}
 		})
@@ -228,46 +270,50 @@ func TestKernelAdvisories(t *testing.T) {
 }
 
 // TestExtractComparableRanges checks that vuls can compare every range
-// endpoint written for the kernel advisories with its criterion's fixed
+// endpoint written for the advisories with holes with its criterion's fixed
 // version. Affected.Accept skips a range whose endpoint the rpm comparison
 // for rocky refuses, e.g. a version with ".cloud" against one without: a SIG
 // Cloud kernel's criterion with holes made of the distribution's versions
 // would match no SIG Cloud kernel at all.
 func TestExtractComparableRanges(t *testing.T) {
-	fixturePath, err := utiltest.QueryUnescapeFileTree(t.TempDir(), filepath.Join("testdata", "fixtures", "kernel"))
-	if err != nil {
-		t.Fatal("unexpected error:", err)
-	}
-	dir := t.TempDir()
-	if err := errata.Extract(fixturePath, errata.WithDir(dir)); err != nil {
-		t.Fatal("unexpected error:", err)
-	}
-
-	if err := filepath.WalkDir(filepath.Join(dir, "data"), func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			return nil
-		}
-		bs, err := os.ReadFile(path)
-		if err != nil {
-			return errors.Wrapf(err, "read %s", path)
-		}
-		var data dataTypes.Data
-		if err := json.Unmarshal(bs, &data); err != nil {
-			return errors.Wrapf(err, "unmarshal %s", path)
-		}
-		for _, det := range data.Detections {
-			for _, c := range det.Conditions {
-				if err := checkComparable(c.Criteria); err != nil {
-					t.Errorf("%s, %s: %v", filepath.Base(path), c.Tag, err)
-				}
+	for _, name := range []string{"kernel", "zstream"} {
+		t.Run(name, func(t *testing.T) {
+			fixturePath, err := utiltest.QueryUnescapeFileTree(t.TempDir(), filepath.Join("testdata", "fixtures", name))
+			if err != nil {
+				t.Fatal("unexpected error:", err)
 			}
-		}
-		return nil
-	}); err != nil {
-		t.Fatal("unexpected error:", err)
+			dir := t.TempDir()
+			if err := errata.Extract(fixturePath, errata.WithDir(dir)); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			if err := filepath.WalkDir(filepath.Join(dir, "data"), func(path string, d fs.DirEntry, err error) error {
+				if err != nil {
+					return err
+				}
+				if d.IsDir() {
+					return nil
+				}
+				bs, err := os.ReadFile(path)
+				if err != nil {
+					return errors.Wrapf(err, "read %s", path)
+				}
+				var data dataTypes.Data
+				if err := json.Unmarshal(bs, &data); err != nil {
+					return errors.Wrapf(err, "unmarshal %s", path)
+				}
+				for _, det := range data.Detections {
+					for _, c := range det.Conditions {
+						if err := checkComparable(c.Criteria); err != nil {
+							t.Errorf("%s, %s: %v", filepath.Base(path), c.Tag, err)
+						}
+					}
+				}
+				return nil
+			}); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+		})
 	}
 }
 

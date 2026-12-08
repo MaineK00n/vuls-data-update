@@ -14,7 +14,7 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/MaineK00n/vuls-data-update/pkg/extract/internal/rhelkernel"
+	"github.com/MaineK00n/vuls-data-update/pkg/extract/internal/rhelminor"
 	dataTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data"
 	advisoryTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/advisory"
 	advisoryContentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/advisory/content"
@@ -80,7 +80,7 @@ func Extract(args string, opts ...Option) error {
 	if err != nil {
 		return errors.Wrapf(err, "read dir %s", args)
 	}
-	var kernels rhelkernel.Index
+	var kernels rhelminor.Index
 	for _, ve := range ventries {
 		if !ve.IsDir() || ve.Name() == ".git" {
 			continue
@@ -154,7 +154,7 @@ func Extract(args string, opts ...Option) error {
 		}
 	}
 
-	if err := kernels.ExcludeFixedOlderMinors(); err != nil {
+	if err := kernels.ExcludeOwnFixes(); err != nil {
 		return errors.Wrap(err, "exclude kernels of older minors with their own fix")
 	}
 

@@ -32,12 +32,13 @@ func TestExtract(t *testing.T) {
 			args:   "./testdata/fixtures/kernel",
 			golden: "./testdata/golden/kernel",
 		},
-		// bpftool of 9.9 older than bpftool of 9.8: the ranges around 9.8's
-		// fix cannot be ordered.
+		// bpftool of 9.9 older than bpftool of 9.8: 9.8's hole starts above
+		// 9.9's fix and goes nowhere, while 9.9's starts below 9.8's fix and
+		// goes into it, under the tag of any other hole.
 		{
-			name:     "kernel-unordered",
-			args:     "./testdata/fixtures/kernel-unordered",
-			hasError: true,
+			name:   "kernel-unordered",
+			args:   "./testdata/fixtures/kernel-unordered",
+			golden: "./testdata/golden/kernel-unordered",
 		},
 		// A 9.8 build with .module_el in its release but no module: the 9.9
 		// advisory's hole from its fix is a version vuls cannot compare with

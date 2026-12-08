@@ -1,0 +1,50 @@
+{
+	"id": 90023,
+	"created_at": "2026-11-25T10:00:00.000000+00:00",
+	"updated_at": "2026-11-25T10:00:00.000000+00:00",
+	"published_at": "2026-11-25T10:00:00.000000+00:00",
+	"name": "RLSA-2026:90023",
+	"synopsis": "Moderate: lrzsz security update",
+	"description": "Synthetic advisory for the own-minor golden case of updates.\n\nSecurity Fix(es):\n\n* lrzsz: synthetic issue (CVE-2026-0104)",
+	"kind": "Security",
+	"severity": "Moderate",
+	"topic": "An update is available.\nThis update affects Rocky Linux 10.",
+	"red_hat_advisory_id": 90023,
+	"affected_products": [
+		{
+			"id": 2021,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 10 x86_64",
+			"major_version": 10,
+			"arch": "x86_64"
+		}
+	],
+	"cves": [
+		{
+			"id": 2022,
+			"cve": "CVE-2026-0104",
+			"cvss3_scoring_vector": "UNKNOWN",
+			"cvss3_base_score": "UNKNOWN",
+			"cwe": "UNKNOWN"
+		}
+	],
+	"fixes": [],
+	"packages": [
+		{
+			"id": 2023,
+			"nevra": "lrzsz-0:0.12.20-68.el10_3.src.rpm",
+			"checksum": "e68940a9df190306446312206cfa2c44d99b789645f8d7d63bc46e947b94474e",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 10 x86_64"
+		},
+		{
+			"id": 2024,
+			"nevra": "lrzsz-0:0.12.20-68.el10_3.x86_64.rpm",
+			"checksum": "97d4b0197e14e2c8a701ca63af05139fc6a7fa14e8d6d615aa8e1db813ea9c2d",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 10 x86_64"
+		}
+	]
+}

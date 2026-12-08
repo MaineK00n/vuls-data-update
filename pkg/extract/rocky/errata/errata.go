@@ -12,7 +12,7 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/MaineK00n/vuls-data-update/pkg/extract/internal/rhelkernel"
+	"github.com/MaineK00n/vuls-data-update/pkg/extract/internal/rhelminor"
 	dataTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data"
 	advisoryTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/advisory"
 	advisoryContentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/advisory/content"
@@ -83,7 +83,7 @@ func Extract(args string, opts ...Option) error {
 	if err != nil {
 		return errors.Wrapf(err, "read dir %s", args)
 	}
-	var kernels rhelkernel.Index
+	var minors rhelminor.Index
 	for _, entry := range entries {
 		if !entry.IsDir() || entry.Name() == ".git" {
 			continue
@@ -130,12 +130,12 @@ func Extract(args string, opts ...Option) error {
 				return errors.Wrapf(err, "write %s", p)
 			}
 
-			ks, err := kernelAdvisories(p, a, r.Paths())
+			ms, err := minorAdvisories(p, a, r.Paths())
 			if err != nil {
-				return errors.Wrapf(err, "find kernel builds in %s", path)
+				return errors.Wrapf(err, "find builds in %s", path)
 			}
-			for _, k := range ks {
-				kernels.Add(k)
+			for _, m := range ms {
+				minors.Add(m)
 			}
 
 			return nil
@@ -144,8 +144,8 @@ func Extract(args string, opts ...Option) error {
 		}
 	}
 
-	if err := kernels.ExcludeFixedOlderMinors(); err != nil {
-		return errors.Wrap(err, "exclude kernels of older minors with their own fix")
+	if err := minors.ExcludeOwnFixes(); err != nil {
+		return errors.Wrap(err, "exclude the builds with their own minor's fix")
 	}
 
 	if err := util.Write(filepath.Join(options.dir, "datasource.json"), datasourceTypes.DataSource{

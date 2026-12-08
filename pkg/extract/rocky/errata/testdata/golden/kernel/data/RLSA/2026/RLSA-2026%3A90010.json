@@ -47,11 +47,11 @@
 				},
 				{
 					"ecosystem": "rocky:9",
-					"tag": "kernel-fixed-in-older-minor:611.54.1.el9_7,687.59.1.el9_8"
+					"tag": "fixed-in-own-minor:149.el9_8,611.54.1.el9_7,687.59.1.el9_8"
 				},
 				{
 					"ecosystem": "rocky:9",
-					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
+					"tag": "fixed-in-own-minor:149.el9_8,687.59.1.el9_8"
 				}
 			]
 		}
@@ -70,7 +70,7 @@
 			"segments": [
 				{
 					"ecosystem": "rocky:9",
-					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
+					"tag": "fixed-in-own-minor:149.el9_8,687.59.1.el9_8"
 				}
 			]
 		},
@@ -103,7 +103,7 @@
 			"segments": [
 				{
 					"ecosystem": "rocky:9",
-					"tag": "kernel-fixed-in-older-minor:611.54.1.el9_7,687.59.1.el9_8"
+					"tag": "fixed-in-own-minor:149.el9_8,611.54.1.el9_7,687.59.1.el9_8"
 				}
 			]
 		},
@@ -136,7 +136,7 @@
 			"segments": [
 				{
 					"ecosystem": "rocky:9",
-					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
+					"tag": "fixed-in-own-minor:149.el9_8,687.59.1.el9_8"
 				}
 			]
 		}
@@ -339,7 +339,11 @@
 										"type": "rpm",
 										"range": [
 											{
-												"lt": "0:20261101-150.el9_9"
+												"lt": "0:20260801-149.el9_8"
+											},
+											{
+												"lt": "0:20261101-150.el9_9",
+												"ge": "0:20260801-149.el9_9"
 											}
 										],
 										"fixed": [
@@ -350,7 +354,7 @@
 							}
 						]
 					},
-					"tag": "kernel-fixed-in-older-minor:611.54.1.el9_7,687.59.1.el9_8"
+					"tag": "fixed-in-own-minor:149.el9_8,611.54.1.el9_7,687.59.1.el9_8"
 				},
 				{
 					"criteria": {
@@ -443,7 +447,11 @@
 										"type": "rpm",
 										"range": [
 											{
-												"lt": "0:20261101-150.el9_9"
+												"lt": "0:20260801-149.el9_8"
+											},
+											{
+												"lt": "0:20261101-150.el9_9",
+												"ge": "0:20260801-149.el9_9"
 											}
 										],
 										"fixed": [
@@ -454,7 +462,7 @@
 							}
 						]
 					},
-					"tag": "kernel-fixed-in-older-minor:687.59.1.el9_8"
+					"tag": "fixed-in-own-minor:149.el9_8,687.59.1.el9_8"
 				}
 			]
 		}

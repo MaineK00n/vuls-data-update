@@ -1,37 +1,51 @@
-// Package rhelkernel takes out of the errata of a RHEL-family distribution
-// the kernel builds of an older minor release that have their own minor's
-// fix.
+// Package rhelminor takes out of the errata of a RHEL-family distribution
+// the builds of a minor release that already have their own minor's fix.
 //
-// The kernel of every minor release of a major is built from one version
-// (5.14.0 on 9.x), with the releases numbered per minor: the first component
-// of the release names the minor (9.6: 570, 9.7: 611, 9.8: 687, 9.9: 741),
-// so every build of minor N lies in [E:V-N, E:V-(N+1)). A minor reaches its
-// end of life when the next one is released, and a CVE fixed by a kernel
-// advisory of one minor is often listed again by a kernel advisory of the
-// next. Where all advisories of a major are written into one ecosystem with
-// the range (-inf, fixed), a kernel of the older minor that already has its
-// own minor's fix is still below the newer minor's fixed version and is
-// reported.
+// All advisories of a major are written into one ecosystem with the range
+// (-inf, fixed). A CVE is often fixed in more than one minor release: by an
+// update of the minor current at the time, and again by an advisory of the
+// next minor. A build that has its own minor's fix is then still below the
+// other minor's fixed version, and is reported through it: e.g. curl
+// 7.76.1-40.el9_8.9, which has the fix of 7.76.1-40.el9_8.8, through an
+// advisory of 9.9 fixed at 7.76.1-44.el9_9.1.
 //
-// [Index.ExcludeFixedOlderMinors] takes those builds out, per CVE: in an
-// advisory of minor M listing a CVE, a kernel package fixed at f on an
-// architecture gets (-inf, f) minus [F_N, E:V-(N+1)) for every minor N < M,
-// where F_N is the greatest fixed version of that package on that
-// architecture among the advisories of minor N listing the CVE, and E:V are
-// taken from F_N (bpftool has a version of its own). Where a minor has no
-// such advisory, or its advisories lack the package or the architecture,
-// there is no fix to go by and nothing is taken out.
+// [Index.ExcludeOwnFixes] takes those builds out, per CVE, package and
+// architecture:
+//
+//   - A build tells its minor release by its release. A kernel build (see
+//     Build.Kernel) is numbered by minor in the first component (9.6: 570,
+//     9.7: 611, 9.8: 687, 9.9: 741), so all builds of minor N lie in
+//     [E:V-N, E:V-(N+1)). Any other package carries the minor in the dist tag
+//     of its updates, e.g. el9_8 in 7.76.1-40.el9_8.8, and the later builds of
+//     minor N made from the same release B lie in
+//     [E:V-B.elM_N, E:V-B.elM_(N+1)).
+//   - The own fix F_N of minor N is the greatest fixed version of the package
+//     on the architecture among the advisories of minor N listing the CVE.
+//   - Its hole is [F_N, E:V-(N+1)) for a kernel build and
+//     [F_N, E:V-B.elM_(N+1)) for any other, E, V and B taken from F_N (bpftool
+//     has a version of its own). It holds later builds of minor N only, which
+//     have the fix.
+//   - In an advisory listing the CVE, a package fixed at f on the architecture
+//     gets every hole that starts below f taken out of (-inf, f): those of the
+//     older minors, and of a newer one made from a lower release (e.g. lrzsz
+//     0.12.20-68.el10_3 after 0.12.20-69.el10_2). Holes touching each other
+//     are merged, and one reaching f ends the range at its start.
+//
+// Where a minor has no advisory listing the CVE, its advisories lack the
+// package or the architecture, or a build's release names no minor (a GA
+// build, el9), there is no fix to go by and nothing is taken out for it.
 //
 // The holes differ by CVE, while a condition applies to every CVE of the
 // advisory that carries its segment. So the CVEs with holes are grouped by
 // their holes, each group gets a copy of the advisory's condition with the
-// holes taken out of its kernel packages and a tag naming the releases of
-// the fixes (see tagPrefix), and its CVEs carry the tag in place of the
-// untagged segment. A CVE without holes keeps the untagged condition.
+// holes taken out of its packages and a tag naming the releases of the fixes
+// (see kernelTagPrefix and tagPrefix), and its CVEs carry the tag in place of
+// the untagged segment. A CVE without holes keeps the untagged condition.
 //
-// Which binary packages of an advisory are kernel builds is for the caller
-// to tell, from what its data says about them.
-package rhelkernel
+// Which binary packages of an advisory are kernel builds, and which to leave
+// out (a module's, a SIG's), is for the caller to tell, from what its data
+// says about them.
+package rhelminor
 
 import (
 	"cmp"
@@ -39,6 +53,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -61,14 +76,24 @@ import (
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/util"
 )
 
-// tagPrefix prefixes the tag of a condition with holes. The releases of the
-// fixes taken out follow, in ascending order, e.g.
+// kernelTagPrefix prefixes the tag of a condition whose holes are all of
+// kernel builds of older minors. The releases of the fixes taken out follow,
+// in ascending order, e.g.
 // "kernel-fixed-in-older-minor:611.54.1.el9_7,687.59.1.el9_8". Where two
 // groups of an advisory would get the same tag, "#<n>" is appended to each.
-const tagPrefix = "kernel-fixed-in-older-minor:"
+const kernelTagPrefix = "kernel-fixed-in-older-minor:"
 
-// Advisory is the kernel builds and the CVEs of an advisory written to Path,
-// in Ecosystem.
+// tagPrefix prefixes the tag of a condition with any other hole, in the same
+// way, e.g. "fixed-in-own-minor:40.el9_8.8".
+const tagPrefix = "fixed-in-own-minor:"
+
+// zstreamRelease matches the release of an update: the release B it is made
+// from, the major M and the minor N of el<M>_<N>, and what follows, e.g. 40,
+// 9, 8 and .8 in 40.el9_8.8.
+var zstreamRelease = regexp.MustCompile(`^(.+)\.el([0-9]+)_([0-9]+)(\..*)?$`)
+
+// Advisory is the builds and the CVEs of an advisory written to Path, in
+// Ecosystem.
 type Advisory struct {
 	ID        string
 	Path      string
@@ -78,16 +103,23 @@ type Advisory struct {
 	Builds    []Build
 }
 
-// Build is a binary package of a kernel source package, with the version its
-// criterion is fixed at.
+// Build is a binary package of an advisory, with the version its criterion is
+// fixed at.
 type Build struct {
 	Name    string
 	Arch    string
 	Epoch   string
 	Version string
 	Release string
+	// Kernel tells a binary package of a kernel source package, numbered by
+	// minor in the first component of its release.
+	Kernel bool
 
+	// minor and end are those of the build's minor release (see lineage), and
+	// ok tells whether its release names one.
 	minor int
+	end   string
+	ok    bool
 }
 
 // fixed returns the version as the criterion has it.
@@ -95,26 +127,44 @@ func (b Build) fixed() string {
 	return fmt.Sprintf("%s:%s-%s", b.Epoch, b.Version, b.Release)
 }
 
-// end returns the version above every build of b's minor: E:V-(N+1).
-func (b Build) end() string {
-	return fmt.Sprintf("%s:%s-%d", b.Epoch, b.Version, b.minor+1)
-}
-
-// Index keeps the kernel builds and the CVEs of the advisories written, so
-// that only the advisories to change are read back.
+// Index keeps the builds and the CVEs of the advisories written, so that only
+// the advisories to change are read back.
 type Index struct {
 	advisories []Advisory
 }
 
-// hole is [from, to), the builds of a minor that have the minor's own fix.
+// hole is [from, to): builds of a minor that have the minor's own fix, or of
+// several minors once holes touching each other are merged.
 type hole struct {
-	minor   int
-	release string
-	from    string
-	to      string
+	from string
+	to   string
 }
 
-// criterionKey names a kernel package on an architecture in a criterion.
+// fix is an own fix a hole is made of: its release, and whether it is a
+// kernel build of an older minor than the build whose range it goes into.
+type fix struct {
+	release     string
+	kernelOlder bool
+}
+
+func compareFix(x, y fix) int {
+	return cmp.Or(
+		rpm.NewVersion(x.release).Compare(rpm.NewVersion(y.release)),
+		cmp.Compare(x.release, y.release),
+		func() int {
+			switch {
+			case x.kernelOlder == y.kernelOlder:
+				return 0
+			case !x.kernelOlder:
+				return -1
+			default:
+				return +1
+			}
+		}(),
+	)
+}
+
+// criterionKey names a package on an architecture in a criterion.
 type criterionKey struct {
 	name  string
 	arch  string
@@ -133,21 +183,17 @@ func compareCriterionKey(x, y criterionKey) int {
 type holeGroup struct {
 	tag   segmentTypes.DetectionTag
 	holes map[criterionKey][]hole
+	fixes []fix
 	cves  []vulnerabilityContentTypes.VulnerabilityID
 	raws  []string
 }
 
-// Add records the kernel builds and the CVEs of an advisory written to
-// a.Path. A build whose release does not start with the number of a minor
-// release is left out, and so is an advisory left without builds or CVEs.
+// Add records the builds and the CVEs of an advisory written to a.Path. An
+// advisory without builds or CVEs is left out.
 func (x *Index) Add(a Advisory) {
 	var builds []Build
 	for _, b := range a.Builds {
-		minor, ok := minorOf(b.Release)
-		if !ok {
-			continue
-		}
-		b.minor = minor
+		b.minor, b.end, b.ok = lineage(b)
 		if !slices.Contains(builds, b) {
 			builds = append(builds, b)
 		}
@@ -171,6 +217,31 @@ func (x *Index) Add(a Advisory) {
 	x.advisories = append(x.advisories, a)
 }
 
+// lineage returns the minor release of a build, and the end of the hole of
+// the minor's builds from it on (see the package documentation). A release
+// that names no minor gives false.
+func lineage(b Build) (int, string, bool) {
+	if b.Kernel {
+		n, ok := minorOf(b.Release)
+		if !ok {
+			return 0, "", false
+		}
+		return n, fmt.Sprintf("%s:%s-%d", b.Epoch, b.Version, n+1), true
+	}
+
+	m := zstreamRelease.FindStringSubmatch(b.Release)
+	if m == nil {
+		return 0, "", false
+	}
+	// m[3] is digits, so an error is an overflow, which no minor reaches: such
+	// a release names no minor, like one without a dist tag.
+	n, err := strconv.Atoi(m[3])
+	if err != nil {
+		return 0, "", false
+	}
+	return n, fmt.Sprintf("%s:%s-%s.el%s_%d", b.Epoch, b.Version, m[1], m[2], n+1), true
+}
+
 // minorOf returns the number of the minor release a kernel build belongs to:
 // the first dot-separated component of its release, e.g. 687 for
 // 687.59.1.el9_8. A release whose first component is not all digits gives
@@ -189,15 +260,16 @@ func minorOf(release string) (int, bool) {
 	return n, true
 }
 
-// ExcludeFixedOlderMinors takes the builds of older minors that have their
-// own minor's fix out of the advisories written (see the package
+// ExcludeOwnFixes takes the builds that have their own minor's fix out of the
+// other minors' ranges in the advisories written (see the package
 // documentation).
-func (x *Index) ExcludeFixedOlderMinors() error {
+func (x *Index) ExcludeOwnFixes() error {
 	type ownKey struct {
 		ecosystem ecosystemTypes.Ecosystem
 		cve       vulnerabilityContentTypes.VulnerabilityID
 		name      string
 		arch      string
+		kernel    bool
 	}
 	type ownFix struct {
 		build Build
@@ -209,7 +281,10 @@ func (x *Index) ExcludeFixedOlderMinors() error {
 	for _, a := range x.advisories {
 		for _, c := range a.CVEs {
 			for _, b := range a.Builds {
-				k := ownKey{ecosystem: a.Ecosystem, cve: c, name: b.Name, arch: b.Arch}
+				if !b.ok {
+					continue
+				}
+				k := ownKey{ecosystem: a.Ecosystem, cve: c, name: b.Name, arch: b.Arch, kernel: b.Kernel}
 				if owns[k] == nil {
 					owns[k] = make(map[int]*ownFix)
 				}
@@ -234,37 +309,50 @@ func (x *Index) ExcludeFixedOlderMinors() error {
 		groups := make(map[string]*holeGroup)
 		for _, c := range a.CVEs {
 			holes := make(map[criterionKey][]hole)
+			var fixes []fix
 			var raws []string
 			for _, b := range a.Builds {
-				fs := owns[ownKey{ecosystem: a.Ecosystem, cve: c, name: b.Name, arch: b.Arch}]
+				k := criterionKey{name: b.Name, arch: b.Arch, fixed: b.fixed()}
+				fs := owns[ownKey{ecosystem: a.Ecosystem, cve: c, name: b.Name, arch: b.Arch, kernel: b.Kernel}]
+				var hs []hole
 				for _, n := range slices.Sorted(maps.Keys(fs)) {
-					if n >= b.minor {
-						break
+					o := fs[n]
+					below, err := rangeTypes.RangeTypeRPM.CompareVersions(ecosystemTypes.Ecosystem(family), o.build.fixed(), k.fixed)
+					if err != nil {
+						return errors.Wrapf(err, "compare an own fix with the fixed version. advisory: %s, ecosystem: %s, cve: %s, package: %s.%s", a.ID, a.Ecosystem, c, k.name, k.arch)
 					}
-					k := criterionKey{name: b.Name, arch: b.Arch, fixed: b.fixed()}
-					holes[k] = append(holes[k], hole{
-						minor:   n,
-						release: fs[n].build.Release,
-						from:    fs[n].build.fixed(),
-						to:      fs[n].build.end(),
-					})
-					raws = append(raws, fs[n].raws...)
+					// b's own minor, or a minor whose builds from its fix on
+					// are above b
+					if below >= 0 {
+						continue
+					}
+					hs = append(hs, hole{from: o.build.fixed(), to: o.build.end})
+					fixes = append(fixes, fix{release: o.build.Release, kernelOlder: b.Kernel && b.ok && n < b.minor})
+					raws = append(raws, o.raws...)
 				}
+				if len(hs) == 0 {
+					continue
+				}
+
+				merged, err := mergeHoles(ecosystemTypes.Ecosystem(family), hs)
+				if err != nil {
+					return errors.Wrapf(err, "merge holes. advisory: %s, ecosystem: %s, cve: %s, package: %s.%s", a.ID, a.Ecosystem, c, k.name, k.arch)
+				}
+				if err := checkHoles(ecosystemTypes.Ecosystem(family), k.fixed, merged); err != nil {
+					return errors.Wrapf(err, "check holes. advisory: %s, ecosystem: %s, cve: %s, package: %s.%s", a.ID, a.Ecosystem, c, k.name, k.arch)
+				}
+				holes[k] = merged
 			}
 			if len(holes) == 0 {
 				continue
 			}
 
-			for _, k := range slices.SortedFunc(maps.Keys(holes), compareCriterionKey) {
-				if err := checkHoles(ecosystemTypes.Ecosystem(family), k.fixed, holes[k]); err != nil {
-					return errors.Wrapf(err, "check holes. advisory: %s, ecosystem: %s, cve: %s, package: %s.%s", a.ID, a.Ecosystem, c, k.name, k.arch)
-				}
-			}
-
-			key := holesKey(holes)
+			slices.SortFunc(fixes, compareFix)
+			fixes = slices.Compact(fixes)
+			key := holesKey(holes, fixes)
 			g, ok := groups[key]
 			if !ok {
-				g = &holeGroup{holes: holes}
+				g = &holeGroup{holes: holes, fixes: fixes}
 				groups[key] = g
 			}
 			g.cves = append(g.cves, c)
@@ -291,12 +379,56 @@ func (x *Index) ExcludeFixedOlderMinors() error {
 	return nil
 }
 
-// checkHoles checks that the holes, in ascending order of minor, are inside
+// mergeHoles returns the holes in ascending order, those touching or
+// overlapping each other merged. The holes of the minors need not ascend with
+// the minors: a minor may be made from a lower release than an older one.
+func mergeHoles(family ecosystemTypes.Ecosystem, holes []hole) ([]hole, error) {
+	hs := slices.Clone(holes)
+	var serr error
+	slices.SortFunc(hs, func(x, y hole) int {
+		n, err := rangeTypes.RangeTypeRPM.CompareVersions(family, x.from, y.from)
+		if err != nil && serr == nil {
+			serr = err
+		}
+		return n
+	})
+	if serr != nil {
+		return nil, errors.Wrapf(serr, "compare versions. family: %s", family)
+	}
+
+	merged := make([]hole, 0, len(hs))
+	for _, h := range hs {
+		if len(merged) > 0 {
+			last := &merged[len(merged)-1]
+			n, err := rangeTypes.RangeTypeRPM.CompareVersions(family, h.from, last.to)
+			if err != nil {
+				return nil, errors.Wrapf(err, "compare versions. family: %s", family)
+			}
+			if n <= 0 {
+				n, err := rangeTypes.RangeTypeRPM.CompareVersions(family, h.to, last.to)
+				if err != nil {
+					return nil, errors.Wrapf(err, "compare versions. family: %s", family)
+				}
+				if n > 0 {
+					last.to = h.to
+				}
+				continue
+			}
+		}
+		merged = append(merged, h)
+	}
+	return merged, nil
+}
+
+// checkHoles checks that the holes, merged and in ascending order, lie inside
 // (-inf, fixed) and leave something between each other, so that the ranges
-// around them are well ordered. It compares the versions as vuls does for
-// family: vuls skips a range with an endpoint it cannot compare with the
-// installed version (e.g. one with .cloud against one without, for rocky),
-// so versions it cannot compare with each other are an error too.
+// around them are well ordered; the last may end at fixed. A hole that starts
+// below fixed ends at fixed at the latest for a release of RHEL or a rebuild
+// of it: it holds later builds of another minor or release only. It compares
+// the versions as vuls does for family: vuls skips a range with an endpoint it
+// cannot compare with the installed version (e.g. one with .cloud against one
+// without, for rocky), so versions it cannot compare with each other are an
+// error too.
 func checkHoles(family ecosystemTypes.Ecosystem, fixed string, holes []hole) error {
 	vs := make([]string, 0, 2*len(holes)+1)
 	for _, h := range holes {
@@ -308,15 +440,16 @@ func checkHoles(family ecosystemTypes.Ecosystem, fixed string, holes []hole) err
 		if err != nil {
 			return errors.Wrapf(err, "compare versions. family: %s", family)
 		}
-		if n >= 0 {
-			return errors.Errorf("unexpected order of versions. expected: %q, actual: %q", "strictly ascending", vs)
+		if n > 0 || n == 0 && i < len(vs)-1 {
+			return errors.Errorf("unexpected order of versions. expected: %q, actual: %q", "ascending, the last hole ending at the fixed version at the latest", vs)
 		}
 	}
 	return nil
 }
 
-// holesKey returns a string identifying the holes of a CVE in an advisory.
-func holesKey(holes map[criterionKey][]hole) string {
+// holesKey returns a string identifying the holes of a CVE in an advisory and
+// the fixes they are made of.
+func holesKey(holes map[criterionKey][]hole, fixes []fix) string {
 	var b strings.Builder
 	for _, k := range slices.SortedFunc(maps.Keys(holes), compareCriterionKey) {
 		fmt.Fprintf(&b, "%s\x00%s\x00%s", k.name, k.arch, k.fixed)
@@ -325,29 +458,29 @@ func holesKey(holes map[criterionKey][]hole) string {
 		}
 		b.WriteByte('\n')
 	}
+	for _, f := range fixes {
+		fmt.Fprintf(&b, "%s\x00%t\n", f.release, f.kernelOlder)
+	}
 	return b.String()
 }
 
-// tagHoleGroups names the groups of an advisory: tagPrefix and the releases
-// of the fixes taken out, with "#<n>" appended in the order of their holes
-// where groups would share a name. The groups are returned in the order of
-// their names, so that what fails first does not depend on map order.
+// tagHoleGroups names the groups of an advisory: kernelTagPrefix where every
+// fix is of a kernel build of an older minor, tagPrefix otherwise, and the
+// releases of the fixes taken out, with "#<n>" appended in the order of their
+// holes where groups would share a name. The groups are returned in the order
+// of their names, so that what fails first does not depend on map order.
 func tagHoleGroups(groups map[string]*holeGroup) []*holeGroup {
 	byTag := make(map[string][]string)
 	for key, g := range groups {
-		hs := slices.Concat(slices.Collect(maps.Values(g.holes))...)
-		slices.SortFunc(hs, func(x, y hole) int {
-			return cmp.Or(
-				cmp.Compare(x.minor, y.minor),
-				rpm.NewVersion(x.release).Compare(rpm.NewVersion(y.release)),
-				cmp.Compare(x.release, y.release),
-			)
-		})
-		rs := make([]string, 0, len(hs))
-		for _, h := range hs {
-			rs = append(rs, h.release)
+		prefix := kernelTagPrefix
+		rs := make([]string, 0, len(g.fixes))
+		for _, f := range g.fixes {
+			if !f.kernelOlder {
+				prefix = tagPrefix
+			}
+			rs = append(rs, f.release)
 		}
-		tag := fmt.Sprintf("%s%s", tagPrefix, strings.Join(slices.Compact(rs), ","))
+		tag := fmt.Sprintf("%s%s", prefix, strings.Join(slices.Compact(rs), ","))
 		byTag[tag] = append(byTag[tag], key)
 	}
 
@@ -485,8 +618,8 @@ func punchEcosystemHoles(data *dataTypes.Data, ecosystem ecosystemTypes.Ecosyste
 	return nil
 }
 
-// criteria returns a copy of ca with the holes taken out of its kernel
-// packages, recording in used the packages found.
+// criteria returns a copy of ca with the holes taken out of its packages,
+// recording in used the packages found.
 func (g holeGroup) criteria(ca criteriaTypes.Criteria, used map[criterionKey]struct{}) (criteriaTypes.Criteria, error) {
 	c := criteriaTypes.Criteria{
 		Operator:     ca.Operator,
@@ -569,8 +702,9 @@ func (g holeGroup) criterions(cn criterionTypes.Criterion, used map[criterionKey
 	return cns, nil
 }
 
-// punchedRanges returns (-inf, fixed) without the holes, given in ascending
-// order: [{lt: from_1}, {ge: to_1, lt: from_2}, ..., {ge: to_k, lt: fixed}].
+// punchedRanges returns (-inf, fixed) without the holes, given merged and in
+// ascending order: [{lt: from_1}, {ge: to_1, lt: from_2}, ..., {ge: to_k, lt:
+// fixed}], the last left out where the last hole ends at fixed.
 func punchedRanges(fixed string, holes []hole) []rangeTypes.Range {
 	if len(holes) == 0 {
 		return []rangeTypes.Range{{LessThan: fixed}}
@@ -582,6 +716,9 @@ func punchedRanges(fixed string, holes []hole) []rangeTypes.Range {
 		lt := fixed
 		if i+1 < len(holes) {
 			lt = holes[i+1].from
+		}
+		if i+1 == len(holes) && h.to == fixed {
+			break
 		}
 		rs = append(rs, rangeTypes.Range{GreaterEqual: h.to, LessThan: lt})
 	}
