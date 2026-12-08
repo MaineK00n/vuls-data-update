@@ -104,7 +104,7 @@
 								"type": "cpe",
 								"cpe": {
 									"vulnerable": true,
-									"cpe": "cpe:2.3:*:cisco:*:*:*:*:*:*:*:*:*",
+									"cpe": "cpe:2.3:a:cisco:*:*:*:*:*:*:*:*:*",
 									"range": {
 										"type": "unconverted",
 										"published": {
@@ -118,7 +118,7 @@
 								"type": "cpe",
 								"cpe": {
 									"vulnerable": true,
-									"cpe": "cpe:2.3:*:cisco:*:*:*:*:*:*:*:*:*",
+									"cpe": "cpe:2.3:a:cisco:*:*:*:*:*:*:*:*:*",
 									"range": {
 										"type": "unconverted",
 										"published": {

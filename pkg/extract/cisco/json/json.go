@@ -590,8 +590,10 @@ var knownUnparseableProductNames = map[string]struct{}{
 var wfnVersionEscaper = strings.NewReplacer(".", "\\.", "-", "\\-", "(", "\\(", ")", "\\)")
 
 // vendorCPE is the CPE of an unconverted criterion for a product family
-// without a CPE mapping: Cisco, with every other attribute ANY.
-const vendorCPE = ccTypes.CPE("cpe:2.3:*:cisco:*:*:*:*:*:*:*:*:*")
+// without a CPE mapping: Cisco, with every other attribute but the part ANY.
+// A CPE 2.3 part must be a, o or h to bind (go-cpe, cpecriterion), so it is
+// "a"; the criterion never matches, so the part decides nothing.
+const vendorCPE = ccTypes.CPE("cpe:2.3:a:cisco:*:*:*:*:*:*:*:*:*")
 
 // unconvertedCriterion returns the unconverted criterion of a product name that
 // convertProductName gives no concrete CPE for: the family CPE when a
