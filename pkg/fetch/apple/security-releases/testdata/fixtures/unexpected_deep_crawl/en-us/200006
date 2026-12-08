@@ -37,9 +37,7 @@
                 </table>
             </div>
         </div>
-        <div class="alignment">
-            <p class="gb-paragraph">See also <a href="/en-us/200007" class="gb-anchor">Apple security updates (chain 7)</a>.</p>
-        </div>
+        <!-- the end of the chain: it links no further page, so only the level limit fails the fetch -->
     </div>
 </div>
 </body>
