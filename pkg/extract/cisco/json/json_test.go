@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/knqyf263/go-cpe/naming"
+
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/cisco/json"
 	utiltest "github.com/MaineK00n/vuls-data-update/pkg/extract/util/test"
 )
@@ -147,5 +149,13 @@ func TestConvertProductName(t *testing.T) {
 				t.Errorf("ConvertProductName(%q) = (%q, %q), want (%q, %q)", tt.product, base, concrete, tt.wantBase, tt.wantConcrete)
 			}
 		})
+	}
+}
+
+// The CPE of an unconverted criterion is never matched, but it is still a CPE
+// that the data carries, so it has to bind like any other.
+func TestVendorCPEBinds(t *testing.T) {
+	if _, err := naming.UnbindFS(string(json.VendorCPE)); err != nil {
+		t.Errorf("unbind %q: %v", json.VendorCPE, err)
 	}
 }
