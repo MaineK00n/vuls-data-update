@@ -106,7 +106,13 @@ func Fetch(opts ...Option) error {
 	}
 
 	slog.Info("Fetch Fedora Updateinfo")
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient))
+	// A response cut off partway through its body, as by an HTTP/2 stream
+	// error or a connection reset, would fail the fetch where the body is
+	// read, out of reach of the retries. Each body is written whole to a
+	// temporary file first, which has such a cut retried like a request that
+	// got no response. It goes to a file rather than memory because a
+	// fullfiletimelist lists every file of its tree.
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(options.httpClient)))
 
 	us, err := options.fetchFullFileTimeList(client)
 	if err != nil {
