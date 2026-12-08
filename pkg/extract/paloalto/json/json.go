@@ -536,18 +536,32 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 			if err != nil {
 				return nil, errors.Wrapf(err, "valid cpes for %q", *a.Product)
 			}
-			affected := false
+			// CVE 5.0: defaultStatus is the status of every version not
+			// listed, so a product is affected when it defaults to affected
+			// or lists an affected version.
+			affected := a.DefaultStatus != nil && *a.DefaultStatus == "affected"
 			for _, v := range a.Versions {
 				if v.Status == "affected" {
 					affected = true
 				}
 			}
-			if len(a.Cpes) == 0 && affected {
+			if len(cpes) == 0 && affected {
+				// The fixed releases: where a version stanza changes to
+				// unaffected, and, under an affected default, the versions
+				// listed as unaffected.
 				var fixed []string
+				add := func(v string) {
+					if v = strings.TrimSpace(v); v != "" && !slices.Contains(fixed, v) {
+						fixed = append(fixed, v)
+					}
+				}
 				for _, v := range a.Versions {
+					if v.Status == "unaffected" && a.DefaultStatus != nil && *a.DefaultStatus == "affected" {
+						add(v.Version)
+					}
 					for _, c := range v.Changes {
-						if c.Status == "unaffected" && !slices.Contains(fixed, strings.TrimSpace(c.At)) {
-							fixed = append(fixed, strings.TrimSpace(c.At))
+						if c.Status == "unaffected" {
+							add(c.At)
 						}
 					}
 				}
@@ -605,8 +619,11 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 }
 
 // vendorCPE is the CPE of an unconverted criterion for a product that has no
-// CPE of its own: Palo Alto Networks, with every other attribute ANY.
-const vendorCPE = ccTypes.CPE("cpe:2.3:*:paloaltonetworks:*:*:*:*:*:*:*:*:*")
+// CPE of its own: Palo Alto Networks, with every other attribute but the part
+// ANY. A CPE 2.3 part must be a, o or h, so it is "a", which fits most of these
+// products (applications and services); the criterion never matches, so the
+// part decides nothing.
+const vendorCPE = ccTypes.CPE("cpe:2.3:a:paloaltonetworks:*:*:*:*:*:*:*:*:*")
 
 // validCPEs filters cpes down to ones that bind as CPE 2.3 formatted strings;
 // an unbindable CPE would make cpecriterion.Accept error at detect time, so it

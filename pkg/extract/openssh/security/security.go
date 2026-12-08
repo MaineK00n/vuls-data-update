@@ -402,12 +402,13 @@ func references(fetched security.Advisory) []referenceTypes.Reference {
 //
 // An unaffected entry produces none: it describes a vulnerability that never
 // applied to OpenSSH, so there is nothing to detect -- the record exists to
-// carry that statement, which is the advisory. An affected one that names no
-// version is not emitted unnarrowed: a criterion with neither range nor
-// enumeration accepts every version of OpenSSH there has ever been, which as a
-// detection is a false positive on every host that runs it. It gets an
-// unconverted criterion instead, which records that OpenSSH is affected and
-// what fixes it, and takes no part in detection.
+// carry that statement, which is the advisory. In an affected one, an element
+// that names no version is not emitted unnarrowed: a criterion with neither
+// range nor enumeration accepts every version of OpenSSH there has ever been,
+// which as a detection is a false positive on every host that runs it. It gets
+// an unconverted criterion instead (unconvertedCriterion), which records that
+// OpenSSH is affected and what fixes it, and takes no part in detection; so
+// does an affected entry with no element at all.
 //
 // fixed is passed in rather than read off fetched because it is the folded set
 // -- the releases the entry names together with any an annotation adds. It
@@ -436,29 +437,10 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 		return criterionTypes.Compare(x, y) == 0
 	})
 
+	// An affected entry with no element (an empty Affected) gets the same
+	// record as an element that names no version.
 	if len(cs) == 0 {
-		cs = append(cs, criterionTypes.Criterion{
-			Type: criterionTypes.CriterionTypeCPE,
-			CPE: &ccTypes.Criterion{
-				Vulnerable: true,
-				FixStatus:  fixStatus(fixed),
-				CPE:        productCPE,
-				// The entry names no affected version, so there is no range;
-				// Published holds the fixed releases as the entry names them.
-				// The reason stays here: Published carries only what the
-				// vendor publishes.
-				Range: &ccRangeTypes.Range{
-					Type: ccRangeTypes.RangeTypeUnconverted,
-					Published: func() *affectedTypes.Published {
-						if len(fixed) == 0 {
-							return nil
-						}
-						return &affectedTypes.Published{Fixed: strings.Join(fixed, ", ")}
-					}(),
-				},
-				Fixed: fixed,
-			},
-		})
+		cs = append(cs, unconvertedCriterion(fixed))
 	}
 
 	return []detectionTypes.Detection{{
@@ -470,6 +452,31 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 			},
 		}},
 	}}, nil
+}
+
+// unconvertedCriterion is the criterion of an affected element that names no
+// version: a range would cover every OpenSSH release, so it is unconverted.
+// Published holds the fixed releases as the entry names them; the reason stays
+// here, since Published carries only what the vendor publishes.
+func unconvertedCriterion(fixed []string) criterionTypes.Criterion {
+	return criterionTypes.Criterion{
+		Type: criterionTypes.CriterionTypeCPE,
+		CPE: &ccTypes.Criterion{
+			Vulnerable: true,
+			FixStatus:  fixStatus(fixed),
+			CPE:        productCPE,
+			Range: &ccRangeTypes.Range{
+				Type: ccRangeTypes.RangeTypeUnconverted,
+				Published: func() *affectedTypes.Published {
+					if len(fixed) == 0 {
+						return nil
+					}
+					return &affectedTypes.Published{Fixed: strings.Join(fixed, ", ")}
+				}(),
+			},
+			Fixed: fixed,
+		},
+	}
 }
 
 // criterion turns one affected element into criteria: one per bounded range,
@@ -486,6 +493,10 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 // the release, not its configuration. Both stay in the advisory, where a reader
 // gets them.
 func criterion(a security.Affected, fixed []string) ([]criterionTypes.Criterion, error) {
+	if len(a.Versions) == 0 {
+		return []criterionTypes.Criterion{unconvertedCriterion(fixed)}, nil
+	}
+
 	var (
 		rs   []ccRangeTypes.Range
 		cpes []ccTypes.CPE

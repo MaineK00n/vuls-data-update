@@ -385,6 +385,13 @@ func TestRangeType_CompareVersions(t *testing.T) {
 	}
 }
 
+func TestRangeType_CompareVersions_Unconverted(t *testing.T) {
+	_, err := ccRangeTypes.RangeTypeUnconverted.CompareVersions("1.0.0", "2.0.0")
+	if !stderrors.Is(err, ccRangeTypes.ErrRangeTypeUnconverted) {
+		t.Errorf("CompareVersions() error = %v, want ErrRangeTypeUnconverted", err)
+	}
+}
+
 func TestRangeTypes_HaveComparator(t *testing.T) {
 	for _, rt := range ccRangeTypes.RangeTypes() {
 		t.Run(string(rt), func(t *testing.T) {

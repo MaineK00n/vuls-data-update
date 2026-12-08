@@ -304,8 +304,7 @@ type Range struct {
 	// turn what it publishes into a criterion that compares correctly:
 	//   - the product has no CPE of its own, so the criterion's CPE names the
 	//     vendor only and Description holds the product as the vendor names it
-	//     (paloalto-json products without cpes[]; cisco-json product names
-	//     outside the mapped families, or whose version does not parse);
+	//     (paloalto-json products without cpes[]);
 	//   - the vendor states the product is affected but names no affected
 	//     version, so a range would cover every release (openssh-security).
 	// It is the same record as versioncriterion's affected.Published, under
