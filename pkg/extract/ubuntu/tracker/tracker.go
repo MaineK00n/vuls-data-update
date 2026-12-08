@@ -399,9 +399,9 @@ func extract(fetched tracker.Advisory, paths []string) (dataTypes.Data, error) {
 			return "", errors.Errorf("unexpected release name. expected: %q, actual: %q", slices.Collect(maps.Keys(rtov)), release)
 		}(rn)
 		if err != nil {
-			// A release missing from rtov (e.g. the next one after resolute)
+			// A release missing from rtov (e.g. the next one after stonking)
 			// would otherwise lose every package of that release in silence.
-			return dataTypes.Data{}, errors.Wrapf(err, "find version from release")
+			return dataTypes.Data{}, errors.Wrap(err, "find version from release")
 		}
 		if v == "" {
 			continue
