@@ -1,0 +1,102 @@
+{
+	"id": "RLSA-2026:90023",
+	"advisories": [
+		{
+			"content": {
+				"id": "RLSA-2026:90023",
+				"title": "Moderate: lrzsz security update",
+				"description": "Synthetic advisory for the own-minor golden case of updates.\n\nSecurity Fix(es):\n\n* lrzsz: synthetic issue (CVE-2026-0104)",
+				"severity": [
+					{
+						"type": "vendor",
+						"source": "errata.rockylinux.org",
+						"vendor": "Moderate"
+					}
+				],
+				"references": [
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://errata.rockylinux.org/RLSA-2026:90023"
+					},
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0104"
+					}
+				],
+				"published": "2026-11-25T10:00:00Z"
+			},
+			"segments": [
+				{
+					"ecosystem": "rocky:10"
+				}
+			]
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2026-0104",
+				"references": [
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0104"
+					}
+				]
+			},
+			"segments": [
+				{
+					"ecosystem": "rocky:10"
+				}
+			]
+		}
+	],
+	"detections": [
+		{
+			"ecosystem": "rocky:10",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "lrzsz",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:0.12.20-68.el10_3"
+											}
+										],
+										"fixed": [
+											"0:0.12.20-68.el10_3"
+										]
+									}
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	],
+	"data_source": {
+		"id": "rocky-errata",
+		"raws": [
+			"zstream/RLSA/2026/RLSA-2026:90023.json"
+		]
+	}
+}

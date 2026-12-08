@@ -1,0 +1,471 @@
+{
+	"id": "RLSA-2026:90021",
+	"advisories": [
+		{
+			"content": {
+				"id": "RLSA-2026:90021",
+				"title": "Moderate: curl, nghttp2, expat and grub2 security update",
+				"description": "Synthetic advisory for the own-minor golden case of updates.\n\nSecurity Fix(es):\n\n* curl: synthetic issue (CVE-2026-0101)\n* curl: synthetic issue (CVE-2026-0103)",
+				"severity": [
+					{
+						"type": "vendor",
+						"source": "errata.rockylinux.org",
+						"vendor": "Moderate"
+					}
+				],
+				"references": [
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://errata.rockylinux.org/RLSA-2026:90021"
+					},
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0101"
+					},
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0103"
+					}
+				],
+				"published": "2026-11-20T08:57:03Z"
+			},
+			"segments": [
+				{
+					"ecosystem": "rocky:9"
+				},
+				{
+					"ecosystem": "rocky:9",
+					"tag": "fixed-in-own-minor:5.el9_8.2,5.el9_8.3,40.el9_8.8,104.el9_8.1.rocky.0.1"
+				}
+			]
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2026-0101",
+				"references": [
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0101"
+					}
+				]
+			},
+			"segments": [
+				{
+					"ecosystem": "rocky:9",
+					"tag": "fixed-in-own-minor:5.el9_8.2,5.el9_8.3,40.el9_8.8,104.el9_8.1.rocky.0.1"
+				}
+			]
+		},
+		{
+			"content": {
+				"id": "CVE-2026-0103",
+				"references": [
+					{
+						"source": "errata.rockylinux.org",
+						"url": "https://www.cve.org/CVERecord?id=CVE-2026-0103"
+					}
+				]
+			},
+			"segments": [
+				{
+					"ecosystem": "rocky:9"
+				}
+			]
+		}
+	],
+	"detections": [
+		{
+			"ecosystem": "rocky:9",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "curl",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:7.76.1-44.el9_9.1"
+											}
+										],
+										"fixed": [
+											"0:7.76.1-44.el9_9.1"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "expat",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:2.5.0-5.el9_9"
+											}
+										],
+										"fixed": [
+											"0:2.5.0-5.el9_9"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "grub2-tools",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "1:2.06-110.el9_9.1.rocky.0.1"
+											}
+										],
+										"fixed": [
+											"1:2.06-110.el9_9.1.rocky.0.1"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "libcurl",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:7.76.1-44.el9_9.1"
+											}
+										],
+										"fixed": [
+											"0:7.76.1-44.el9_9.1"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "libnghttp2",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:1.43.0-6.el9"
+											}
+										],
+										"fixed": [
+											"0:1.43.0-6.el9"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "sqlite-libs",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:3.34.1-8.el9_9.1"
+											}
+										],
+										"fixed": [
+											"0:3.34.1-8.el9_9.1"
+										]
+									}
+								}
+							}
+						]
+					}
+				},
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "curl",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:7.76.1-40.el9_8.8"
+											},
+											{
+												"lt": "0:7.76.1-44.el9_9.1",
+												"ge": "0:7.76.1-40.el9_9"
+											}
+										],
+										"fixed": [
+											"0:7.76.1-44.el9_9.1"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "expat",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:2.5.0-5.el9_8.2"
+											}
+										],
+										"fixed": [
+											"0:2.5.0-5.el9_9"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "grub2-tools",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "1:2.06-104.el9_8.1.rocky.0.1"
+											},
+											{
+												"lt": "1:2.06-110.el9_9.1.rocky.0.1",
+												"ge": "1:2.06-104.el9_9"
+											}
+										],
+										"fixed": [
+											"1:2.06-110.el9_9.1.rocky.0.1"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "libcurl",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:7.76.1-40.el9_8.8"
+											},
+											{
+												"lt": "0:7.76.1-44.el9_9.1",
+												"ge": "0:7.76.1-40.el9_9"
+											}
+										],
+										"fixed": [
+											"0:7.76.1-44.el9_9.1"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "libnghttp2",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:1.43.0-5.el9_8.3"
+											},
+											{
+												"lt": "0:1.43.0-6.el9",
+												"ge": "0:1.43.0-5.el9_9"
+											}
+										],
+										"fixed": [
+											"0:1.43.0-6.el9"
+										]
+									}
+								}
+							},
+							{
+								"type": "version",
+								"version": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "fixed"
+									},
+									"package": {
+										"type": "binary",
+										"binary": {
+											"name": "sqlite-libs",
+											"architectures": [
+												"x86_64"
+											]
+										}
+									},
+									"affected": {
+										"type": "rpm",
+										"range": [
+											{
+												"lt": "0:3.34.1-8.el9_9.1"
+											}
+										],
+										"fixed": [
+											"0:3.34.1-8.el9_9.1"
+										]
+									}
+								}
+							}
+						]
+					},
+					"tag": "fixed-in-own-minor:5.el9_8.2,5.el9_8.3,40.el9_8.8,104.el9_8.1.rocky.0.1"
+				}
+			]
+		}
+	],
+	"data_source": {
+		"id": "rocky-errata",
+		"raws": [
+			"zstream/RLSA/2026/RLSA-2026:90020.json",
+			"zstream/RLSA/2026/RLSA-2026:90021.json"
+		]
+	}
+}
