@@ -1054,7 +1054,13 @@ func chainHotpatch(as []article, baselines map[string][]time.Time) [][2]string {
 		e := quarterEnd{line: a.line, date: next}
 		ends[e] = append(ends[e], a)
 	}
-	for e, group := range ends {
+	// In a fixed order, so that the warnings baselineKB gives come out the
+	// same from run to run.
+	keys := slices.SortedFunc(maps.Keys(ends), func(x, y quarterEnd) int {
+		return cmp.Or(cmp.Compare(x.line, y.line), x.date.Compare(y.date))
+	})
+	for _, e := range keys {
+		group := ends[e]
 		kbID, ok := baselineKB(as, e.line, e.date, majors[e.line])
 		if !ok {
 			continue
