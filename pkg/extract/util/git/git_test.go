@@ -245,6 +245,13 @@ func TestBuilds(t *testing.T) {
 			want: []string{"vuls-data-update v0.0.0-20261126020019-9f06544f77cb +dirty"},
 		},
 		{
+			name: "continuation of the trailer after the build",
+			args: args{
+				message: "update\n\nVuls-Data-Update: v0.0.0-20261126020019-9f06544f77cb\nGo-Version: go1.27.3\n  linux/amd64\n",
+			},
+			want: []string{"vuls-data-update v0.0.0-20261126020019-9f06544f77cb"},
+		},
+		{
 			name: "two builds, in order",
 			args: args{
 				message: "update\n\nVuls-Data-Update: v0.0.0-20261125085959-d8e2902426da\nVuls-Data-Update: v0.0.0-20261126020019-9f06544f77cb\n",
@@ -273,6 +280,12 @@ func TestBuilds(t *testing.T) {
 			name: "empty value",
 			args: args{
 				message: "update\n\nVuls-Data-Update:\nGo-Version: go1.27.3\n",
+			},
+		},
+		{
+			name: "value starting on a continuation line",
+			args: args{
+				message: "update\n\nVuls-Data-Update:\n v0.0.0-20261126020019-9f06544f77cb\nGo-Version: go1.27.3\n",
 			},
 		},
 		{
