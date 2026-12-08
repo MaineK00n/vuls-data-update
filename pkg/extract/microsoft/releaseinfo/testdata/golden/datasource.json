@@ -1,4 +1,9 @@
 {
 	"id": "microsoft-releaseinfo",
-	"name": "Microsoft Windows Release Information"
+	"name": "Microsoft Windows Release Information",
+	"extracted": {
+		"builds": [
+			"vuls-data-update (devel)"
+		]
+	}
 }
