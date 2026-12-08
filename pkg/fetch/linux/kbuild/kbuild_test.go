@@ -3,7 +3,11 @@ package kbuild_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/linux/kbuild"
@@ -19,7 +23,10 @@ func TestFetch(t *testing.T) {
 	tests := []struct {
 		name        string
 		concurrency int
-		hasError    bool
+		// cut has the first tarball asked for cut off halfway, as by a
+		// dropped connection.
+		cut      bool
+		hasError bool
 	}{
 		{
 			// the branches releases.json lists, found in the listings too
@@ -37,6 +44,12 @@ func TestFetch(t *testing.T) {
 			// one tarball at a time gives what the default gives
 			name:        "happy",
 			concurrency: 1,
+		},
+		{
+			// a tarball cut off partway, as by a connection reset, is asked
+			// for again, and the fetch comes out as if it had not been cut
+			name: "happy",
+			cut:  true,
 		},
 		{
 			name:     "missing-tarball",
@@ -86,16 +99,37 @@ func TestFetch(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			var cut atomic.Bool
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				http.ServeFile(w, r, filepath.Join("testdata", "fixtures", tt.name, filepath.FromSlash(r.URL.Path)))
+				p := filepath.Join("testdata", "fixtures", tt.name, filepath.FromSlash(r.URL.Path))
+				if tt.cut && strings.HasSuffix(r.URL.Path, ".tar.xz") && cut.CompareAndSwap(false, true) {
+					bs, err := os.ReadFile(p)
+					if err != nil {
+						http.Error(w, err.Error(), http.StatusInternalServerError)
+						return
+					}
+					// Half of the tarball, and then the connection is gone.
+					w.Header().Set("Content-Length", strconv.Itoa(len(bs)))
+					_, _ = w.Write(bs[:len(bs)/2])
+					_ = http.NewResponseController(w).Flush()
+					panic(http.ErrAbortHandler)
+				}
+				http.ServeFile(w, r, p)
 			}))
 
+			retry := 0
+			if tt.cut {
+				retry = 1
+			}
 			dir := t.TempDir()
-			opts := []kbuild.Option{kbuild.WithHTTPClient(ts.Client()), kbuild.WithDir(dir), kbuild.WithRetry(0)}
+			opts := []kbuild.Option{kbuild.WithHTTPClient(ts.Client()), kbuild.WithDir(dir), kbuild.WithRetry(retry)}
 			if tt.concurrency != 0 {
 				opts = append(opts, kbuild.WithConcurrency(tt.concurrency))
 			}
 			err := kbuild.Fetch(opts...)
+			if tt.cut && !cut.Load() {
+				t.Error("no tarball was cut off")
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)

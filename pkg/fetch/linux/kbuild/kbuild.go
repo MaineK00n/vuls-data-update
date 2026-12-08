@@ -116,7 +116,13 @@ func Fetch(opts ...Option) error {
 	}
 
 	slog.Info("Fetch Linux Kernel Kbuild")
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient))
+	// A response cut off partway through its body, as by an HTTP/2 stream
+	// error or a connection reset, would fail the fetch where the body is
+	// read, out of reach of the retries. Each body is written whole to a
+	// temporary file first, the tarballs (up to about 150 MB each, concurrency
+	// of them at a time) being too large to hold in memory, which has such a
+	// cut retried like a request that got no response.
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(options.httpClient)))
 
 	rs, err := fetchReleases(client)
 	if err != nil {
