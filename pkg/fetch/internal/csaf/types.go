@@ -17,7 +17,7 @@ import "encoding/json/jsontext"
 type CSAF struct {
 	Schema          string          `json:"$schema,omitempty"` // CSAF 2.1
 	Document        Document        `json:"document"`
-	ProductTree     ProductTree     `json:"product_tree"`
+	ProductTree     ProductTree     `json:"product_tree,omitzero"`
 	Vulnerabilities []Vulnerability `json:"vulnerabilities,omitempty"`
 	XExtensions     []Extension     `json:"x_extensions,omitempty"` // CSAF 2.1
 }

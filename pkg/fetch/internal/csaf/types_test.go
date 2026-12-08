@@ -140,6 +140,27 @@ func TestCSAF(t *testing.T) {
 				"x_extensions": [{"$schema": "https://example.com/extension.json", "category": "significant", "content": "text", "critical": false}]
 			}`,
 		},
+		{
+			// Only the document is required, and a product tree holds at least
+			// one member, so a document without one gets no empty product_tree.
+			name: "CSAF 2.0, with nothing but the document",
+			doc: `{
+				"document": {
+					"category": "csaf_vex",
+					"csaf_version": "2.0",
+					"publisher": {"category": "vendor", "contact_details": "psirt@example.com", "name": "Example", "namespace": "https://example.com"},
+					"title": "Example VEX of a vulnerability no product has",
+					"tracking": {
+						"current_release_date": "2025-01-02T00:00:00.000Z",
+						"id": "EX-2025-0003",
+						"initial_release_date": "2025-01-01T00:00:00.000Z",
+						"revision_history": [{"date": "2025-01-01T00:00:00.000Z", "number": "1", "summary": "Initial"}],
+						"status": "final",
+						"version": "1"
+					}
+				}
+			}`,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
