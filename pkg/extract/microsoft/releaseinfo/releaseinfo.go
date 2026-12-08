@@ -71,8 +71,8 @@
 // two hotpatch months on top of it before the next baseline rebases it, so the
 // hotpatch of one month does not supersede the cumulative update of that month,
 // and of the cumulative updates after it only the next baseline supersedes it.
-// The baseline belongs to the cumulative line: Microsoft ships it as that month's ordinary cumulative update, so its
-// KB appears in both tables -- 22 of the 54 hotpatch KBs on the Windows Server
+// The baseline belongs to the cumulative line: Microsoft ships it as that
+// month's ordinary cumulative update, so its KB appears in both tables -- 22 of the 54 hotpatch KBs on the Windows Server
 // page -- and it is chained there, from the cumulative update before it to the
 // one after.
 //
@@ -965,21 +965,25 @@ func chainHotpatch(group []update) []link {
 		if u.revision < latest.revision {
 			slog.Warn("hotpatch calendar row built below an update released before it, left unchained", slog.String("path", u.raw), slog.String("kb", u.kbID), slog.String("build", fmt.Sprintf("%d.%d", u.major, u.revision)), slog.String("date", u.date.Format(time.DateOnly)), slog.String("earlier_kb", latest.kbID), slog.String("earlier_build", fmt.Sprintf("%d.%d", latest.major, latest.revision)))
 			// A baseline left off the line still closes the quarter before it:
-			// the monthly hotpatches after it are built on it, not on those.
+			// the hotpatches after it are built on it, not on those, and the
+			// next baseline is not the one that replaces those.
 			if u.baseline {
-				monthly = nil
+				monthly, outOfBand = nil, nil
 			}
 			continue
 		}
 		latest = u
 
 		// Every monthly hotpatch of the latest earlier month, so that two of
-		// one month are both superseded and neither supersedes the other.
+		// one month are both superseded and neither supersedes the other. A
+		// baseline takes those of its own month as well: one released after
+		// the month's hotpatch is the last thing to supersede it, as servicing
+		// has it.
 		var olders []update
 		var at time.Time
 		for i := len(monthly) - 1; i >= 0; i-- {
 			m := month(monthly[i].date)
-			if !m.Before(month(u.date)) {
+			if !u.baseline && !m.Before(month(u.date)) {
 				continue
 			}
 			if at.IsZero() {
