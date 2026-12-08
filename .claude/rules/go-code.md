@@ -34,7 +34,7 @@
 ## Adding a New Data Source
 
 1. Implement the fetcher in `pkg/fetch/<domain>/<name>/`, its `Fetch` starting with `util.RemoveAll` and ending with `util.EnsureWritten` (see Cleanup Helpers)
-2. Implement the extractor in `pkg/extract/<domain>/<name>/`
+2. Implement the extractor in `pkg/extract/<domain>/<name>/`, its `datasource.json` taking `Extracted` from `utilgit.GetExtractedRepository(options.dir)`, which names the build that wrote it
 3. Wire `newCmd…()` in both `pkg/cmd/fetch/fetch.go` and `pkg/cmd/extract/extract.go`
 4. Follow the existing pattern shown by `newCmdAlmaErrata()` (default output under `util.CacheDir()`, `--dir/-d` flag)
 
