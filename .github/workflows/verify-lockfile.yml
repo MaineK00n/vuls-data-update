@@ -1,0 +1,34 @@
+name: Verify actions.lock
+
+# .github/workflows/actions.lock pins every action the workflows use, and
+# those they use in turn, to a commit. A workflow it does not cover, or
+# one that uses an action it has no pin for, fails to start.
+#
+# This fails when the lockfile is out of sync with the workflows, or when
+# a pin in it no longer verifies upstream. To fix it, run `gh actions-lock`
+# (gh extension install github/gh-actions-lock) and commit the workflows
+# and actions.lock together. Never edit actions.lock by hand.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - nightly
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Verify actions.lock
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify actions.lock
+        uses: github/gh-actions-lock@verify/v0.5.1
