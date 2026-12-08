@@ -17,13 +17,13 @@ type advisories map[string]map[string]struct {
 type Advisory struct {
 	ID          string    `json:"id"`
 	Description string    `json:"description,omitempty"`
-	DebianBug   *int      `json:"debian_bug,omitempty"`
 	Scope       string    `json:"scope,omitempty"`
 	Packages    []Package `json:"packages"`
 }
 
 type Package struct {
 	Name         string       `json:"name"`
+	DebianBug    *int         `json:"debian_bug,omitempty"`
 	Status       string       `json:"status"`
 	NoDSA        string       `json:"nodsa,omitempty"`
 	NoDSAReason  string       `json:"nodsa_reason,omitempty"`

@@ -48,6 +48,7 @@ import (
 	fortinetCVRF "github.com/MaineK00n/vuls-data-update/pkg/extract/fortinet/cvrf"
 	fortinetHandmade "github.com/MaineK00n/vuls-data-update/pkg/extract/fortinet/handmade"
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/freebsd"
+	freexianELTSTrackerAPI "github.com/MaineK00n/vuls-data-update/pkg/extract/freexian/elts/tracker/api"
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/gentoo"
 	ghactionsOSV "github.com/MaineK00n/vuls-data-update/pkg/extract/ghactions/osv"
 	gitOSV "github.com/MaineK00n/vuls-data-update/pkg/extract/git/osv"
@@ -68,6 +69,7 @@ import (
 	microsoftCVRF "github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/cvrf"
 	microsoftMSUC "github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/msuc"
 	microsoftOfficeC2R "github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/officec2r"
+	microsoftReleaseInfo "github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/releaseinfo"
 	microsoftServicing "github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/servicing"
 	microsoftWSUSSCN2 "github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/wsusscn2"
 	mitreATTACK "github.com/MaineK00n/vuls-data-update/pkg/extract/mitre/attack"
@@ -176,6 +178,7 @@ func NewCmdExtract() *cobra.Command {
 		newCmdFedoraAPI(),
 		newCmdFortinetHandmade(), newCmdFortinetCSAF(), newCmdFortinetCVRF(),
 		newCmdFreeBSD(),
+		newCmdFreexianELTSTrackerAPI(),
 		newCmdGentoo(),
 		newCmdGHActionsOSV(),
 		newCmdGitOSV(),
@@ -184,7 +187,7 @@ func NewCmdExtract() *cobra.Command {
 		newCmdJVNFeedDetail(), newCmdJVNFeedProduct(), newCmdJVNFeedRSS(),
 		newCmdLinuxOSV(),
 		newCmdMavenGHSA(), newCmdMavenGLSA(), newCmdMavenOSV(),
-		newCmdMicrosoftBulletin(), newCmdMicrosoftCVRF(), newCmdMicrosoftMSUC(), newCmdMicrosoftOfficeC2R(), newCmdMicrosoftServicing(), newCmdMicrosoftWSUSSCN2(),
+		newCmdMicrosoftBulletin(), newCmdMicrosoftCVRF(), newCmdMicrosoftMSUC(), newCmdMicrosoftOfficeC2R(), newCmdMicrosoftReleaseInfo(), newCmdMicrosoftServicing(), newCmdMicrosoftWSUSSCN2(),
 		newCmdMitreATTACK(), newCmdMitreCAPEC(), newCmdMitreCVRF(), newCmdMitreCWE(), newCmdMitreV4(), newCmdMitreV5(),
 		newCmdMSF(),
 		newCmdNetBSD(),
@@ -775,10 +778,10 @@ func newCmdDebianSecurityTrackerAPI() *cobra.Command {
 		Example: heredoc.Doc(`
 			$ vuls-data-update extract debian-security-tracker-api vuls-data-raw-debian-security-tracker-api
 		`),
-		Args: cobra.NoArgs,
+		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			if err := debianSecurityTrackerAPI.Extract(args[0], debianSecurityTrackerAPI.WithDir(options.dir)); err != nil {
-				return errors.Wrap(err, "failed to fetch debian security tracker api")
+				return errors.Wrap(err, "failed to extract debian security tracker api")
 			}
 			return nil
 		},
@@ -1209,6 +1212,31 @@ func newCmdFreeBSD() *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			if err := freebsd.Extract(args[0], freebsd.WithDir(options.dir)); err != nil {
 				return errors.Wrap(err, "failed to extract freebsd")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output extract results to specified directory")
+
+	return cmd
+}
+
+func newCmdFreexianELTSTrackerAPI() *cobra.Command {
+	options := &base{
+		dir: filepath.Join(util.CacheDir(), "extract", "freexian", "elts", "tracker", "api"),
+	}
+
+	cmd := &cobra.Command{
+		Use:   "freexian-elts-tracker-api <Raw Freexian ELTS Tracker API Repository PATH>",
+		Short: "Extract Freexian ELTS Tracker API data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update extract freexian-elts-tracker-api vuls-data-raw-freexian-elts-tracker-api
+		`),
+		Args: cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if err := freexianELTSTrackerAPI.Extract(args[0], freexianELTSTrackerAPI.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract freexian elts tracker api")
 			}
 			return nil
 		},
@@ -1714,6 +1742,31 @@ func newCmdMicrosoftOfficeC2R() *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			if err := microsoftOfficeC2R.Extract(args[0], microsoftOfficeC2R.WithDir(options.dir)); err != nil {
 				return errors.Wrap(err, "failed to extract microsoft office c2r")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output extract results to specified directory")
+
+	return cmd
+}
+
+func newCmdMicrosoftReleaseInfo() *cobra.Command {
+	options := &base{
+		dir: filepath.Join(util.CacheDir(), "extract", "microsoft", "releaseinfo"),
+	}
+
+	cmd := &cobra.Command{
+		Use:   "microsoft-releaseinfo <Raw Microsoft Release Information Repository PATH>",
+		Short: "Extract Microsoft Windows Release Information data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update extract microsoft-releaseinfo vuls-data-raw-microsoft-releaseinfo
+		`),
+		Args: cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if err := microsoftReleaseInfo.Extract(args[0], microsoftReleaseInfo.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract microsoft releaseinfo")
 			}
 			return nil
 		},

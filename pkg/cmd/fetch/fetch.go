@@ -64,6 +64,7 @@ import (
 	fortinetCSAF "github.com/MaineK00n/vuls-data-update/pkg/fetch/fortinet/csaf"
 	fortinetCVRF "github.com/MaineK00n/vuls-data-update/pkg/fetch/fortinet/cvrf"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/freebsd"
+	freexianELTSTrackerAPI "github.com/MaineK00n/vuls-data-update/pkg/fetch/freexian/elts/tracker/api"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/gentoo"
 	ghactionsOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/ghactions/osv"
 	gitOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/git/osv"
@@ -92,6 +93,7 @@ import (
 	microsoftMSUC "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/msuc"
 	microsoftOfficeC2R "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/officec2r"
 	microsoftProduct "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/product"
+	microsoftReleaseInfo "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/releaseinfo"
 	microsoftServicing "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/servicing"
 	microsoftVEX "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/vex"
 	microsoftVulnerability "github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/vulnerability"
@@ -246,6 +248,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdFedoraAPI(), newCmdFedoraUpdateinfo(),
 		newCmdFortinetCSAF(), newCmdFortinetCVRF(),
 		newCmdFreeBSD(),
+		newCmdFreexianELTSTrackerAPI(),
 		newCmdGentoo(),
 		newCmdGHActionsOSV(),
 		newCmdGitOSV(),
@@ -257,7 +260,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdLinuxOSV(),
 		newCmdMageiaOSV(),
 		newCmdMavenGHSA(), newCmdMavenGLSA(), newCmdMavenOSV(),
-		newCmdMicrosoftBulletin(), newCmdMicrosoftCVRF(), newCmdMicrosoftCSAF(), newCmdMicrosoftMSUC(), newCmdMicrosoftOfficeC2R(), newCmdMicrosoftServicing(), newCmdMicrosoftAdvisory(), newCmdMicrosoftVulnerability(), newCmdMicrosoftProduct(), newCmdMicrosoftDeployment(), newCmdMicrosoftVEX(), newCmdMicrosoftWSUSSCN2(), newCmdMicrosoftAzureOVAL(),
+		newCmdMicrosoftBulletin(), newCmdMicrosoftCVRF(), newCmdMicrosoftCSAF(), newCmdMicrosoftMSUC(), newCmdMicrosoftOfficeC2R(), newCmdMicrosoftReleaseInfo(), newCmdMicrosoftServicing(), newCmdMicrosoftAdvisory(), newCmdMicrosoftVulnerability(), newCmdMicrosoftProduct(), newCmdMicrosoftDeployment(), newCmdMicrosoftVEX(), newCmdMicrosoftWSUSSCN2(), newCmdMicrosoftAzureOVAL(),
 		newCmdMinimOSOSV(), newCmdMinimOSSecDB(),
 		newCmdMitreATTACK(), newCmdMitreCAPEC(), newCmdMitreCVRF(), newCmdMitreCWE(), newCmdMitreEMB3D(), newCmdMitreV4(), newCmdMitreV5(),
 		newCmdMSF(),
@@ -1951,6 +1954,33 @@ func newCmdFreeBSD() *cobra.Command {
 	return cmd
 }
 
+func newCmdFreexianELTSTrackerAPI() *cobra.Command {
+	options := &base{
+		dir:   filepath.Join(util.CacheDir(), "fetch", "freexian", "elts", "tracker", "api"),
+		retry: 3,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "freexian-elts-tracker-api",
+		Short: "Fetch Freexian ELTS Tracker API data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch freexian-elts-tracker-api
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := freexianELTSTrackerAPI.Fetch(freexianELTSTrackerAPI.WithDir(options.dir), freexianELTSTrackerAPI.WithRetry(options.retry)); err != nil {
+				return errors.Wrap(err, "failed to fetch freexian elts tracker api")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+
+	return cmd
+}
+
 func newCmdGentoo() *cobra.Command {
 	options := &base{
 		dir: filepath.Join(util.CacheDir(), "fetch", "gentoo"),
@@ -2613,13 +2643,19 @@ func newCmdMicrosoftCSAF() *cobra.Command {
 func newCmdMicrosoftMSUC() *cobra.Command {
 	options := &struct {
 		base
-		concurrency int
-		wait        time.Duration
+		concurrency   int
+		wait          time.Duration
+		searchRetry   int
+		searchWaitMin time.Duration
+		searchWaitMax time.Duration
 	}{
-		dir:         filepath.Join(util.CacheDir(), "fetch", "microsoft", "msuc"),
-		retry:       3,
-		concurrency: 5,
-		wait:        1 * time.Second,
+		dir:           filepath.Join(util.CacheDir(), "fetch", "microsoft", "msuc"),
+		retry:         3,
+		concurrency:   5,
+		wait:          1 * time.Second,
+		searchRetry:   6,
+		searchWaitMin: 30 * time.Second,
+		searchWaitMax: 16 * time.Minute,
 	}
 
 	cmd := &cobra.Command{
@@ -2630,8 +2666,63 @@ func newCmdMicrosoftMSUC() *cobra.Command {
 		`),
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			if err := microsoftMSUC.Fetch(args, microsoftMSUC.WithDir(options.dir), microsoftMSUC.WithRetry(options.retry), microsoftMSUC.WithConcurrency(options.concurrency), microsoftMSUC.WithWait(options.wait)); err != nil {
+			if err := microsoftMSUC.Fetch(args, microsoftMSUC.WithDir(options.dir), microsoftMSUC.WithRetry(options.retry), microsoftMSUC.WithConcurrency(options.concurrency), microsoftMSUC.WithWait(options.wait), microsoftMSUC.WithSearchRetry(options.searchRetry), microsoftMSUC.WithSearchWaitMin(options.searchWaitMin), microsoftMSUC.WithSearchWaitMax(options.searchWaitMax)); err != nil {
 				return errors.Wrap(err, "failed to fetch microsoft msuc")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+	cmd.Flags().IntVarP(&options.concurrency, "concurrency", "", options.concurrency, "number of concurrent http requests")
+	cmd.Flags().DurationVarP(&options.wait, "wait", "", options.wait, "wait duration")
+	cmd.Flags().IntVarP(&options.searchRetry, "search-retry", "", options.searchRetry, "number of pauses before an unanswered search is asked again, after which the fetch fails")
+	cmd.Flags().DurationVarP(&options.searchWaitMin, "search-wait-min", "", options.searchWaitMin, "first pause before an unanswered search is asked again, doubled for each later pause")
+	cmd.Flags().DurationVarP(&options.searchWaitMax, "search-wait-max", "", options.searchWaitMax, "longest pause before an unanswered search is asked again")
+
+	return cmd
+}
+
+func newCmdMicrosoftReleaseInfo() *cobra.Command {
+	options := &struct {
+		base
+		concurrency int
+		wait        time.Duration
+	}{
+		base: base{
+			dir:   filepath.Join(util.CacheDir(), "fetch", "microsoft", "releaseinfo"),
+			retry: 3,
+		},
+		concurrency: 1,
+		wait:        1 * time.Second,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "microsoft-releaseinfo",
+		Short: "Fetch Microsoft Windows Release Information data source",
+		Long: heredoc.Doc(`
+			Fetch the Windows 10, Windows 11 and Windows Server release-information
+			pages as HTML into <dir>/origin, and the tables they carry into <dir>/raw.
+
+			Each page lists, per release, every monthly update it has shipped: the OS
+			build, the availability date, the release-cadence letter and the KB. The
+			Update Catalog drops an update outright once Microsoft expires it and
+			wsusscn2.cab drops it too; these tables keep it.
+
+			The tables are stored as served -- the label each sits under, its column
+			names and its cells, with the link every cell carries -- and are not read
+			apart here. Which column means what varies between a release history and a
+			hotpatch calendar, and the set is not fixed, so reading them belongs in
+			extract where a change is handled by rerunning against origin/.
+		`),
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch microsoft-releaseinfo
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := microsoftReleaseInfo.Fetch(microsoftReleaseInfo.WithDir(options.dir), microsoftReleaseInfo.WithRetry(options.retry), microsoftReleaseInfo.WithConcurrency(options.concurrency), microsoftReleaseInfo.WithWait(options.wait)); err != nil {
+				return errors.Wrap(err, "failed to fetch microsoft releaseinfo")
 			}
 			return nil
 		},
@@ -5061,20 +5152,56 @@ func newCmdRedHatAppstreamLifecycle() *cobra.Command {
 }
 
 func newCmdRedHatPackageManifest() *cobra.Command {
-	options := &base{
-		dir:   filepath.Join(util.CacheDir(), "fetch", "redhat", "package-manifest"),
-		retry: 3,
+	options := &struct {
+		dir string
+	}{
+		dir: filepath.Join(util.CacheDir(), "fetch", "redhat", "package-manifest"),
 	}
 
 	cmd := &cobra.Command{
 		Use:   "redhat-package-manifest",
 		Short: "Fetch RedHat Enterprise Linux Package Manifest tables",
+		Long: heredoc.Doc(`
+			Fetch the tables of the RHEL package manifests from the pages in
+			<dir>/origin.
+
+			docs.redhat.com answers 403 to a client it does not take for a browser,
+			and its robots.txt disallows the single-page manifests, so the pages are
+			not fetched. Save each page from a browser by hand, in a private window
+			so that nothing of your account is saved with it ("Save Page As", HTML
+			only), and put it in <dir>/origin as saved, at the path of its URL under
+			https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/
+			with ".html" added, e.g.
+
+			  .../red_hat_enterprise_linux/9/html-single/package_manifest/index
+			    -> <dir>/origin/9/html-single/package_manifest/index.html
+			  .../red_hat_enterprise_linux/10/plan-baseos
+			    -> <dir>/origin/10/plan-baseos.html
+
+			RHEL 8 and 9 publish the manifest as one page, and RHEL 10 as a page
+			for each repository, which .../red_hat_enterprise_linux/10/plan-repositories
+			lists. The README the fetch writes in <dir> lists the pages in origin/.
+
+			To update the tables, save the pages again, put each over the one at
+			its path, and run the fetch again. It never writes origin/, and
+			rebuilds the rest of <dir> from it. It fails, writing nothing, when
+			origin/ has no page, on anything in origin/ but pages, on a page put at
+			another path than its URL's, naming the path, and on a page with no
+			table, such as the one that lists RHEL 10's repository pages.
+
+			In a repository that keeps the pages, such as the raw repository that
+			vuls-data-db reads them from, commit origin/ with the tables, and push
+			the repository: a run elsewhere reads only the pages pushed. The last
+			two examples pull that repository and read its pages.
+		`),
 		Example: heredoc.Doc(`
-            $ vuls-data-update fetch redhat-package-manifest 9 10
-        `),
-		Args: cobra.MinimumNArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
-			if err := redhatPackageManifest.Fetch(args, redhatPackageManifest.WithDir(options.dir), redhatPackageManifest.WithRetry(options.retry)); err != nil {
+			$ vuls-data-update fetch redhat-package-manifest
+			$ vuls-data-update dotgit pull --restore --dir . --checkout main ghcr.io/vulsio/vuls-data-db:vuls-data-raw-redhat-package-manifest
+			$ vuls-data-update fetch redhat-package-manifest --dir ghcr.io/vulsio/vuls-data-db/vuls-data-raw-redhat-package-manifest
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := redhatPackageManifest.Fetch(redhatPackageManifest.WithDir(options.dir)); err != nil {
 				return errors.Wrap(err, "failed to fetch redhat package manifest")
 			}
 			return nil
@@ -5082,7 +5209,6 @@ func newCmdRedHatPackageManifest() *cobra.Command {
 	}
 
 	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
-	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
 
 	return cmd
 }

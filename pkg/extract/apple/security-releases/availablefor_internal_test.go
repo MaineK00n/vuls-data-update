@@ -22,6 +22,11 @@ func TestParseAvailableFor(t *testing.T) {
 			want: &availableFor{line: "14"},
 		},
 		{
+			name: "Golden Gate, the line after Tahoe",
+			arg:  "macOS Golden Gate",
+			want: &availableFor{line: "27"},
+		},
+		{
 			name: "a version closes the range itself",
 			arg:  "macOS High Sierra 10.13.6",
 			want: &availableFor{line: "10.13", high: "10.13.6"},
@@ -221,6 +226,14 @@ func TestMacOSCriterionsFor(t *testing.T) {
 			},
 		},
 		{
+			name:         "Golden Gate, closed by the heading that fixes 27",
+			availableFor: []string{"macOS Golden Gate"},
+			fixesByLine:  map[string]string{"27": "27.2"},
+			want: []criterionTypes.Criterion{
+				releaseCriterion(macOSCPE, rng(ccRangeTypes.Range{GreaterEqual: "27", LessThan: "27.2"}), "27.2"),
+			},
+		},
+		{
 			name:         "the server edition is a product of its own",
 			availableFor: []string{"Mac OS X Server v10.5.8"},
 			fixesByLine:  map[string]string{"10.5": "10.5.8"},
@@ -242,7 +255,7 @@ func TestMacOSCriterionsFor(t *testing.T) {
 		{
 			name:         "a marketing name this does not know",
 			availableFor: []string{"macOS Ridgecrest"},
-			fixesByLine:  map[string]string{"27": "27.1"},
+			fixesByLine:  map[string]string{"28": "28.1"},
 			hasError:     true,
 		},
 	}

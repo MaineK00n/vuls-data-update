@@ -1,0 +1,18 @@
+{
+	"id": "TEMP-0331720-9168FE",
+	"packages": [
+		{
+			"name": "adduser",
+			"debian_bug": 331720,
+			"status": "resolved",
+			"urgency": "low",
+			"fixed_version": "3.77",
+			"repository": [
+				{
+					"name": "buster",
+					"version": "3.118"
+				}
+			]
+		}
+	]
+}

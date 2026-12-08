@@ -47,6 +47,11 @@ func TestFetch(t *testing.T) {
 			name:     "unexpected_no_archives",
 			hasError: true,
 		},
+		{
+			// an archive list item that links back to its own list page
+			name:     "unexpected_self_link",
+			hasError: true,
+		},
 	}
 
 	for _, tt := range tests {

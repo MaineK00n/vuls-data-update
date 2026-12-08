@@ -3513,6 +3513,27 @@
 												]
 											}
 										}
+									},
+									{
+										"type": "version",
+										"version": {
+											"vulnerable": true,
+											"fix_status": {
+												"class": "fixed"
+											},
+											"package": {
+												"type": "source",
+												"source": {
+													"name": "container-tools:rhel8::python-podman"
+												}
+											},
+											"affected": {
+												"type": "unconverted",
+												"published": {
+													"fixed": "0:4.6.0-1.module+el8.9.0+19513+83322573"
+												}
+											}
+										}
 									}
 								],
 								"repositories": [

@@ -92,7 +92,11 @@ func Fetch(opts ...Option) error {
 		return errors.Wrapf(err, "remove %s", options.dir)
 	}
 
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient))
+	// repo.openeuler.org now and then cuts a response off partway through its
+	// body, with an HTTP/2 stream error, a GOAWAY or a connection reset. Every
+	// body here is a list or one of the advisories, small enough to be read whole
+	// first, which has such a cut retried like a request that got no response.
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(options.httpClient)))
 	for _, kind := range []string{"cvrf", "hotpatch_cvrf"} {
 		slog.Info("Fetch openEuler Security Advisories (CVRF)", slog.String("kind", kind))
 		is, err := options.fetchCVRFIndex(client, kind)

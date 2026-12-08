@@ -1,0 +1,83 @@
+{
+	"id": "149521",
+	"url": "https://support.apple.com/en-us/149521",
+	"title": "About the security content of macOS Golden Gate 27.2",
+	"sections": [
+		{
+			"entries": [
+				{
+					"others": [
+						"Download JSON",
+						"This document describes the security content of macOS Golden Gate 27.2."
+					]
+				}
+			]
+		},
+		{
+			"name": "About Apple security updates",
+			"entries": [
+				{
+					"others": [
+						"For our customers' protection, Apple doesn't disclose, discuss, or confirm security issues until an investigation has occurred and patches or releases are available. Recent releases are listed on the Apple security releases page.",
+						"Apple security documents reference vulnerabilities by CVE-ID when possible.",
+						"For more information about security, see the Apple Product Security page."
+					]
+				}
+			]
+		},
+		{
+			"name": "macOS Golden Gate 27.2",
+			"entries": [
+				{
+					"notes": [
+						"Released October 26, 2026"
+					]
+				},
+				{
+					"component": "Accounts",
+					"available_for": [
+						"macOS Golden Gate"
+					],
+					"impact": [
+						"A malicious application may be able to bypass Privacy preferences"
+					],
+					"description": [
+						"A logging issue was addressed with improved data redaction."
+					],
+					"ids": [
+						"CVE-2026-113898: Bhaswanth Chigurupati"
+					]
+				},
+				{
+					"component": "WebKit",
+					"available_for": [
+						"macOS Golden Gate"
+					],
+					"impact": [
+						"Processing maliciously crafted web content may lead to memory corruption"
+					],
+					"description": [
+						"A type confusion issue was addressed with improved checks."
+					],
+					"ids": [
+						"CVE-2026-86974: Hossein Lotfi (@hosselot) of TrendAI Zero Day Initiative"
+					],
+					"notes": [
+						"WebKit Bugzilla: 321609"
+					]
+				}
+			]
+		},
+		{
+			"name": "Additional recognition",
+			"entries": [
+				{
+					"component": "Apple Neural Engine",
+					"others": [
+						"We would like to acknowledge Vladislav Shevchenko (Positive Technologies) for their assistance."
+					]
+				}
+			]
+		}
+	]
+}

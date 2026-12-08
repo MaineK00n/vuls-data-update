@@ -2,11 +2,13 @@ package util_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -75,15 +77,27 @@ func TestCheckRetry(t *testing.T) {
 			wantReqCount: 2,
 		},
 		{
-			name:         "1st: 200 OK, but Read() return not unexpected EOF",
+			// The API has also cut bodies off with an HTTP/2 stream error,
+			// which is not an unexpected EOF.
+			name:         "1st: 200 OK, but Read() return a stream error, 2nd: 200 OK, No error",
 			retry:        1,
 			errRespCount: 1,
 			errResponse: &http.Response{
 				StatusCode: http.StatusOK,
-				Body:       io.NopCloser(&errorReader{readError: errors.New("should not retry")}),
+				Body:       io.NopCloser(&errorReader{readError: errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer")}),
 			},
-			wantReqCount: 1,
-			wantErrorMsg: "should not retry",
+			wantReqCount: 2,
+		},
+		{
+			name:         "1st, 2nd: 200 OK, but Read() return a stream error",
+			retry:        1,
+			errRespCount: 2,
+			errResponse: &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(&errorReader{readError: errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer")}),
+			},
+			wantReqCount: 2,
+			wantErrorMsg: "stream error: stream ID 1; INTERNAL_ERROR; received from peer",
 		},
 		{
 			name:         "1st: 403 Forbidden",
@@ -131,7 +145,11 @@ func TestCheckRetry(t *testing.T) {
 			// network that ts.Client() uses.
 			ts.Start()
 
-			c := utilhttp.NewClient(utilhttp.WithClientRetryMax(tt.retry), utilhttp.WithClientRetryWaitMin(10*time.Millisecond), utilhttp.WithClientRetryWaitMax(20*time.Millisecond), utilhttp.WithClientCheckRetry(nvdutil.CheckRetry), utilhttp.WithClientHTTPClient(&http.Client{Transport: &roundTripper{errRespCount: tt.errRespCount, errResponse: tt.errResponse}}))
+			// The *http.Client is wrapped in utilhttp.BufferBody, as the
+			// fetchers wrap theirs: CheckRetry leaves a body cut off partway
+			// to it.
+			rt := &roundTripper{errRespCount: tt.errRespCount, errResponse: tt.errResponse}
+			c := utilhttp.NewClient(utilhttp.WithClientRetryMax(tt.retry), utilhttp.WithClientRetryWaitMin(10*time.Millisecond), utilhttp.WithClientRetryWaitMax(20*time.Millisecond), utilhttp.WithClientCheckRetry(nvdutil.CheckRetry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(&http.Client{Transport: rt})))
 			resp, err := c.Get(ts.URL)
 			if err != nil {
 				if tt.wantErrorMsg == "" {
@@ -155,12 +173,52 @@ func TestCheckRetry(t *testing.T) {
 				}
 			}
 
-			rt, ok := c.HTTPClient.Transport.(*roundTripper)
-			if !ok {
-				t.Fatal("set unexpected round tripper")
-			}
 			if rt.reqCount != tt.wantReqCount {
 				t.Errorf("request count, got: %d, want: %d", rt.reqCount, tt.wantReqCount)
+			}
+		})
+	}
+}
+
+// TestCheckRetry_declined passes CheckRetry the request errors that
+// retryablehttp's policy declines to retry. There is no response to judge by
+// its status, and the policy's error is what CheckRetry returns.
+func TestCheckRetry_declined(t *testing.T) {
+	tests := []struct {
+		name string
+		// cancel cancels the request's context first.
+		cancel  bool
+		err     error
+		wantErr string
+	}{
+		{
+			// The fetch is cancelled while the body is read, which the
+			// buffering does within the request.
+			name:    "context cancelled",
+			cancel:  true,
+			err:     &url.Error{Op: "Get", URL: "https://services.nvd.nist.gov/rest/json/cves/2.0", Err: errors.New("read response body: context canceled")},
+			wantErr: "retry policy: context canceled",
+		},
+		{
+			name:    "too many redirects",
+			err:     &url.Error{Op: "Get", URL: "https://services.nvd.nist.gov/rest/json/cves/2.0", Err: errors.New("stopped after 10 redirects")},
+			wantErr: `retry policy: Get "https://services.nvd.nist.gov/rest/json/cves/2.0": stopped after 10 redirects`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			if tt.cancel {
+				cancel()
+			}
+
+			retry, err := nvdutil.CheckRetry(ctx, nil, tt.err)
+			if retry {
+				t.Error("CheckRetry() retries, want it not to")
+			}
+			if err == nil || err.Error() != tt.wantErr {
+				t.Errorf("CheckRetry() error = %v, want %q", err, tt.wantErr)
 			}
 		})
 	}
