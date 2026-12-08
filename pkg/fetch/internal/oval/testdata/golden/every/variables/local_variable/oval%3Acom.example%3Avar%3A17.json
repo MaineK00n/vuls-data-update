@@ -1,0 +1,17 @@
+{
+	"id": "oval:com.example:var:17",
+	"version": "1",
+	"datatype": "string",
+	"comment": "one function",
+	"deprecated": "false",
+	"glob_to_regex": {
+		"glob_noescape": "true",
+		"components": [
+			{
+				"literal_component": {
+					"text": "*.conf"
+				}
+			}
+		]
+	}
+}

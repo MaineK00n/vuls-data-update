@@ -1,6 +1,6 @@
 // Package oval holds the types of an OVAL (Open Vulnerability and Assessment
 // Language) definitions document, which the fetchers of the sources that
-// publish OVAL share.
+// publish OVAL share, and writes a document into a fetcher's tree.
 //
 // The types follow the OVAL Definitions Model 5.11.2,
 // https://github.com/OVAL-Community/OVAL/tree/5.11.2/oval-schemas. The 5.x

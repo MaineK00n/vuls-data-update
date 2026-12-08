@@ -1,0 +1,18 @@
+{
+	"id": "oval:com.example:var:13",
+	"version": "1",
+	"datatype": "int",
+	"comment": "one function",
+	"deprecated": "false",
+	"time_difference": {
+		"format_1": "year_month_day",
+		"format_2": "year_month_day",
+		"components": [
+			{
+				"literal_component": {
+					"text": "20250101"
+				}
+			}
+		]
+	}
+}

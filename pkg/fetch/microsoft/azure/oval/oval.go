@@ -4,7 +4,6 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"encoding/xml"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -12,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/pkg/errors"
-	"github.com/schollz/progressbar/v3"
 
+	ovalTypes "github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/oval"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
@@ -121,65 +120,14 @@ func Fetch(opts ...Option) error {
 
 		slog.Info("Fetch OVAL", slog.String("type", t), slog.String("version", v))
 
-		slog.Info("Fetch Definitions", slog.String("type", t), slog.String("version", v))
-		bar := progressbar.Default(int64(len(root.Definitions.Definition)))
-		for _, def := range root.Definitions.Definition {
-			p, err := utilfilepath.Join(options.dir, t, v, "definitions", fmt.Sprintf("%s.json", def.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, def); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
+		dir, err := utilfilepath.Join(options.dir, t, v)
+		if err != nil {
+			return errors.Wrap(err, "join")
 		}
-		_ = bar.Close()
 
-		slog.Info("Fetch Tests", slog.String("type", t), slog.String("version", v))
-		bar = progressbar.Default(int64(len(root.Tests.RpminfoTest)))
-		for _, test := range root.Tests.RpminfoTest {
-			p, err := utilfilepath.Join(options.dir, t, v, "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, test); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
+		if err := ovalTypes.Write(dir, root); err != nil {
+			return errors.Wrapf(err, "write %s", dir)
 		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Objects", slog.String("type", t), slog.String("version", v))
-		bar = progressbar.Default(int64(len(root.Objects.RpminfoObject)))
-		for _, object := range root.Objects.RpminfoObject {
-			p, err := utilfilepath.Join(options.dir, t, v, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, object); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
-
-		slog.Info("Fetch States", slog.String("type", t), slog.String("version", v))
-		bar = progressbar.Default(int64(len(root.States.RpminfoState)))
-		for _, state := range root.States.RpminfoState {
-			p, err := utilfilepath.Join(options.dir, t, v, "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, state); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
 	}
 
 	if err := util.EnsureWritten(options.dir); err != nil {

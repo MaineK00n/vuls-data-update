@@ -3,7 +3,6 @@ package oval
 import (
 	"compress/bzip2"
 	"encoding/xml"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -13,9 +12,9 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/pkg/errors"
-	"github.com/schollz/progressbar/v3"
 	"golang.org/x/net/html/charset"
 
+	ovalTypes "github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/oval"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
@@ -87,120 +86,14 @@ func Fetch(opts ...Option) error {
 			return errors.Wrapf(err, "fetch debian %s oval", code)
 		}
 
-		slog.Info("Fetch Debian Definitions", slog.String("codename", code))
-		bar := progressbar.Default(int64(len(root.Definitions.Definition)))
-		for _, def := range root.Definitions.Definition {
-			dst, err := utilfilepath.Join(options.dir, code, "definitions", fmt.Sprintf("%s.json", def.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(dst, def); err != nil {
-				return errors.Wrapf(err, "write %s", dst)
-			}
-			_ = bar.Add(1)
+		dir, err := utilfilepath.Join(options.dir, code)
+		if err != nil {
+			return errors.Wrap(err, "join")
 		}
-		_ = bar.Close()
 
-		slog.Info("Fetch Debian Tests", slog.String("codename", code))
-		bar = progressbar.Default(int64(len(root.Tests.Textfilecontent54Test) + len(root.Tests.UnameTest) + len(root.Tests.DpkginfoTest)))
-		for _, test := range root.Tests.Textfilecontent54Test {
-			dst, err := utilfilepath.Join(options.dir, code, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(dst, test); err != nil {
-				return errors.Wrapf(err, "write %s", dst)
-			}
-			_ = bar.Add(1)
+		if err := ovalTypes.Write(dir, *root); err != nil {
+			return errors.Wrapf(err, "write %s", dir)
 		}
-		for _, test := range root.Tests.UnameTest {
-			dst, err := utilfilepath.Join(options.dir, code, "tests", "uname_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(dst, test); err != nil {
-				return errors.Wrapf(err, "write %s", dst)
-			}
-			_ = bar.Add(1)
-		}
-		for _, test := range root.Tests.DpkginfoTest {
-			dst, err := utilfilepath.Join(options.dir, code, "tests", "dpkginfo_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(dst, test); err != nil {
-				return errors.Wrapf(err, "write %s", dst)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Debian Objects", slog.String("codename", code))
-		bar = progressbar.Default(int64(len(root.Objects.Textfilecontent54Object) + len(root.Objects.UnameObject) + len(root.Objects.DpkginfoObject)))
-		for _, object := range root.Objects.Textfilecontent54Object {
-			dst, err := utilfilepath.Join(options.dir, code, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(dst, object); err != nil {
-				return errors.Wrapf(err, "write %s", dst)
-			}
-			_ = bar.Add(1)
-		}
-		for _, object := range root.Objects.UnameObject {
-			dst, err := utilfilepath.Join(options.dir, code, "objects", "uname_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(dst, object); err != nil {
-				return errors.Wrapf(err, "write %s", dst)
-			}
-			_ = bar.Add(1)
-		}
-		for _, object := range root.Objects.DpkginfoObject {
-			dst, err := utilfilepath.Join(options.dir, code, "objects", "dpkginfo_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(dst, object); err != nil {
-				return errors.Wrapf(err, "write %s", dst)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Debian States", slog.String("codename", code))
-		bar = progressbar.Default(int64(len(root.States.Textfilecontent54State) + len(root.States.DpkginfoState)))
-		for _, state := range root.States.Textfilecontent54State {
-			dst, err := utilfilepath.Join(options.dir, code, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(dst, state); err != nil {
-				return errors.Wrapf(err, "write %s", dst)
-			}
-			_ = bar.Add(1)
-		}
-		for _, state := range root.States.DpkginfoState {
-			dst, err := utilfilepath.Join(options.dir, code, "states", "dpkginfo_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(dst, state); err != nil {
-				return errors.Wrapf(err, "write %s", dst)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
 	}
 
 	if err := util.EnsureWritten(options.dir); err != nil {

@@ -1,0 +1,31 @@
+{
+	"id": "oval:com.example:ste:5",
+	"version": "1",
+	"operator": "AND",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"machine_class": {
+		"text": "x86_64"
+	},
+	"node_name": {
+		"text": "example"
+	},
+	"os_name": {
+		"text": "Linux"
+	},
+	"os_release": {
+		"text": "^5\\.14\\.0",
+		"operation": "pattern match"
+	},
+	"os_version": {
+		"text": "#1 SMP"
+	},
+	"processor_type": {
+		"text": "x86_64"
+	}
+}

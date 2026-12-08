@@ -1,0 +1,32 @@
+{
+	"id": "oval:com.example:ste:3",
+	"attr_version": "1",
+	"operator": "AND",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"name": {
+		"text": "example"
+	},
+	"arch": {
+		"text": "amd64"
+	},
+	"epoch": {
+		"text": "0"
+	},
+	"release": {
+		"text": "2"
+	},
+	"version": {
+		"text": "1.0"
+	},
+	"evr": {
+		"text": "0:1.0-2",
+		"datatype": "debian_evr_string",
+		"operation": "less than"
+	}
+}

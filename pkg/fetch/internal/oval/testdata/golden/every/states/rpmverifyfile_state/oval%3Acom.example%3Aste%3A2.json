@@ -1,0 +1,85 @@
+{
+	"id": "oval:com.example:ste:2",
+	"attr_version": "1",
+	"operator": "AND",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"name": {
+		"text": "^example-release",
+		"operation": "pattern match"
+	},
+	"epoch": {
+		"text": "0"
+	},
+	"version": {
+		"text": "^9[^\\d]",
+		"operation": "pattern match"
+	},
+	"release": {
+		"text": "1"
+	},
+	"arch": {
+		"text": "x86_64"
+	},
+	"filepath": {
+		"text": "/etc/example-release"
+	},
+	"extended_name": {
+		"text": "example-release-0:9-1.x86_64"
+	},
+	"size_differs": {
+		"text": "pass"
+	},
+	"mode_differs": {
+		"text": "pass"
+	},
+	"md5_differs": {
+		"text": "pass"
+	},
+	"filedigest_differs": {
+		"text": "pass"
+	},
+	"device_differs": {
+		"text": "pass"
+	},
+	"link_mismatch": {
+		"text": "pass"
+	},
+	"ownership_differs": {
+		"text": "pass"
+	},
+	"group_differs": {
+		"text": "pass"
+	},
+	"mtime_differs": {
+		"text": "pass"
+	},
+	"capabilities_differ": {
+		"text": "pass"
+	},
+	"configuration_file": {
+		"text": "true",
+		"datatype": "boolean"
+	},
+	"documentation_file": {
+		"text": "false",
+		"datatype": "boolean"
+	},
+	"ghost_file": {
+		"text": "false",
+		"datatype": "boolean"
+	},
+	"license_file": {
+		"text": "false",
+		"datatype": "boolean"
+	},
+	"readme_file": {
+		"text": "false",
+		"datatype": "boolean"
+	}
+}
