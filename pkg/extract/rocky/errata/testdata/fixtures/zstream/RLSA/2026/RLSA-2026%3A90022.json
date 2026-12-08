@@ -12,7 +12,7 @@
 	"red_hat_advisory_id": 90022,
 	"affected_products": [
 		{
-			"id": 2017,
+			"id": 2025,
 			"variant": "Rocky Linux",
 			"name": "Rocky Linux 10 x86_64",
 			"major_version": 10,
@@ -21,7 +21,7 @@
 	],
 	"cves": [
 		{
-			"id": 2018,
+			"id": 2026,
 			"cve": "CVE-2026-0104",
 			"cvss3_scoring_vector": "UNKNOWN",
 			"cvss3_base_score": "UNKNOWN",
@@ -31,7 +31,7 @@
 	"fixes": [],
 	"packages": [
 		{
-			"id": 2019,
+			"id": 2027,
 			"nevra": "lrzsz-0:0.12.20-69.el10_2.src.rpm",
 			"checksum": "d8ca0ac183f7ad08c63e2bcf0dfb9316dde59a79cbff4378b5115b42ce724066",
 			"checksum_type": "sha256",
@@ -39,7 +39,7 @@
 			"product_name": "Rocky Linux 10 x86_64"
 		},
 		{
-			"id": 2020,
+			"id": 2028,
 			"nevra": "lrzsz-0:0.12.20-69.el10_2.x86_64.rpm",
 			"checksum": "6038092db0426b4ad793a6190ff281db82d5568ccd590efd1755a583bfb64a09",
 			"checksum_type": "sha256",

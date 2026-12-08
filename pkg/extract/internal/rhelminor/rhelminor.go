@@ -21,10 +21,16 @@
 //     [E:V-B.elM_N, E:V-B.elM_(N+1)).
 //   - The own fix F_N of minor N is the greatest fixed version of the package
 //     on the architecture among the advisories of minor N listing the CVE.
+//     The fixes of kernel builds and of other builds are kept apart, as they
+//     are numbered differently.
 //   - Its hole is [F_N, E:V-(N+1)) for a kernel build and
 //     [F_N, E:V-B.elM_(N+1)) for any other, E, V and B taken from F_N (bpftool
 //     has a version of its own). It holds later builds of minor N only, which
-//     have the fix.
+//     have the fix. A release with letters after the dist tag, as a rebuild
+//     marks its own changes (e.g. 104.el9_8.1.rocky.0.1), puts the updates of
+//     the minor with numbers there (104.el9_8.2) in the hole too, as rpm sorts
+//     numbers above letters: those are later updates of the same release,
+//     which have the fix as well.
 //   - In an advisory listing the CVE, a package fixed at f on the architecture
 //     gets every hole that starts below f taken out of (-inf, f): those of the
 //     older minors, and of a newer one made from a lower release (e.g. lrzsz
@@ -467,7 +473,7 @@ func holesKey(holes map[criterionKey][]hole, fixes []fix) string {
 // tagHoleGroups names the groups of an advisory: kernelTagPrefix where every
 // fix is of a kernel build of an older minor, tagPrefix otherwise, and the
 // releases of the fixes taken out, with "#<n>" appended in the order of their
-// holes where groups would share a name. The groups are returned in the order
+// keys (holes and fixes) where groups would share a name. The groups are returned in the order
 // of their names, so that what fails first does not depend on map order.
 func tagHoleGroups(groups map[string]*holeGroup) []*holeGroup {
 	byTag := make(map[string][]string)

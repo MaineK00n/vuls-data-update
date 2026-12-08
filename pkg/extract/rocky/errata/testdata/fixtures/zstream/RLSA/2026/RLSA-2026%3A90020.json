@@ -4,7 +4,7 @@
 	"updated_at": "2026-10-12T04:27:33.000000+00:00",
 	"published_at": "2026-10-12T04:27:33.000000+00:00",
 	"name": "RLSA-2026:90020",
-	"synopsis": "Moderate: curl and nghttp2 security update",
+	"synopsis": "Moderate: curl, nghttp2, expat and grub2 security update",
 	"description": "Synthetic advisory for the own-minor golden case of updates.\n\nSecurity Fix(es):\n\n* curl: synthetic issue (CVE-2026-0101)\n* curl: synthetic issue (CVE-2026-0102)",
 	"kind": "Security",
 	"severity": "Moderate",
@@ -73,6 +73,38 @@
 			"id": 2008,
 			"nevra": "libnghttp2-0:1.43.0-5.el9_8.3.x86_64.rpm",
 			"checksum": "529bb9b969b3922d8c4bc7fe1a6a078f714345d491a4c88933a11247347eb722",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2009,
+			"nevra": "expat-0:2.5.0-5.el9_8.2.src.rpm",
+			"checksum": "0ceb8e80e641db381e0fd6e23822cb7a920c522c6a027eb499c181d7868dfea1",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2010,
+			"nevra": "expat-0:2.5.0-5.el9_8.2.x86_64.rpm",
+			"checksum": "622fa2ceb1c4cede4cabefec3bbe600f87090821a1b3bbdd884d2287eb47e362",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2011,
+			"nevra": "grub2-1:2.06-104.el9_8.1.rocky.0.1.src.rpm",
+			"checksum": "ef701f50fac9ccec07057e2ea3f89c8398b15bbc6ee74ea5c0687013263de826",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2012,
+			"nevra": "grub2-tools-1:2.06-104.el9_8.1.rocky.0.1.x86_64.rpm",
+			"checksum": "700506bc9d08be16ceb4168e6f6794cc4c12af1468b83bda6018ff7ce56cdefa",
 			"checksum_type": "sha256",
 			"repo_name": "BaseOS",
 			"product_name": "Rocky Linux 9 x86_64"

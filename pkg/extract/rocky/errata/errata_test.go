@@ -48,6 +48,8 @@ func TestExtract(t *testing.T) {
 		// Synthetic advisories of updates: curl and libcurl fixed in 9.8 and
 		// listed again by 9.9 (CVE-2026-0101; CVE-2026-0103 is 9.9's only),
 		// libnghttp2 fixed by a GA build of 9.9, which gets 9.8's hole too,
+		// expat of 9.9 fixed where 9.8's hole ends, so that its range ends at
+		// 9.8's fix, grub2-tools with Rocky Linux's suffix after the dist tag,
 		// and lrzsz of 10.3 made from a lower release than 10.2's, whose
 		// fixed builds go out of 10.2's range.
 		{
