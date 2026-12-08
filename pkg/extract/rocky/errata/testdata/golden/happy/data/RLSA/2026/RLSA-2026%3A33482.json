@@ -1405,7 +1405,7 @@
 	"data_source": {
 		"id": "rocky-errata",
 		"raws": [
-			"fixtures/RLSA/2026/RLSA-2026:33482.json"
+			"happy/RLSA/2026/RLSA-2026:33482.json"
 		]
 	}
 }

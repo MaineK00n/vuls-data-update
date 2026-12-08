@@ -226,7 +226,7 @@
 	"data_source": {
 		"id": "rocky-errata",
 		"raws": [
-			"fixtures/RLSA/2025/RLSA-2025:7429.json"
+			"happy/RLSA/2025/RLSA-2025:7429.json"
 		]
 	}
 }
