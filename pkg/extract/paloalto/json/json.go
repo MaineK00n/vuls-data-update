@@ -529,7 +529,8 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 			// Non-PAN-OS products: only the cpes[] enumeration is reliable
 			// enough for detection (versions[] use product-specific version
 			// schemes such as "6.2.8-h2 (6.2.8-c243)"). Same policy as
-			// go-cve-dictionary. An affected product without cpes[] gets an
+			// go-cve-dictionary. An affected product without a usable CPE (no
+			// cpes[], or only the tolerated typos validCPEs skips) gets an
 			// unconverted criterion instead, which records it and takes no
 			// part in detection.
 			cpes, err := validCPEs(fetched.CVEMetadata.CVEID, a.Cpes)
@@ -553,7 +554,10 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 			}
 			if len(cpes) == 0 && affected {
 				// The fixed releases: where a version stanza changes to
-				// unaffected.
+				// unaffected. An affected stanza's lessThan is not taken as
+				// a fix: this source's bound can disagree with the release
+				// its changes[] name (PAN-SA-2025-0007: lessThan
+				// 133.16.4.99, fixed in 134.7.4.44).
 				var fixed []string
 				add := func(v string) {
 					if v = strings.TrimSpace(v); v != "" && !slices.Contains(fixed, v) {
@@ -571,8 +575,9 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 					Type: criterionTypes.CriterionTypeCPE,
 					CPE: &ccTypes.Criterion{
 						Vulnerable: true,
-						// No CPE is known for the product, so the criterion
-						// names the vendor only; the product is in Published.
+						// No usable CPE is known for the product, so the
+						// criterion names the vendor only; the product is in
+						// Published.
 						CPE: vendorCPE,
 						Range: &ccRangeTypes.Range{
 							Type: ccRangeTypes.RangeTypeUnconverted,
