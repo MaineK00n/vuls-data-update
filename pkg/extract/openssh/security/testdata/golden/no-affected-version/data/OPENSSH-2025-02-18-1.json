@@ -61,7 +61,7 @@
 									"range": {
 										"type": "unconverted",
 										"published": {
-											"description": "no affected version stated"
+											"fixed": "9.9p2"
 										}
 									},
 									"fixed": [
