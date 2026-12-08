@@ -888,12 +888,16 @@ func chainCumulative(places [][]update) ([]link, error) {
 					olders = append(olders, j)
 				}
 			}
-			for _, u := range p {
-				if j, ok := at[u.kbID]; ok && !slices.Contains(olders, j) {
-					return nil, errors.Errorf("KB%s is listed twice on one line with another update between. page: %s, build: %d, revisions: %d.%d, %d.%d", u.kbID, u.page, u.major, u.major, places[j][0].revision, u.major, u.revision)
-				}
-			}
 			latest[kindMonthly], latest[kindOptional] = i, i
+		}
+		// A KB found again past another update would supersede it and be
+		// superseded by it. Whether that update is among the ones this place
+		// links from is no test: one with no date moves only its own line, so
+		// the first place can still be the latest of the other.
+		for _, u := range p {
+			if j, ok := at[u.kbID]; ok && j != i-1 {
+				return nil, errors.Errorf("KB%s is listed twice on one line with another update between. page: %s, build: %d, revisions: %d.%d, %d.%d", u.kbID, u.page, u.major, u.major, places[j][0].revision, u.major, u.revision)
+			}
 		}
 		for _, u := range p {
 			at[u.kbID] = i

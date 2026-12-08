@@ -1297,3 +1297,109 @@ func TestChainOrderOneBuildUndated(t *testing.T) {
 		})
 	}
 }
+
+// An update with no date moves only its own line, so a KB listed again past one
+// of the other line can still find its first place among those it links from.
+// Taken as it is, it would supersede that update and be superseded by it.
+func TestChainListedAgainPastUndated(t *testing.T) {
+	tests := []struct {
+		name string
+		us   []releaseinfo.Update
+	}{
+		{
+			name: "listed again with a date",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 22H2",
+					Major:    19045,
+					Revision: 100,
+					Date:     time.Date(2020, time.January, 14, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 22H2",
+					Major:    19045,
+					Revision: 110,
+					Date:     time.Time{},
+					Letter:   "D",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 22H2",
+					Major:    19045,
+					Revision: 120,
+					Date:     time.Date(2020, time.January, 20, 0, 0, 0, 0, time.UTC),
+					Letter:   "OOB",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+			},
+		},
+		{
+			name: "listed again with no date",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 22H2",
+					Major:    19045,
+					Revision: 100,
+					Date:     time.Date(2020, time.January, 14, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 22H2",
+					Major:    19045,
+					Revision: 110,
+					Date:     time.Time{},
+					Letter:   "D",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-10",
+					Release:  "Windows 10 Version 22H2",
+					Major:    19045,
+					Revision: 120,
+					Date:     time.Time{},
+					Letter:   "OOB",
+					Hotpatch: false,
+					Baseline: false,
+					Raw:      "windows-10.json",
+				},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := releaseinfo.Chain(tt.us); err == nil {
+				t.Error("chain(). expected error has not occurred")
+			}
+		})
+	}
+}
