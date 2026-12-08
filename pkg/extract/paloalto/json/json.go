@@ -536,19 +536,24 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 			if err != nil {
 				return nil, errors.Wrapf(err, "valid cpes for %q", *a.Product)
 			}
-			// CVE 5.0: defaultStatus is the status of every version not
-			// listed, so a product is affected when it defaults to affected
-			// or lists an affected version.
-			affected := a.DefaultStatus != nil && *a.DefaultStatus == "affected"
+			// A product is affected when a version stanza is affected or
+			// changes to affected. defaultStatus is not read: this source
+			// pairs an "affected" default with an "unaffected All" stanza
+			// for products that are not affected (e.g. CVE-2026-0288).
+			affected := false
 			for _, v := range a.Versions {
 				if v.Status == "affected" {
 					affected = true
 				}
+				for _, c := range v.Changes {
+					if c.Status == "affected" {
+						affected = true
+					}
+				}
 			}
 			if len(cpes) == 0 && affected {
 				// The fixed releases: where a version stanza changes to
-				// unaffected, and, under an affected default, the versions
-				// listed as unaffected.
+				// unaffected.
 				var fixed []string
 				add := func(v string) {
 					if v = strings.TrimSpace(v); v != "" && !slices.Contains(fixed, v) {
@@ -556,9 +561,6 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 					}
 				}
 				for _, v := range a.Versions {
-					if v.Status == "unaffected" && a.DefaultStatus != nil && *a.DefaultStatus == "affected" {
-						add(v.Version)
-					}
 					for _, c := range v.Changes {
 						if c.Status == "unaffected" {
 							add(c.At)
