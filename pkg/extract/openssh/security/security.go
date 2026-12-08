@@ -85,10 +85,6 @@ const source = "openssh.com"
 // would still bind, and nothing would say so.
 const cpeFormat = "cpe:2.3:a:openbsd:openssh:%s:%s:*:*:*:*:*:*"
 
-// noAffectedVersionDescription is the Published.Description of the unconverted
-// criterion an affected entry gets when it names no version.
-const noAffectedVersionDescription = "no affected version stated"
-
 // productCPE fixes the product and leaves the version to the criterion's range.
 var productCPE = ccTypes.CPE(fmt.Sprintf(cpeFormat, "*", "*"))
 
@@ -447,9 +443,18 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 				Vulnerable: true,
 				FixStatus:  fixStatus(fixed),
 				CPE:        productCPE,
+				// The entry names no affected version, so there is no range;
+				// Published holds the fixed releases as the entry names them.
+				// The reason stays here: Published carries only what the
+				// vendor publishes.
 				Range: &ccRangeTypes.Range{
-					Type:      ccRangeTypes.RangeTypeUnconverted,
-					Published: &affectedTypes.Published{Description: noAffectedVersionDescription},
+					Type: ccRangeTypes.RangeTypeUnconverted,
+					Published: func() *affectedTypes.Published {
+						if len(fixed) == 0 {
+							return nil
+						}
+						return &affectedTypes.Published{Fixed: strings.Join(fixed, ", ")}
+					}(),
 				},
 				Fixed: fixed,
 			},

@@ -300,10 +300,18 @@ type Range struct {
 	LessEqual    string    `json:"le,omitempty"`
 	LessThan     string    `json:"lt,omitempty"`
 	// Published is set, with Type RangeTypeUnconverted and no bounds, when the
-	// vendor lists the product for the vulnerability but the extractor could not
-	// convert its affected versions or fix into a range. It records what the
-	// vendor published, for a reader of the data; detection does not evaluate it.
-	// It is the same record as versioncriterion's affected.Published.
+	// vendor lists the product for the vulnerability but the extractor cannot
+	// turn what it publishes into a criterion that compares correctly:
+	//   - the product has no CPE of its own, so the criterion's CPE names the
+	//     vendor only and Description holds the product as the vendor names it
+	//     (paloalto-json products without cpes[]; cisco-json product names
+	//     outside the mapped families, or whose version does not parse);
+	//   - the vendor states the product is affected but names no affected
+	//     version, so a range would cover every release (openssh-security).
+	// It is the same record as versioncriterion's affected.Published, under
+	// the same rule: only what the vendor publishes, never a reason of the
+	// extractor's own. It records that for a reader of the data; detection does
+	// not evaluate it (see Criterion.Accept).
 	Published *affectedTypes.Published `json:"published,omitempty"`
 }
 
