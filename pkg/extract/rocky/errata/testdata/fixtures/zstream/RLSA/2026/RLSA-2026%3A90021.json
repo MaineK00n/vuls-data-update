@@ -108,6 +108,22 @@
 			"checksum_type": "sha256",
 			"repo_name": "BaseOS",
 			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 3025,
+			"nevra": "sqlite-0:3.34.1-8.el9_9.1.src.rpm",
+			"checksum": "a0cafa4f0ba32f297d20b660e1571e71a1f6b0d74e8cfd20a2baefd0b1369601",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 3026,
+			"nevra": "sqlite-libs-0:3.34.1-8.el9_9.1.x86_64.rpm",
+			"checksum": "7e25b8f6e4d33ba53b39f85e61a3e23d993e29362a124fcf727a66fe6df16742",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
 		}
 	]
 }

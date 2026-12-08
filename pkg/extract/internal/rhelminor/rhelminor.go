@@ -472,9 +472,10 @@ func holesKey(holes map[criterionKey][]hole, fixes []fix) string {
 
 // tagHoleGroups names the groups of an advisory: kernelTagPrefix where every
 // fix is of a kernel build of an older minor, tagPrefix otherwise, and the
-// releases of the fixes taken out, with "#<n>" appended in the order of their
-// keys (holes and fixes) where groups would share a name. The groups are returned in the order
-// of their names, so that what fails first does not depend on map order.
+// releases of the fixes taken out, with "#<n>" appended in the order of
+// their keys (holes and fixes) where groups would share a name. The groups
+// are returned in the order of their names, so that what fails first does
+// not depend on map order.
 func tagHoleGroups(groups map[string]*holeGroup) []*holeGroup {
 	byTag := make(map[string][]string)
 	for key, g := range groups {
