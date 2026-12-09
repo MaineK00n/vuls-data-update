@@ -916,8 +916,14 @@ func parseRelease(rd io.Reader) ([]string, error) {
 }
 
 func fetchSource(c *utilhttp.Client, sourceURL string) (map[string]textproto.MIMEHeader, error) {
+	// An index that fails to download, as one cut off partway on every
+	// attempt, is logged and the next compression tried, as for one not
+	// found. If none is found, the fetch fails with the last such error,
+	// rather than as if there were no index at all.
+	var lastErr error
 	for _, compress := range []string{"gz", "xz", "bz2"} {
-		resp, err := c.Get(fmt.Sprintf("%s.%s", sourceURL, compress))
+		u := fmt.Sprintf("%s.%s", sourceURL, compress)
+		resp, err := c.Get(u)
 		if err == nil {
 			if resp.StatusCode != http.StatusOK {
 				_, _ = io.Copy(io.Discard, resp.Body)
@@ -964,8 +970,13 @@ func fetchSource(c *utilhttp.Client, sourceURL string) (map[string]textproto.MIM
 				}
 			}()
 		}
+		slog.Warn("fetch error", slog.String("url", u), slog.Any("err", err))
+		lastErr = err
 	}
 
+	if lastErr != nil {
+		return nil, errors.Wrapf(lastErr, "get %s.(gz|xz|bz2)", sourceURL)
+	}
 	return nil, errors.Errorf("%s.(gz|xz|bz2) not found", sourceURL)
 }
 
