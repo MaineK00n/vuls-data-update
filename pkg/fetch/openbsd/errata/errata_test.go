@@ -170,6 +170,14 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// errata80.html comes back as far as its title, with the right
+			// release in it, and no further.
+			name:     "errata page cut after its title",
+			patches:  "testdata/fixtures/happy/patches",
+			errata:   "testdata/fixtures/errata-page-cut-after-title/errata",
+			hasError: true,
+		},
+		{
 			name:     "no errata page",
 			patches:  "testdata/fixtures/no-errata-page/patches",
 			errata:   "testdata/fixtures/no-errata-page/errata",

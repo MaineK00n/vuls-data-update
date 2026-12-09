@@ -68,6 +68,11 @@ var (
 	// "errata80.html" is 8.0's.
 	pagePattern = regexp.MustCompile(`^errata([0-9]+)([0-9])\.html$`)
 
+	// pageEndPattern is how an errata page ends: its list of errata closed,
+	// and a rule under it. Every page has it once, the page of a release that
+	// has just shipped included, whose list holds "None yet.".
+	pageEndPattern = regexp.MustCompile(`(?i)</ul>\s*<hr>`)
+
 	// releasesWithBinaries are the releases whose archives hold binaries
 	// beside their patches, which are left out. No release since 2.9 has had
 	// one and these are long out of support, so the list is whole: a binary
@@ -372,14 +377,19 @@ func (opts options) fetchErrata(client *utilhttp.Client) error {
 	return nil
 }
 
-// validatePage rejects a body that is not the errata page of release.
+// validatePage rejects a body that is not the whole errata page of release.
 //
-// The title is what is checked: every page names its release in it, from
-// errata20.html to the newest -- "OpenBSD 8.0 Errata" -- and the page of
-// another release, or a page that is no errata page at all, does not. There
-// are no entries to count, as openssh-security counts its own, since a release
-// that has just shipped has none. The title is matched loosely, as there: the
-// name and the release are the part that identifies the page.
+// The title is checked for which page it is: every page names its release in
+// it, from errata20.html to the newest -- "OpenBSD 8.0 Errata" -- and the page
+// of another release, or a page that is no errata page at all, does not. It is
+// matched loosely, as openssh-security matches its own: the name and the
+// release are the part that identifies the page.
+//
+// The end is checked for whether all of it came, which the title at the top
+// says nothing about. openssh-security counts its entries for that, but a
+// release that has just shipped has none; what every page has is the end of
+// its list of errata. It is looked for in the bytes as served, since parsing
+// would close the list of a page cut off inside it.
 func validatePage(bs []byte, release string) error {
 	d, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
 	if err != nil {
@@ -388,6 +398,10 @@ func validatePage(bs []byte, release string) error {
 
 	if title := strings.TrimSpace(d.Find("title").First().Text()); !strings.Contains(title, fmt.Sprintf("OpenBSD %s", release)) {
 		return errors.Errorf("unexpected title. expected: %q, actual: %q", fmt.Sprintf("a title naming OpenBSD %s", release), title)
+	}
+
+	if !pageEndPattern.Match(bs) {
+		return errors.Errorf("unexpected end of page. expected: %q, actual: %q", "the list of errata closed by </ul> and <hr>", "none")
 	}
 
 	return nil
