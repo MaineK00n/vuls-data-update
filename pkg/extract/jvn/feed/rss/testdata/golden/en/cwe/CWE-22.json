@@ -1,0 +1,13 @@
+{
+	"id": "CWE-22",
+	"name": "Path Traversal",
+	"references": [
+		{
+			"source": "jvndb.jvn.jp",
+			"url": "https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html"
+		}
+	],
+	"data_source": {
+		"id": "jvn-feed-rss-en"
+	}
+}

@@ -1,7 +1,6 @@
 package rss_test
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/jvn/feed/rss"
@@ -12,17 +11,36 @@ func TestExtract(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     string
+		lang     string
+		golden   string
 		hasError bool
 	}{
 		{
-			name: "happy",
-			args: "./testdata/fixtures",
+			name:   "happy",
+			args:   "./testdata/fixtures/happy",
+			golden: "./testdata/golden/happy",
+		},
+		{
+			name:   "en",
+			args:   "./testdata/fixtures/en",
+			lang:   "en",
+			golden: "./testdata/golden/en",
+		},
+		{
+			name:     "unknown-lang",
+			args:     "./testdata/fixtures/happy",
+			lang:     "fr",
+			hasError: true,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
-			err := rss.Extract(tt.args, rss.WithDir(dir))
+			opts := []rss.Option{rss.WithDir(dir)}
+			if tt.lang != "" {
+				opts = append(opts, rss.WithLang(tt.lang))
+			}
+			err := rss.Extract(tt.args, opts...)
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)
@@ -32,7 +50,7 @@ func TestExtract(t *testing.T) {
 				// error was expected and occurred, test passed
 				return
 			default:
-				if err := utiltest.Diff(filepath.Join("testdata", "golden"), dir); err != nil {
+				if err := utiltest.Diff(tt.golden, dir); err != nil {
 					t.Error("unexpected error:", err)
 				}
 			}

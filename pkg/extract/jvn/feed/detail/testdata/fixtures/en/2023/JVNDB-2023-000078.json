@@ -1,0 +1,147 @@
+{
+	"vulinfoid": "JVNDB-2023-000078",
+	"vulinfodata": {
+		"title": "Multiple vulnerabilities in Proself",
+		"vulinfodescription": {
+			"overview": "Proself provided by North Grid Corporation is an online storage server software. Proself contains multiple vulnerabilities listed below.  <ul><li>Improper authentication (CWE-287) - CVE-2023-39415 <li>OS command injection (CWE-78) - CVE-2023-39416</li></ul> The developer states that attacks exploiting these vulnerabilities have been observed.  North Grid Corporation reported these vulnerabilities to JPCERT/CC to notify users of the solutions through JVN. JPCERT/CC and North Grid Corporation coordinated under the Information Security Early Warning Partnership."
+		},
+		"affected": {
+			"affecteditem": [
+				{
+					"name": "North Grid Corporation",
+					"productname": "Proself",
+					"cpe": {
+						"text": "cpe:/a:northgrid:proself",
+						"version": "2.2"
+					},
+					"versionnumber": [
+						"Enterprise Edition Ver5.61 and earlier",
+						"Gateway Edition Ver1.62 and earlier",
+						"Mail Sanitize Edition Ver1.07 and earlier",
+						"Standard Edition Ver5.61 and earlier"
+					]
+				}
+			]
+		},
+		"impact": {
+			"cvss": [
+				{
+					"version": "2.0",
+					"severity": {
+						"text": "Medium",
+						"type": "Base"
+					},
+					"base": "6.5",
+					"vector": "AV:N/AC:L/Au:S/C:P/I:P/A:P"
+				},
+				{
+					"version": "3.0",
+					"severity": {
+						"text": "High",
+						"type": "Base"
+					},
+					"base": "7.2",
+					"vector": "CVSS:3.0/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H"
+				}
+			],
+			"impactitem": {
+				"description": "<ul><li>A remote unauthenticated attacker may log in to the product's Control Panel and perform an unintended operation - CVE-2023-39415</li> <li>An arbitrary OS command may be executed by an attacker who can log in to the product with an administrative privilege - CVE-2023-39416</li></ul>"
+			}
+		},
+		"solution": {
+			"solutionitem": {
+				"description": "[Update the Software] Update the software to the latest version according to the information provided by the developer.  [Apply the workaround] Until the software is updated, the following workaround are recommended to mitigate the impact of the vulnerabilities. <ul><li>Delete the following two files under \"Proself install folder/webapps/proself/WEB-INF/xml/process/external/admin\" <ul><li>downloadhistory.xml</li><li>setclustermyid.xml</li></ul></li></ul>"
+			}
+		},
+		"related": {
+			"relateditem": [
+				{
+					"type": "vendor",
+					"name": "North Grid Corporation",
+					"vulinfoid": "[Urgent] Attacks caused by Proself's zero-day vulnerability (updated)",
+					"url": "https://www.proself.jp/information/149/"
+				},
+				{
+					"type": "vendor",
+					"name": "North Grid Corporation",
+					"vulinfoid": "Supplement about the version that fixed Proself's zero-day vulnerability",
+					"url": "https://www.proself.jp/information/150/"
+				},
+				{
+					"type": "advisory",
+					"name": "Common Vulnerabilities and Exposures (CVE)",
+					"vulinfoid": "CVE-2023-39415",
+					"url": "https://www.cve.org/CVERecord?id=CVE-2023-39415"
+				},
+				{
+					"type": "advisory",
+					"name": "Common Vulnerabilities and Exposures (CVE)",
+					"vulinfoid": "CVE-2023-39416",
+					"url": "https://www.cve.org/CVERecord?id=CVE-2023-39416"
+				},
+				{
+					"type": "advisory",
+					"name": "IPA SECURITY ALERTS",
+					"vulinfoid": "Security Alert for Vulnerability in Proself (JVN#19661362)",
+					"url": "https://www.ipa.go.jp/security/security-alert/2023/alert20230803.html"
+				},
+				{
+					"type": "advisory",
+					"name": "JPCERT REPORT",
+					"vulinfoid": "Alert Regarding Authentication Bypass and Remote Code Execution vulnerabilities in Proself",
+					"url": "https://www.jpcert.or.jp/at/2023/at230014.html",
+					"fetchedtitle": "Proselfの認証バイパスおよびリモートコード実行の脆弱性に関する注意喚起"
+				},
+				{
+					"type": "advisory",
+					"name": "JVN",
+					"vulinfoid": "JVN#19661362",
+					"url": "http://jvn.jp/en/jp/JVN19661362/index.html"
+				},
+				{
+					"type": "advisory",
+					"name": "National Vulnerability Database (NVD)",
+					"vulinfoid": "CVE-2023-39415",
+					"url": "https://nvd.nist.gov/vuln/detail/CVE-2023-39415"
+				},
+				{
+					"type": "advisory",
+					"name": "National Vulnerability Database (NVD)",
+					"vulinfoid": "CVE-2023-39416",
+					"url": "https://nvd.nist.gov/vuln/detail/CVE-2023-39416"
+				},
+				{
+					"type": "cwe",
+					"name": "JVNDB",
+					"vulinfoid": "CWE-287",
+					"url": "https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html",
+					"title": "Improper Authentication"
+				},
+				{
+					"type": "cwe",
+					"name": "JVNDB",
+					"vulinfoid": "CWE-78",
+					"url": "https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html",
+					"title": "OS Command Injection"
+				}
+			]
+		},
+		"history": {
+			"historyitem": [
+				{
+					"historyno": "1",
+					"datetime": "2023-08-18T13:47:50+09:00",
+					"description": "[2023/08/18]\\n  Web page was published"
+				},
+				{
+					"historyno": "2",
+					"datetime": "2024-03-28T17:42:02+09:00",
+					"description": "[2024/03/28]\\n  References : Contents were added\\n"
+				}
+			]
+		},
+		"datefirstpublished": "2023-08-18T13:47:50+09:00",
+		"datelastupdated": "2024-03-28T17:43:03+09:00",
+		"datepublic": "2023-08-18T00:00:00+09:00"
+	}
+}

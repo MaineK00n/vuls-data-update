@@ -255,7 +255,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdGolangGHSA(), newCmdGolangGLSA(), newCmdGolangOSV(), newCmdGolangDB(), newCmdGolangVulnDB(),
 		newCmdHaskellGHCOSV(), newCmdHaskellHackageOSV(),
 		newCmdJuliaOSV(),
-		newCmdJVNFeedDetail(), newCmdJVNFeedProduct(), newCmdJVNFeedRSS(),
+		newCmdJVNFeedDetail(), newCmdJVNFeedDetailEn(), newCmdJVNFeedProduct(), newCmdJVNFeedProductEn(), newCmdJVNFeedRSS(), newCmdJVNFeedRSSEn(),
 		newCmdK8sJSON(), newCmdK8sOSV(),
 		newCmdLinuxOSV(),
 		newCmdMageiaOSV(),
@@ -2303,6 +2303,33 @@ func newCmdJVNFeedDetail() *cobra.Command {
 	return cmd
 }
 
+func newCmdJVNFeedDetailEn() *cobra.Command {
+	options := &base{
+		dir:   filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "en", "detail"),
+		retry: 3,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "jvn-feed-detail-en",
+		Short: "Fetch jvn feed detail (English) data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch jvn-feed-detail-en
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := jvnFeedDetail.Fetch(jvnFeedDetail.WithLang("en"), jvnFeedDetail.WithDir(options.dir), jvnFeedDetail.WithRetry(options.retry)); err != nil {
+				return errors.Wrap(err, "failed to fetch jvn feed detail (en)")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+
+	return cmd
+}
+
 func newCmdJVNFeedProduct() *cobra.Command {
 	options := &base{
 		dir:   filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "product"),
@@ -2330,6 +2357,33 @@ func newCmdJVNFeedProduct() *cobra.Command {
 	return cmd
 }
 
+func newCmdJVNFeedProductEn() *cobra.Command {
+	options := &base{
+		dir:   filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "en", "product"),
+		retry: 3,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "jvn-feed-product-en",
+		Short: "Fetch jvn feed product (English) data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch jvn-feed-product-en
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := jvnFeedProduct.Fetch(jvnFeedProduct.WithLang("en"), jvnFeedProduct.WithDir(options.dir), jvnFeedProduct.WithRetry(options.retry)); err != nil {
+				return errors.Wrap(err, "failed to fetch jvn feed product (en)")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+
+	return cmd
+}
+
 func newCmdJVNFeedRSS() *cobra.Command {
 	options := &base{
 		dir:   filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "rss"),
@@ -2346,6 +2400,33 @@ func newCmdJVNFeedRSS() *cobra.Command {
 		RunE: func(_ *cobra.Command, _ []string) error {
 			if err := jvnFeedRSS.Fetch(jvnFeedRSS.WithDir(options.dir), jvnFeedRSS.WithRetry(options.retry)); err != nil {
 				return errors.Wrap(err, "failed to fetch jvn feed rss")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+
+	return cmd
+}
+
+func newCmdJVNFeedRSSEn() *cobra.Command {
+	options := &base{
+		dir:   filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "en", "rss"),
+		retry: 3,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "jvn-feed-rss-en",
+		Short: "Fetch jvn feed rss (English) data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch jvn-feed-rss-en
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := jvnFeedRSS.Fetch(jvnFeedRSS.WithLang("en"), jvnFeedRSS.WithDir(options.dir), jvnFeedRSS.WithRetry(options.retry)); err != nil {
+				return errors.Wrap(err, "failed to fetch jvn feed rss (en)")
 			}
 			return nil
 		},

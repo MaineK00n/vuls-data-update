@@ -44,7 +44,8 @@ import (
 )
 
 type options struct {
-	dir string
+	dir  string
+	lang string
 }
 
 type Option interface {
@@ -61,20 +62,45 @@ func WithDir(dir string) Option {
 	return dirOption(dir)
 }
 
+type langOption string
+
+func (l langOption) apply(opts *options) {
+	opts.lang = string(l)
+}
+
+// WithLang picks the language of the fetched feeds: "ja", the default, or
+// "en". It picks the data source and leaves the output directory alone, so
+// pass WithDir as well.
+func WithLang(lang string) Option {
+	return langOption(lang)
+}
+
 func Extract(args string, opts ...Option) error {
 	options := &options{
-		dir: filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "detail"),
+		dir:  filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "detail"),
+		lang: "ja",
 	}
 
 	for _, o := range opts {
 		o.apply(options)
 	}
 
+	source, ok := map[string]struct {
+		id   sourceTypes.SourceID
+		name string
+	}{
+		"ja": {id: sourceTypes.JVNFeedDetail, name: "Japan Vulnerability Notes: JVN Feed Detail"},
+		"en": {id: sourceTypes.JVNFeedDetailEn, name: "Japan Vulnerability Notes: JVN Feed Detail (English)"},
+	}[options.lang]
+	if !ok {
+		return errors.Errorf("unexpected lang. expected: %q, actual: %q", []string{"ja", "en"}, options.lang)
+	}
+
 	if err := util.RemoveAll(options.dir); err != nil {
 		return errors.Wrapf(err, "remove %s", options.dir)
 	}
 
-	slog.Info("Extract JVN Feed Detail")
+	slog.Info("Extract JVN Feed Detail", slog.String("lang", options.lang))
 	cwes := make(map[string]cwecatalogTypes.CWE)
 	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -98,7 +124,7 @@ func Extract(args string, opts ...Option) error {
 			return errors.Wrapf(err, "read %s", path)
 		}
 
-		data, err := extract(fetched, r.Paths())
+		data, err := extract(fetched, r.Paths(), source.id)
 		if err != nil {
 			return errors.Wrapf(err, "extract %s", path)
 		}
@@ -137,7 +163,7 @@ func Extract(args string, opts ...Option) error {
 					}}
 				}(),
 				DataSource: sourceTypes.Source{
-					ID: sourceTypes.JVNFeedDetail,
+					ID: source.id,
 				},
 			}
 		}
@@ -159,8 +185,8 @@ func Extract(args string, opts ...Option) error {
 	}
 
 	if err := util.Write(filepath.Join(options.dir, "datasource.json"), datasourceTypes.DataSource{
-		ID:   sourceTypes.JVNFeedDetail,
-		Name: new("Japan Vulnerability Notes: JVN Feed Detail"),
+		ID:   source.id,
+		Name: new(source.name),
 		Raw: func() []repositoryTypes.Repository {
 			r, _ := utilgit.GetDataSourceRepository(args)
 			if r == nil {
@@ -181,7 +207,7 @@ func Extract(args string, opts ...Option) error {
 	return nil
 }
 
-func extract(fetched fetchTypes.Vulinfo, raws []string) (dataTypes.Data, error) {
+func extract(fetched fetchTypes.Vulinfo, raws []string, sourceID sourceTypes.SourceID) (dataTypes.Data, error) {
 	// Build CVSS severity
 	var ss []severityTypes.Severity
 	for _, cvss := range fetched.VulinfoData.Impact.Cvss {
@@ -355,7 +381,7 @@ func extract(fetched fetchTypes.Vulinfo, raws []string) (dataTypes.Data, error) 
 		Vulnerabilities: slices.Collect(maps.Values(vulnMap)),
 		Detections:      detections,
 		DataSource: sourceTypes.Source{
-			ID:   sourceTypes.JVNFeedDetail,
+			ID:   sourceID,
 			Raws: raws,
 		},
 	}, nil
