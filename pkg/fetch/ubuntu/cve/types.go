@@ -1,6 +1,6 @@
 package cve
 
-import "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/optional"
+import "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/types/optional"
 
 // The types follow CVEsAPISchema of the Ubuntu Security API
 // (https://github.com/canonical/ubuntu-com-security-api/blob/main/webapp/schemas.py),
