@@ -1,17 +1,20 @@
 package list_test
 
 import (
+	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/enisa/euvd/list"
+	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utiltest "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/test"
 )
 
@@ -116,4 +119,197 @@ func TestFetch_concurrent(t *testing.T) {
 			t.Errorf("page %d: item not written: %v", p, err)
 		}
 	}
+}
+
+// The list changes while a fetch pages through it: an update moves an entry
+// to the top. Every entry the list holds once the fetch is done is written,
+// as of its last update, or the fetch fails.
+func TestFetch_shift(t *testing.T) {
+	// Pages 0 to 3, and the empty page 4 that ends paging: the first five
+	// pages served page through the list, and the ones after them catch up.
+	const n = 350
+	id := func(i int) string { return fmt.Sprintf("EUVD-2025-%d", 100000+i) }
+
+	tests := []struct {
+		name     string
+		change   func(u *upstream, served int)
+		hasError bool
+	}{
+		{
+			name: "unchanged",
+		},
+		{
+			name: "updated on a page not fetched yet",
+			change: func(u *upstream, served int) {
+				if served == 1 {
+					u.update(id(150))
+				}
+			},
+		},
+		{
+			name: "published",
+			change: func(u *upstream, served int) {
+				if served == 1 {
+					u.publish("EUVD-2025-200000")
+				}
+			},
+		},
+		{
+			name: "deleted on a page not fetched yet",
+			change: func(u *upstream, served int) {
+				if served == 1 {
+					u.remove(id(250))
+				}
+			},
+		},
+		{
+			// Catching up takes two pages, and the list shifts between them.
+			name: "updated while catching up",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 1:
+					for i := 200; i < n; i++ {
+						u.update(id(i))
+					}
+				case 6:
+					u.update(id(120))
+				}
+			},
+		},
+		{
+			name: "keeps changing while catching up",
+			change: func(u *upstream, served int) {
+				if served == 1 || served > 5 {
+					for range 150 {
+						u.update(u.entries[len(u.entries)-1].ID)
+					}
+				}
+			},
+			hasError: true,
+		},
+		{
+			// Not through an update, so not to the top: as an order not
+			// stable among entries tied on dateUpdated would.
+			name: "shifted onto a page fetched already",
+			change: func(u *upstream, served int) {
+				if served == 2 {
+					u.move(id(250), 150)
+				}
+			},
+			hasError: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			u := &upstream{change: tt.change}
+			for i := range n {
+				u.entries = append(u.entries, list.Item{ID: id(i), DateUpdated: "initial"})
+			}
+			ts := httptest.NewTestServer(t, u)
+
+			dir := t.TempDir()
+			err := list.Fetch(list.WithHTTPClient(ts.Client()), list.WithDir(dir), list.WithWait(0))
+			switch {
+			case err != nil && !tt.hasError:
+				t.Error("unexpected error:", err)
+			case err == nil && tt.hasError:
+				t.Error("expected error has not occurred")
+			case err != nil && tt.hasError:
+				// error was expected and occurred, test passed
+				return
+			default:
+				want := t.TempDir()
+				u.mu.Lock()
+				defer u.mu.Unlock()
+				for _, e := range u.entries {
+					if err := util.Write(filepath.Join(want, "2025", fmt.Sprintf("%s.json", e.ID)), e); err != nil {
+						t.Fatal("unexpected error:", err)
+					}
+				}
+				if err := utiltest.Diff(want, dir); err != nil {
+					t.Error("unexpected error:", err)
+				}
+			}
+		})
+	}
+}
+
+// upstream serves the search API from a list it keeps newest dateUpdated
+// first, as the real one does, and has change alter the list after each page
+// it serves, as updates upstream do while a fetch pages through it.
+type upstream struct {
+	mu      sync.Mutex
+	entries []list.Item // newest dateUpdated first
+	clock   int         // counts the updates, to give each a dateUpdated of its own
+	served  int         // the pages served so far
+	change  func(u *upstream, served int)
+}
+
+func (u *upstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if path.Base(r.URL.Path) != "search" {
+		http.NotFound(w, r)
+		return
+	}
+	page, err := strconv.Atoi(r.URL.Query().Get("page"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	size, err := strconv.Atoi(r.URL.Query().Get("size"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	u.mu.Lock()
+	defer u.mu.Unlock()
+
+	items := []list.Item{}
+	if lo := page * size; lo < len(u.entries) {
+		items = u.entries[lo:min(lo+size, len(u.entries))]
+	}
+	if err := json.MarshalWrite(w, struct {
+		Items []list.Item `json:"items"`
+		Total int         `json:"total"`
+	}{Items: items, Total: len(u.entries)}); err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+
+	u.served++
+	if u.change != nil {
+		u.change(u, u.served)
+	}
+}
+
+func (u *upstream) index(id string) int {
+	return slices.IndexFunc(u.entries, func(e list.Item) bool { return e.ID == id })
+}
+
+// update gives an entry a new dateUpdated, which moves it to the top.
+func (u *upstream) update(id string) {
+	i := u.index(id)
+	e := u.entries[i]
+	u.clock++
+	e.DateUpdated = fmt.Sprintf("update %d", u.clock)
+	u.entries = slices.Insert(slices.Delete(u.entries, i, i+1), 0, e)
+}
+
+// publish adds an entry, at the top.
+func (u *upstream) publish(id string) {
+	u.clock++
+	u.entries = slices.Insert(u.entries, 0, list.Item{ID: id, DateUpdated: fmt.Sprintf("update %d", u.clock)})
+}
+
+// remove deletes an entry.
+func (u *upstream) remove(id string) {
+	i := u.index(id)
+	u.entries = slices.Delete(u.entries, i, i+1)
+}
+
+// move puts an entry at index to, leaving its dateUpdated as it is.
+func (u *upstream) move(id string, to int) {
+	i := u.index(id)
+	e := u.entries[i]
+	u.entries = slices.Insert(slices.Delete(u.entries, i, i+1), to, e)
 }
