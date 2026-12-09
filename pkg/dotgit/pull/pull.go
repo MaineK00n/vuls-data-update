@@ -17,6 +17,7 @@ import (
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/pkg/errors"
 	"oras.land/oras-go/v2"
+	"oras.land/oras-go/v2/content"
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/errcode"
@@ -297,7 +298,8 @@ func fullHash(name string) bool {
 	return (len(name) == 40 || len(name) == 64) && strings.Trim(name, "0123456789abcdefABCDEF") == ""
 }
 
-// pullLayer fetches the layer and extracts it into dir.
+// pullLayer fetches the layer, extracts it into dir and verifies it against
+// the size and the digest of desc.
 //
 // The layer is read straight into the extraction, so a connection that breaks
 // off in the middle of the blob, as the storage behind ghcr.io now and then
@@ -307,8 +309,16 @@ func fullHash(name string) bool {
 // timeout. So a download that breaks off, of the body or of the request, is
 // retried here from an emptied dir. What fails otherwise is not retried, as
 // another download does not change it: an answer of the registry, such as a
-// blob that is not there, and an error of the extraction itself, such as a full
-// disk.
+// blob that is not there or one that is not the layer, and an error of the
+// extraction itself, such as a full disk.
+//
+// oras checks the Content-Length of the answer, and its Docker-Content-Digest
+// header if there is one, but not the blob itself. So the blob is hashed as
+// the extraction reads it, and what the extraction may leave unread after the
+// end of the tar archive, such as the padding of its last record or the rest of
+// the zstd stream, is read before the blob is verified. A layer that fails the
+// verification is left extracted in dir, as one whose extraction fails partway
+// is.
 func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, wait time.Duration) error {
 	for retry := 0; ; retry++ {
 		retryable, err := func() (bool, error) {
@@ -319,9 +329,21 @@ func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descri
 			}
 			defer rc.Close()
 
-			r := &recordingReader{r: rc}
+			vr := content.NewVerifyReader(rc, desc)
+			r := &recordingReader{r: vr}
 			if err := util.ExtractDotgitTarZst(r, dir); err != nil {
 				return r.err() != nil, errors.Wrapf(err, "extract to %s", dir)
+			}
+
+			// Every error of reading the rest is one of the download, as the
+			// extraction is over.
+			if _, err := io.Copy(io.Discard, r); err != nil {
+				return true, errors.Wrap(err, "read to the end")
+			}
+			// Verify reads once more, to make sure that the blob ends there,
+			// and that read may break off as well.
+			if err := vr.Verify(); err != nil {
+				return !errors.Is(err, content.ErrMismatchedDigest) && !errors.Is(err, content.ErrTrailingData), errors.Wrapf(err, "verify %s", desc.Digest)
 			}
 			return false, nil
 		}()

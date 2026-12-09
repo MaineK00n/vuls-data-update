@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bufio"
 	"context"
+	"encoding/binary"
 	"encoding/json/v2"
 	"fmt"
 	"io"
@@ -25,6 +26,7 @@ import (
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/pkg/errors"
 	"oras.land/oras-go/v2"
+	"oras.land/oras-go/v2/content"
 	"oras.land/oras-go/v2/registry/remote"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/compress"
@@ -982,9 +984,9 @@ func push(ctx context.Context, repo *remote.Repository, path string, tags ...str
 	return nil
 }
 
-// TestPull_retry breaks the download of the layer off after half of the blob,
-// as the storage behind ghcr.io now and then does, and checks that Pull starts
-// the download over.
+// TestPull_retry breaks the download of the layer off, as the storage behind
+// ghcr.io now and then does, and checks that Pull starts the download over, and
+// that it does not for an answer that another download does not change.
 func TestPull_retry(t *testing.T) {
 	tests := []struct {
 		name string
@@ -994,15 +996,28 @@ func TestPull_retry(t *testing.T) {
 		// beforeAnswer breaks the downloads off before the registry answers,
 		// which fails the request rather than the body.
 		beforeAnswer bool
+		// tail is how many bytes of a skippable frame of zstd, which the
+		// decoder passes over, follow the archive in the layer.
+		tail int
+		// short is how many bytes short of the end of the blob a download that
+		// breaks off stops, half of the blob for 0.
+		short int
 		// corrupt answers the whole layer, but with zeros for its bytes, which
 		// fails the extraction with no download breaking off.
-		corrupt       bool
+		corrupt bool
+		// other answers, in place of the layer, a blob of its size that is not
+		// the layer: a skippable frame of zstd, which the decoder passes over,
+		// so that the extraction takes it for an empty archive and only its
+		// digest tells it from the layer.
+		other         bool
 		wantDownloads int
 		// archive is what the pulled tree has to equal, entry for entry and
 		// byte for byte: the layer that was pushed. Nothing is checked out,
 		// so that nothing but the extraction writes the tree.
 		archive  string
 		hasError bool
+		// wantErr is what errors.Is has to find in the error, if not nil.
+		wantErr error
 	}{
 		{
 			name:          "broken off once",
@@ -1031,10 +1046,28 @@ func TestPull_retry(t *testing.T) {
 			hasError:      true,
 		},
 		{
+			// The download breaks off in what follows the archive in the blob,
+			// which the extraction does not read, so only reading the blob to
+			// its end finds that it broke off.
+			name:          "broken off after the archive",
+			breaks:        1,
+			tail:          64,
+			short:         32,
+			wantDownloads: 2,
+			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
+		},
+		{
 			name:          "corrupt, which a retry does not change",
 			corrupt:       true,
 			wantDownloads: 1,
 			hasError:      true,
+		},
+		{
+			name:          "not the layer, which a retry does not change",
+			other:         true,
+			wantDownloads: 1,
+			hasError:      true,
+			wantErr:       content.ErrMismatchedDigest,
 		},
 	}
 	for _, tt := range tests {
@@ -1049,7 +1082,7 @@ func TestPull_retry(t *testing.T) {
 				}
 
 				downloads++
-				if !tt.corrupt && downloads > tt.breaks {
+				if !tt.corrupt && !tt.other && downloads > tt.breaks {
 					reg.ServeHTTP(w, r)
 					return
 				}
@@ -1070,7 +1103,17 @@ func TestPull_retry(t *testing.T) {
 					}
 					return
 				}
-				if _, err := w.Write(rec.Body.Bytes()[:rec.Body.Len()/2]); err != nil {
+				if tt.other {
+					if _, err := w.Write(skippableFrame(rec.Body.Len())); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+					return
+				}
+				n := rec.Body.Len() / 2
+				if tt.short > 0 {
+					n = rec.Body.Len() - tt.short
+				}
+				if _, err := w.Write(rec.Body.Bytes()[:n]); err != nil {
 					t.Errorf("write body: %v", err)
 				}
 				if err := http.NewResponseController(w).Flush(); err != nil {
@@ -1103,6 +1146,19 @@ func TestPull_retry(t *testing.T) {
 			if err := setup(fmt.Sprintf("%s/%s", repo.Reference.Registry, repo.Reference.Repository)); err != nil {
 				t.Fatalf("setup: %v", err)
 			}
+			if tt.tail > 0 {
+				bs, err := os.ReadFile(filepath.Join("testdata", "fixtures", "vuls-data-raw-test.tar.zst"))
+				if err != nil {
+					t.Fatalf("read fixture: %v", err)
+				}
+				p := filepath.Join(t.TempDir(), "vuls-data-raw-test.tar.zst")
+				if err := os.WriteFile(p, append(bs, skippableFrame(tt.tail)...), 0644); err != nil {
+					t.Fatalf("write %s: %v", p, err)
+				}
+				if err := push(t.Context(), repo, p, repo.Reference.Reference); err != nil {
+					t.Fatalf("push %s: %v", p, err)
+				}
+			}
 			armed = true
 
 			dir := t.TempDir()
@@ -1116,7 +1172,9 @@ func TestPull_retry(t *testing.T) {
 			case err == nil && tt.hasError:
 				t.Error("expected error has not occurred")
 			case err != nil && tt.hasError:
-				// error was expected and occurred, test passed
+				if tt.wantErr != nil && !errors.Is(err, tt.wantErr) {
+					t.Errorf("errors.Is(Pull() error, %v). expected: true, actual: false, error: %v", tt.wantErr, err)
+				}
 				return
 			default:
 				got, err := treeEntries(filepath.Join(dir, "ghcr.io", "vulsio", "vuls-data-db"))
@@ -1133,6 +1191,15 @@ func TestPull_retry(t *testing.T) {
 			}
 		})
 	}
+}
+
+// skippableFrame returns a skippable frame of zstd, n bytes long, which a
+// decoder passes over.
+func skippableFrame(n int) []byte {
+	bs := make([]byte, n)
+	binary.LittleEndian.PutUint32(bs, 0x184D2A50)
+	binary.LittleEndian.PutUint32(bs[4:], uint32(n-8))
+	return bs
 }
 
 // entry is a directory, or a regular file and its content.
