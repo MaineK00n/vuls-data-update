@@ -1,0 +1,10 @@
+{
+	"note": {
+		"vuid": "VU#100005",
+		"idnumber": "100005",
+		"name": "A note with a date the API does not serve",
+		"datefirstpublished": "2024-01-02 03:04:05",
+		"dateupdated": "2024-01-02T03:04:05Z",
+		"revision": 1
+	}
+}

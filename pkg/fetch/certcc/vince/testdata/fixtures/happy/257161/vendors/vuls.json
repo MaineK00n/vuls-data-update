@@ -1,0 +1,56 @@
+[
+  {
+    "vul": "CVE-2020-11896",
+    "vendor": "Avaya",
+    "status": "Unknown",
+    "date_added": "2020-08-06T21:20:21.891406Z",
+    "dateupdated": "2022-09-20T01:54:37.401966Z",
+    "references": null,
+    "statement": null
+  },
+  {
+    "vul": "CVE-2020-11896",
+    "vendor": "Intel",
+    "status": "Not Affected",
+    "date_added": "2020-06-16T17:13:47.170708Z",
+    "dateupdated": "2022-09-20T01:54:51.027830Z",
+    "references": null,
+    "statement": null
+  },
+  {
+    "vul": "CVE-2020-11896",
+    "vendor": "Schneider Electric",
+    "status": "Affected",
+    "date_added": "2020-06-16T17:13:47.513974Z",
+    "dateupdated": "2022-09-20T01:54:51.409258Z",
+    "references": null,
+    "statement": null
+  },
+  {
+    "vul": "CVE-2020-11899",
+    "vendor": "Avaya",
+    "status": "Unknown",
+    "date_added": "2020-08-06T21:20:21.902585Z",
+    "dateupdated": "2022-09-20T01:54:37.410774Z",
+    "references": null,
+    "statement": null
+  },
+  {
+    "vul": "CVE-2020-11899",
+    "vendor": "Schneider Electric",
+    "status": "Affected",
+    "date_added": "2020-06-16T17:13:47.443344Z",
+    "dateupdated": "2022-09-20T01:54:51.280063Z",
+    "references": null,
+    "statement": null
+  },
+  {
+    "vul": "CVE-2020-11899",
+    "vendor": "Intel",
+    "status": "Affected",
+    "date_added": "2020-06-16T17:13:47.158407Z",
+    "dateupdated": "2022-09-20T01:54:51.200053Z",
+    "references": "",
+    "statement": ""
+  }
+]

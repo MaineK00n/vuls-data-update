@@ -1,0 +1,29 @@
+[
+  {
+    "note": "257161",
+    "cve": "2020-0594",
+    "description": "Improper Input Validation (CWE-20) in IPv6 component when handling a packet sent by an unauthorized network attacker.  An unauthorized network attacker can send a malicious request that can lead to out of bounds read on the\r\ntarget device. Intel obtained this CVE for CVE-2020-11899 , specific to their environment.",
+    "uid": "CVE-2020-0594",
+    "case_increment": 39,
+    "date_added": "2021-03-17T16:15:53.185870Z",
+    "dateupdated": "2022-09-20T01:54:35.684068Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11896",
+    "description": "Improper Handling of Length Parameter Inconsistency (CWE-130) in IPv4/UDP component.  An unauthorized network attacker can send a malicious packet that can be used to inject arbitrary code on the target system.",
+    "uid": "CVE-2020-11896",
+    "case_increment": 1,
+    "date_added": "2020-06-16T17:13:46.853558Z",
+    "dateupdated": "2022-09-20T01:54:35.631576Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11899",
+    "description": "Improper Input Validation (CWE-20) in IPv6 component when handling a packet sent by an unauthorized network attacker.  An unauthorized network attacker can send a malicious request that can lead to out of bounds read on the\r\ntarget device.",
+    "uid": "CVE-2020-11899",
+    "case_increment": 4,
+    "date_added": "2020-06-16T17:13:46.851028Z",
+    "dateupdated": "2022-09-20T01:54:35.625335Z"
+  }
+]

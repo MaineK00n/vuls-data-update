@@ -1,0 +1,21 @@
+{
+	"note": {
+		"vuid": "VU#100004",
+		"idnumber": "100004",
+		"name": "A note with a vulnerability without a CVE ID whose uid is not its number in the note",
+		"datefirstpublished": "2024-01-02T03:04:05Z",
+		"dateupdated": "2024-01-02T03:04:05Z",
+		"revision": 1,
+		"vulnote": 1
+	},
+	"vuls": [
+		{
+			"note": "VU#100004",
+			"description": "A description.",
+			"uid": "VU#100004.9",
+			"case_increment": 1,
+			"date_added": "2024-01-02T03:04:05Z",
+			"dateupdated": "2024-01-02T03:04:05Z"
+		}
+	]
+}

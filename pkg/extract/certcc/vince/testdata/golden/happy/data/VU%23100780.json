@@ -1,0 +1,70 @@
+{
+	"id": "VU#100780",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#100780",
+				"title": "Sun Ray Smartcard reader may leave desktop session open when card is quickly removed",
+				"description": "The Sun Ray Smartcard reader fails to properly detect a \"quick removal, reinsertion and removal of a Smartcard.\"",
+				"severity": [
+					{
+						"type": "cvss_v2",
+						"source": "kb.cert.org",
+						"cvss_v2": {
+							"vector": "AV:L/AC:M/Au:N/C:P/I:P/A:P",
+							"base_score": 4.4,
+							"nvd_base_severity": "MEDIUM",
+							"temporal_score": 4.4,
+							"nvd_temporal_severity": "MEDIUM",
+							"environmental_score": 4.4,
+							"nvd_environmental_severity": "MEDIUM"
+						}
+					}
+				],
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "http://sunsolve.sun.com/pub-cgi/retrieve.pl?doc=fsalert%2F53922&zone_32=category%3Asecurity"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.securityfocus.com/bid/7457"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.sun.com/products/sunray/techinfo/smartcards.html"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/100780"
+					}
+				],
+				"published": "2003-06-04T20:31:54Z",
+				"modified": "2012-03-14T15:52:45Z",
+				"optional": {
+					"vendor_records": [
+						{
+							"vuid": "VU#100780",
+							"idnumber": "100780",
+							"vendorrecordid": "SVHN-5N7S3D",
+							"vendor": "Sun Microsystems, Inc.",
+							"status": "Vulnerable",
+							"statement": "See http://sunsolve.sun.com/pub-cgi/retrieve.pl?doc=fsalert%2F53922&zone_32=category%3Asecurity",
+							"vendorinformation": "We are not aware of further vendor information regarding this vulnerability.",
+							"vendorurls": "None",
+							"addendum": "The CERT/CC has no additional comments at this time.",
+							"datelastupdated": "2003-06-04T00:00:00Z",
+							"revision": 1
+						}
+					]
+				}
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#100780.json"
+		]
+	}
+}

@@ -1,0 +1,113 @@
+package vince_test
+
+import (
+	"errors"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/MaineK00n/vuls-data-update/pkg/fetch/certcc/vince"
+	utiltest "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/test"
+)
+
+// monthPath is the path of a monthly listing, under /vuls/api/.
+var monthPath = regexp.MustCompile(`^\d{4}/\d{1,2}/$`)
+
+func TestFetch(t *testing.T) {
+	tests := []struct {
+		name string
+		// fixtures holds a file for each response the API makes, at its path
+		// under /vuls/api/ with .json in place of the trailing slash.
+		fixtures string
+		golden   string
+		// cut has the body of the first response fail partway.
+		cut      bool
+		hasError bool
+	}{
+		{
+			name:     "happy",
+			fixtures: "happy",
+			golden:   "happy",
+		},
+		{
+			// The body cut off is asked for again, and the fetch comes out as
+			// if it had not been.
+			name:     "body cut off partway",
+			fixtures: "happy",
+			golden:   "happy",
+			cut:      true,
+		},
+		{
+			// A note listed whose vendors are answered with an error object.
+			name:     "error response",
+			fixtures: "error-response",
+			hasError: true,
+		},
+		{
+			name:     "unexpected vuid",
+			fixtures: "unexpected-vuid",
+			hasError: true,
+		},
+		{
+			name:     "duplicate note",
+			fixtures: "duplicate",
+			hasError: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				p, ok := strings.CutPrefix(r.URL.Path, "/vuls/api/")
+				if !ok {
+					http.NotFound(w, r)
+					return
+				}
+
+				name := filepath.Join("testdata", "fixtures", tt.fixtures, filepath.FromSlash(strings.TrimSuffix(p, "/"))+".json")
+				switch _, err := os.Stat(name); {
+				case err == nil:
+					http.ServeFile(w, r, name)
+				case errors.Is(err, fs.ErrNotExist) && monthPath.MatchString(p):
+					// A month without notes, as the API answers it.
+					_, _ = w.Write([]byte("[]"))
+				case errors.Is(err, fs.ErrNotExist):
+					// Anything else the API has not got, as it answers it.
+					_, _ = w.Write([]byte(`{"error": "Content requested either does not exist or you do not have permissions to view it!"}`))
+				default:
+					http.Error(w, err.Error(), http.StatusInternalServerError)
+				}
+			}))
+
+			hc, retry := ts.Client(), 0
+			var cut *utiltest.CutBody
+			if tt.cut {
+				cut = &utiltest.CutBody{Next: hc.Transport, After: 1, Err: errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer")}
+				hc, retry = &http.Client{Transport: cut}, 1
+			}
+
+			dir := t.TempDir()
+			err := vince.Fetch(vince.WithHTTPClient(hc), vince.WithDir(dir), vince.WithRetry(retry), vince.WithConcurrency(2), vince.WithWait(0))
+			if cut != nil && !cut.Cut() {
+				t.Error("no response was cut off")
+			}
+			switch {
+			case err != nil && !tt.hasError:
+				t.Error("unexpected error:", err)
+			case err == nil && tt.hasError:
+				t.Error("expected error has not occurred")
+			case err != nil && tt.hasError:
+				// error was expected and occurred, test passed
+				return
+			default:
+				if err := utiltest.Diff(filepath.Join("testdata", "golden", tt.golden), dir); err != nil {
+					t.Error("unexpected error:", err)
+				}
+			}
+		})
+	}
+}
