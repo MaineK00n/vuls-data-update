@@ -149,6 +149,14 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// The patch tree's index comes back as far as the row of
+			// 2.2.tar.gz, which is served, and no further.
+			name:     "patch index cut off",
+			patches:  "testdata/fixtures/patch-index-cut-off/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
 			name:     "errata page not found",
 			patches:  "testdata/fixtures/errata-page-not-found/patches",
 			errata:   "testdata/fixtures/errata-page-not-found/errata",
@@ -181,6 +189,14 @@ func TestFetch(t *testing.T) {
 			name:     "no errata page",
 			patches:  "testdata/fixtures/no-errata-page/patches",
 			errata:   "testdata/fixtures/no-errata-page/errata",
+			hasError: true,
+		},
+		{
+			// errata.html comes back as far as its link to errata39.html,
+			// which is served, and no further.
+			name:     "errata.html cut off",
+			patches:  "testdata/fixtures/happy/patches",
+			errata:   "testdata/fixtures/errata-index-cut-off/errata",
 			hasError: true,
 		},
 	}

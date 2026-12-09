@@ -73,6 +73,14 @@ var (
 	// has just shipped included, whose list holds "None yet.".
 	pageEndPattern = regexp.MustCompile(`(?i)</ul>\s*<hr>`)
 
+	// indexEndPattern is how the patch tree's index ends its listing, which it
+	// holds in a table.
+	indexEndPattern = regexp.MustCompile(`(?i)</table>`)
+
+	// navEndPattern is how errata.html ends its links to the errata pages,
+	// which it holds in a nav.
+	navEndPattern = regexp.MustCompile(`(?i)</nav>`)
+
 	// releasesWithBinaries are the releases whose archives hold binaries
 	// beside their patches, which are left out. No release since 2.9 has had
 	// one and these are long out of support, so the list is whole: a binary
@@ -184,6 +192,13 @@ func listReleases(client *utilhttp.Client) ([]string, error) {
 	bs, err := get(client, patchesURL)
 	if err != nil {
 		return nil, errors.Wrap(err, "get index")
+	}
+
+	// An index cut off partway lists only the releases before the cut, and
+	// the rest would be recorded as deleted. Parsing would close the table, so
+	// its end is looked for in the bytes as served.
+	if !indexEndPattern.Match(bs) {
+		return nil, errors.Errorf("unexpected end of index. expected: %q, actual: %q", "the listing closed by </table>", "none")
 	}
 
 	d, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
@@ -418,6 +433,12 @@ func listPages(client *utilhttp.Client) ([]string, error) {
 	bs, err := get(client, u)
 	if err != nil {
 		return nil, errors.Wrapf(err, "get %s", u)
+	}
+
+	// As with the patch tree's index, a page cut off partway lists only the
+	// pages before the cut. The links end with the nav that holds them.
+	if !navEndPattern.Match(bs) {
+		return nil, errors.Errorf("unexpected end of errata.html. expected: %q, actual: %q", "the links closed by </nav>", "none")
 	}
 
 	d, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
