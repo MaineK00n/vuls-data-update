@@ -115,8 +115,8 @@ func (a *ADP) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// Extensions returns the members of m whose names match ^x_[^.]*$, or nil if
-// there are none. A container keeps those of the members the format does not
+// Extensions deletes from m the members whose names do not match ^x_[^.]*$
+// and returns m, or nil if none is left. A container keeps those of the members the format does not
 // name.
 func Extensions(m map[string]jsontext.Value) map[string]jsontext.Value {
 	maps.DeleteFunc(m, func(name string, _ jsontext.Value) bool {

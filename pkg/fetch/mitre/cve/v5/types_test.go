@@ -48,6 +48,20 @@ func TestCVE(t *testing.T) {
 			}`,
 		},
 		{
+			name: "empty x_ members of a product are kept",
+			record: `{
+				"dataType": "CVE_RECORD",
+				"dataVersion": "5.1",
+				"cveMetadata": {"cveId": "CVE-2025-0003", "assignerOrgId": "00000000-0000-4000-8000-000000000001", "state": "PUBLISHED"},
+				"containers": {
+					"cna": {
+						"providerMetadata": {"orgId": "00000000-0000-4000-8000-000000000001"},
+						"affected": [{"vendor": "Example", "product": "Example", "defaultStatus": "affected", "x_edition": "", "x_SWEdition": {}}]
+					}
+				}
+			}`,
+		},
+		{
 			name: "other members of a container are skipped",
 			record: `{
 				"dataType": "CVE_RECORD",

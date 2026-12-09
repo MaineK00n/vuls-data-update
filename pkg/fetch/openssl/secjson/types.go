@@ -19,10 +19,17 @@ type Statement struct {
 // the fetchers of CVE records share.
 type (
 	CVE              = cveTypes.CVE
+	Containers       = cveTypes.Containers
+	CNA              = cveTypes.CNA
+	ADP              = cveTypes.ADP
 	CVEMetadata      = cveTypes.CVEMetadata
 	ProviderMetadata = cveTypes.ProviderMetadata
 	Description      = cveTypes.Description
+	SupportingMedia  = cveTypes.SupportingMedia
 	Product          = cveTypes.Product
+	CPEApplicability = cveTypes.CPEApplicability
+	CPENode          = cveTypes.CPENode
+	CPEMatch         = cveTypes.CPEMatch
 	ProblemType      = cveTypes.ProblemType
 	Impact           = cveTypes.Impact
 	Metric           = cveTypes.Metric

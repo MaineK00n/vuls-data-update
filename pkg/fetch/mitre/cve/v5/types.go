@@ -11,7 +11,8 @@ import (
 
 // CVE is a CVE record as the CVE List holds it. It and the types below hold
 // the CVE Record Format's types, which the fetchers of CVE records share, and
-// replace the members that lead to what CNAs write against the format.
+// replace the members that lead to what CNAs write against the format. The
+// embedded CVE's own Containers is shadowed by the one below and stays empty.
 type CVE struct {
 	cveTypes.CVE
 	Containers Containers `json:"containers"`
@@ -74,8 +75,8 @@ type Product struct {
 
 	// IBM: x_ members, which the format allows in a container but not in a
 	// product.
-	XEdition   jsontext.Value `json:"x_edition,omitempty"`
-	XSWEdition jsontext.Value `json:"x_SWEdition,omitempty"`
+	XEdition   jsontext.Value `json:"x_edition,omitzero"`
+	XSWEdition jsontext.Value `json:"x_SWEdition,omitzero"`
 }
 
 type CPEApplicability struct {
@@ -90,9 +91,13 @@ type CPENode struct {
 	Negated *bool `json:"negated,omitempty"`
 }
 
-// The rest are the CVE Record Format's types.
+// The rest are the CVE Record Format's types. An ADP container keeps the
+// format's products and nodes: the members above are what three CNAs write in
+// their own containers, and the audit of #625 would report one an ADP wrote.
 type (
 	ADP              = cveTypes.ADP
+	SupportingMedia  = cveTypes.SupportingMedia
+	CPEMatch         = cveTypes.CPEMatch
 	CVEMetadata      = cveTypes.CVEMetadata
 	ProviderMetadata = cveTypes.ProviderMetadata
 	Description      = cveTypes.Description
