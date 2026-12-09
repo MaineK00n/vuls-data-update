@@ -1005,10 +1005,10 @@ func TestPull_retry(t *testing.T) {
 		// corrupt answers the whole layer, but with zeros for its bytes, which
 		// fails the extraction with no download breaking off.
 		corrupt bool
-		// other answers, in place of the layer, a blob of its size that is not
-		// the layer: a skippable frame of zstd, which the decoder passes over,
-		// so that the extraction takes it for an empty archive and only its
-		// digest tells it from the layer.
+		// other answers, in place of the layer, a blob that is not the layer
+		// but differs from it only in the last byte of the skippable frame of
+		// tail, which the decoder passes over: the extraction goes through,
+		// and only the digest tells the blob from the layer.
 		other         bool
 		wantDownloads int
 		// archive is what the pulled tree has to equal, entry for entry and
@@ -1064,6 +1064,7 @@ func TestPull_retry(t *testing.T) {
 		},
 		{
 			name:          "not the layer, which a retry does not change",
+			tail:          64,
 			other:         true,
 			wantDownloads: 1,
 			hasError:      true,
@@ -1104,7 +1105,9 @@ func TestPull_retry(t *testing.T) {
 					return
 				}
 				if tt.other {
-					if _, err := w.Write(skippableFrame(rec.Body.Len())); err != nil {
+					bs := rec.Body.Bytes()
+					bs[len(bs)-1] ^= 0xff
+					if _, err := w.Write(bs); err != nil {
 						t.Errorf("write body: %v", err)
 					}
 					return
@@ -1174,6 +1177,10 @@ func TestPull_retry(t *testing.T) {
 			case err != nil && tt.hasError:
 				if tt.wantErr != nil && !errors.Is(err, tt.wantErr) {
 					t.Errorf("errors.Is(Pull() error, %v). expected: true, actual: false, error: %v", tt.wantErr, err)
+				}
+				// Nothing is left that would pass for the dotgit.
+				if _, err := os.Stat(filepath.Join(dir, "ghcr.io", "vulsio", "vuls-data-db", "vuls-data-raw-test")); !errors.Is(err, os.ErrNotExist) {
+					t.Errorf("Pull() left what it extracted. expected: %v, actual: %v", os.ErrNotExist, err)
 				}
 				return
 			default:
