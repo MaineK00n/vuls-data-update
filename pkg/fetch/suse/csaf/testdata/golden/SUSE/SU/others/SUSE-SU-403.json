@@ -683,7 +683,10 @@
 								"name": "libopenssl-devel-0.9.8j-0.66.1.i586",
 								"product": {
 									"name": "libopenssl-devel-0.9.8j-0.66.1.i586",
-									"product_id": "libopenssl-devel-0.9.8j-0.66.1.i586"
+									"product_id": "libopenssl-devel-0.9.8j-0.66.1.i586",
+									"product_identification_helper": {
+										"purl": "pkg:rpm/suse/libopenssl-devel@0.9.8j-0.66.1?arch=i586"
+									}
 								}
 							},
 							{
