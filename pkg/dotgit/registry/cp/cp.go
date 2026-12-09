@@ -2,6 +2,7 @@ package cp
 
 import (
 	"context"
+	"io"
 	"log/slog"
 
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
@@ -83,13 +84,14 @@ func Copy(from, to, token string, opts ...Option) error {
 
 	// On one registry, the blobs are mounted from the source rather than
 	// downloaded and uploaded again: the registry links the blob it already has
-	// into the destination. A mount needs the token to read the source, which
-	// it can, as the source is read with no token at all. A registry that does
-	// not mount a blob answers with an upload, which oras goes on with as
-	// without mounting, and any other answer fails the copy, as a failed upload
-	// does.
+	// into the destination. A registry that does not mount a blob answers with
+	// an upload, which oras goes on with. A mount is only a shortcut, so one
+	// that fails before the registry starts an upload is followed by a push of
+	// the blob, as a copy without mounting makes (see mountOrPush).
+	var dst oras.Target = tr
 	copyOpts := oras.DefaultCopyOptions
 	if fr.Reference.Registry == tr.Reference.Registry {
+		dst = mountOrPush{Repository: tr}
 		copyOpts.MountFrom = func(context.Context, ocispec.Descriptor) ([]string, error) {
 			return []string{fr.Reference.Repository}, nil
 		}
@@ -99,9 +101,42 @@ func Copy(from, to, token string, opts ...Option) error {
 		}
 	}
 
-	if _, err := oras.Copy(ctx, fr, fr.Reference.Reference, tr, tr.Reference.Reference, copyOpts); err != nil {
+	if _, err := oras.Copy(ctx, fr, fr.Reference.Reference, dst, tr.Reference.Reference, copyOpts); err != nil {
 		return errors.Wrapf(err, "copy from %q to %q", from, to)
 	}
 
+	return nil
+}
+
+// mountOrPush is a repository whose Mount pushes the blob instead when the
+// mount fails before the registry starts an upload: when the registry refuses
+// it, or will not let the token read the source, which a mount asks for. Once
+// the registry has started an upload, as it does for a blob it does not mount,
+// Mount goes on with that upload, and what fails there would fail a push too.
+type mountOrPush struct {
+	*remote.Repository
+}
+
+func (r mountOrPush) Mount(ctx context.Context, desc ocispec.Descriptor, fromRepo string, getContent func() (io.ReadCloser, error)) error {
+	uploading := false
+	err := r.Repository.Mount(ctx, desc, fromRepo, func() (io.ReadCloser, error) {
+		uploading = true
+		return getContent()
+	})
+	if err == nil || uploading {
+		return err
+	}
+
+	slog.Warn("Push the blob, as mounting it failed", slog.String("from", fromRepo), slog.String("to", r.Reference.Repository), slog.String("digest", desc.Digest.String()), slog.String("err", err.Error()))
+
+	rc, err := getContent()
+	if err != nil {
+		return errors.Wrapf(err, "fetch %s", desc.Digest)
+	}
+	defer rc.Close()
+
+	if err := r.Push(ctx, desc, rc); err != nil {
+		return errors.Wrapf(err, "push %s", desc.Digest)
+	}
 	return nil
 }

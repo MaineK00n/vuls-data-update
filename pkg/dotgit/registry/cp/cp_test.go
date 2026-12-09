@@ -187,15 +187,18 @@ func TestCopy(t *testing.T) {
 // TestCopyMount copies between repositories that keep their blobs apart, as on
 // ghcr.io, and checks that the blobs are mounted from the source when both are
 // on one registry, rather than downloaded and uploaded again, and that they are
-// copied as before otherwise.
+// copied as before otherwise, a mount the registry refuses included.
 func TestCopyMount(t *testing.T) {
 	tests := []struct {
 		name string
 		from string
 		to   string
-		// mount is whether the registry mounts a blob it is asked to, rather
-		// than answer with an upload, as a registry that does not mount does.
-		mount         bool
+		// answer is what the registry answers a request to mount a blob
+		// with: http.StatusCreated when it mounts the blob,
+		// http.StatusAccepted when it starts an upload instead, as the
+		// in-memory registry does, which does not mount, and another status
+		// when it refuses.
+		answer        int
 		wantMounts    int
 		wantDownloads int
 		wantUploads   int
@@ -204,13 +207,23 @@ func TestCopyMount(t *testing.T) {
 			name:       "mounted",
 			from:       "ghcr.io/vulsio/vuls-data-db:vuls-data-raw-example",
 			to:         "ghcr.io/vulsio/vuls-data-db-backup:vuls-data-raw-example",
-			mount:      true,
+			answer:     http.StatusCreated,
 			wantMounts: 2,
 		},
 		{
 			name:          "not mounted by the registry",
 			from:          "ghcr.io/vulsio/vuls-data-db:vuls-data-raw-example",
 			to:            "ghcr.io/vulsio/vuls-data-db-backup:vuls-data-raw-example",
+			answer:        http.StatusAccepted,
+			wantMounts:    2,
+			wantDownloads: 2,
+			wantUploads:   2,
+		},
+		{
+			name:          "refused by the registry",
+			from:          "ghcr.io/vulsio/vuls-data-db:vuls-data-raw-example",
+			to:            "ghcr.io/vulsio/vuls-data-db-backup:vuls-data-raw-example",
+			answer:        http.StatusForbidden,
 			wantMounts:    2,
 			wantDownloads: 2,
 			wantUploads:   2,
@@ -219,7 +232,7 @@ func TestCopyMount(t *testing.T) {
 			name:          "on another registry",
 			from:          "example.com/vulsio/vuls-data-db:vuls-data-raw-example",
 			to:            "ghcr.io/vulsio/vuls-data-db-backup:vuls-data-raw-example",
-			mount:         true,
+			answer:        http.StatusCreated,
 			wantDownloads: 2,
 			wantUploads:   2,
 		},
@@ -253,11 +266,26 @@ func TestCopyMount(t *testing.T) {
 				}
 				mu.Unlock()
 
-				if tt.mount && r.Method == http.MethodPost && r.URL.Query().Has("mount") && blobs.mount(r.URL.Query().Get("from"), repo, r.URL.Query().Get("mount")) {
-					w.Header().Set("Location", fmt.Sprintf("/v2/%s/blobs/%s", repo, r.URL.Query().Get("mount")))
-					w.Header().Set("Docker-Content-Digest", r.URL.Query().Get("mount"))
-					w.WriteHeader(http.StatusCreated)
-					return
+				if r.Method == http.MethodPost && r.URL.Query().Has("mount") {
+					switch tt.answer {
+					case http.StatusCreated:
+						if blobs.mount(r.URL.Query().Get("from"), repo, r.URL.Query().Get("mount")) {
+							w.Header().Set("Location", fmt.Sprintf("/v2/%s/blobs/%s", repo, r.URL.Query().Get("mount")))
+							w.Header().Set("Docker-Content-Digest", r.URL.Query().Get("mount"))
+							w.WriteHeader(http.StatusCreated)
+							return
+						}
+					case http.StatusAccepted:
+						// The in-memory registry starts an upload, as it
+						// does not mount.
+					default:
+						w.Header().Set("Content-Type", "application/json")
+						w.WriteHeader(tt.answer)
+						if _, err := io.WriteString(w, `{"errors":[{"code":"DENIED","message":"requested access to the resource is denied"}]}`); err != nil {
+							t.Errorf("write body: %v", err)
+						}
+						return
+					}
 				}
 				h.ServeHTTP(w, r)
 			}))
