@@ -1,13 +1,17 @@
 name: Verify actions.lock
 
 # .github/workflows/actions.lock pins every action the workflows use, and
-# those they use in turn, to a commit. A workflow it does not cover, or
-# one that uses an action it has no pin for, fails to start.
+# those they use in turn, to a commit. A workflow listed in it runs the
+# pinned commits, and fails to start if it uses an action with no pin.
+# A workflow not listed in it, such as a new one, is not held to it: it
+# takes its actions from their tags at run time, unless the repository's
+# Require lockfile policy is on, which blocks it.
 #
-# This fails when the lockfile is out of sync with the workflows, or when
-# a pin in it no longer verifies upstream. To fix it, run `gh actions-lock`
-# (gh extension install github/gh-actions-lock) and commit the workflows
-# and actions.lock together. Never edit actions.lock by hand.
+# This fails when the lockfile is out of sync with the workflows, a
+# workflow missing from it included, or when a pin in it no longer
+# verifies upstream. To fix it, run `gh actions-lock` (gh extension
+# install github/gh-actions-lock) and commit the workflows and
+# actions.lock together. Never edit actions.lock by hand.
 
 on:
   pull_request:
