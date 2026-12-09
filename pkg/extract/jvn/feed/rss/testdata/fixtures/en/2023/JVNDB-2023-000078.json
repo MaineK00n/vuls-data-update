@@ -1,0 +1,81 @@
+{
+	"about": "https://jvndb.jvn.jp/en/contents/2023/JVNDB-2023-000078.html",
+	"title": "Multiple vulnerabilities in Proself",
+	"link": "https://jvndb.jvn.jp/en/contents/2023/JVNDB-2023-000078.html",
+	"description": "Proself provided by North Grid Corporation is an online storage server software. Proself contains multiple vulnerabilities listed below.\r\n\r\n<ul><li>Improper authentication (CWE-287) - CVE-2023-39415\r\n<li>OS command injection (CWE-78) - CVE-2023-39416</li></ul>\r\nThe developer states that attacks exploiting these vulnerabilities have been observed.\r\n\r\nNorth Grid Corporation reported these vulnerabilities to JPCERT/CC to notify users of the solutions through JVN. JPCERT/CC and North Grid Corporation coordinated under the Information Security Early Warning Partnership.",
+	"identifier": "JVNDB-2023-000078",
+	"references": [
+		{
+			"text": "http://jvn.jp/en/jp/JVN19661362/index.html",
+			"source": "JVN",
+			"id": "JVN#19661362"
+		},
+		{
+			"text": "https://www.cve.org/CVERecord?id=CVE-2023-39415",
+			"source": "CVE",
+			"id": "CVE-2023-39415"
+		},
+		{
+			"text": "https://www.cve.org/CVERecord?id=CVE-2023-39416",
+			"source": "CVE",
+			"id": "CVE-2023-39416"
+		},
+		{
+			"text": "https://nvd.nist.gov/vuln/detail/CVE-2023-39415",
+			"source": "NVD",
+			"id": "CVE-2023-39415"
+		},
+		{
+			"text": "https://nvd.nist.gov/vuln/detail/CVE-2023-39416",
+			"source": "NVD",
+			"id": "CVE-2023-39416"
+		},
+		{
+			"text": "https://www.ipa.go.jp/security/security-alert/2023/alert20230803.html",
+			"source": "IPA SECURITY ALERTS",
+			"id": "Security Alert for Vulnerability in Proself (JVN#19661362)"
+		},
+		{
+			"text": "https://www.jpcert.or.jp/at/2023/at230014.html",
+			"source": "JPCERT-WR",
+			"id": "Alert Regarding Authentication Bypass and Remote Code Execution vulnerabilities in Proself"
+		},
+		{
+			"text": "https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html",
+			"id": "CWE-287",
+			"title": "Improper Authentication(CWE-287)"
+		},
+		{
+			"text": "https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html",
+			"id": "CWE-78",
+			"title": "OS Command Injection(CWE-78)"
+		}
+	],
+	"cpe": [
+		{
+			"text": "cpe:/a:northgrid:proself",
+			"version": "2.2",
+			"vendor": "North Grid Corporation",
+			"product": "Proself"
+		}
+	],
+	"cvss": [
+		{
+			"version": "2.0",
+			"score": "6.5",
+			"type": "Base",
+			"severity": "Medium",
+			"vector": "AV:N/AC:L/Au:S/C:P/I:P/A:P"
+		},
+		{
+			"version": "3.0",
+			"score": "7.2",
+			"type": "Base",
+			"severity": "High",
+			"vector": "CVSS:3.0/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H"
+		}
+	],
+	"date": "2024-03-28T17:43+09:00",
+	"issued": "2023-08-18T13:47+09:00",
+	"modified": "2024-03-28T17:43+09:00"
+}
