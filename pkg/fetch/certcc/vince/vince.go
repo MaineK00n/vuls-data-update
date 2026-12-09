@@ -324,6 +324,11 @@ func (o options) complete(client *utilhttp.Client, reports map[string]VUReport) 
 			if err := req.part.decode(bs, &p.note); err != nil {
 				return VulnerabilityNote{}, false, errors.Wrap(err, "decode")
 			}
+			// Checked as each part arrives, so that a failure names the part
+			// at fault.
+			if err := checkNote(p.note); err != nil {
+				return VulnerabilityNote{}, false, errors.Wrap(err, "check note")
+			}
 			p.left--
 			if p.left > 0 {
 				return VulnerabilityNote{}, false, nil
@@ -336,10 +341,6 @@ func (o options) complete(client *utilhttp.Client, reports map[string]VUReport) 
 		}
 		if !done {
 			return nil
-		}
-
-		if err := checkNote(n); err != nil {
-			return errors.Wrapf(err, "check %s", n.Note.VUID)
 		}
 
 		if err := o.write(n); err != nil {

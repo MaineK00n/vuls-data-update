@@ -5,7 +5,7 @@
 			"content": {
 				"id": "VU#707254",
 				"title": "UTC Fire & Security Master Clock contains hardcoded default administrator login credentials",
-				"description": "UTC Fire & Security GE-MC100-NTP/GPS-ZB Master Clock have default administrator login credentials that can not be modified by an administrator.",
+				"description": "UTC Fire & Security GE-MC100-NTP/GPS-ZB Master Clock have default administrator login credentials that can not be modified by an administrator.\n\nUTC Fire & Security GE-MC100-NTP/GPS-ZB Master Clock via Zigbee can sync up to 60,000 slave clocks located throughout a campus-area network. An administrator will typically log into the device by supplying credentials to a web-interface. These devices contain a consistent, hardcoded administrative username and password that cannot be changed by the administrator.",
 				"references": [
 					{
 						"source": "kb.cert.org",

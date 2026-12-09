@@ -5,7 +5,7 @@
 			"content": {
 				"id": "VU#477046",
 				"title": "libpng malformed cHRM divide-by-zero vulnerability",
-				"description": "libpng crashes when processing malformed cHRM chunks.",
+				"description": "libpng crashes when processing malformed cHRM chunks.\n\nWhen libpng encounters a cHRM chunk that is malformed it will perform a divide-by-zero causing libpng to crash. This bug was introduced in libpng version 1.5.4 and has been fixed in libpng version 1.5.5.",
 				"references": [
 					{
 						"source": "kb.cert.org",

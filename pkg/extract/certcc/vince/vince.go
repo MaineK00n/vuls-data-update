@@ -11,7 +11,6 @@
 package vince
 
 import (
-	"cmp"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -214,11 +213,7 @@ func extract(fetched fetchTypes.VulnerabilityNote, raws []string) (dataTypes.Dat
 			Content: advisoryContentTypes.Content{
 				ID:    advisoryContentTypes.AdvisoryID(n.VUID),
 				Title: n.Name,
-				// The overview of a note written in VINCE is the whole of its
-				// text; that of a note from before VINCE sums up the
-				// description after it, which stands in for an overview the
-				// note leaves empty.
-				Description: cmp.Or(n.Overview, n.CleanDesc),
+				Description: description(n),
 				Severity:    severity(n),
 				References:  references(n),
 				Published:   published,
@@ -393,6 +388,19 @@ func (c *cveIDs) stale() error {
 		}
 	}
 	return nil
+}
+
+// description returns the text of a note. The overview of a note written in
+// VINCE is the whole of it. That of a note from before VINCE sums up the
+// description after it, which alone tells which of the note's CVEs is which
+// issue, as the vuls of such a note have no description of their own. The two
+// are given one after the other, as the note's page gives them, and either
+// stands alone when the other is empty.
+func description(n fetchTypes.VUReport) string {
+	if n.VulNote != nil {
+		return n.Overview
+	}
+	return strings.Join(slices.DeleteFunc([]string{n.Overview, n.CleanDesc}, func(s string) bool { return s == "" }), "\n\n")
 }
 
 // severity returns the CVSS v2 base metrics of a note, which notes from

@@ -5,7 +5,7 @@
 			"content": {
 				"id": "VU#100780",
 				"title": "Sun Ray Smartcard reader may leave desktop session open when card is quickly removed",
-				"description": "The Sun Ray Smartcard reader fails to properly detect a \"quick removal, reinsertion and removal of a Smartcard.\"",
+				"description": "The Sun Ray Smartcard reader fails to properly detect a \"quick removal, reinsertion and removal of a Smartcard.\"\n\nThe Sun Ray is a thin client computing device designed to process user input and output, and provide access to computing services hosted by a server. Authentication can be accomplished through a smartcard. By design, the smartcard must remain inserted during the user's session. Quoting from sun documentation about smart cards and the Sun Ray: When the user is finished (that is, the smart card is removed), the Authentication Manager is notified. If the user has not logged out, the session is kept alive with all services disconnected from the display. No files are left on the device, as all state is kept on the server, and the screen is cleared. When the user removes the smart card, there are no traces that he or she had been there. There is no risk that the next user to walk up will discover files or see the contents of windows that he or she shouldn't see. A \"quick removal, reinsertion and removal of a Smartcard\" into the smartcard reader is not detected properly under some circumstances. If this occurs, the login session remains connected to the Desk Top Unit (DTU) inappropriately.",
 				"severity": [
 					{
 						"type": "cvss_v2",

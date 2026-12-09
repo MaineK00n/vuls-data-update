@@ -19,7 +19,12 @@
 			"https://www.novelbits.io/bluetooth-mesh-tutorial-part-3/"
 		],
 		"cveids": [
-			"CVE- 2020-26556"
+			"CVE-2020-26560",
+			"CVE-2020-26557",
+			"CVE-2020-26559",
+			"CVE- 2020-26556",
+			"CVE-2020-26558",
+			"CVE-2020-26555"
 		],
 		"datecreated": "2021-05-24T16:04:50.681555Z",
 		"publicdate": "2021-05-24T16:04:47.067137Z",
@@ -39,12 +44,57 @@
 		},
 		{
 			"note": "799380",
+			"cve": "2020-26555",
+			"description": "TLP:AMBER; The Bluetooth BR/EDR PIN Pairing procedure is vulnerable to an impersonation attack. When an attacker connects to a victim device using the address of the device and the victim initiates a Pairing, the attacker can reflect the encrypted nonce even without knowledge of the key.",
+			"uid": "CVE-2020-26555",
+			"case_increment": 7,
+			"date_added": "2021-05-24T16:04:47.237487Z",
+			"dateupdated": "2023-07-13T13:48:14.785158Z"
+		},
+		{
+			"note": "799380",
+			"cve": "2020-26558",
+			"description": "TLP:AMBER; the Passkey Entry protocol used in Secure Simple Pairing (SSP), Secure Connections (SC) and LE Secure Connections (LESC) of the Bluetooth Core Specification is vulnerable to an impersonation attack where an active attacker can impersonate the initiating device without any previous knowledge.",
+			"uid": "CVE-2020-26558",
+			"case_increment": 8,
+			"date_added": "2021-05-24T16:04:47.235000Z",
+			"dateupdated": "2023-07-13T13:48:14.779715Z"
+		},
+		{
+			"note": "799380",
 			"cve": " 2020-26556",
 			"description": "The authentication protocol in the Bluetooth® Mesh Profile Specification versions 1.0 and 1.0.1 is vulnerable if the AuthValue can be identified during the provisioning procedure, even if the AuthValue is selected randomly. If an attacker can identify the AuthValue used before the provisioning procedure times out, it is possible to complete the provisioning operation and obtain a NetKey.",
 			"uid": "CVE- 2020-26556",
 			"case_increment": 9,
 			"date_added": "2021-05-24T16:04:47.232425Z",
 			"dateupdated": "2023-07-13T13:48:14.774247Z"
+		},
+		{
+			"note": "799380",
+			"cve": "2020-26559",
+			"description": "The Mesh Provisioning procedure described in the Bluetooth Mesh Profile Specification versions 1.0 and 1.0.1 could allow an attacker that was provisioned without access to the AuthValue to identify the AuthValue directly without brute-forcing its value. Even when a randomly generated AuthValue with a full 128-bits of entropy is used, an attacker acquiring the Provisioner’s public key, provisioning confirmation value, and provisioning random value and providing its public key for use in the provisioning procedure will be able to directly compute the AuthValue used.",
+			"uid": "CVE-2020-26559",
+			"case_increment": 10,
+			"date_added": "2021-05-24T16:04:47.229816Z",
+			"dateupdated": "2023-07-13T13:48:14.768821Z"
+		},
+		{
+			"note": "799380",
+			"cve": "2020-26557",
+			"description": "The Bluetooth Mesh Profile Specification versions 1.0 and 1.0.1 Mesh Provisioning procedure could allow an attacker observing or taking part in the provisioning to brute force the AuthValue if has a fixed value or is selected predictably or with low entropy. If successful, an attacker may be able to identify the AuthValue and authenticate to both the Provisioner and provisioned devices, permitting a MITM attack on a future provisioning attempt with the same AuthValue.",
+			"uid": "CVE-2020-26557",
+			"case_increment": 11,
+			"date_added": "2021-05-24T16:04:47.227052Z",
+			"dateupdated": "2023-07-13T13:48:14.763112Z"
+		},
+		{
+			"note": "799380",
+			"cve": "2020-26560",
+			"description": "The Bluetooth Mesh Profile Specification versions 1.0 and 1.0.1 Mesh Provisioning procedure could allow an attacker without knowledge of the AuthValue, spoofing a device being provisioned, to use crafted responses to appear to possess the AuthValue and be issued a valid NetKey and potentially an AppKey.\r\nFor this attack to be successful, an attacking device needs to be within wireless range of a Mesh Provisioner and either spoof the identity of a device being provisioned over the air or be directly provisioned onto a subnet controlled by the provisioner. After successfully authenticating without the AuthValue, the attacker can perform any operation permitted to a node provisioned on the subnet until it is either denied access or a new subnet is formed without the attacking node present.",
+			"uid": "CVE-2020-26560",
+			"case_increment": 12,
+			"date_added": "2021-05-24T16:04:47.218887Z",
+			"dateupdated": "2023-07-13T13:48:14.756557Z"
 		}
 	],
 	"vendors": [
@@ -78,6 +128,81 @@
 			"status": "Not Affected",
 			"date_added": "2021-05-24T16:04:48.145429Z",
 			"dateupdated": "2023-07-13T13:48:17.195501Z",
+			"statement": "Android does not support Bluetooth Mesh so is not vulnerable."
+		},
+		{
+			"vul": "CVE-2020-26555",
+			"vendor": "A10 Networks",
+			"status": "Not Affected",
+			"date_added": "2021-06-23T20:17:33.157803Z",
+			"dateupdated": "2023-07-13T13:48:15.488014Z"
+		},
+		{
+			"vul": "CVE-2020-26555",
+			"vendor": "Android Open Source Project",
+			"status": "Affected",
+			"date_added": "2021-05-24T16:04:48.177284Z",
+			"dateupdated": "2023-07-13T13:48:17.253598Z",
+			"statement": "Android has assessed this issue as High severity for Android OS and will be issuing a patch for this vulnerability in an upcoming Android security bulletin."
+		},
+		{
+			"vul": "CVE-2020-26557",
+			"vendor": "A10 Networks",
+			"status": "Not Affected",
+			"date_added": "2021-06-23T20:17:33.223346Z",
+			"dateupdated": "2023-07-13T13:48:15.539295Z"
+		},
+		{
+			"vul": "CVE-2020-26557",
+			"vendor": "Android Open Source Project",
+			"status": "Not Affected",
+			"date_added": "2021-05-24T16:04:48.153655Z",
+			"dateupdated": "2023-07-13T13:48:17.208825Z",
+			"statement": "Android does not support Bluetooth Mesh so is not vulnerable."
+		},
+		{
+			"vul": "CVE-2020-26558",
+			"vendor": "A10 Networks",
+			"status": "Not Affected",
+			"date_added": "2021-06-23T20:17:33.171219Z",
+			"dateupdated": "2023-07-13T13:48:15.497879Z"
+		},
+		{
+			"vul": "CVE-2020-26558",
+			"vendor": "Android Open Source Project",
+			"status": "Affected",
+			"date_added": "2021-05-24T16:04:48.183039Z",
+			"dateupdated": "2023-07-13T13:48:17.264631Z",
+			"statement": "Android has reviewed this report and assessed this vulnerability as having impact on Android OS. We will be issuing a patch for this vulnerability in an upcoming Android security bulletin."
+		},
+		{
+			"vul": "CVE-2020-26559",
+			"vendor": "A10 Networks",
+			"status": "Not Affected",
+			"date_added": "2021-06-23T20:17:33.197083Z",
+			"dateupdated": "2023-07-13T13:48:15.518772Z"
+		},
+		{
+			"vul": "CVE-2020-26559",
+			"vendor": "Android Open Source Project",
+			"status": "Not Affected",
+			"date_added": "2021-05-24T16:04:48.159541Z",
+			"dateupdated": "2023-07-13T13:48:17.220322Z",
+			"statement": "Android does not support Bluetooth Mesh so is not vulnerable."
+		},
+		{
+			"vul": "CVE-2020-26560",
+			"vendor": "A10 Networks",
+			"status": "Not Affected",
+			"date_added": "2021-06-23T20:17:33.210110Z",
+			"dateupdated": "2023-07-13T13:48:15.529057Z"
+		},
+		{
+			"vul": "CVE-2020-26560",
+			"vendor": "Android Open Source Project",
+			"status": "Not Affected",
+			"date_added": "2021-05-24T16:04:48.165377Z",
+			"dateupdated": "2023-07-13T13:48:17.231418Z",
 			"statement": "Android does not support Bluetooth Mesh so is not vulnerable."
 		},
 		{

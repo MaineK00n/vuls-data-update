@@ -5,7 +5,7 @@
 			"content": {
 				"id": "VU#3062",
 				"title": "Cenroll ActiveX Control allows creation of arbitrary files.",
-				"description": "The ActiveX control Cenroll permits unauthorized users to create files on the local system.",
+				"description": "The ActiveX control Cenroll permits unauthorized users to create files on the local system.\n\nThe ActiveX control \"Cenroll\" (clsid: 43F8F289-7A20-11D0-8F06-00C04FC295E1), which is ordinarily marked safe-for-scripting allows callers to create files and write to the registry with the permissions of the process running the control. The Cenroll control is contained in the xenroll.dll library. Using the call Enroll.createFilePKCS10 an attacker can create a file with an arbitrary name containing the base-64-encoded contents of a PCKS#10 request which can then be submitted to a Certificate Authority for processing. Nothing restricts the name or size of the file that can be created.",
 				"references": [
 					{
 						"source": "kb.cert.org",

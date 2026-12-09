@@ -84,7 +84,7 @@ func TestFetch(t *testing.T) {
 			fixtures: "happy",
 			golden:   "happy",
 			odd:      "257161/vendors/",
-			answers:  []string{" []"},
+			answers:  []string{"\u00a0[]"},
 			retry:    1,
 		},
 		{
