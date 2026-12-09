@@ -1,8 +1,11 @@
 package list_test
 
 import (
+	"bytes"
 	"encoding/json/v2"
 	"fmt"
+	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -10,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -24,14 +28,26 @@ func TestFetch(t *testing.T) {
 	}
 	tests := []struct {
 		name     string
+		fixture  string
 		args     args
 		hasError bool
 	}{
 		{
-			name: "happy",
+			name:    "happy",
+			fixture: "happy",
 			args: args{
 				opts: []list.Option{list.WithConcurrency(1)},
 			},
+		},
+		{
+			// Served the happy list, which catching up alone would fetch
+			// whole.
+			name:    "zero concurrency",
+			fixture: "happy",
+			args: args{
+				opts: []list.Option{list.WithConcurrency(0)},
+			},
+			hasError: true,
 		},
 	}
 	for _, tt := range tests {
@@ -39,7 +55,7 @@ func TestFetch(t *testing.T) {
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch path.Base(r.URL.Path) {
 				case "search":
-					http.ServeFile(w, r, filepath.Join("testdata", "fixtures", tt.name, fmt.Sprintf("%s_%s.json", r.URL.Query().Get("page"), r.URL.Query().Get("size"))))
+					http.ServeFile(w, r, filepath.Join("testdata", "fixtures", tt.fixture, fmt.Sprintf("%s_%s.json", r.URL.Query().Get("page"), r.URL.Query().Get("size"))))
 				default:
 					http.NotFound(w, r)
 				}
@@ -65,8 +81,10 @@ func TestFetch(t *testing.T) {
 }
 
 // The goroutines page through the list in parallel, each taking every
-// concurrency-th page. Every page has to be requested exactly once: one
-// requested twice is another one never requested, and its items never written.
+// concurrency-th page. Paging has to request every page exactly once: one
+// requested twice is another one never requested, and its items never
+// written. Catching up then asks for page 0 once more, and stops there, as
+// nothing changed.
 //
 // A few pages are enough. A page going astray needs two goroutines to build
 // their URL at the same instant, which this many pages rarely does, but the
@@ -112,8 +130,12 @@ func TestFetch_concurrent(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 	for p := range pages {
-		if requested[p] != 1 {
-			t.Errorf("page %d: requested %d times, want 1", p, requested[p])
+		want := 1
+		if p == 0 {
+			want = 2
+		}
+		if requested[p] != want {
+			t.Errorf("page %d: requested %d times, want %d", p, requested[p], want)
 		}
 		if _, err := os.Stat(filepath.Join(dir, "2025", fmt.Sprintf("EUVD-2025-%d.json", 100000+p))); err != nil {
 			t.Errorf("page %d: item not written: %v", p, err)
@@ -123,7 +145,7 @@ func TestFetch_concurrent(t *testing.T) {
 
 // The list changes while a fetch pages through it: an update moves an entry
 // to the top. Every entry the list holds once the fetch is done is written,
-// as of its last update, or the fetch fails.
+// as of its last update, or the fetch warns.
 func TestFetch_shift(t *testing.T) {
 	// Pages 0 to 3, and the empty page 4 that ends paging: the first five
 	// pages served page through the list, and the ones after them catch up.
@@ -131,12 +153,20 @@ func TestFetch_shift(t *testing.T) {
 	id := func(i int) string { return fmt.Sprintf("EUVD-2025-%d", 100000+i) }
 
 	tests := []struct {
-		name     string
-		change   func(u *upstream, served int)
-		hasError bool
+		name   string
+		change func(u *upstream, served int)
+		warn   string // how a warning the fetch logs starts, in which case what it wrote is not compared
 	}{
 		{
 			name: "unchanged",
+		},
+		{
+			name: "updated on a page fetched already",
+			change: func(u *upstream, served int) {
+				if served == 1 {
+					u.update(id(10))
+				}
+			},
 		},
 		{
 			name: "updated on a page not fetched yet",
@@ -163,7 +193,8 @@ func TestFetch_shift(t *testing.T) {
 			},
 		},
 		{
-			// Catching up takes two pages, and the list shifts between them.
+			// Catching up takes two pages, and the list shifts down between
+			// them: what was last on the first is first on the second.
 			name: "updated while catching up",
 			change: func(u *upstream, served int) {
 				switch served {
@@ -177,6 +208,23 @@ func TestFetch_shift(t *testing.T) {
 			},
 		},
 		{
+			// Catching up takes three pages, and the list shifts up between
+			// the second and the third: what was first on the third is last
+			// on the second, below the first entry as written that the next
+			// catch-up finds.
+			name: "deleted while catching up",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 4:
+					for i := range 300 {
+						u.update(id(i))
+					}
+				case 7:
+					u.remove(u.entries[0].ID)
+				}
+			},
+		},
+		{
 			name: "keeps changing while catching up",
 			change: func(u *upstream, served int) {
 				if served == 1 || served > 5 {
@@ -185,7 +233,7 @@ func TestFetch_shift(t *testing.T) {
 					}
 				}
 			},
-			hasError: true,
+			warn: "EUVD List kept changing while catching up",
 		},
 		{
 			// Not through an update, so not to the top: as an order not
@@ -196,39 +244,49 @@ func TestFetch_shift(t *testing.T) {
 					u.move(id(250), 150)
 				}
 			},
-			hasError: true,
+			warn: "EUVD List entries are missing",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			u := &upstream{change: tt.change}
+			u := &upstream{sent: make(map[string]list.Item), removed: make(map[string]list.Item), change: tt.change}
 			for i := range n {
 				u.entries = append(u.entries, list.Item{ID: id(i), DateUpdated: "initial"})
 			}
 			ts := httptest.NewTestServer(t, u)
 
+			var logs bytes.Buffer
+			prev := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+			t.Cleanup(func() { slog.SetDefault(prev) })
+
 			dir := t.TempDir()
-			err := list.Fetch(list.WithHTTPClient(ts.Client()), list.WithDir(dir), list.WithWait(0))
-			switch {
-			case err != nil && !tt.hasError:
-				t.Error("unexpected error:", err)
-			case err == nil && tt.hasError:
-				t.Error("expected error has not occurred")
-			case err != nil && tt.hasError:
-				// error was expected and occurred, test passed
+			if err := list.Fetch(list.WithHTTPClient(ts.Client()), list.WithDir(dir), list.WithWait(0)); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			if tt.warn != "" {
+				if want := `level=WARN msg="` + tt.warn; !strings.Contains(logs.String(), want) {
+					t.Errorf("logs do not contain %q:\n%s", want, logs.String())
+				}
 				return
-			default:
-				want := t.TempDir()
-				u.mu.Lock()
-				defer u.mu.Unlock()
-				for _, e := range u.entries {
-					if err := util.Write(filepath.Join(want, "2025", fmt.Sprintf("%s.json", e.ID)), e); err != nil {
-						t.Fatal("unexpected error:", err)
-					}
+			}
+			if strings.Contains(logs.String(), "level=WARN") {
+				t.Errorf("unexpected warning:\n%s", logs.String())
+			}
+
+			// The list as it ends, every entry as of its last update, and
+			// the entries it lost after serving them, as served last.
+			want := t.TempDir()
+			u.mu.Lock()
+			defer u.mu.Unlock()
+			for _, e := range slices.Concat(u.entries, slices.Collect(maps.Values(u.removed))) {
+				if err := util.Write(filepath.Join(want, "2025", fmt.Sprintf("%s.json", e.ID)), e); err != nil {
+					t.Fatal("unexpected error:", err)
 				}
-				if err := utiltest.Diff(want, dir); err != nil {
-					t.Error("unexpected error:", err)
-				}
+			}
+			if err := utiltest.Diff(want, dir); err != nil {
+				t.Error("unexpected error:", err)
 			}
 		})
 	}
@@ -239,9 +297,11 @@ func TestFetch_shift(t *testing.T) {
 // it serves, as updates upstream do while a fetch pages through it.
 type upstream struct {
 	mu      sync.Mutex
-	entries []list.Item // newest dateUpdated first
-	clock   int         // counts the updates, to give each a dateUpdated of its own
-	served  int         // the pages served so far
+	entries []list.Item          // newest dateUpdated first
+	sent    map[string]list.Item // every entry served, as served last
+	removed map[string]list.Item // the entries removed after being served, as served last
+	clock   int                  // counts the updates, to give each a dateUpdated of its own
+	served  int                  // the pages served so far
 	change  func(u *upstream, served int)
 }
 
@@ -275,6 +335,9 @@ func (u *upstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
+	for _, e := range items {
+		u.sent[e.ID] = e
+	}
 
 	u.served++
 	if u.change != nil {
@@ -303,6 +366,9 @@ func (u *upstream) publish(id string) {
 
 // remove deletes an entry.
 func (u *upstream) remove(id string) {
+	if e, ok := u.sent[id]; ok {
+		u.removed[id] = e
+	}
 	i := u.index(id)
 	u.entries = slices.Delete(u.entries, i, i+1)
 }
