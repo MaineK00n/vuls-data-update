@@ -77,7 +77,7 @@ func WithLang(lang string) Option {
 
 func Extract(args string, opts ...Option) error {
 	options := &options{
-		dir:  filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "detail"),
+		dir:  filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "detail", "ja"),
 		lang: "ja",
 	}
 
