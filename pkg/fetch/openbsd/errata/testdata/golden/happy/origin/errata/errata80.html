@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang=en id=errata>
+<meta charset=utf-8>
+
+<title>OpenBSD 8.0 Errata</title>
+<meta name="description" content="the OpenBSD errata page">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" type="text/css" href="openbsd.css">
+<link rel="canonical" href="https://www.openbsd.org/errata80.html">
+
+<!--
+			IMPORTANT REMINDER
+	IF YOU ADD A NEW ERRATUM, MAIL THE PATCH TO TECH AND ANNOUNCE
+-->
+
+<h2 id=OpenBSD>
+<a href="index.html">
+<i>Open</i><b>BSD</b></a>
+8.0 Errata
+</h2>
+<hr>
+
+<nav>
+For errata on a certain release, click below:<br>
+<a href="errata20.html">2.0</a>,
+<a href="errata21.html">2.1</a>,
+<a href="errata22.html">2.2</a>,
+<a href="errata23.html">2.3</a>,
+<a href="errata24.html">2.4</a>,
+<a href="errata25.html">2.5</a>,
+<a href="errata26.html">2.6</a>,
+<a href="errata27.html">2.7</a>,
+<a href="errata28.html">2.8</a>,
+<a href="errata29.html">2.9</a>,
+<a href="errata30.html">3.0</a>,
+<a href="errata31.html">3.1</a>,
+<a href="errata32.html">3.2</a>,
+<a href="errata33.html">3.3</a>,
+<a href="errata34.html">3.4</a>,
+<a href="errata35.html">3.5</a>,
+<a href="errata36.html">3.6</a>,
+<a href="errata37.html">3.7</a>,
+<a href="errata38.html">3.8</a>,
+<a href="errata39.html">3.9</a>,
+<a href="errata40.html">4.0</a>,
+<a href="errata41.html">4.1</a>,
+<a href="errata42.html">4.2</a>,
+<a href="errata43.html">4.3</a>,
+<a href="errata44.html">4.4</a>,
+<a href="errata45.html">4.5</a>,
+<a href="errata46.html">4.6</a>,
+<a href="errata47.html">4.7</a>,
+<a href="errata48.html">4.8</a>,
+<a href="errata49.html">4.9</a>,
+<a href="errata50.html">5.0</a>,
+<a href="errata51.html">5.1</a>,
+<a href="errata52.html">5.2</a>,
+<a href="errata53.html">5.3</a>,
+<a href="errata54.html">5.4</a>,
+<a href="errata55.html">5.5</a>,
+<a href="errata56.html">5.6</a>,
+<a href="errata57.html">5.7</a>,
+<a href="errata58.html">5.8</a>,
+<a href="errata59.html">5.9</a>,
+<a href="errata60.html">6.0</a>,
+<a href="errata61.html">6.1</a>,
+<a href="errata62.html">6.2</a>,
+<a href="errata63.html">6.3</a>,
+<a href="errata64.html">6.4</a>,
+<a href="errata65.html">6.5</a>,
+<a href="errata66.html">6.6</a>,
+<a href="errata67.html">6.7</a>,
+<a href="errata68.html">6.8</a>,
+<a href="errata69.html">6.9</a>,
+<a href="errata70.html">7.0</a>,
+<a href="errata71.html">7.1</a>,
+<a href="errata72.html">7.2</a>,
+<a href="errata73.html">7.3</a>,
+<a href="errata74.html">7.4</a>,
+<a href="errata75.html">7.5</a>,
+<a href="errata76.html">7.6</a>,
+<a href="errata77.html">7.7</a>,
+<a href="errata78.html">7.8</a>,
+<a href="errata79.html">7.9</a>.
+</nav>
+
+<hr>
+
+<p>
+Patches for the OpenBSD base system are distributed as unified diffs.
+Each patch is cryptographically signed with the
+<a href="https://man.openbsd.org/OpenBSD-8.0/signify.1">signify(1)</a> tool and contains
+usage instructions.
+All the following patches are also available in one
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0.tar.gz">tar.gz file</a>
+for convenience.
+
+<p>
+Alternatively, the <a href="https://man.openbsd.org/syspatch">syspatch(8)</a>
+utility can be used to apply binary updates.
+Full binary updates are made available on the following architectures:
+amd64, i386, arm64.
+On other architectures, only machine-independent updates are produced (and
+these are exceedingly rare).
+
+<p>
+Patches for supported releases are also incorporated into the
+<a href="stable.html">-stable branch</a>, which is maintained for one year
+after release.
+
+<hr>
+
+<ul>
+
+<li id="p001_ppp">
+<strong>001: RELIABILITY FIX: October 20, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+In ppp(4), an off-by-one error could lead to an out-of-bounds write.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/001_ppp.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p002_nsd">
+<strong>002: SECURITY FIX: October 20, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Backport security fixes from nsd(8) version 4.15.3.
+CVE-2026-101337 CVE-2026-101338 CVE-2026-101339 CVE-2026-101341
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/002_nsd.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p003_aesgmac">
+<strong>003: SECURITY FIX: October 20, 2026</strong>
+&nbsp; <i>amd64 octeon</i>
+<br>
+When IPsec is used with AES-GMAC, a kernel heap overflow could be
+triggered remotely.  Only amd64 with AES-NI and octeon with crypto
+coprocessor are affected.  AES-GCM is not affected.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/003_aesgmac.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p004_video">
+<strong>004: SECURITY FIX: October 20, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Multiple bugs in video(4) could lead to use-after-free and kernel
+memory corruption.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/004_video.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p005_dbupdate">
+<strong>005: SECURITY FIX: October 23, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Add the dbupdate utility that can be used to update /etc/ssl/cert.pem
+and /usr/share/zoneinfo.
+<br>
+This erratum includes an updated /etc/ssl/cert.pem. If you require
+local overrides, place them in /etc/ssl/cert.local.pem. Running
+dbupdate(8) will prepend these overrides to the updated cert.pem.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/005_dbupdate.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p006_isakmpd">
+<strong>006: RELIABILITY FIX: November 5, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+By sending crafted IKEv1 messages, an unauthenticated remote attacker
+could crash isakmpd(8) due to a NULL pointer dereference, out-of-bounds
+memory accesses or a double free.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/006_isakmpd.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p007_xlibs">
+<strong>007: SECURITY FIX: November 5, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Multiple security issues in X.Org X client libraries.
+CVE-2026-88806 CVE-2026-88807 CVE-2026-93541 CVE-2026-93542
+CVE-2026-93543 CVE-2026-93544 CVE-2026-93545 CVE-2026-94281
+CVE-2026-94282 CVE-2026-94283 CVE-2026-94284 CVE-2026-94285
+CVE-2026-94286 CVE-2026-94287 CVE-2026-109088 CVE-2026-109089
+CVE-2026-109090
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/007_xlibs.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p008_pffq">
+<strong>008: RELIABILITY FIX: November 5, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+If pf is configured with FQ-CoDel queueing, sustained traffic
+overloading a queue could crash the kernel.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/008_pffq.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p009_unveil">
+<strong>009: RELIABILITY FIX: November 5, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+With unveil(2), an obscure filesystem use could lock the kernel.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/009_unveil.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p010_xserver">
+<strong>010: SECURITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Multiple vulnerabilities in the X server Resources, Test, Xv
+extensions and EDID Display range parsing.
+CVE-2026-109091 CVE-2026-109092 CVE-2026-109093 CVE-2026-109904
+CVE-2026-109094 CVE-2026-109095 CVE-2026-109096 CVE-2026-109903
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/010_xserver.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p011_zlib">
+<strong>011: SECURITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Fix out of bounds reads and writes as well as info leaks in zlib.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/011_zlib.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p012_syszlib">
+<strong>012: SECURITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Fix out of bounds reads and writes as well as info leaks in zlib.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/012_syszlib.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p013_libressl">
+<strong>013: RELIABILITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Fix an out of bounds read that may happen during renegotiation in
+TLSv1.2.  Fix TLS interoperability with peers sending more than 32
+signature algorithms.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/013_libressl.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p014_kbind">
+<strong>014: SECURITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Fix a local root exploit through a reference count race in the vnode
+pager that can be triggered with kbind(2).
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/014_kbind.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p015_libcasr">
+<strong>015: SECURITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Fix a buffer overflow in the libc stub DNS resolver.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/015_libcasr.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p016_tcpsack">
+<strong>016: RELIABILITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+TCP SACK packets could crash the kernel remotely.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/016_tcpsack.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p017_tcpsyn">
+<strong>017: RELIABILITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+A race in TCP syn cache could crash the kernel remotely.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/017_tcpsyn.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p018_nd6dad">
+<strong>018: SECURITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+A race in IPv6 duplicate address detection could corrupt kernel
+memory.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/018_nd6dad.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p019_wscons">
+<strong>019: SECURITY FIX: November 14, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+A local user logged in on the glass console could write out of
+bounds to kernel memory and use this to gain root privileges.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/019_wscons.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p020_xfontlibs">
+<strong>020: SECURITY FIX: November 19, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Vulnerabilities in the X server side font and encoding libraries.
+CVE-2026-109908 CVE-2026-109909 CVE-2026-109920
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/020_xfontlibs.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p021_pty">
+<strong>021: SECURITY FIX: November 19, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+TIOCSCTTY, TIOCNOTTY and TIOCSPGRP ioctl(2) calls were incorrectly
+allowed on a pty(4) master.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/021_pty.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p022_kqueue">
+<strong>022: SECURITY FIX: November 19, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+A kqueue(2) EVFILT_PROC registration could race with the exit of
+the process.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/022_kqueue.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p023_vnode">
+<strong>023: SECURITY FIX: November 26, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Advisory locks on a device could use freed memory when revoke(2)
+ran concurrently.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/023_vnode.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p024_swpgonly">
+<strong>024: RELIABILITY FIX: November 26, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+When memory was freed while it was being written to swap, the kernel
+counted it as still in swap and could panic.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/024_swpgonly.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p025_mxcsr">
+<strong>025: RELIABILITY FIX: December 3, 2026</strong>
+&nbsp; <i>amd64</i>
+<br>
+The amd64 kernel did not mask reserved MXCSR bits set with ptrace(2)
+PT_SETXSTATE.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/025_mxcsr.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p026_wsdelete">
+<strong>026: SECURITY FIX: December 3, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+In wscons(4), a screen being deleted could be deleted again, resulting
+in a use-after-free.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/026_wsdelete.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p027_sppp">
+<strong>027: SECURITY FIX: December 3, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+In sppp(4), insufficient checks of packets from the PPP peer could
+lead to an out-of-bounds write or a NULL pointer dereference.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/027_sppp.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p028_tcpqlen">
+<strong>028: RELIABILITY FIX: December 3, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+TCP did not limit the length of the reassembly queue per connection.
+Restrict its size for incoming segments.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/028_tcpqlen.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p029_tcpfinwait">
+<strong>029: RELIABILITY FIX: December 3, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+The FIN_WAIT_2 timeout of closed TCP connections was 16 hours instead
+of 10 minutes.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/029_tcpfinwait.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p030_uvmiomin">
+<strong>030: SECURITY FIX: December 3, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+The ptrace(2) PT_IO request truncated large lengths to 32 bits.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/030_uvmiomin.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p031_pfkeyunref">
+<strong>031: SECURITY FIX: December 3, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+pf(4) leaked or used a freed state key when inserting a NAT state.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/031_pfkeyunref.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p032_sysvmin">
+<strong>032: SECURITY FIX: December 10, 2026</strong>
+&nbsp; <i>alpha amd64 arm64 loongson octeon powerpc64 riscv64 sparc64</i>
+<br>
+Avoid 32 bit truncation of size values in System V IPC sysctl.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/032_sysvmin.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p033_tcpfinkeep">
+<strong>033: RELIABILITY FIX: December 10, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+TCP connections in FIN_WAIT_2 state after close(2), which userland
+cannot control anymore, were kept as long as the peer sent segments.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/033_tcpfinkeep.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p034_pfscrub">
+<strong>034: SECURITY FIX: December 10, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+Fix use-after-free in pf(4) tcp scrub rules.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/034_pfscrub.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+<li id="p035_pfafto">
+<strong>035: RELIABILITY FIX: December 10, 2026</strong>
+&nbsp; <i>All architectures</i>
+<br>
+pf(4) did not check that IPv6 extension and AH header lengths are
+within the packet.
+<br>
+<a href="https://ftp.openbsd.org/pub/OpenBSD/patches/8.0/common/035_pfafto.patch.sig">
+A source code patch exists which remedies this problem.</a>
+<p>
+
+</ul>
+
+<hr>

@@ -1,0 +1,147 @@
+package errata_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"path"
+	"path/filepath"
+	"testing"
+
+	"github.com/pkg/errors"
+
+	"github.com/MaineK00n/vuls-data-update/pkg/fetch/openbsd/errata"
+	utiltest "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/test"
+)
+
+// The fixtures are the patch tree's index and archives and the errata pages as
+// served, cut down to a few releases and a few files of each: 8.0, with its
+// patches signed and filed under common/ as every release since 5.6 has them;
+// 3.9, with unsigned patches filed under common/ or under the architecture they
+// are for; and 2.2, with a README and a binary beside its patches.
+//
+// Each case names the patch tree it is served and the errata pages apart. An
+// error case breaks one of the two and is served the other one whole, so that
+// it fails at the check it is named for or not at all.
+func TestFetch(t *testing.T) {
+	tests := []struct {
+		name     string
+		patches  string
+		errata   string
+		golden   string
+		cut      bool
+		hasError bool
+	}{
+		{
+			// 2.2's archive holds a binary, which is left out, and 3.9's an
+			// architecture directory with nothing in it. 8.1 is listed
+			// without its archive, as a release is until the archives are
+			// next built.
+			name:    "happy",
+			patches: "testdata/fixtures/happy/patches",
+			errata:  "testdata/fixtures/happy/errata",
+			golden:  "testdata/golden/happy",
+		},
+		{
+			name:    "cut off body",
+			patches: "testdata/fixtures/happy/patches",
+			errata:  "testdata/fixtures/happy/errata",
+			golden:  "testdata/golden/happy",
+			cut:     true,
+		},
+		{
+			name:     "archive not found",
+			patches:  "testdata/fixtures/archive-not-found/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
+			name:     "broken archive",
+			patches:  "testdata/fixtures/broken-archive/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
+			// 8.0.tar.gz holding 7.9/common/001_ppp.patch.sig.
+			name:     "path outside release",
+			patches:  "testdata/fixtures/path-outside-release/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
+			name:     "symlink entry",
+			patches:  "testdata/fixtures/symlink-entry/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
+			// Which FileInfo takes for a regular file holding nothing.
+			name:     "hard link entry",
+			patches:  "testdata/fixtures/hardlink-entry/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
+			name:     "no archive",
+			patches:  "testdata/fixtures/no-archive/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
+			name:     "errata page not found",
+			patches:  "testdata/fixtures/errata-page-not-found/patches",
+			errata:   "testdata/fixtures/errata-page-not-found/errata",
+			hasError: true,
+		},
+		{
+			name:     "no errata page",
+			patches:  "testdata/fixtures/no-errata-page/patches",
+			errata:   "testdata/fixtures/no-errata-page/errata",
+			hasError: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// The patch tree's index and archives are on ftp.openbsd.org, the
+			// errata pages at the root of www.openbsd.org.
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch dir, file := path.Split(r.URL.Path); dir {
+				case "/pub/OpenBSD/patches/":
+					if file == "" {
+						file = "index.html"
+					}
+					http.ServeFile(w, r, filepath.Join(tt.patches, file))
+				case "/":
+					http.ServeFile(w, r, filepath.Join(tt.errata, file))
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+
+			hc, retry := ts.Client(), 0
+			var cut *utiltest.CutBody
+			if tt.cut {
+				cut = &utiltest.CutBody{Next: hc.Transport, After: 16, Err: errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer")}
+				hc, retry = &http.Client{Transport: cut}, 1
+			}
+
+			dir := t.TempDir()
+			err := errata.Fetch(errata.WithHTTPClient(hc), errata.WithDir(dir), errata.WithRetry(retry))
+			if cut != nil && !cut.Cut() {
+				t.Error("no response was cut off")
+			}
+			switch {
+			case err != nil && !tt.hasError:
+				t.Error("unexpected error:", err)
+			case err == nil && tt.hasError:
+				t.Error("expected error has not occurred")
+			case err != nil && tt.hasError:
+				// error was expected and occurred, test passed
+				return
+			default:
+				if err := utiltest.Diff(tt.golden, dir); err != nil {
+					t.Error("unexpected error:", err)
+				}
+			}
+		})
+	}
+}

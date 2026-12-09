@@ -1,0 +1,377 @@
+// Package errata fetches the OpenBSD errata: the patches each release has
+// shipped, from the patch tree on ftp.openbsd.org, and the errata page of each
+// release on www.openbsd.org.
+//
+// The two are one source because neither is whole without the other. The
+// patch tree holds every patch as it was published, signed and with the
+// instructions for applying it, but from 5.6 on it files all of them under
+// common/: it no longer says which architectures a patch is for -- 8.0's
+// 003_aesgmac is for amd64 and octeon only -- nor whether it is a security fix
+// or a reliability fix. The errata pages say both.
+//
+// Fetch stores what it gets as served, under <dir>/origin, and reads nothing
+// out of it; that is extract's job.
+//
+//   - origin/patches/<release>/: the files of <release>.tar.gz, the archive the
+//     tree offers of each release, at the paths they have in it. One archive
+//     per release takes one request, where the tree takes one per file. Left
+//     out are the binaries releases up to 2.9 shipped beside their patches --
+//     kernels, install images, archives of X and terminfo files -- which are
+//     no patch and no text.
+//   - origin/errata/: each page errata.html links, errata20.html to the newest.
+//
+// Nothing derived from the responses is recorded -- no fetch time, no ETag, nor
+// the timestamp file beside the archives, which holds a time and no erratum --
+// so a run that finds nothing new leaves the tree as it was.
+package errata
+
+import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/PuerkitoBio/goquery"
+	"github.com/pkg/errors"
+
+	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
+	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
+	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
+)
+
+const (
+	patchesURL = "https://ftp.openbsd.org/pub/OpenBSD/patches/"
+	siteURL    = "https://www.openbsd.org/"
+)
+
+var (
+	// archivePattern is a release's archive as the patch tree's index links
+	// it, capturing the release: "8.0.tar.gz".
+	archivePattern = regexp.MustCompile(`^([0-9]+\.[0-9]+)\.tar\.gz$`)
+
+	// releaseDirPattern is a release's directory as the patch tree's index
+	// links it, capturing the release: "8.0/".
+	releaseDirPattern = regexp.MustCompile(`^([0-9]+\.[0-9]+)/$`)
+
+	// pagePattern is a release's errata page as errata.html links it:
+	// "errata80.html".
+	pagePattern = regexp.MustCompile(`^errata[0-9]+\.html$`)
+)
+
+// binarySniffLen is how much of a file isBinary looks at, as much as git does.
+const binarySniffLen = 8000
+
+type options struct {
+	dir   string
+	retry int
+
+	// httpClient is only ever set by WithHTTPClient, which lives in
+	// export_test.go and is therefore absent from the production build.
+	httpClient *http.Client
+}
+
+type Option interface {
+	apply(*options)
+}
+
+type dirOption string
+
+func (d dirOption) apply(opts *options) {
+	opts.dir = string(d)
+}
+
+func WithDir(dir string) Option {
+	return dirOption(dir)
+}
+
+type retryOption int
+
+func (r retryOption) apply(opts *options) {
+	opts.retry = int(r)
+}
+
+func WithRetry(retry int) Option {
+	return retryOption(retry)
+}
+
+func Fetch(opts ...Option) error {
+	options := &options{
+		dir:   filepath.Join(util.CacheDir(), "fetch", "openbsd", "errata"),
+		retry: 3,
+	}
+
+	for _, o := range opts {
+		o.apply(options)
+	}
+
+	if err := util.RemoveAll(options.dir); err != nil {
+		return errors.Wrapf(err, "remove %s", options.dir)
+	}
+
+	// Every body here is a page or a release's archive, 2.3's the largest at
+	// about 11 MB, small enough to be read whole first, which has one cut off
+	// partway asked for again like a request that got no response.
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(options.httpClient)))
+
+	if err := options.fetchPatches(client); err != nil {
+		return errors.Wrap(err, "fetch patches")
+	}
+
+	if err := options.fetchErrata(client); err != nil {
+		return errors.Wrap(err, "fetch errata")
+	}
+
+	// Each section is required, and not each release: a release is in the
+	// tree from the day it ships, before it has an erratum to put in it.
+	if err := util.EnsureWritten(options.dir, util.WithRequire(filepath.Join("origin", "patches"), filepath.Join("origin", "errata"))); err != nil {
+		return errors.Wrapf(err, "ensure written %s", options.dir)
+	}
+
+	return nil
+}
+
+// fetchPatches stores the files of every release archive the patch tree's
+// index links.
+func (opts options) fetchPatches(client *utilhttp.Client) error {
+	releases, err := listReleases(client)
+	if err != nil {
+		return errors.Wrap(err, "list releases")
+	}
+
+	for _, r := range releases {
+		slog.Info("Fetch OpenBSD Patches", slog.String("release", r))
+		if err := opts.fetchArchive(client, r); err != nil {
+			return errors.Wrapf(err, "fetch %s.tar.gz", r)
+		}
+	}
+
+	return nil
+}
+
+// listReleases reads the releases off the patch tree's index, by the archive
+// each has. A release directory without one is skipped with a warning: the
+// archives are built together, every one of them in the same minute, so a
+// release added since they were last built has its directory and not yet its
+// archive.
+func listReleases(client *utilhttp.Client) ([]string, error) {
+	bs, err := get(client, patchesURL)
+	if err != nil {
+		return nil, errors.Wrap(err, "get index")
+	}
+
+	d, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
+	if err != nil {
+		return nil, errors.Wrap(err, "parse as html")
+	}
+
+	var releases, dirs []string
+	d.Find("a[href]").Each(func(_ int, s *goquery.Selection) {
+		href, _ := s.Attr("href")
+		if m := archivePattern.FindStringSubmatch(href); m != nil {
+			releases = append(releases, m[1])
+			return
+		}
+		if m := releaseDirPattern.FindStringSubmatch(href); m != nil {
+			dirs = append(dirs, m[1])
+		}
+	})
+	if len(releases) == 0 {
+		return nil, errors.Errorf("unexpected index. expected: %q, actual: %q", "links to <release>.tar.gz", "none")
+	}
+
+	for _, dir := range dirs {
+		if !slices.Contains(releases, dir) {
+			slog.Warn("Skip a release without its archive", slog.String("release", dir))
+		}
+	}
+
+	return releases, nil
+}
+
+// fetchArchive stores the files of release's archive under
+// origin/patches/<release>, leaving out the binaries.
+func (opts options) fetchArchive(client *utilhttp.Client, release string) error {
+	u, err := url.JoinPath(patchesURL, fmt.Sprintf("%s.tar.gz", release))
+	if err != nil {
+		return errors.Wrap(err, "join url path")
+	}
+
+	bs, err := get(client, u)
+	if err != nil {
+		return errors.Wrapf(err, "get %s", u)
+	}
+
+	gr, err := gzip.NewReader(bytes.NewReader(bs))
+	if err != nil {
+		return errors.Wrap(err, "create gzip reader")
+	}
+	defer gr.Close()
+
+	root := filepath.Join(opts.dir, "origin", "patches", release)
+
+	tr := tar.NewReader(gr)
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return errors.Wrap(err, "next tar reader")
+		}
+
+		// The type is read off the flag and not off FileInfo, which takes a
+		// hard link for a regular file, one that holds nothing.
+		switch hdr.Typeflag {
+		case tar.TypeDir:
+			continue
+		case tar.TypeReg:
+		default:
+			return errors.Errorf("unexpected type flag of %s. expected: %q, actual: %q", hdr.Name, []string{string(tar.TypeReg), string(tar.TypeDir)}, string(hdr.Typeflag))
+		}
+
+		// Every path in an archive starts with its release, as in
+		// "8.0/common/001_ppp.patch.sig". The rest of it is joined under the
+		// release's root, and has to stay there.
+		name, ok := strings.CutPrefix(hdr.Name, fmt.Sprintf("%s/", release))
+		if !ok {
+			return errors.Errorf("unexpected path. expected: %q, actual: %q", fmt.Sprintf("%s/...", release), hdr.Name)
+		}
+
+		content, err := io.ReadAll(tr)
+		if err != nil {
+			return errors.Wrapf(err, "read %s", hdr.Name)
+		}
+
+		if isBinary(content) {
+			slog.Info("Skip a binary file", slog.String("release", release), slog.String("path", hdr.Name), slog.Int("size", len(content)))
+			continue
+		}
+
+		p, err := utilfilepath.Join(root, name)
+		if err != nil {
+			return errors.Wrap(err, "join")
+		}
+
+		if err := write(p, content); err != nil {
+			return errors.Wrapf(err, "write %s", p)
+		}
+	}
+
+	return nil
+}
+
+// fetchErrata stores each errata page errata.html links under origin/errata.
+func (opts options) fetchErrata(client *utilhttp.Client) error {
+	pages, err := listPages(client)
+	if err != nil {
+		return errors.Wrap(err, "list pages")
+	}
+
+	for _, page := range pages {
+		slog.Info("Fetch OpenBSD Errata", slog.String("page", page))
+
+		u, err := url.JoinPath(siteURL, page)
+		if err != nil {
+			return errors.Wrap(err, "join url path")
+		}
+
+		bs, err := get(client, u)
+		if err != nil {
+			return errors.Wrapf(err, "get %s", u)
+		}
+
+		p, err := utilfilepath.Join(opts.dir, "origin", "errata", page)
+		if err != nil {
+			return errors.Wrap(err, "join")
+		}
+
+		if err := write(p, bs); err != nil {
+			return errors.Wrapf(err, "write %s", p)
+		}
+	}
+
+	return nil
+}
+
+// listPages reads the errata pages off errata.html, which links one per
+// release, errata20.html to the newest.
+func listPages(client *utilhttp.Client) ([]string, error) {
+	u, err := url.JoinPath(siteURL, "errata.html")
+	if err != nil {
+		return nil, errors.Wrap(err, "join url path")
+	}
+
+	bs, err := get(client, u)
+	if err != nil {
+		return nil, errors.Wrapf(err, "get %s", u)
+	}
+
+	d, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
+	if err != nil {
+		return nil, errors.Wrap(err, "parse as html")
+	}
+
+	var pages []string
+	d.Find("a[href]").Each(func(_ int, s *goquery.Selection) {
+		href, _ := s.Attr("href")
+		if pagePattern.MatchString(href) && !slices.Contains(pages, href) {
+			pages = append(pages, href)
+		}
+	})
+	if len(pages) == 0 {
+		return nil, errors.Errorf("unexpected errata.html. expected: %q, actual: %q", "links to errata<release>.html", "none")
+	}
+
+	return pages, nil
+}
+
+// get returns the body of the 200 response to a GET of u.
+func get(client *utilhttp.Client, u string) ([]byte, error) {
+	resp, err := client.Get(u)
+	if err != nil {
+		return nil, errors.Wrap(err, "fetch")
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		return nil, errors.Errorf("error response with status code %d", resp.StatusCode)
+	}
+
+	bs, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, errors.Wrap(err, "read response body")
+	}
+
+	return bs, nil
+}
+
+// isBinary reports whether content is a binary rather than text, by the test
+// git applies: a NUL byte among the first 8000 bytes. A patch, a README and a
+// source file have none; the kernels and the compressed archives of the early
+// releases have one within their first few bytes.
+func isBinary(content []byte) bool {
+	return bytes.IndexByte(content[:min(len(content), binarySniffLen)], 0) >= 0
+}
+
+// write stores content at path as it is.
+func write(path string, content []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), os.ModePerm); err != nil {
+		return errors.Wrapf(err, "mkdir %s", filepath.Dir(path))
+	}
+
+	if err := os.WriteFile(path, content, 0666); err != nil {
+		return errors.Wrapf(err, "write %s", path)
+	}
+
+	return nil
+}
