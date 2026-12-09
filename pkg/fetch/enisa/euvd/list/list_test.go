@@ -147,8 +147,9 @@ func TestFetch_concurrent(t *testing.T) {
 // to the top. Every entry the list holds once the fetch is done is written,
 // as of its last update, or the fetch warns.
 func TestFetch_shift(t *testing.T) {
-	// Pages 0 to 3, and the empty page 4 that ends paging: the first five
-	// pages served page through the list, and the ones after them catch up.
+	// Pages 0 to 3, and the empty page 4 that ends paging. Paging with one
+	// goroutine, the first five pages served page through the list, and the
+	// ones after them catch up.
 	const n = 350
 	id := func(i int) string { return fmt.Sprintf("EUVD-2025-%d", 100000+i) }
 
@@ -261,7 +262,7 @@ func TestFetch_shift(t *testing.T) {
 			t.Cleanup(func() { slog.SetDefault(prev) })
 
 			dir := t.TempDir()
-			if err := list.Fetch(list.WithHTTPClient(ts.Client()), list.WithDir(dir), list.WithWait(0)); err != nil {
+			if err := list.Fetch(list.WithHTTPClient(ts.Client()), list.WithDir(dir), list.WithConcurrency(1), list.WithWait(0)); err != nil {
 				t.Fatal("unexpected error:", err)
 			}
 
