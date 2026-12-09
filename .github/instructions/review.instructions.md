@@ -33,11 +33,12 @@ applyTo: "**"
 
 ### Code Idioms
 - Pre-allocate slices: `make([]T, 0, len(x))` — not `var s []T` when capacity is known
-- Avoid `*[]T` (pointer to slice) — pass by value and return
+- Avoid `*[]T` (pointer to slice) — pass by value and return. A struct field that keeps a source's `null` apart from `[]` (see go-code, JSON Field Tags) is not this case
 - Use `strings.Contains` over regex for simple checks
 - Use `switch` over `if-else` chains for type dispatching
 - Fill default directory in options: `dir: filepath.Join(util.CacheDir(), "extract", "<domain>", "<name>")`
 - Add `omitempty` on optional string/slice/map/pointer fields; use `omitzero` on struct and `time.Time` fields
+  - Exception: a fetcher keeping absent, `null` and `""` apart uses pointers without an omit option and `optional.Value[T]` with `omitzero` instead (see go-code, JSON Field Tags). Don't flag the missing `omitempty` there
 - Sort `maps.Keys()` / `slices.Collect()` results when output is logged, cached, or compared
 - Flag **unnecessary sorts**: sorting is justified only when downstream logic requires order or the data is emitted to humans/goldens. Sorting right before feeding into `util.Write` (which calls `Sort()`) or before a single unordered loop is waste.
 - **Consistency with surrounding code**: new logic should match existing patterns in sibling packages (other fetchers/extractors in the same domain). Divergence without a clear reason is a review finding.

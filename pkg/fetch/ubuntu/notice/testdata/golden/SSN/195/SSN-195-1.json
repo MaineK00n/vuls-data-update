@@ -1,0 +1,113 @@
+{
+	"cves": [
+		{
+			"id": "CVE-2025-53643",
+			"notices_ids": [
+				"SSN-195-1"
+			]
+		}
+	],
+	"cves_ids": [
+		"CVE-2025-53643"
+	],
+	"description": "It was discovered that AIOHTTP was vulnerable to a request smuggling\nattack, due to not parsing trailer sections of an HTTP request. A remote\nattacker could possibly use this issue to bypass certain firewalls or\nproxy protections.\n",
+	"id": "SSN-195-1",
+	"instructions": "In general, updating the software with pip will make all the necessary\nchanges.",
+	"is_hidden": true,
+	"published": "2025-08-26T02:33:55.512660",
+	"references": [],
+	"related_notices": [],
+	"release_packages": {
+		"jammy": [
+			{
+				"channel": "3.10.10",
+				"description": "HTTP client/server framework",
+				"is_source": true,
+				"is_visible": true,
+				"name": "aiohttp",
+				"package_type": "python",
+				"pocket": "soss",
+				"source_link": null,
+				"version": "3.10.10+soss.3",
+				"version_link": null
+			},
+			{
+				"channel": "3.10.1",
+				"description": "HTTP client/server framework",
+				"is_source": true,
+				"is_visible": true,
+				"name": "aiohttp",
+				"package_type": "python",
+				"pocket": "soss",
+				"source_link": null,
+				"version": "3.10.1+soss.2",
+				"version_link": null
+			},
+			{
+				"channel": "3.10.5",
+				"description": "HTTP client/server framework",
+				"is_source": true,
+				"is_visible": true,
+				"name": "aiohttp",
+				"package_type": "python",
+				"pocket": "soss",
+				"source_link": null,
+				"version": "3.10.5+soss.2",
+				"version_link": null
+			}
+		],
+		"noble": [
+			{
+				"channel": "3.11.13",
+				"description": "HTTP client/server framework",
+				"is_source": true,
+				"is_visible": true,
+				"name": "aiohttp",
+				"package_type": "python",
+				"pocket": "soss",
+				"source_link": null,
+				"version": "3.11.13+soss.1",
+				"version_link": null
+			},
+			{
+				"channel": "3.11.12",
+				"description": "HTTP client/server framework",
+				"is_source": true,
+				"is_visible": true,
+				"name": "aiohttp",
+				"package_type": "python",
+				"pocket": "soss",
+				"source_link": null,
+				"version": "3.11.12+soss.1",
+				"version_link": null
+			},
+			{
+				"channel": "3.11.11",
+				"description": "HTTP client/server framework",
+				"is_source": true,
+				"is_visible": true,
+				"name": "aiohttp",
+				"package_type": "python",
+				"pocket": "soss",
+				"source_link": null,
+				"version": "3.11.11+soss.1",
+				"version_link": null
+			}
+		]
+	},
+	"releases": [
+		{
+			"codename": "noble",
+			"support_tag": "LTS",
+			"version": "24.04"
+		},
+		{
+			"codename": "jammy",
+			"support_tag": "LTS",
+			"version": "22.04"
+		}
+	],
+	"summary": "AIOHTTP could allow unintended access to network services.",
+	"title": "AIOHTTP vulnerability",
+	"type": ""
+}

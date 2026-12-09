@@ -6,10 +6,12 @@ import "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/types/optional"
 // (https://github.com/canonical/ubuntu-com-security-api/blob/main/webapp/schemas.py),
 // and are meant to write a notice back as the API gave it.
 //
-// The API writes every field of a notice, so a field it allows to be null is
-// a pointer without omitzero. A package of release_packages is a stored JSON
-// object whose members other than name, version and is_source may be absent,
-// null or set, so they are optional.Values tagged omitzero.
+// The API writes every field of a notice, so a field whose column upstream
+// allows to be null (models.Notice) is a pointer without omitzero: null stays
+// null and "" stays "". A package of release_packages is a stored JSON object:
+// name, version and is_source are required by the import schema, which every
+// notice comes in through, while its other members may be absent, null or
+// set, so they are optional.Values tagged omitzero.
 
 type response struct {
 	Notices      []Notice `json:"notices"`
@@ -19,20 +21,20 @@ type response struct {
 }
 
 type Notice struct {
-	Cves            []CVE                       `json:"cves"`
-	CvesIds         []string                    `json:"cves_ids"`
-	Description     *string                     `json:"description"`
-	ID              string                      `json:"id"`
-	Instructions    string                      `json:"instructions"`
-	IsHidden        bool                        `json:"is_hidden"`
-	Published       string                      `json:"published"`
-	References      []string                    `json:"references"`
-	RelatedNotices  []string                    `json:"related_notices"`
-	ReleasePackages map[string][]ReleasePackage `json:"release_packages"`
-	Releases        []Release                   `json:"releases"`
-	Summary         string                      `json:"summary"`
-	Title           string                      `json:"title"`
-	Type            string                      `json:"type"`
+	Cves            []CVE                        `json:"cves"`
+	CvesIds         []string                     `json:"cves_ids"`
+	Description     *string                      `json:"description"`
+	ID              string                       `json:"id"`
+	Instructions    *string                      `json:"instructions"`
+	IsHidden        bool                         `json:"is_hidden"`
+	Published       *string                      `json:"published"`
+	References      *[]string                    `json:"references"`
+	RelatedNotices  []string                     `json:"related_notices"`
+	ReleasePackages *map[string][]ReleasePackage `json:"release_packages"`
+	Releases        []Release                    `json:"releases"`
+	Summary         *string                      `json:"summary"`
+	Title           *string                      `json:"title"`
+	Type            string                       `json:"type"`
 }
 
 type CVE struct {
