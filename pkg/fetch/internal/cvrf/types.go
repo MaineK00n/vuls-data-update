@@ -11,9 +11,10 @@
 // namespace of the root element, kept in XMLName, tells which version the
 // document declares.
 //
-// What a source writes against the specification is kept as well, in the
-// fields commented with the source's name, so that the raw data holds what
-// upstream wrote.
+// The types hold the specification alone. What a source writes against it is
+// kept by the fetcher of that source, in types of its own that embed these,
+// in fields commented with the source's name, so that the raw data still holds
+// what upstream wrote.
 //
 // The JSON names are the XML names in snake case, with the name of an element
 // that repeats for the slice that holds it. The text of an element is text,
@@ -136,12 +137,9 @@ type ProductTree struct {
 type Branch struct {
 	Type string `xml:"Type,attr" json:"type,omitempty"` // enum: Vendor, Product Family, Product Name, Product Version, Patch Level, Service Pack, Architecture, Language, Legacy, Specification, Host Name, Realm, Resource
 	Name string `xml:"Name,attr" json:"name,omitempty"`
-	// CVRF gives a branch either one FullProductName or branches. SUSE: the
-	// CVE documents list every build of a cloud image in the Product Name
-	// branch of the image (SLES 15 SP4 CHOST Images for Amazon EC2), one
-	// FullProductName each.
-	FullProductName []FullProductName `xml:"FullProductName" json:"full_product_name,omitempty"`
-	Branch          []Branch          `xml:"Branch" json:"branch,omitempty"`
+	// CVRF gives a branch either one FullProductName or branches.
+	FullProductName *FullProductName `xml:"FullProductName" json:"full_product_name,omitempty"`
+	Branch          []Branch         `xml:"Branch" json:"branch,omitempty"`
 }
 
 type FullProductName struct {
@@ -230,9 +228,7 @@ type Threat struct {
 type CVSSScoreSets struct {
 	ScoreSetV2 []ScoreSetV2 `xml:"ScoreSetV2" json:"score_set_v2,omitempty"` // CVRF 1.2
 	ScoreSetV3 []ScoreSetV3 `xml:"ScoreSetV3" json:"score_set_v3,omitempty"` // CVRF 1.2
-	// CVRF 1.1. SUSE: the image advisories (SUSE-IU) write it in documents
-	// that declare 1.2, with CVSS v2 vectors.
-	ScoreSet []ScoreSet `xml:"ScoreSet" json:"score_set,omitempty"`
+	ScoreSet   []ScoreSet   `xml:"ScoreSet" json:"score_set,omitempty"`      // CVRF 1.1
 }
 
 type ScoreSetV2 struct {

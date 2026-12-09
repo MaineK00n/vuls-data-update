@@ -99,3724 +99,2980 @@
 					{
 						"type": "Product Name",
 						"name": "Public Cloud Image google/sles-15-sp1-chost-byos-v20210202",
-						"full_product_name": [
-							{
-								"product_id": "Public Cloud Image google/sles-15-sp1-chost-byos-v20210202",
-								"text": "Public Cloud Image google/sles-15-sp1-chost-byos-v20210202"
-							}
-						]
+						"full_product_name": {
+							"product_id": "Public Cloud Image google/sles-15-sp1-chost-byos-v20210202",
+							"text": "Public Cloud Image google/sles-15-sp1-chost-byos-v20210202"
+						}
 					}
 				]
 			},
 			{
 				"type": "Product Version",
 				"name": "SUSEConnect-0.3.29-7.18.2",
-				"full_product_name": [
-					{
-						"product_id": "SUSEConnect-0.3.29-7.18.2",
-						"text": "SUSEConnect-0.3.29-7.18.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "SUSEConnect-0.3.29-7.18.2",
+					"text": "SUSEConnect-0.3.29-7.18.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "aaa_base-84.87+git20180409.04c9dae-3.45.1",
-				"full_product_name": [
-					{
-						"product_id": "aaa_base-84.87+git20180409.04c9dae-3.45.1",
-						"text": "aaa_base-84.87+git20180409.04c9dae-3.45.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "aaa_base-84.87+git20180409.04c9dae-3.45.1",
+					"text": "aaa_base-84.87+git20180409.04c9dae-3.45.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "apparmor-parser-2.12.3-7.20.1",
-				"full_product_name": [
-					{
-						"product_id": "apparmor-parser-2.12.3-7.20.1",
-						"text": "apparmor-parser-2.12.3-7.20.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "apparmor-parser-2.12.3-7.20.1",
+					"text": "apparmor-parser-2.12.3-7.20.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "audit-2.8.1-5.5.2",
-				"full_product_name": [
-					{
-						"product_id": "audit-2.8.1-5.5.2",
-						"text": "audit-2.8.1-5.5.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "audit-2.8.1-5.5.2",
+					"text": "audit-2.8.1-5.5.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "bash-4.4-9.10.1",
-				"full_product_name": [
-					{
-						"product_id": "bash-4.4-9.10.1",
-						"text": "bash-4.4-9.10.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bash-4.4-9.10.1",
+					"text": "bash-4.4-9.10.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "bind-utils-9.16.6-12.38.1",
-				"full_product_name": [
-					{
-						"product_id": "bind-utils-9.16.6-12.38.1",
-						"text": "bind-utils-9.16.6-12.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bind-utils-9.16.6-12.38.1",
+					"text": "bind-utils-9.16.6-12.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "blog-2.18-4.11",
-				"full_product_name": [
-					{
-						"product_id": "blog-2.18-4.11",
-						"text": "blog-2.18-4.11"
-					}
-				]
+				"full_product_name": {
+					"product_id": "blog-2.18-4.11",
+					"text": "blog-2.18-4.11"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "boost-license1_66_0-1.66.0-5.3.1",
-				"full_product_name": [
-					{
-						"product_id": "boost-license1_66_0-1.66.0-5.3.1",
-						"text": "boost-license1_66_0-1.66.0-5.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "boost-license1_66_0-1.66.0-5.3.1",
+					"text": "boost-license1_66_0-1.66.0-5.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "btrfsmaintenance-0.4.2-1.11",
-				"full_product_name": [
-					{
-						"product_id": "btrfsmaintenance-0.4.2-1.11",
-						"text": "btrfsmaintenance-0.4.2-1.11"
-					}
-				]
+				"full_product_name": {
+					"product_id": "btrfsmaintenance-0.4.2-1.11",
+					"text": "btrfsmaintenance-0.4.2-1.11"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "btrfsprogs-4.19.1-8.6.2",
-				"full_product_name": [
-					{
-						"product_id": "btrfsprogs-4.19.1-8.6.2",
-						"text": "btrfsprogs-4.19.1-8.6.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "btrfsprogs-4.19.1-8.6.2",
+					"text": "btrfsprogs-4.19.1-8.6.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "btrfsprogs-udev-rules-4.19.1-8.6.2",
-				"full_product_name": [
-					{
-						"product_id": "btrfsprogs-udev-rules-4.19.1-8.6.2",
-						"text": "btrfsprogs-udev-rules-4.19.1-8.6.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "btrfsprogs-udev-rules-4.19.1-8.6.2",
+					"text": "btrfsprogs-udev-rules-4.19.1-8.6.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "ca-certificates-2+git20170807.10b2785-7.3.3",
-				"full_product_name": [
-					{
-						"product_id": "ca-certificates-2+git20170807.10b2785-7.3.3",
-						"text": "ca-certificates-2+git20170807.10b2785-7.3.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "ca-certificates-2+git20170807.10b2785-7.3.3",
+					"text": "ca-certificates-2+git20170807.10b2785-7.3.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "ca-certificates-mozilla-2.44-4.29.1",
-				"full_product_name": [
-					{
-						"product_id": "ca-certificates-mozilla-2.44-4.29.1",
-						"text": "ca-certificates-mozilla-2.44-4.29.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "ca-certificates-mozilla-2.44-4.29.1",
+					"text": "ca-certificates-mozilla-2.44-4.29.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "catatonit-0.1.5-3.3.2",
-				"full_product_name": [
-					{
-						"product_id": "catatonit-0.1.5-3.3.2",
-						"text": "catatonit-0.1.5-3.3.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "catatonit-0.1.5-3.3.2",
+					"text": "catatonit-0.1.5-3.3.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "chrony-3.2-9.18.1",
-				"full_product_name": [
-					{
-						"product_id": "chrony-3.2-9.18.1",
-						"text": "chrony-3.2-9.18.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "chrony-3.2-9.18.1",
+					"text": "chrony-3.2-9.18.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "chrony-pool-suse-3.2-9.18.1",
-				"full_product_name": [
-					{
-						"product_id": "chrony-pool-suse-3.2-9.18.1",
-						"text": "chrony-pool-suse-3.2-9.18.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "chrony-pool-suse-3.2-9.18.1",
+					"text": "chrony-pool-suse-3.2-9.18.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "cifs-utils-6.9-5.6.1",
-				"full_product_name": [
-					{
-						"product_id": "cifs-utils-6.9-5.6.1",
-						"text": "cifs-utils-6.9-5.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "cifs-utils-6.9-5.6.1",
+					"text": "cifs-utils-6.9-5.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "conntrack-tools-1.4.4-1.29",
-				"full_product_name": [
-					{
-						"product_id": "conntrack-tools-1.4.4-1.29",
-						"text": "conntrack-tools-1.4.4-1.29"
-					}
-				]
+				"full_product_name": {
+					"product_id": "conntrack-tools-1.4.4-1.29",
+					"text": "conntrack-tools-1.4.4-1.29"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "containerd-1.2.13-5.22.2",
-				"full_product_name": [
-					{
-						"product_id": "containerd-1.2.13-5.22.2",
-						"text": "containerd-1.2.13-5.22.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "containerd-1.2.13-5.22.2",
+					"text": "containerd-1.2.13-5.22.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "containerd-ctr-1.2.13-5.22.2",
-				"full_product_name": [
-					{
-						"product_id": "containerd-ctr-1.2.13-5.22.2",
-						"text": "containerd-ctr-1.2.13-5.22.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "containerd-ctr-1.2.13-5.22.2",
+					"text": "containerd-ctr-1.2.13-5.22.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "coreutils-8.29-2.12",
-				"full_product_name": [
-					{
-						"product_id": "coreutils-8.29-2.12",
-						"text": "coreutils-8.29-2.12"
-					}
-				]
+				"full_product_name": {
+					"product_id": "coreutils-8.29-2.12",
+					"text": "coreutils-8.29-2.12"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "cpio-2.12-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "cpio-2.12-3.3.1",
-						"text": "cpio-2.12-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "cpio-2.12-3.3.1",
+					"text": "cpio-2.12-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "cpupower-4.19-6.8.1",
-				"full_product_name": [
-					{
-						"product_id": "cpupower-4.19-6.8.1",
-						"text": "cpupower-4.19-6.8.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "cpupower-4.19-6.8.1",
+					"text": "cpupower-4.19-6.8.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "cracklib-2.9.6-2.21",
-				"full_product_name": [
-					{
-						"product_id": "cracklib-2.9.6-2.21",
-						"text": "cracklib-2.9.6-2.21"
-					}
-				]
+				"full_product_name": {
+					"product_id": "cracklib-2.9.6-2.21",
+					"text": "cracklib-2.9.6-2.21"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "cracklib-dict-small-2.9.6-2.21",
-				"full_product_name": [
-					{
-						"product_id": "cracklib-dict-small-2.9.6-2.21",
-						"text": "cracklib-dict-small-2.9.6-2.21"
-					}
-				]
+				"full_product_name": {
+					"product_id": "cracklib-dict-small-2.9.6-2.21",
+					"text": "cracklib-dict-small-2.9.6-2.21"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "cups-config-2.2.7-3.20.1",
-				"full_product_name": [
-					{
-						"product_id": "cups-config-2.2.7-3.20.1",
-						"text": "cups-config-2.2.7-3.20.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "cups-config-2.2.7-3.20.1",
+					"text": "cups-config-2.2.7-3.20.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "curl-7.60.0-3.35.1",
-				"full_product_name": [
-					{
-						"product_id": "curl-7.60.0-3.35.1",
-						"text": "curl-7.60.0-3.35.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "curl-7.60.0-3.35.1",
+					"text": "curl-7.60.0-3.35.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "dbus-1-1.12.2-8.3.1",
-				"full_product_name": [
-					{
-						"product_id": "dbus-1-1.12.2-8.3.1",
-						"text": "dbus-1-1.12.2-8.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "dbus-1-1.12.2-8.3.1",
+					"text": "dbus-1-1.12.2-8.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "device-mapper-1.02.149-12.37.1",
-				"full_product_name": [
-					{
-						"product_id": "device-mapper-1.02.149-12.37.1",
-						"text": "device-mapper-1.02.149-12.37.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "device-mapper-1.02.149-12.37.1",
+					"text": "device-mapper-1.02.149-12.37.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "diffutils-3.6-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "diffutils-3.6-4.3.1",
-						"text": "diffutils-3.6-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "diffutils-3.6-4.3.1",
+					"text": "diffutils-3.6-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "dmidecode-3.2-9.11.1",
-				"full_product_name": [
-					{
-						"product_id": "dmidecode-3.2-9.11.1",
-						"text": "dmidecode-3.2-9.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "dmidecode-3.2-9.11.1",
+					"text": "dmidecode-3.2-9.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "docker-19.03.11_ce-6.34.2",
-				"full_product_name": [
-					{
-						"product_id": "docker-19.03.11_ce-6.34.2",
-						"text": "docker-19.03.11_ce-6.34.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "docker-19.03.11_ce-6.34.2",
+					"text": "docker-19.03.11_ce-6.34.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "docker-img-store-setup-1.0.1-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "docker-img-store-setup-1.0.1-3.3.1",
-						"text": "docker-img-store-setup-1.0.1-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "docker-img-store-setup-1.0.1-3.3.1",
+					"text": "docker-img-store-setup-1.0.1-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "docker-libnetwork-0.7.0.1+gitr2902_153d0769a118-4.21.2",
-				"full_product_name": [
-					{
-						"product_id": "docker-libnetwork-0.7.0.1+gitr2902_153d0769a118-4.21.2",
-						"text": "docker-libnetwork-0.7.0.1+gitr2902_153d0769a118-4.21.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "docker-libnetwork-0.7.0.1+gitr2902_153d0769a118-4.21.2",
+					"text": "docker-libnetwork-0.7.0.1+gitr2902_153d0769a118-4.21.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "docker-runc-1.0.0rc10+gitr3981_dc9208a3303f-6.38.2",
-				"full_product_name": [
-					{
-						"product_id": "docker-runc-1.0.0rc10+gitr3981_dc9208a3303f-6.38.2",
-						"text": "docker-runc-1.0.0rc10+gitr3981_dc9208a3303f-6.38.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "docker-runc-1.0.0rc10+gitr3981_dc9208a3303f-6.38.2",
+					"text": "docker-runc-1.0.0rc10+gitr3981_dc9208a3303f-6.38.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "dosfstools-4.1-1.39",
-				"full_product_name": [
-					{
-						"product_id": "dosfstools-4.1-1.39",
-						"text": "dosfstools-4.1-1.39"
-					}
-				]
+				"full_product_name": {
+					"product_id": "dosfstools-4.1-1.39",
+					"text": "dosfstools-4.1-1.39"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "dracut-44.2-18.70.1",
-				"full_product_name": [
-					{
-						"product_id": "dracut-44.2-18.70.1",
-						"text": "dracut-44.2-18.70.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "dracut-44.2-18.70.1",
+					"text": "dracut-44.2-18.70.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "e2fsprogs-1.43.8-4.23.1",
-				"full_product_name": [
-					{
-						"product_id": "e2fsprogs-1.43.8-4.23.1",
-						"text": "e2fsprogs-1.43.8-4.23.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "e2fsprogs-1.43.8-4.23.1",
+					"text": "e2fsprogs-1.43.8-4.23.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "efibootmgr-14-2.8",
-				"full_product_name": [
-					{
-						"product_id": "efibootmgr-14-2.8",
-						"text": "efibootmgr-14-2.8"
-					}
-				]
+				"full_product_name": {
+					"product_id": "efibootmgr-14-2.8",
+					"text": "efibootmgr-14-2.8"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "elfutils-0.168-4.5.3",
-				"full_product_name": [
-					{
-						"product_id": "elfutils-0.168-4.5.3",
-						"text": "elfutils-0.168-4.5.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "elfutils-0.168-4.5.3",
+					"text": "elfutils-0.168-4.5.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "fcoe-utils-1.0.32-1.41",
-				"full_product_name": [
-					{
-						"product_id": "fcoe-utils-1.0.32-1.41",
-						"text": "fcoe-utils-1.0.32-1.41"
-					}
-				]
+				"full_product_name": {
+					"product_id": "fcoe-utils-1.0.32-1.41",
+					"text": "fcoe-utils-1.0.32-1.41"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "fdupes-1.61-1.452",
-				"full_product_name": [
-					{
-						"product_id": "fdupes-1.61-1.452",
-						"text": "fdupes-1.61-1.452"
-					}
-				]
+				"full_product_name": {
+					"product_id": "fdupes-1.61-1.452",
+					"text": "fdupes-1.61-1.452"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "file-5.32-7.11.2",
-				"full_product_name": [
-					{
-						"product_id": "file-5.32-7.11.2",
-						"text": "file-5.32-7.11.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "file-5.32-7.11.2",
+					"text": "file-5.32-7.11.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "file-magic-5.32-7.11.2",
-				"full_product_name": [
-					{
-						"product_id": "file-magic-5.32-7.11.2",
-						"text": "file-magic-5.32-7.11.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "file-magic-5.32-7.11.2",
+					"text": "file-magic-5.32-7.11.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "filesystem-15.0-9.2",
-				"full_product_name": [
-					{
-						"product_id": "filesystem-15.0-9.2",
-						"text": "filesystem-15.0-9.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "filesystem-15.0-9.2",
+					"text": "filesystem-15.0-9.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "fillup-1.42-2.18",
-				"full_product_name": [
-					{
-						"product_id": "fillup-1.42-2.18",
-						"text": "fillup-1.42-2.18"
-					}
-				]
+				"full_product_name": {
+					"product_id": "fillup-1.42-2.18",
+					"text": "fillup-1.42-2.18"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "findutils-4.6.0-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "findutils-4.6.0-4.3.1",
-						"text": "findutils-4.6.0-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "findutils-4.6.0-4.3.1",
+					"text": "findutils-4.6.0-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "fipscheck-1.4.1-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "fipscheck-1.4.1-3.3.1",
-						"text": "fipscheck-1.4.1-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "fipscheck-1.4.1-3.3.1",
+					"text": "fipscheck-1.4.1-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "gamin-server-0.1.10-1.41",
-				"full_product_name": [
-					{
-						"product_id": "gamin-server-0.1.10-1.41",
-						"text": "gamin-server-0.1.10-1.41"
-					}
-				]
+				"full_product_name": {
+					"product_id": "gamin-server-0.1.10-1.41",
+					"text": "gamin-server-0.1.10-1.41"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "gawk-4.2.1-1.41",
-				"full_product_name": [
-					{
-						"product_id": "gawk-4.2.1-1.41",
-						"text": "gawk-4.2.1-1.41"
-					}
-				]
+				"full_product_name": {
+					"product_id": "gawk-4.2.1-1.41",
+					"text": "gawk-4.2.1-1.41"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "gettext-runtime-0.19.8.1-4.11.1",
-				"full_product_name": [
-					{
-						"product_id": "gettext-runtime-0.19.8.1-4.11.1",
-						"text": "gettext-runtime-0.19.8.1-4.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "gettext-runtime-0.19.8.1-4.11.1",
+					"text": "gettext-runtime-0.19.8.1-4.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "glibc-2.26-13.51.1",
-				"full_product_name": [
-					{
-						"product_id": "glibc-2.26-13.51.1",
-						"text": "glibc-2.26-13.51.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "glibc-2.26-13.51.1",
+					"text": "glibc-2.26-13.51.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "glibc-locale-2.26-13.51.1",
-				"full_product_name": [
-					{
-						"product_id": "glibc-locale-2.26-13.51.1",
-						"text": "glibc-locale-2.26-13.51.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "glibc-locale-2.26-13.51.1",
+					"text": "glibc-locale-2.26-13.51.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "glibc-locale-base-2.26-13.51.1",
-				"full_product_name": [
-					{
-						"product_id": "glibc-locale-base-2.26-13.51.1",
-						"text": "glibc-locale-base-2.26-13.51.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "glibc-locale-base-2.26-13.51.1",
+					"text": "glibc-locale-base-2.26-13.51.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "google-guest-agent-20201102.0-1.11.1",
-				"full_product_name": [
-					{
-						"product_id": "google-guest-agent-20201102.0-1.11.1",
-						"text": "google-guest-agent-20201102.0-1.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "google-guest-agent-20201102.0-1.11.1",
+					"text": "google-guest-agent-20201102.0-1.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "google-guest-configs-20200731.0-1.6.1",
-				"full_product_name": [
-					{
-						"product_id": "google-guest-configs-20200731.0-1.6.1",
-						"text": "google-guest-configs-20200731.0-1.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "google-guest-configs-20200731.0-1.6.1",
+					"text": "google-guest-configs-20200731.0-1.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "google-guest-oslogin-20200925.0-1.9.1",
-				"full_product_name": [
-					{
-						"product_id": "google-guest-oslogin-20200925.0-1.9.1",
-						"text": "google-guest-oslogin-20200925.0-1.9.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "google-guest-oslogin-20200925.0-1.9.1",
+					"text": "google-guest-oslogin-20200925.0-1.9.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "gpg2-2.2.5-4.14.4",
-				"full_product_name": [
-					{
-						"product_id": "gpg2-2.2.5-4.14.4",
-						"text": "gpg2-2.2.5-4.14.4"
-					}
-				]
+				"full_product_name": {
+					"product_id": "gpg2-2.2.5-4.14.4",
+					"text": "gpg2-2.2.5-4.14.4"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "gptfdisk-1.0.1-2.11",
-				"full_product_name": [
-					{
-						"product_id": "gptfdisk-1.0.1-2.11",
-						"text": "gptfdisk-1.0.1-2.11"
-					}
-				]
+				"full_product_name": {
+					"product_id": "gptfdisk-1.0.1-2.11",
+					"text": "gptfdisk-1.0.1-2.11"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "grep-3.1-4.3.12",
-				"full_product_name": [
-					{
-						"product_id": "grep-3.1-4.3.12",
-						"text": "grep-3.1-4.3.12"
-					}
-				]
+				"full_product_name": {
+					"product_id": "grep-3.1-4.3.12",
+					"text": "grep-3.1-4.3.12"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "growpart-0.31-5.9.3",
-				"full_product_name": [
-					{
-						"product_id": "growpart-0.31-5.9.3",
-						"text": "growpart-0.31-5.9.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "growpart-0.31-5.9.3",
+					"text": "growpart-0.31-5.9.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "growpart-rootgrow-1.0.1-1.3.1",
-				"full_product_name": [
-					{
-						"product_id": "growpart-rootgrow-1.0.1-1.3.1",
-						"text": "growpart-rootgrow-1.0.1-1.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "growpart-rootgrow-1.0.1-1.3.1",
+					"text": "growpart-rootgrow-1.0.1-1.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "grub2-2.02-26.40.1",
-				"full_product_name": [
-					{
-						"product_id": "grub2-2.02-26.40.1",
-						"text": "grub2-2.02-26.40.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "grub2-2.02-26.40.1",
+					"text": "grub2-2.02-26.40.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "grub2-i386-pc-2.02-26.40.1",
-				"full_product_name": [
-					{
-						"product_id": "grub2-i386-pc-2.02-26.40.1",
-						"text": "grub2-i386-pc-2.02-26.40.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "grub2-i386-pc-2.02-26.40.1",
+					"text": "grub2-i386-pc-2.02-26.40.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "grub2-x86_64-efi-2.02-26.40.1",
-				"full_product_name": [
-					{
-						"product_id": "grub2-x86_64-efi-2.02-26.40.1",
-						"text": "grub2-x86_64-efi-2.02-26.40.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "grub2-x86_64-efi-2.02-26.40.1",
+					"text": "grub2-x86_64-efi-2.02-26.40.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "gzip-1.1-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "gzip-1.1-4.3.1",
-						"text": "gzip-1.1-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "gzip-1.1-4.3.1",
+					"text": "gzip-1.1-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "hardlink-1.0+git.e66999f-1.25",
-				"full_product_name": [
-					{
-						"product_id": "hardlink-1.0+git.e66999f-1.25",
-						"text": "hardlink-1.0+git.e66999f-1.25"
-					}
-				]
+				"full_product_name": {
+					"product_id": "hardlink-1.0+git.e66999f-1.25",
+					"text": "hardlink-1.0+git.e66999f-1.25"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "haveged-1.9.2-6.1",
-				"full_product_name": [
-					{
-						"product_id": "haveged-1.9.2-6.1",
-						"text": "haveged-1.9.2-6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "haveged-1.9.2-6.1",
+					"text": "haveged-1.9.2-6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "hostname-3.16-2.22",
-				"full_product_name": [
-					{
-						"product_id": "hostname-3.16-2.22",
-						"text": "hostname-3.16-2.22"
-					}
-				]
+				"full_product_name": {
+					"product_id": "hostname-3.16-2.22",
+					"text": "hostname-3.16-2.22"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "hwinfo-21.7-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "hwinfo-21.7-3.6.1",
-						"text": "hwinfo-21.7-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "hwinfo-21.7-3.6.1",
+					"text": "hwinfo-21.7-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "info-6.5-4.17",
-				"full_product_name": [
-					{
-						"product_id": "info-6.5-4.17",
-						"text": "info-6.5-4.17"
-					}
-				]
+				"full_product_name": {
+					"product_id": "info-6.5-4.17",
+					"text": "info-6.5-4.17"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "iproute2-4.12-10.15",
-				"full_product_name": [
-					{
-						"product_id": "iproute2-4.12-10.15",
-						"text": "iproute2-4.12-10.15"
-					}
-				]
+				"full_product_name": {
+					"product_id": "iproute2-4.12-10.15",
+					"text": "iproute2-4.12-10.15"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "iptables-1.6.2-1.12",
-				"full_product_name": [
-					{
-						"product_id": "iptables-1.6.2-1.12",
-						"text": "iptables-1.6.2-1.12"
-					}
-				]
+				"full_product_name": {
+					"product_id": "iptables-1.6.2-1.12",
+					"text": "iptables-1.6.2-1.12"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "iputils-s20161105-8.3.1",
-				"full_product_name": [
-					{
-						"product_id": "iputils-s20161105-8.3.1",
-						"text": "iputils-s20161105-8.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "iputils-s20161105-8.3.1",
+					"text": "iputils-s20161105-8.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "jq-1.6-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "jq-1.6-3.3.1",
-						"text": "jq-1.6-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "jq-1.6-3.3.1",
+					"text": "jq-1.6-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "kbd-2.0.4-8.3.1",
-				"full_product_name": [
-					{
-						"product_id": "kbd-2.0.4-8.3.1",
-						"text": "kbd-2.0.4-8.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "kbd-2.0.4-8.3.1",
+					"text": "kbd-2.0.4-8.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "kbd-legacy-2.0.4-8.3.1",
-				"full_product_name": [
-					{
-						"product_id": "kbd-legacy-2.0.4-8.3.1",
-						"text": "kbd-legacy-2.0.4-8.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "kbd-legacy-2.0.4-8.3.1",
+					"text": "kbd-legacy-2.0.4-8.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "kdump-0.9.0-4.6.1",
-				"full_product_name": [
-					{
-						"product_id": "kdump-0.9.0-4.6.1",
-						"text": "kdump-0.9.0-4.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "kdump-0.9.0-4.6.1",
+					"text": "kdump-0.9.0-4.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "kernel-default-4.12.14-197.78.1",
-				"full_product_name": [
-					{
-						"product_id": "kernel-default-4.12.14-197.78.1",
-						"text": "kernel-default-4.12.14-197.78.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "kernel-default-4.12.14-197.78.1",
+					"text": "kernel-default-4.12.14-197.78.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "kexec-tools-2.0.16-7.2.1",
-				"full_product_name": [
-					{
-						"product_id": "kexec-tools-2.0.16-7.2.1",
-						"text": "kexec-tools-2.0.16-7.2.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "kexec-tools-2.0.16-7.2.1",
+					"text": "kexec-tools-2.0.16-7.2.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "keyutils-1.5.10-5.3.1",
-				"full_product_name": [
-					{
-						"product_id": "keyutils-1.5.10-5.3.1",
-						"text": "keyutils-1.5.10-5.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "keyutils-1.5.10-5.3.1",
+					"text": "keyutils-1.5.10-5.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "klogd-1.4.1-2.23",
-				"full_product_name": [
-					{
-						"product_id": "klogd-1.4.1-2.23",
-						"text": "klogd-1.4.1-2.23"
-					}
-				]
+				"full_product_name": {
+					"product_id": "klogd-1.4.1-2.23",
+					"text": "klogd-1.4.1-2.23"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "kmod-25-6.7.1",
-				"full_product_name": [
-					{
-						"product_id": "kmod-25-6.7.1",
-						"text": "kmod-25-6.7.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "kmod-25-6.7.1",
+					"text": "kmod-25-6.7.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "kmod-compat-25-6.7.1",
-				"full_product_name": [
-					{
-						"product_id": "kmod-compat-25-6.7.1",
-						"text": "kmod-compat-25-6.7.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "kmod-compat-25-6.7.1",
+					"text": "kmod-compat-25-6.7.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "kpartx-0.7.9+195+suse.16740c5-3.12.2",
-				"full_product_name": [
-					{
-						"product_id": "kpartx-0.7.9+195+suse.16740c5-3.12.2",
-						"text": "kpartx-0.7.9+195+suse.16740c5-3.12.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "kpartx-0.7.9+195+suse.16740c5-3.12.2",
+					"text": "kpartx-0.7.9+195+suse.16740c5-3.12.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "krb5-1.16.3-3.15.1",
-				"full_product_name": [
-					{
-						"product_id": "krb5-1.16.3-3.15.1",
-						"text": "krb5-1.16.3-3.15.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "krb5-1.16.3-3.15.1",
+					"text": "krb5-1.16.3-3.15.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "less-530-1.6",
-				"full_product_name": [
-					{
-						"product_id": "less-530-1.6",
-						"text": "less-530-1.6"
-					}
-				]
+				"full_product_name": {
+					"product_id": "less-530-1.6",
+					"text": "less-530-1.6"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libacl1-2.2.52-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libacl1-2.2.52-4.3.1",
-						"text": "libacl1-2.2.52-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libacl1-2.2.52-4.3.1",
+					"text": "libacl1-2.2.52-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libaio1-0.3.109-1.25",
-				"full_product_name": [
-					{
-						"product_id": "libaio1-0.3.109-1.25",
-						"text": "libaio1-0.3.109-1.25"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libaio1-0.3.109-1.25",
+					"text": "libaio1-0.3.109-1.25"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libapparmor1-2.12.3-7.20.1",
-				"full_product_name": [
-					{
-						"product_id": "libapparmor1-2.12.3-7.20.1",
-						"text": "libapparmor1-2.12.3-7.20.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libapparmor1-2.12.3-7.20.1",
+					"text": "libapparmor1-2.12.3-7.20.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libargon2-1-0.0+git20171227.670229c-2.14",
-				"full_product_name": [
-					{
-						"product_id": "libargon2-1-0.0+git20171227.670229c-2.14",
-						"text": "libargon2-1-0.0+git20171227.670229c-2.14"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libargon2-1-0.0+git20171227.670229c-2.14",
+					"text": "libargon2-1-0.0+git20171227.670229c-2.14"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libasm1-0.168-4.5.3",
-				"full_product_name": [
-					{
-						"product_id": "libasm1-0.168-4.5.3",
-						"text": "libasm1-0.168-4.5.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libasm1-0.168-4.5.3",
+					"text": "libasm1-0.168-4.5.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libassuan0-2.5.1-2.14",
-				"full_product_name": [
-					{
-						"product_id": "libassuan0-2.5.1-2.14",
-						"text": "libassuan0-2.5.1-2.14"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libassuan0-2.5.1-2.14",
+					"text": "libassuan0-2.5.1-2.14"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libattr1-2.4.47-2.19",
-				"full_product_name": [
-					{
-						"product_id": "libattr1-2.4.47-2.19",
-						"text": "libattr1-2.4.47-2.19"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libattr1-2.4.47-2.19",
+					"text": "libattr1-2.4.47-2.19"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libaudit1-2.8.1-5.5.1",
-				"full_product_name": [
-					{
-						"product_id": "libaudit1-2.8.1-5.5.1",
-						"text": "libaudit1-2.8.1-5.5.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libaudit1-2.8.1-5.5.1",
+					"text": "libaudit1-2.8.1-5.5.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libaugeas0-1.10.1-1.11",
-				"full_product_name": [
-					{
-						"product_id": "libaugeas0-1.10.1-1.11",
-						"text": "libaugeas0-1.10.1-1.11"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libaugeas0-1.10.1-1.11",
+					"text": "libaugeas0-1.10.1-1.11"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libauparse0-2.8.1-5.5.1",
-				"full_product_name": [
-					{
-						"product_id": "libauparse0-2.8.1-5.5.1",
-						"text": "libauparse0-2.8.1-5.5.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libauparse0-2.8.1-5.5.1",
+					"text": "libauparse0-2.8.1-5.5.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libavahi-client3-0.7-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libavahi-client3-0.7-3.3.1",
-						"text": "libavahi-client3-0.7-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libavahi-client3-0.7-3.3.1",
+					"text": "libavahi-client3-0.7-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libavahi-common3-0.7-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libavahi-common3-0.7-3.3.1",
-						"text": "libavahi-common3-0.7-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libavahi-common3-0.7-3.3.1",
+					"text": "libavahi-common3-0.7-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libbind9-1600-9.16.6-12.38.1",
-				"full_product_name": [
-					{
-						"product_id": "libbind9-1600-9.16.6-12.38.1",
-						"text": "libbind9-1600-9.16.6-12.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libbind9-1600-9.16.6-12.38.1",
+					"text": "libbind9-1600-9.16.6-12.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libblkid1-2.33.1-4.13.1",
-				"full_product_name": [
-					{
-						"product_id": "libblkid1-2.33.1-4.13.1",
-						"text": "libblkid1-2.33.1-4.13.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libblkid1-2.33.1-4.13.1",
+					"text": "libblkid1-2.33.1-4.13.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libboost_system1_66_0-1.66.0-5.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libboost_system1_66_0-1.66.0-5.3.1",
-						"text": "libboost_system1_66_0-1.66.0-5.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libboost_system1_66_0-1.66.0-5.3.1",
+					"text": "libboost_system1_66_0-1.66.0-5.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libboost_thread1_66_0-1.66.0-5.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libboost_thread1_66_0-1.66.0-5.3.1",
-						"text": "libboost_thread1_66_0-1.66.0-5.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libboost_thread1_66_0-1.66.0-5.3.1",
+					"text": "libboost_thread1_66_0-1.66.0-5.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libbz2-1-1.0.6-5.9.1",
-				"full_product_name": [
-					{
-						"product_id": "libbz2-1-1.0.6-5.9.1",
-						"text": "libbz2-1-1.0.6-5.9.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libbz2-1-1.0.6-5.9.1",
+					"text": "libbz2-1-1.0.6-5.9.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcap-ng0-0.7.9-4.37",
-				"full_product_name": [
-					{
-						"product_id": "libcap-ng0-0.7.9-4.37",
-						"text": "libcap-ng0-0.7.9-4.37"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcap-ng0-0.7.9-4.37",
+					"text": "libcap-ng0-0.7.9-4.37"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcap2-2.25-2.41",
-				"full_product_name": [
-					{
-						"product_id": "libcap2-2.25-2.41",
-						"text": "libcap2-2.25-2.41"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcap2-2.25-2.41",
+					"text": "libcap2-2.25-2.41"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcares2-1.17.0-3.11.1",
-				"full_product_name": [
-					{
-						"product_id": "libcares2-1.17.0-3.11.1",
-						"text": "libcares2-1.17.0-3.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcares2-1.17.0-3.11.1",
+					"text": "libcares2-1.17.0-3.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcom_err2-1.43.8-4.23.1",
-				"full_product_name": [
-					{
-						"product_id": "libcom_err2-1.43.8-4.23.1",
-						"text": "libcom_err2-1.43.8-4.23.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcom_err2-1.43.8-4.23.1",
+					"text": "libcom_err2-1.43.8-4.23.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libconfig11-1.7-2.12",
-				"full_product_name": [
-					{
-						"product_id": "libconfig11-1.7-2.12",
-						"text": "libconfig11-1.7-2.12"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libconfig11-1.7-2.12",
+					"text": "libconfig11-1.7-2.12"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcpupower0-4.19-6.8.1",
-				"full_product_name": [
-					{
-						"product_id": "libcpupower0-4.19-6.8.1",
-						"text": "libcpupower0-4.19-6.8.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcpupower0-4.19-6.8.1",
+					"text": "libcpupower0-4.19-6.8.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcrack2-2.9.6-2.21",
-				"full_product_name": [
-					{
-						"product_id": "libcrack2-2.9.6-2.21",
-						"text": "libcrack2-2.9.6-2.21"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcrack2-2.9.6-2.21",
+					"text": "libcrack2-2.9.6-2.21"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcroco-0_6-3-0.6.12-4.3.51",
-				"full_product_name": [
-					{
-						"product_id": "libcroco-0_6-3-0.6.12-4.3.51",
-						"text": "libcroco-0_6-3-0.6.12-4.3.51"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcroco-0_6-3-0.6.12-4.3.51",
+					"text": "libcroco-0_6-3-0.6.12-4.3.51"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcryptsetup12-2.0.6-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libcryptsetup12-2.0.6-4.3.1",
-						"text": "libcryptsetup12-2.0.6-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcryptsetup12-2.0.6-4.3.1",
+					"text": "libcryptsetup12-2.0.6-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcups2-2.2.7-3.20.1",
-				"full_product_name": [
-					{
-						"product_id": "libcups2-2.2.7-3.20.1",
-						"text": "libcups2-2.2.7-3.20.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcups2-2.2.7-3.20.1",
+					"text": "libcups2-2.2.7-3.20.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libcurl4-7.60.0-3.35.1",
-				"full_product_name": [
-					{
-						"product_id": "libcurl4-7.60.0-3.35.1",
-						"text": "libcurl4-7.60.0-3.35.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libcurl4-7.60.0-3.35.1",
+					"text": "libcurl4-7.60.0-3.35.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libdb-4_8-4.8.30-7.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libdb-4_8-4.8.30-7.3.1",
-						"text": "libdb-4_8-4.8.30-7.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libdb-4_8-4.8.30-7.3.1",
+					"text": "libdb-4_8-4.8.30-7.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libdbus-1-3-1.12.2-8.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libdbus-1-3-1.12.2-8.3.1",
-						"text": "libdbus-1-3-1.12.2-8.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libdbus-1-3-1.12.2-8.3.1",
+					"text": "libdbus-1-3-1.12.2-8.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libdcerpc-binding0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libdcerpc-binding0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libdcerpc-binding0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libdcerpc-binding0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libdcerpc-binding0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libdcerpc0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libdcerpc0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libdcerpc0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libdcerpc0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libdcerpc0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libdevmapper-event1_03-1.02.149-12.37.1",
-				"full_product_name": [
-					{
-						"product_id": "libdevmapper-event1_03-1.02.149-12.37.1",
-						"text": "libdevmapper-event1_03-1.02.149-12.37.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libdevmapper-event1_03-1.02.149-12.37.1",
+					"text": "libdevmapper-event1_03-1.02.149-12.37.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libdevmapper1_03-1.02.149-12.37.1",
-				"full_product_name": [
-					{
-						"product_id": "libdevmapper1_03-1.02.149-12.37.1",
-						"text": "libdevmapper1_03-1.02.149-12.37.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libdevmapper1_03-1.02.149-12.37.1",
+					"text": "libdevmapper1_03-1.02.149-12.37.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libdns1605-9.16.6-12.38.1",
-				"full_product_name": [
-					{
-						"product_id": "libdns1605-9.16.6-12.38.1",
-						"text": "libdns1605-9.16.6-12.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libdns1605-9.16.6-12.38.1",
+					"text": "libdns1605-9.16.6-12.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libdw1-0.168-4.5.3",
-				"full_product_name": [
-					{
-						"product_id": "libdw1-0.168-4.5.3",
-						"text": "libdw1-0.168-4.5.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libdw1-0.168-4.5.3",
+					"text": "libdw1-0.168-4.5.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libebl-plugins-0.168-4.5.3",
-				"full_product_name": [
-					{
-						"product_id": "libebl-plugins-0.168-4.5.3",
-						"text": "libebl-plugins-0.168-4.5.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libebl-plugins-0.168-4.5.3",
+					"text": "libebl-plugins-0.168-4.5.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libedit0-3.1.snap20150325-2.12",
-				"full_product_name": [
-					{
-						"product_id": "libedit0-3.1.snap20150325-2.12",
-						"text": "libedit0-3.1.snap20150325-2.12"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libedit0-3.1.snap20150325-2.12",
+					"text": "libedit0-3.1.snap20150325-2.12"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libefivar1-37-6.6.1",
-				"full_product_name": [
-					{
-						"product_id": "libefivar1-37-6.6.1",
-						"text": "libefivar1-37-6.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libefivar1-37-6.6.1",
+					"text": "libefivar1-37-6.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libelf1-0.168-4.5.3",
-				"full_product_name": [
-					{
-						"product_id": "libelf1-0.168-4.5.3",
-						"text": "libelf1-0.168-4.5.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libelf1-0.168-4.5.3",
+					"text": "libelf1-0.168-4.5.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libesmtp-1.0.6-1.27",
-				"full_product_name": [
-					{
-						"product_id": "libesmtp-1.0.6-1.27",
-						"text": "libesmtp-1.0.6-1.27"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libesmtp-1.0.6-1.27",
+					"text": "libesmtp-1.0.6-1.27"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libestr0-0.1.10-1.25",
-				"full_product_name": [
-					{
-						"product_id": "libestr0-0.1.10-1.25",
-						"text": "libestr0-0.1.10-1.25"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libestr0-0.1.10-1.25",
+					"text": "libestr0-0.1.10-1.25"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libevent-2_1-8-2.1.8-2.23",
-				"full_product_name": [
-					{
-						"product_id": "libevent-2_1-8-2.1.8-2.23",
-						"text": "libevent-2_1-8-2.1.8-2.23"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libevent-2_1-8-2.1.8-2.23",
+					"text": "libevent-2_1-8-2.1.8-2.23"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libexpat1-2.2.5-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "libexpat1-2.2.5-3.6.1",
-						"text": "libexpat1-2.2.5-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libexpat1-2.2.5-3.6.1",
+					"text": "libexpat1-2.2.5-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libext2fs2-1.43.8-4.23.1",
-				"full_product_name": [
-					{
-						"product_id": "libext2fs2-1.43.8-4.23.1",
-						"text": "libext2fs2-1.43.8-4.23.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libext2fs2-1.43.8-4.23.1",
+					"text": "libext2fs2-1.43.8-4.23.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libfam0-gamin-0.1.10-3.2.3",
-				"full_product_name": [
-					{
-						"product_id": "libfam0-gamin-0.1.10-3.2.3",
-						"text": "libfam0-gamin-0.1.10-3.2.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libfam0-gamin-0.1.10-3.2.3",
+					"text": "libfam0-gamin-0.1.10-3.2.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libfastjson4-0.99.8-1.16",
-				"full_product_name": [
-					{
-						"product_id": "libfastjson4-0.99.8-1.16",
-						"text": "libfastjson4-0.99.8-1.16"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libfastjson4-0.99.8-1.16",
+					"text": "libfastjson4-0.99.8-1.16"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libfdisk1-2.33.1-4.13.1",
-				"full_product_name": [
-					{
-						"product_id": "libfdisk1-2.33.1-4.13.1",
-						"text": "libfdisk1-2.33.1-4.13.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libfdisk1-2.33.1-4.13.1",
+					"text": "libfdisk1-2.33.1-4.13.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libffi7-3.2.1.git259-3.16",
-				"full_product_name": [
-					{
-						"product_id": "libffi7-3.2.1.git259-3.16",
-						"text": "libffi7-3.2.1.git259-3.16"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libffi7-3.2.1.git259-3.16",
+					"text": "libffi7-3.2.1.git259-3.16"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libfipscheck1-1.4.1-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libfipscheck1-1.4.1-3.3.1",
-						"text": "libfipscheck1-1.4.1-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libfipscheck1-1.4.1-3.3.1",
+					"text": "libfipscheck1-1.4.1-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libfreebl3-3.53.1-3.51.1",
-				"full_product_name": [
-					{
-						"product_id": "libfreebl3-3.53.1-3.51.1",
-						"text": "libfreebl3-3.53.1-3.51.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libfreebl3-3.53.1-3.51.1",
+					"text": "libfreebl3-3.53.1-3.51.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libfreetype6-2.10.1-4.8.1",
-				"full_product_name": [
-					{
-						"product_id": "libfreetype6-2.10.1-4.8.1",
-						"text": "libfreetype6-2.10.1-4.8.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libfreetype6-2.10.1-4.8.1",
+					"text": "libfreetype6-2.10.1-4.8.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libfuse2-2.9.7-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libfuse2-2.9.7-3.3.1",
-						"text": "libfuse2-2.9.7-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libfuse2-2.9.7-3.3.1",
+					"text": "libfuse2-2.9.7-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libgcc_s1-10.2.1+git583-1.3.4",
-				"full_product_name": [
-					{
-						"product_id": "libgcc_s1-10.2.1+git583-1.3.4",
-						"text": "libgcc_s1-10.2.1+git583-1.3.4"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libgcc_s1-10.2.1+git583-1.3.4",
+					"text": "libgcc_s1-10.2.1+git583-1.3.4"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libgcrypt20-1.8.2-8.36.1",
-				"full_product_name": [
-					{
-						"product_id": "libgcrypt20-1.8.2-8.36.1",
-						"text": "libgcrypt20-1.8.2-8.36.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libgcrypt20-1.8.2-8.36.1",
+					"text": "libgcrypt20-1.8.2-8.36.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libgdbm4-1.12-1.418",
-				"full_product_name": [
-					{
-						"product_id": "libgdbm4-1.12-1.418",
-						"text": "libgdbm4-1.12-1.418"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libgdbm4-1.12-1.418",
+					"text": "libgdbm4-1.12-1.418"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libglib-2_0-0-2.54.3-4.21.1",
-				"full_product_name": [
-					{
-						"product_id": "libglib-2_0-0-2.54.3-4.21.1",
-						"text": "libglib-2_0-0-2.54.3-4.21.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libglib-2_0-0-2.54.3-4.21.1",
+					"text": "libglib-2_0-0-2.54.3-4.21.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libgmodule-2_0-0-2.54.3-4.21.1",
-				"full_product_name": [
-					{
-						"product_id": "libgmodule-2_0-0-2.54.3-4.21.1",
-						"text": "libgmodule-2_0-0-2.54.3-4.21.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libgmodule-2_0-0-2.54.3-4.21.1",
+					"text": "libgmodule-2_0-0-2.54.3-4.21.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libgmp10-6.1.2-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libgmp10-6.1.2-4.3.1",
-						"text": "libgmp10-6.1.2-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libgmp10-6.1.2-4.3.1",
+					"text": "libgmp10-6.1.2-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libgnutls30-3.6.7-6.37.1",
-				"full_product_name": [
-					{
-						"product_id": "libgnutls30-3.6.7-6.37.1",
-						"text": "libgnutls30-3.6.7-6.37.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libgnutls30-3.6.7-6.37.1",
+					"text": "libgnutls30-3.6.7-6.37.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libgpg-error0-1.29-1.8",
-				"full_product_name": [
-					{
-						"product_id": "libgpg-error0-1.29-1.8",
-						"text": "libgpg-error0-1.29-1.8"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libgpg-error0-1.29-1.8",
+					"text": "libgpg-error0-1.29-1.8"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libgpgme11-1.10.0-4.3.4",
-				"full_product_name": [
-					{
-						"product_id": "libgpgme11-1.10.0-4.3.4",
-						"text": "libgpgme11-1.10.0-4.3.4"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libgpgme11-1.10.0-4.3.4",
+					"text": "libgpgme11-1.10.0-4.3.4"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libhavege1-1.9.2-6.1",
-				"full_product_name": [
-					{
-						"product_id": "libhavege1-1.9.2-6.1",
-						"text": "libhavege1-1.9.2-6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libhavege1-1.9.2-6.1",
+					"text": "libhavege1-1.9.2-6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libhogweed4-3.4.1-4.12.1",
-				"full_product_name": [
-					{
-						"product_id": "libhogweed4-3.4.1-4.12.1",
-						"text": "libhogweed4-3.4.1-4.12.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libhogweed4-3.4.1-4.12.1",
+					"text": "libhogweed4-3.4.1-4.12.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libidn11-1.34-3.2.2",
-				"full_product_name": [
-					{
-						"product_id": "libidn11-1.34-3.2.2",
-						"text": "libidn11-1.34-3.2.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libidn11-1.34-3.2.2",
+					"text": "libidn11-1.34-3.2.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libidn2-0-2.2.0-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "libidn2-0-2.2.0-3.6.1",
-						"text": "libidn2-0-2.2.0-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libidn2-0-2.2.0-3.6.1",
+					"text": "libidn2-0-2.2.0-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libiptc0-1.6.2-1.12",
-				"full_product_name": [
-					{
-						"product_id": "libiptc0-1.6.2-1.12",
-						"text": "libiptc0-1.6.2-1.12"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libiptc0-1.6.2-1.12",
+					"text": "libiptc0-1.6.2-1.12"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libirs1601-9.16.6-12.38.1",
-				"full_product_name": [
-					{
-						"product_id": "libirs1601-9.16.6-12.38.1",
-						"text": "libirs1601-9.16.6-12.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libirs1601-9.16.6-12.38.1",
+					"text": "libirs1601-9.16.6-12.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libisc1606-9.16.6-12.38.1",
-				"full_product_name": [
-					{
-						"product_id": "libisc1606-9.16.6-12.38.1",
-						"text": "libisc1606-9.16.6-12.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libisc1606-9.16.6-12.38.1",
+					"text": "libisc1606-9.16.6-12.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libisccc1600-9.16.6-12.38.1",
-				"full_product_name": [
-					{
-						"product_id": "libisccc1600-9.16.6-12.38.1",
-						"text": "libisccc1600-9.16.6-12.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libisccc1600-9.16.6-12.38.1",
+					"text": "libisccc1600-9.16.6-12.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libisccfg1600-9.16.6-12.38.1",
-				"full_product_name": [
-					{
-						"product_id": "libisccfg1600-9.16.6-12.38.1",
-						"text": "libisccfg1600-9.16.6-12.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libisccfg1600-9.16.6-12.38.1",
+					"text": "libisccfg1600-9.16.6-12.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libjansson4-2.9-1.24",
-				"full_product_name": [
-					{
-						"product_id": "libjansson4-2.9-1.24",
-						"text": "libjansson4-2.9-1.24"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libjansson4-2.9-1.24",
+					"text": "libjansson4-2.9-1.24"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libjq1-1.6-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libjq1-1.6-3.3.1",
-						"text": "libjq1-1.6-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libjq1-1.6-3.3.1",
+					"text": "libjq1-1.6-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libjson-c3-0.13-1.19",
-				"full_product_name": [
-					{
-						"product_id": "libjson-c3-0.13-1.19",
-						"text": "libjson-c3-0.13-1.19"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libjson-c3-0.13-1.19",
+					"text": "libjson-c3-0.13-1.19"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libkeyutils1-1.5.10-5.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libkeyutils1-1.5.10-5.3.1",
-						"text": "libkeyutils1-1.5.10-5.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libkeyutils1-1.5.10-5.3.1",
+					"text": "libkeyutils1-1.5.10-5.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libkmod2-25-6.7.1",
-				"full_product_name": [
-					{
-						"product_id": "libkmod2-25-6.7.1",
-						"text": "libkmod2-25-6.7.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libkmod2-25-6.7.1",
+					"text": "libkmod2-25-6.7.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libksba8-1.3.5-2.14",
-				"full_product_name": [
-					{
-						"product_id": "libksba8-1.3.5-2.14",
-						"text": "libksba8-1.3.5-2.14"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libksba8-1.3.5-2.14",
+					"text": "libksba8-1.3.5-2.14"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libldap-2_4-2-2.4.46-9.45.1",
-				"full_product_name": [
-					{
-						"product_id": "libldap-2_4-2-2.4.46-9.45.1",
-						"text": "libldap-2_4-2-2.4.46-9.45.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libldap-2_4-2-2.4.46-9.45.1",
+					"text": "libldap-2_4-2-2.4.46-9.45.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libldap-data-2.4.46-9.45.1",
-				"full_product_name": [
-					{
-						"product_id": "libldap-data-2.4.46-9.45.1",
-						"text": "libldap-data-2.4.46-9.45.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libldap-data-2.4.46-9.45.1",
+					"text": "libldap-data-2.4.46-9.45.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libldb1-1.4.6-3.5.2",
-				"full_product_name": [
-					{
-						"product_id": "libldb1-1.4.6-3.5.2",
-						"text": "libldb1-1.4.6-3.5.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libldb1-1.4.6-3.5.2",
+					"text": "libldb1-1.4.6-3.5.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "liblldp_clif1-1.0.1+64.29d12e584af1-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "liblldp_clif1-1.0.1+64.29d12e584af1-3.6.1",
-						"text": "liblldp_clif1-1.0.1+64.29d12e584af1-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "liblldp_clif1-1.0.1+64.29d12e584af1-3.6.1",
+					"text": "liblldp_clif1-1.0.1+64.29d12e584af1-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "liblmdb-0_9_17-0.9.17-4.6.2",
-				"full_product_name": [
-					{
-						"product_id": "liblmdb-0_9_17-0.9.17-4.6.2",
-						"text": "liblmdb-0_9_17-0.9.17-4.6.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "liblmdb-0_9_17-0.9.17-4.6.2",
+					"text": "liblmdb-0_9_17-0.9.17-4.6.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "liblogging0-1.0.6-3.21",
-				"full_product_name": [
-					{
-						"product_id": "liblogging0-1.0.6-3.21",
-						"text": "liblogging0-1.0.6-3.21"
-					}
-				]
+				"full_product_name": {
+					"product_id": "liblogging0-1.0.6-3.21",
+					"text": "liblogging0-1.0.6-3.21"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "liblognorm5-2.0.4-1.17",
-				"full_product_name": [
-					{
-						"product_id": "liblognorm5-2.0.4-1.17",
-						"text": "liblognorm5-2.0.4-1.17"
-					}
-				]
+				"full_product_name": {
+					"product_id": "liblognorm5-2.0.4-1.17",
+					"text": "liblognorm5-2.0.4-1.17"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "liblua5_3-5-5.3.4-3.3.2",
-				"full_product_name": [
-					{
-						"product_id": "liblua5_3-5-5.3.4-3.3.2",
-						"text": "liblua5_3-5-5.3.4-3.3.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "liblua5_3-5-5.3.4-3.3.2",
+					"text": "liblua5_3-5-5.3.4-3.3.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "liblz4-1-1.8.0-3.5.1",
-				"full_product_name": [
-					{
-						"product_id": "liblz4-1-1.8.0-3.5.1",
-						"text": "liblz4-1-1.8.0-3.5.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "liblz4-1-1.8.0-3.5.1",
+					"text": "liblz4-1-1.8.0-3.5.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "liblzma5-5.2.3-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "liblzma5-5.2.3-4.3.1",
-						"text": "liblzma5-5.2.3-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "liblzma5-5.2.3-4.3.1",
+					"text": "liblzma5-5.2.3-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "liblzo2-2-2.1-2.22",
-				"full_product_name": [
-					{
-						"product_id": "liblzo2-2-2.1-2.22",
-						"text": "liblzo2-2-2.1-2.22"
-					}
-				]
+				"full_product_name": {
+					"product_id": "liblzo2-2-2.1-2.22",
+					"text": "liblzo2-2-2.1-2.22"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libmagic1-5.32-7.11.2",
-				"full_product_name": [
-					{
-						"product_id": "libmagic1-5.32-7.11.2",
-						"text": "libmagic1-5.32-7.11.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libmagic1-5.32-7.11.2",
+					"text": "libmagic1-5.32-7.11.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libmetalink3-0.1.3-1.24",
-				"full_product_name": [
-					{
-						"product_id": "libmetalink3-0.1.3-1.24",
-						"text": "libmetalink3-0.1.3-1.24"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libmetalink3-0.1.3-1.24",
+					"text": "libmetalink3-0.1.3-1.24"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libmnl0-1.0.4-1.25",
-				"full_product_name": [
-					{
-						"product_id": "libmnl0-1.0.4-1.25",
-						"text": "libmnl0-1.0.4-1.25"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libmnl0-1.0.4-1.25",
+					"text": "libmnl0-1.0.4-1.25"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libmodman1-2.0.1-1.27",
-				"full_product_name": [
-					{
-						"product_id": "libmodman1-2.0.1-1.27",
-						"text": "libmodman1-2.0.1-1.27"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libmodman1-2.0.1-1.27",
+					"text": "libmodman1-2.0.1-1.27"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libmount1-2.33.1-4.13.1",
-				"full_product_name": [
-					{
-						"product_id": "libmount1-2.33.1-4.13.1",
-						"text": "libmount1-2.33.1-4.13.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libmount1-2.33.1-4.13.1",
+					"text": "libmount1-2.33.1-4.13.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libncurses6-6.1-5.6.2",
-				"full_product_name": [
-					{
-						"product_id": "libncurses6-6.1-5.6.2",
-						"text": "libncurses6-6.1-5.6.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libncurses6-6.1-5.6.2",
+					"text": "libncurses6-6.1-5.6.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libndr-krb5pac0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libndr-krb5pac0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libndr-krb5pac0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libndr-krb5pac0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libndr-krb5pac0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libndr-nbt0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libndr-nbt0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libndr-nbt0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libndr-nbt0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libndr-nbt0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libndr-standard0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libndr-standard0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libndr-standard0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libndr-standard0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libndr-standard0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libndr0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libndr0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libndr0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libndr0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libndr0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnetapi0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libnetapi0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libnetapi0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnetapi0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libnetapi0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnetfilter_conntrack3-1.0.6-1.26",
-				"full_product_name": [
-					{
-						"product_id": "libnetfilter_conntrack3-1.0.6-1.26",
-						"text": "libnetfilter_conntrack3-1.0.6-1.26"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnetfilter_conntrack3-1.0.6-1.26",
+					"text": "libnetfilter_conntrack3-1.0.6-1.26"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnetfilter_cthelper0-1.0.0-1.21",
-				"full_product_name": [
-					{
-						"product_id": "libnetfilter_cthelper0-1.0.0-1.21",
-						"text": "libnetfilter_cthelper0-1.0.0-1.21"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnetfilter_cthelper0-1.0.0-1.21",
+					"text": "libnetfilter_cthelper0-1.0.0-1.21"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnetfilter_cttimeout1-1.0.0-1.22",
-				"full_product_name": [
-					{
-						"product_id": "libnetfilter_cttimeout1-1.0.0-1.22",
-						"text": "libnetfilter_cttimeout1-1.0.0-1.22"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnetfilter_cttimeout1-1.0.0-1.22",
+					"text": "libnetfilter_cttimeout1-1.0.0-1.22"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnetfilter_queue1-1.0.3-1.16",
-				"full_product_name": [
-					{
-						"product_id": "libnetfilter_queue1-1.0.3-1.16",
-						"text": "libnetfilter_queue1-1.0.3-1.16"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnetfilter_queue1-1.0.3-1.16",
+					"text": "libnetfilter_queue1-1.0.3-1.16"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnettle6-3.4.1-4.12.1",
-				"full_product_name": [
-					{
-						"product_id": "libnettle6-3.4.1-4.12.1",
-						"text": "libnettle6-3.4.1-4.12.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnettle6-3.4.1-4.12.1",
+					"text": "libnettle6-3.4.1-4.12.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnfnetlink0-1.0.1-2.11",
-				"full_product_name": [
-					{
-						"product_id": "libnfnetlink0-1.0.1-2.11",
-						"text": "libnfnetlink0-1.0.1-2.11"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnfnetlink0-1.0.1-2.11",
+					"text": "libnfnetlink0-1.0.1-2.11"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnghttp2-14-1.40.0-3.6.3",
-				"full_product_name": [
-					{
-						"product_id": "libnghttp2-14-1.40.0-3.6.3",
-						"text": "libnghttp2-14-1.40.0-3.6.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnghttp2-14-1.40.0-3.6.3",
+					"text": "libnghttp2-14-1.40.0-3.6.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnl-config-3.3.0-1.29",
-				"full_product_name": [
-					{
-						"product_id": "libnl-config-3.3.0-1.29",
-						"text": "libnl-config-3.3.0-1.29"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnl-config-3.3.0-1.29",
+					"text": "libnl-config-3.3.0-1.29"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnl3-200-3.3.0-1.29",
-				"full_product_name": [
-					{
-						"product_id": "libnl3-200-3.3.0-1.29",
-						"text": "libnl3-200-3.3.0-1.29"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnl3-200-3.3.0-1.29",
+					"text": "libnl3-200-3.3.0-1.29"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnpth0-1.5-2.11",
-				"full_product_name": [
-					{
-						"product_id": "libnpth0-1.5-2.11",
-						"text": "libnpth0-1.5-2.11"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnpth0-1.5-2.11",
+					"text": "libnpth0-1.5-2.11"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libns1604-9.16.6-12.38.1",
-				"full_product_name": [
-					{
-						"product_id": "libns1604-9.16.6-12.38.1",
-						"text": "libns1604-9.16.6-12.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libns1604-9.16.6-12.38.1",
+					"text": "libns1604-9.16.6-12.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnscd1-2.0.2-3.21",
-				"full_product_name": [
-					{
-						"product_id": "libnscd1-2.0.2-3.21",
-						"text": "libnscd1-2.0.2-3.21"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnscd1-2.0.2-3.21",
+					"text": "libnscd1-2.0.2-3.21"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnsl2-1.2.0-2.44",
-				"full_product_name": [
-					{
-						"product_id": "libnsl2-1.2.0-2.44",
-						"text": "libnsl2-1.2.0-2.44"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnsl2-1.2.0-2.44",
+					"text": "libnsl2-1.2.0-2.44"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libnss_usrfiles2-2.25-2.12",
-				"full_product_name": [
-					{
-						"product_id": "libnss_usrfiles2-2.25-2.12",
-						"text": "libnss_usrfiles2-2.25-2.12"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libnss_usrfiles2-2.25-2.12",
+					"text": "libnss_usrfiles2-2.25-2.12"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libonig4-6.7.0-1.19",
-				"full_product_name": [
-					{
-						"product_id": "libonig4-6.7.0-1.19",
-						"text": "libonig4-6.7.0-1.19"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libonig4-6.7.0-1.19",
+					"text": "libonig4-6.7.0-1.19"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libopeniscsiusr0_2_0-2.0.876-13.37.1",
-				"full_product_name": [
-					{
-						"product_id": "libopeniscsiusr0_2_0-2.0.876-13.37.1",
-						"text": "libopeniscsiusr0_2_0-2.0.876-13.37.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libopeniscsiusr0_2_0-2.0.876-13.37.1",
+					"text": "libopeniscsiusr0_2_0-2.0.876-13.37.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libopenssl1_1-1.1.0i-14.12.1",
-				"full_product_name": [
-					{
-						"product_id": "libopenssl1_1-1.1.0i-14.12.1",
-						"text": "libopenssl1_1-1.1.0i-14.12.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libopenssl1_1-1.1.0i-14.12.1",
+					"text": "libopenssl1_1-1.1.0i-14.12.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libp11-kit0-0.23.2-4.8.3",
-				"full_product_name": [
-					{
-						"product_id": "libp11-kit0-0.23.2-4.8.3",
-						"text": "libp11-kit0-0.23.2-4.8.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libp11-kit0-0.23.2-4.8.3",
+					"text": "libp11-kit0-0.23.2-4.8.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libparted0-3.2-11.14.1",
-				"full_product_name": [
-					{
-						"product_id": "libparted0-3.2-11.14.1",
-						"text": "libparted0-3.2-11.14.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libparted0-3.2-11.14.1",
+					"text": "libparted0-3.2-11.14.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libpcap1-1.8.1-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libpcap1-1.8.1-4.3.1",
-						"text": "libpcap1-1.8.1-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libpcap1-1.8.1-4.3.1",
+					"text": "libpcap1-1.8.1-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libpci3-3.5.6-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libpci3-3.5.6-3.3.1",
-						"text": "libpci3-3.5.6-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libpci3-3.5.6-3.3.1",
+					"text": "libpci3-3.5.6-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libpciaccess0-0.14-1.16",
-				"full_product_name": [
-					{
-						"product_id": "libpciaccess0-0.14-1.16",
-						"text": "libpciaccess0-0.14-1.16"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libpciaccess0-0.14-1.16",
+					"text": "libpciaccess0-0.14-1.16"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libpcre1-8.41-4.2",
-				"full_product_name": [
-					{
-						"product_id": "libpcre1-8.41-4.2",
-						"text": "libpcre1-8.41-4.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libpcre1-8.41-4.2",
+					"text": "libpcre1-8.41-4.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libpcre2-8-0-10.31-1.14",
-				"full_product_name": [
-					{
-						"product_id": "libpcre2-8-0-10.31-1.14",
-						"text": "libpcre2-8-0-10.31-1.14"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libpcre2-8-0-10.31-1.14",
+					"text": "libpcre2-8-0-10.31-1.14"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libpng16-16-1.6.34-3.9.1",
-				"full_product_name": [
-					{
-						"product_id": "libpng16-16-1.6.34-3.9.1",
-						"text": "libpng16-16-1.6.34-3.9.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libpng16-16-1.6.34-3.9.1",
+					"text": "libpng16-16-1.6.34-3.9.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libpopt0-1.16-3.22",
-				"full_product_name": [
-					{
-						"product_id": "libpopt0-1.16-3.22",
-						"text": "libpopt0-1.16-3.22"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libpopt0-1.16-3.22",
+					"text": "libpopt0-1.16-3.22"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libprocps7-3.3.15-7.13.2",
-				"full_product_name": [
-					{
-						"product_id": "libprocps7-3.3.15-7.13.2",
-						"text": "libprocps7-3.3.15-7.13.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libprocps7-3.3.15-7.13.2",
+					"text": "libprocps7-3.3.15-7.13.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libproxy1-0.4.15-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libproxy1-0.4.15-4.3.1",
-						"text": "libproxy1-0.4.15-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libproxy1-0.4.15-4.3.1",
+					"text": "libproxy1-0.4.15-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libpsl5-0.20.1-1.2",
-				"full_product_name": [
-					{
-						"product_id": "libpsl5-0.20.1-1.2",
-						"text": "libpsl5-0.20.1-1.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libpsl5-0.20.1-1.2",
+					"text": "libpsl5-0.20.1-1.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libpython3_6m1_0-3.6.12-3.70.1",
-				"full_product_name": [
-					{
-						"product_id": "libpython3_6m1_0-3.6.12-3.70.1",
-						"text": "libpython3_6m1_0-3.6.12-3.70.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libpython3_6m1_0-3.6.12-3.70.1",
+					"text": "libpython3_6m1_0-3.6.12-3.70.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libqrencode4-4.0.0-1.17",
-				"full_product_name": [
-					{
-						"product_id": "libqrencode4-4.0.0-1.17",
-						"text": "libqrencode4-4.0.0-1.17"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libqrencode4-4.0.0-1.17",
+					"text": "libqrencode4-4.0.0-1.17"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libreadline7-7.0-9.10.1",
-				"full_product_name": [
-					{
-						"product_id": "libreadline7-7.0-9.10.1",
-						"text": "libreadline7-7.0-9.10.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libreadline7-7.0-9.10.1",
+					"text": "libreadline7-7.0-9.10.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libreiserfscore0-3.6.27-2.24",
-				"full_product_name": [
-					{
-						"product_id": "libreiserfscore0-3.6.27-2.24",
-						"text": "libreiserfscore0-3.6.27-2.24"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libreiserfscore0-3.6.27-2.24",
+					"text": "libreiserfscore0-3.6.27-2.24"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libruby2_5-2_5-2.5.8-4.11.1",
-				"full_product_name": [
-					{
-						"product_id": "libruby2_5-2_5-2.5.8-4.11.1",
-						"text": "libruby2_5-2_5-2.5.8-4.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libruby2_5-2_5-2.5.8-4.11.1",
+					"text": "libruby2_5-2_5-2.5.8-4.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsamba-credentials0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libsamba-credentials0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libsamba-credentials0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsamba-credentials0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libsamba-credentials0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsamba-errors0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libsamba-errors0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libsamba-errors0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsamba-errors0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libsamba-errors0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsamba-hostconfig0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libsamba-hostconfig0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libsamba-hostconfig0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsamba-hostconfig0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libsamba-hostconfig0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsamba-passdb0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libsamba-passdb0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libsamba-passdb0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsamba-passdb0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libsamba-passdb0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsamba-util0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libsamba-util0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libsamba-util0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsamba-util0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libsamba-util0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsamdb0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libsamdb0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libsamdb0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsamdb0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libsamdb0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsasl2-3-2.1.26-5.7.1",
-				"full_product_name": [
-					{
-						"product_id": "libsasl2-3-2.1.26-5.7.1",
-						"text": "libsasl2-3-2.1.26-5.7.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsasl2-3-2.1.26-5.7.1",
+					"text": "libsasl2-3-2.1.26-5.7.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libseccomp2-2.4.1-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libseccomp2-2.4.1-3.3.1",
-						"text": "libseccomp2-2.4.1-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libseccomp2-2.4.1-3.3.1",
+					"text": "libseccomp2-2.4.1-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libselinux1-2.8-6.35",
-				"full_product_name": [
-					{
-						"product_id": "libselinux1-2.8-6.35",
-						"text": "libselinux1-2.8-6.35"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libselinux1-2.8-6.35",
+					"text": "libselinux1-2.8-6.35"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsemanage1-2.8-4.35",
-				"full_product_name": [
-					{
-						"product_id": "libsemanage1-2.8-4.35",
-						"text": "libsemanage1-2.8-4.35"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsemanage1-2.8-4.35",
+					"text": "libsemanage1-2.8-4.35"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsepol1-2.8-4.37",
-				"full_product_name": [
-					{
-						"product_id": "libsepol1-2.8-4.37",
-						"text": "libsepol1-2.8-4.37"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsepol1-2.8-4.37",
+					"text": "libsepol1-2.8-4.37"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsgutils2-1_43-2-1.44~763+19.1ed0757-9.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libsgutils2-1_43-2-1.44~763+19.1ed0757-9.3.1",
-						"text": "libsgutils2-1_43-2-1.44~763+19.1ed0757-9.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsgutils2-1_43-2-1.44~763+19.1ed0757-9.3.1",
+					"text": "libsgutils2-1_43-2-1.44~763+19.1ed0757-9.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsigc-2_0-0-2.10.0-3.5.1",
-				"full_product_name": [
-					{
-						"product_id": "libsigc-2_0-0-2.10.0-3.5.1",
-						"text": "libsigc-2_0-0-2.10.0-3.5.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsigc-2_0-0-2.10.0-3.5.1",
+					"text": "libsigc-2_0-0-2.10.0-3.5.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsmartcols1-2.33.1-4.13.1",
-				"full_product_name": [
-					{
-						"product_id": "libsmartcols1-2.33.1-4.13.1",
-						"text": "libsmartcols1-2.33.1-4.13.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsmartcols1-2.33.1-4.13.1",
+					"text": "libsmartcols1-2.33.1-4.13.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsmbconf0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libsmbconf0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libsmbconf0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsmbconf0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libsmbconf0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsmbldap2-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libsmbldap2-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libsmbldap2-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsmbldap2-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libsmbldap2-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsmi-0.4.8-1.29",
-				"full_product_name": [
-					{
-						"product_id": "libsmi-0.4.8-1.29",
-						"text": "libsmi-0.4.8-1.29"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsmi-0.4.8-1.29",
+					"text": "libsmi-0.4.8-1.29"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsmi2-0.4.8-1.29",
-				"full_product_name": [
-					{
-						"product_id": "libsmi2-0.4.8-1.29",
-						"text": "libsmi2-0.4.8-1.29"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsmi2-0.4.8-1.29",
+					"text": "libsmi2-0.4.8-1.29"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsnappy1-1.1.3-1.24",
-				"full_product_name": [
-					{
-						"product_id": "libsnappy1-1.1.3-1.24",
-						"text": "libsnappy1-1.1.3-1.24"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsnappy1-1.1.3-1.24",
+					"text": "libsnappy1-1.1.3-1.24"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsolv-tools-0.7.16-3.29.2",
-				"full_product_name": [
-					{
-						"product_id": "libsolv-tools-0.7.16-3.29.2",
-						"text": "libsolv-tools-0.7.16-3.29.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsolv-tools-0.7.16-3.29.2",
+					"text": "libsolv-tools-0.7.16-3.29.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsqlite3-0-3.28.0-3.9.2",
-				"full_product_name": [
-					{
-						"product_id": "libsqlite3-0-3.28.0-3.9.2",
-						"text": "libsqlite3-0-3.28.0-3.9.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsqlite3-0-3.28.0-3.9.2",
+					"text": "libsqlite3-0-3.28.0-3.9.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libssh4-0.8.7-10.12.1",
-				"full_product_name": [
-					{
-						"product_id": "libssh4-0.8.7-10.12.1",
-						"text": "libssh4-0.8.7-10.12.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libssh4-0.8.7-10.12.1",
+					"text": "libssh4-0.8.7-10.12.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libstdc++6-10.2.1+git583-1.3.4",
-				"full_product_name": [
-					{
-						"product_id": "libstdc++6-10.2.1+git583-1.3.4",
-						"text": "libstdc++6-10.2.1+git583-1.3.4"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libstdc++6-10.2.1+git583-1.3.4",
+					"text": "libstdc++6-10.2.1+git583-1.3.4"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libsystemd0-234-24.72.1",
-				"full_product_name": [
-					{
-						"product_id": "libsystemd0-234-24.72.1",
-						"text": "libsystemd0-234-24.72.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libsystemd0-234-24.72.1",
+					"text": "libsystemd0-234-24.72.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libtalloc2-2.1.14-5.22",
-				"full_product_name": [
-					{
-						"product_id": "libtalloc2-2.1.14-5.22",
-						"text": "libtalloc2-2.1.14-5.22"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libtalloc2-2.1.14-5.22",
+					"text": "libtalloc2-2.1.14-5.22"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libtasn1-4.13-4.5.1",
-				"full_product_name": [
-					{
-						"product_id": "libtasn1-4.13-4.5.1",
-						"text": "libtasn1-4.13-4.5.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libtasn1-4.13-4.5.1",
+					"text": "libtasn1-4.13-4.5.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libtasn1-6-4.13-4.5.1",
-				"full_product_name": [
-					{
-						"product_id": "libtasn1-6-4.13-4.5.1",
-						"text": "libtasn1-6-4.13-4.5.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libtasn1-6-4.13-4.5.1",
+					"text": "libtasn1-6-4.13-4.5.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libtdb1-1.3.16-4.23",
-				"full_product_name": [
-					{
-						"product_id": "libtdb1-1.3.16-4.23",
-						"text": "libtdb1-1.3.16-4.23"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libtdb1-1.3.16-4.23",
+					"text": "libtdb1-1.3.16-4.23"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libtevent-util0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libtevent-util0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libtevent-util0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libtevent-util0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libtevent-util0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libtevent0-0.9.37-6.23",
-				"full_product_name": [
-					{
-						"product_id": "libtevent0-0.9.37-6.23",
-						"text": "libtevent0-0.9.37-6.23"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libtevent0-0.9.37-6.23",
+					"text": "libtevent0-0.9.37-6.23"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libtirpc-netconfig-1.0.2-3.8.1",
-				"full_product_name": [
-					{
-						"product_id": "libtirpc-netconfig-1.0.2-3.8.1",
-						"text": "libtirpc-netconfig-1.0.2-3.8.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libtirpc-netconfig-1.0.2-3.8.1",
+					"text": "libtirpc-netconfig-1.0.2-3.8.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libtirpc3-1.0.2-3.8.1",
-				"full_product_name": [
-					{
-						"product_id": "libtirpc3-1.0.2-3.8.1",
-						"text": "libtirpc3-1.0.2-3.8.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libtirpc3-1.0.2-3.8.1",
+					"text": "libtirpc3-1.0.2-3.8.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libudev1-234-24.72.1",
-				"full_product_name": [
-					{
-						"product_id": "libudev1-234-24.72.1",
-						"text": "libudev1-234-24.72.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libudev1-234-24.72.1",
+					"text": "libudev1-234-24.72.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libunistring2-0.9.9-1.15",
-				"full_product_name": [
-					{
-						"product_id": "libunistring2-0.9.9-1.15",
-						"text": "libunistring2-0.9.9-1.15"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libunistring2-0.9.9-1.15",
+					"text": "libunistring2-0.9.9-1.15"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "liburcu6-0.10.0-2.2",
-				"full_product_name": [
-					{
-						"product_id": "liburcu6-0.10.0-2.2",
-						"text": "liburcu6-0.10.0-2.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "liburcu6-0.10.0-2.2",
+					"text": "liburcu6-0.10.0-2.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libusb-1_0-0-1.0.21-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libusb-1_0-0-1.0.21-3.3.1",
-						"text": "libusb-1_0-0-1.0.21-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libusb-1_0-0-1.0.21-3.3.1",
+					"text": "libusb-1_0-0-1.0.21-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libutempter0-1.1.6-3.42",
-				"full_product_name": [
-					{
-						"product_id": "libutempter0-1.1.6-3.42",
-						"text": "libutempter0-1.1.6-3.42"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libutempter0-1.1.6-3.42",
+					"text": "libutempter0-1.1.6-3.42"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libuuid1-2.33.1-4.13.1",
-				"full_product_name": [
-					{
-						"product_id": "libuuid1-2.33.1-4.13.1",
-						"text": "libuuid1-2.33.1-4.13.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libuuid1-2.33.1-4.13.1",
+					"text": "libuuid1-2.33.1-4.13.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libuv1-1.18.0-1.19",
-				"full_product_name": [
-					{
-						"product_id": "libuv1-1.18.0-1.19",
-						"text": "libuv1-1.18.0-1.19"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libuv1-1.18.0-1.19",
+					"text": "libuv1-1.18.0-1.19"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libverto1-0.2.6-3.2",
-				"full_product_name": [
-					{
-						"product_id": "libverto1-0.2.6-3.2",
-						"text": "libverto1-0.2.6-3.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libverto1-0.2.6-3.2",
+					"text": "libverto1-0.2.6-3.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libwbclient0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "libwbclient0-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "libwbclient0-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libwbclient0-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "libwbclient0-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libwrap0-7.6-1.433",
-				"full_product_name": [
-					{
-						"product_id": "libwrap0-7.6-1.433",
-						"text": "libwrap0-7.6-1.433"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libwrap0-7.6-1.433",
+					"text": "libwrap0-7.6-1.433"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libx86emu2-2.2-1.8",
-				"full_product_name": [
-					{
-						"product_id": "libx86emu2-2.2-1.8",
-						"text": "libx86emu2-2.2-1.8"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libx86emu2-2.2-1.8",
+					"text": "libx86emu2-2.2-1.8"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libxkbcommon0-0.8.2-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libxkbcommon0-0.8.2-3.3.1",
-						"text": "libxkbcommon0-0.8.2-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libxkbcommon0-0.8.2-3.3.1",
+					"text": "libxkbcommon0-0.8.2-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libxml2-2-2.9.7-3.28.1",
-				"full_product_name": [
-					{
-						"product_id": "libxml2-2-2.9.7-3.28.1",
-						"text": "libxml2-2-2.9.7-3.28.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libxml2-2-2.9.7-3.28.1",
+					"text": "libxml2-2-2.9.7-3.28.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libxtables12-1.6.2-1.12",
-				"full_product_name": [
-					{
-						"product_id": "libxtables12-1.6.2-1.12",
-						"text": "libxtables12-1.6.2-1.12"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libxtables12-1.6.2-1.12",
+					"text": "libxtables12-1.6.2-1.12"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libyaml-0-2-0.1.7-1.17",
-				"full_product_name": [
-					{
-						"product_id": "libyaml-0-2-0.1.7-1.17",
-						"text": "libyaml-0-2-0.1.7-1.17"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libyaml-0-2-0.1.7-1.17",
+					"text": "libyaml-0-2-0.1.7-1.17"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libyaml-cpp0_6-0.6.1-4.2.1",
-				"full_product_name": [
-					{
-						"product_id": "libyaml-cpp0_6-0.6.1-4.2.1",
-						"text": "libyaml-cpp0_6-0.6.1-4.2.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libyaml-cpp0_6-0.6.1-4.2.1",
+					"text": "libyaml-cpp0_6-0.6.1-4.2.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libz1-1.2.11-3.18.1",
-				"full_product_name": [
-					{
-						"product_id": "libz1-1.2.11-3.18.1",
-						"text": "libz1-1.2.11-3.18.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libz1-1.2.11-3.18.1",
+					"text": "libz1-1.2.11-3.18.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libzio1-1.06-2.2",
-				"full_product_name": [
-					{
-						"product_id": "libzio1-1.06-2.2",
-						"text": "libzio1-1.06-2.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libzio1-1.06-2.2",
+					"text": "libzio1-1.06-2.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libzstd1-1.4.4-1.3.1",
-				"full_product_name": [
-					{
-						"product_id": "libzstd1-1.4.4-1.3.1",
-						"text": "libzstd1-1.4.4-1.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libzstd1-1.4.4-1.3.1",
+					"text": "libzstd1-1.4.4-1.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libzypp-17.25.1-3.34.10",
-				"full_product_name": [
-					{
-						"product_id": "libzypp-17.25.1-3.34.10",
-						"text": "libzypp-17.25.1-3.34.10"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libzypp-17.25.1-3.34.10",
+					"text": "libzypp-17.25.1-3.34.10"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "logrotate-3.13.0-4.3.9",
-				"full_product_name": [
-					{
-						"product_id": "logrotate-3.13.0-4.3.9",
-						"text": "logrotate-3.13.0-4.3.9"
-					}
-				]
+				"full_product_name": {
+					"product_id": "logrotate-3.13.0-4.3.9",
+					"text": "logrotate-3.13.0-4.3.9"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "makedumpfile-1.6.3-10.6.1",
-				"full_product_name": [
-					{
-						"product_id": "makedumpfile-1.6.3-10.6.1",
-						"text": "makedumpfile-1.6.3-10.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "makedumpfile-1.6.3-10.6.1",
+					"text": "makedumpfile-1.6.3-10.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "multipath-tools-0.7.9+195+suse.16740c5-3.12.2",
-				"full_product_name": [
-					{
-						"product_id": "multipath-tools-0.7.9+195+suse.16740c5-3.12.2",
-						"text": "multipath-tools-0.7.9+195+suse.16740c5-3.12.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "multipath-tools-0.7.9+195+suse.16740c5-3.12.2",
+					"text": "multipath-tools-0.7.9+195+suse.16740c5-3.12.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "ncurses-utils-6.1-5.6.2",
-				"full_product_name": [
-					{
-						"product_id": "ncurses-utils-6.1-5.6.2",
-						"text": "ncurses-utils-6.1-5.6.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "ncurses-utils-6.1-5.6.2",
+					"text": "ncurses-utils-6.1-5.6.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "net-tools-2.0+git20170221.479bb4a-3.11",
-				"full_product_name": [
-					{
-						"product_id": "net-tools-2.0+git20170221.479bb4a-3.11",
-						"text": "net-tools-2.0+git20170221.479bb4a-3.11"
-					}
-				]
+				"full_product_name": {
+					"product_id": "net-tools-2.0+git20170221.479bb4a-3.11",
+					"text": "net-tools-2.0+git20170221.479bb4a-3.11"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "netcfg-11.6-1.11",
-				"full_product_name": [
-					{
-						"product_id": "netcfg-11.6-1.11",
-						"text": "netcfg-11.6-1.11"
-					}
-				]
+				"full_product_name": {
+					"product_id": "netcfg-11.6-1.11",
+					"text": "netcfg-11.6-1.11"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "nfs-client-2.1.1-10.10.1",
-				"full_product_name": [
-					{
-						"product_id": "nfs-client-2.1.1-10.10.1",
-						"text": "nfs-client-2.1.1-10.10.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "nfs-client-2.1.1-10.10.1",
+					"text": "nfs-client-2.1.1-10.10.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "nfsidmap-0.26-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "nfsidmap-0.26-3.3.1",
-						"text": "nfsidmap-0.26-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "nfsidmap-0.26-3.3.1",
+					"text": "nfsidmap-0.26-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "open-iscsi-2.0.876-13.37.1",
-				"full_product_name": [
-					{
-						"product_id": "open-iscsi-2.0.876-13.37.1",
-						"text": "open-iscsi-2.0.876-13.37.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "open-iscsi-2.0.876-13.37.1",
+					"text": "open-iscsi-2.0.876-13.37.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "open-lldp-1.0.1+64.29d12e584af1-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "open-lldp-1.0.1+64.29d12e584af1-3.6.1",
-						"text": "open-lldp-1.0.1+64.29d12e584af1-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "open-lldp-1.0.1+64.29d12e584af1-3.6.1",
+					"text": "open-lldp-1.0.1+64.29d12e584af1-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "openssh-7.9p1-6.22.1",
-				"full_product_name": [
-					{
-						"product_id": "openssh-7.9p1-6.22.1",
-						"text": "openssh-7.9p1-6.22.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "openssh-7.9p1-6.22.1",
+					"text": "openssh-7.9p1-6.22.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "openssl-1.1.0i-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "openssl-1.1.0i-3.3.1",
-						"text": "openssl-1.1.0i-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "openssl-1.1.0i-3.3.1",
+					"text": "openssl-1.1.0i-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "openssl-1_1-1.1.0i-14.12.1",
-				"full_product_name": [
-					{
-						"product_id": "openssl-1_1-1.1.0i-14.12.1",
-						"text": "openssl-1_1-1.1.0i-14.12.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "openssl-1_1-1.1.0i-14.12.1",
+					"text": "openssl-1_1-1.1.0i-14.12.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "p11-kit-0.23.2-4.8.3",
-				"full_product_name": [
-					{
-						"product_id": "p11-kit-0.23.2-4.8.3",
-						"text": "p11-kit-0.23.2-4.8.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "p11-kit-0.23.2-4.8.3",
+					"text": "p11-kit-0.23.2-4.8.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "p11-kit-tools-0.23.2-4.8.3",
-				"full_product_name": [
-					{
-						"product_id": "p11-kit-tools-0.23.2-4.8.3",
-						"text": "p11-kit-tools-0.23.2-4.8.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "p11-kit-tools-0.23.2-4.8.3",
+					"text": "p11-kit-tools-0.23.2-4.8.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "pam-1.3.0-6.26.1",
-				"full_product_name": [
-					{
-						"product_id": "pam-1.3.0-6.26.1",
-						"text": "pam-1.3.0-6.26.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "pam-1.3.0-6.26.1",
+					"text": "pam-1.3.0-6.26.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "pam-config-0.96-5.17",
-				"full_product_name": [
-					{
-						"product_id": "pam-config-0.96-5.17",
-						"text": "pam-config-0.96-5.17"
-					}
-				]
+				"full_product_name": {
+					"product_id": "pam-config-0.96-5.17",
+					"text": "pam-config-0.96-5.17"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "parted-3.2-11.14.1",
-				"full_product_name": [
-					{
-						"product_id": "parted-3.2-11.14.1",
-						"text": "parted-3.2-11.14.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "parted-3.2-11.14.1",
+					"text": "parted-3.2-11.14.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "patch-2.7.6-3.5",
-				"full_product_name": [
-					{
-						"product_id": "patch-2.7.6-3.5",
-						"text": "patch-2.7.6-3.5"
-					}
-				]
+				"full_product_name": {
+					"product_id": "patch-2.7.6-3.5",
+					"text": "patch-2.7.6-3.5"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "pciutils-3.5.6-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "pciutils-3.5.6-3.3.1",
-						"text": "pciutils-3.5.6-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "pciutils-3.5.6-3.3.1",
+					"text": "pciutils-3.5.6-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "pciutils-ids-20200324-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "pciutils-ids-20200324-3.6.1",
-						"text": "pciutils-ids-20200324-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "pciutils-ids-20200324-3.6.1",
+					"text": "pciutils-ids-20200324-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "perl-5.26.1-7.12.1",
-				"full_product_name": [
-					{
-						"product_id": "perl-5.26.1-7.12.1",
-						"text": "perl-5.26.1-7.12.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "perl-5.26.1-7.12.1",
+					"text": "perl-5.26.1-7.12.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "perl-Bootloader-0.924-8.3.1",
-				"full_product_name": [
-					{
-						"product_id": "perl-Bootloader-0.924-8.3.1",
-						"text": "perl-Bootloader-0.924-8.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "perl-Bootloader-0.924-8.3.1",
+					"text": "perl-Bootloader-0.924-8.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "perl-base-5.26.1-7.12.1",
-				"full_product_name": [
-					{
-						"product_id": "perl-base-5.26.1-7.12.1",
-						"text": "perl-base-5.26.1-7.12.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "perl-base-5.26.1-7.12.1",
+					"text": "perl-base-5.26.1-7.12.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "permissions-20181116-9.38.1",
-				"full_product_name": [
-					{
-						"product_id": "permissions-20181116-9.38.1",
-						"text": "permissions-20181116-9.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "permissions-20181116-9.38.1",
+					"text": "permissions-20181116-9.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "pigz-2.3.3-1.28",
-				"full_product_name": [
-					{
-						"product_id": "pigz-2.3.3-1.28",
-						"text": "pigz-2.3.3-1.28"
-					}
-				]
+				"full_product_name": {
+					"product_id": "pigz-2.3.3-1.28",
+					"text": "pigz-2.3.3-1.28"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "pinentry-1.1.0-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "pinentry-1.1.0-4.3.1",
-						"text": "pinentry-1.1.0-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "pinentry-1.1.0-4.3.1",
+					"text": "pinentry-1.1.0-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "pkg-config-0.29.2-1.436",
-				"full_product_name": [
-					{
-						"product_id": "pkg-config-0.29.2-1.436",
-						"text": "pkg-config-0.29.2-1.436"
-					}
-				]
+				"full_product_name": {
+					"product_id": "pkg-config-0.29.2-1.436",
+					"text": "pkg-config-0.29.2-1.436"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "procps-3.3.15-7.13.2",
-				"full_product_name": [
-					{
-						"product_id": "procps-3.3.15-7.13.2",
-						"text": "procps-3.3.15-7.13.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "procps-3.3.15-7.13.2",
+					"text": "procps-3.3.15-7.13.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python-rpm-macros-20200207.5feb6c1-3.11.1",
-				"full_product_name": [
-					{
-						"product_id": "python-rpm-macros-20200207.5feb6c1-3.11.1",
-						"text": "python-rpm-macros-20200207.5feb6c1-3.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python-rpm-macros-20200207.5feb6c1-3.11.1",
+					"text": "python-rpm-macros-20200207.5feb6c1-3.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-3.6.12-3.70.1",
-				"full_product_name": [
-					{
-						"product_id": "python3-3.6.12-3.70.1",
-						"text": "python3-3.6.12-3.70.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-3.6.12-3.70.1",
+					"text": "python3-3.6.12-3.70.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-appdirs-1.4.3-1.21",
-				"full_product_name": [
-					{
-						"product_id": "python3-appdirs-1.4.3-1.21",
-						"text": "python3-appdirs-1.4.3-1.21"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-appdirs-1.4.3-1.21",
+					"text": "python3-appdirs-1.4.3-1.21"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-base-3.6.12-3.70.1",
-				"full_product_name": [
-					{
-						"product_id": "python3-base-3.6.12-3.70.1",
-						"text": "python3-base-3.6.12-3.70.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-base-3.6.12-3.70.1",
+					"text": "python3-base-3.6.12-3.70.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-bind-9.16.6-12.38.1",
-				"full_product_name": [
-					{
-						"product_id": "python3-bind-9.16.6-12.38.1",
-						"text": "python3-bind-9.16.6-12.38.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-bind-9.16.6-12.38.1",
+					"text": "python3-bind-9.16.6-12.38.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-packaging-16.8-1.23",
-				"full_product_name": [
-					{
-						"product_id": "python3-packaging-16.8-1.23",
-						"text": "python3-packaging-16.8-1.23"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-packaging-16.8-1.23",
+					"text": "python3-packaging-16.8-1.23"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-ply-3.1-1.27",
-				"full_product_name": [
-					{
-						"product_id": "python3-ply-3.1-1.27",
-						"text": "python3-ply-3.1-1.27"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-ply-3.1-1.27",
+					"text": "python3-ply-3.1-1.27"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-pyparsing-2.2.0-1.28",
-				"full_product_name": [
-					{
-						"product_id": "python3-pyparsing-2.2.0-1.28",
-						"text": "python3-pyparsing-2.2.0-1.28"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-pyparsing-2.2.0-1.28",
+					"text": "python3-pyparsing-2.2.0-1.28"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-setuptools-40.5.0-6.3.1",
-				"full_product_name": [
-					{
-						"product_id": "python3-setuptools-40.5.0-6.3.1",
-						"text": "python3-setuptools-40.5.0-6.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-setuptools-40.5.0-6.3.1",
+					"text": "python3-setuptools-40.5.0-6.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-six-1.11.0-4.3.2",
-				"full_product_name": [
-					{
-						"product_id": "python3-six-1.11.0-4.3.2",
-						"text": "python3-six-1.11.0-4.3.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-six-1.11.0-4.3.2",
+					"text": "python3-six-1.11.0-4.3.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "python3-talloc-2.1.14-5.22",
-				"full_product_name": [
-					{
-						"product_id": "python3-talloc-2.1.14-5.22",
-						"text": "python3-talloc-2.1.14-5.22"
-					}
-				]
+				"full_product_name": {
+					"product_id": "python3-talloc-2.1.14-5.22",
+					"text": "python3-talloc-2.1.14-5.22"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "qemu-tools-3.1.1.1-9.21.4",
-				"full_product_name": [
-					{
-						"product_id": "qemu-tools-3.1.1.1-9.21.4",
-						"text": "qemu-tools-3.1.1.1-9.21.4"
-					}
-				]
+				"full_product_name": {
+					"product_id": "qemu-tools-3.1.1.1-9.21.4",
+					"text": "qemu-tools-3.1.1.1-9.21.4"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "rpcbind-0.2.3-5.9.2",
-				"full_product_name": [
-					{
-						"product_id": "rpcbind-0.2.3-5.9.2",
-						"text": "rpcbind-0.2.3-5.9.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "rpcbind-0.2.3-5.9.2",
+					"text": "rpcbind-0.2.3-5.9.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "rpm-4.14.1-10.19.8",
-				"full_product_name": [
-					{
-						"product_id": "rpm-4.14.1-10.19.8",
-						"text": "rpm-4.14.1-10.19.8"
-					}
-				]
+				"full_product_name": {
+					"product_id": "rpm-4.14.1-10.19.8",
+					"text": "rpm-4.14.1-10.19.8"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "rsyslog-8.33.1-3.31.2",
-				"full_product_name": [
-					{
-						"product_id": "rsyslog-8.33.1-3.31.2",
-						"text": "rsyslog-8.33.1-3.31.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "rsyslog-8.33.1-3.31.2",
+					"text": "rsyslog-8.33.1-3.31.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "ruby-common-2.1-3.15",
-				"full_product_name": [
-					{
-						"product_id": "ruby-common-2.1-3.15",
-						"text": "ruby-common-2.1-3.15"
-					}
-				]
+				"full_product_name": {
+					"product_id": "ruby-common-2.1-3.15",
+					"text": "ruby-common-2.1-3.15"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "ruby2.5-2.5.8-4.11.1",
-				"full_product_name": [
-					{
-						"product_id": "ruby2.5-2.5.8-4.11.1",
-						"text": "ruby2.5-2.5.8-4.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "ruby2.5-2.5.8-4.11.1",
+					"text": "ruby2.5-2.5.8-4.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "ruby2.5-rubygem-gem2rpm-0.10.1-3.45",
-				"full_product_name": [
-					{
-						"product_id": "ruby2.5-rubygem-gem2rpm-0.10.1-3.45",
-						"text": "ruby2.5-rubygem-gem2rpm-0.10.1-3.45"
-					}
-				]
+				"full_product_name": {
+					"product_id": "ruby2.5-rubygem-gem2rpm-0.10.1-3.45",
+					"text": "ruby2.5-rubygem-gem2rpm-0.10.1-3.45"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "ruby2.5-stdlib-2.5.8-4.11.1",
-				"full_product_name": [
-					{
-						"product_id": "ruby2.5-stdlib-2.5.8-4.11.1",
-						"text": "ruby2.5-stdlib-2.5.8-4.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "ruby2.5-stdlib-2.5.8-4.11.1",
+					"text": "ruby2.5-stdlib-2.5.8-4.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "samba-libs-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "samba-libs-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "samba-libs-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "samba-libs-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "samba-libs-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "samba-libs-python3-4.9.5+git.383.7b7f8f14df8-3.47.1",
-				"full_product_name": [
-					{
-						"product_id": "samba-libs-python3-4.9.5+git.383.7b7f8f14df8-3.47.1",
-						"text": "samba-libs-python3-4.9.5+git.383.7b7f8f14df8-3.47.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "samba-libs-python3-4.9.5+git.383.7b7f8f14df8-3.47.1",
+					"text": "samba-libs-python3-4.9.5+git.383.7b7f8f14df8-3.47.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "sed-4.4-2.11",
-				"full_product_name": [
-					{
-						"product_id": "sed-4.4-2.11",
-						"text": "sed-4.4-2.11"
-					}
-				]
+				"full_product_name": {
+					"product_id": "sed-4.4-2.11",
+					"text": "sed-4.4-2.11"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "sg3_utils-1.44~763+19.1ed0757-9.3.1",
-				"full_product_name": [
-					{
-						"product_id": "sg3_utils-1.44~763+19.1ed0757-9.3.1",
-						"text": "sg3_utils-1.44~763+19.1ed0757-9.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "sg3_utils-1.44~763+19.1ed0757-9.3.1",
+					"text": "sg3_utils-1.44~763+19.1ed0757-9.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "shadow-4.6-3.5.6",
-				"full_product_name": [
-					{
-						"product_id": "shadow-4.6-3.5.6",
-						"text": "shadow-4.6-3.5.6"
-					}
-				]
+				"full_product_name": {
+					"product_id": "shadow-4.6-3.5.6",
+					"text": "shadow-4.6-3.5.6"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "shim-15+git47-3.13.1",
-				"full_product_name": [
-					{
-						"product_id": "shim-15+git47-3.13.1",
-						"text": "shim-15+git47-3.13.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "shim-15+git47-3.13.1",
+					"text": "shim-15+git47-3.13.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "sles-release-15.1-66.1",
-				"full_product_name": [
-					{
-						"product_id": "sles-release-15.1-66.1",
-						"text": "sles-release-15.1-66.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "sles-release-15.1-66.1",
+					"text": "sles-release-15.1-66.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "socat-1.7.3.2-4.1",
-				"full_product_name": [
-					{
-						"product_id": "socat-1.7.3.2-4.1",
-						"text": "socat-1.7.3.2-4.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "socat-1.7.3.2-4.1",
+					"text": "socat-1.7.3.2-4.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "sudo-1.8.22-4.15.1",
-				"full_product_name": [
-					{
-						"product_id": "sudo-1.8.22-4.15.1",
-						"text": "sudo-1.8.22-4.15.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "sudo-1.8.22-4.15.1",
+					"text": "sudo-1.8.22-4.15.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "supportutils-3.1.9-5.24.3",
-				"full_product_name": [
-					{
-						"product_id": "supportutils-3.1.9-5.24.3",
-						"text": "supportutils-3.1.9-5.24.3"
-					}
-				]
+				"full_product_name": {
+					"product_id": "supportutils-3.1.9-5.24.3",
+					"text": "supportutils-3.1.9-5.24.3"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "supportutils-plugin-suse-public-cloud-1.0.5-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "supportutils-plugin-suse-public-cloud-1.0.5-3.6.1",
-						"text": "supportutils-plugin-suse-public-cloud-1.0.5-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "supportutils-plugin-suse-public-cloud-1.0.5-3.6.1",
+					"text": "supportutils-plugin-suse-public-cloud-1.0.5-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "suse-build-key-12.0-8.14.1",
-				"full_product_name": [
-					{
-						"product_id": "suse-build-key-12.0-8.14.1",
-						"text": "suse-build-key-12.0-8.14.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "suse-build-key-12.0-8.14.1",
+					"text": "suse-build-key-12.0-8.14.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "suse-module-tools-15.1.22-3.16.1",
-				"full_product_name": [
-					{
-						"product_id": "suse-module-tools-15.1.22-3.16.1",
-						"text": "suse-module-tools-15.1.22-3.16.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "suse-module-tools-15.1.22-3.16.1",
+					"text": "suse-module-tools-15.1.22-3.16.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "sysconfig-0.85.6-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "sysconfig-0.85.6-3.6.1",
-						"text": "sysconfig-0.85.6-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "sysconfig-0.85.6-3.6.1",
+					"text": "sysconfig-0.85.6-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "sysconfig-netconfig-0.85.6-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "sysconfig-netconfig-0.85.6-3.6.1",
-						"text": "sysconfig-netconfig-0.85.6-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "sysconfig-netconfig-0.85.6-3.6.1",
+					"text": "sysconfig-netconfig-0.85.6-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "sysfsutils-2.1.0-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "sysfsutils-2.1.0-3.3.1",
-						"text": "sysfsutils-2.1.0-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "sysfsutils-2.1.0-3.3.1",
+					"text": "sysfsutils-2.1.0-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "syslog-service-2.0-2.23",
-				"full_product_name": [
-					{
-						"product_id": "syslog-service-2.0-2.23",
-						"text": "syslog-service-2.0-2.23"
-					}
-				]
+				"full_product_name": {
+					"product_id": "syslog-service-2.0-2.23",
+					"text": "syslog-service-2.0-2.23"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "system-group-hardware-20170617-4.155",
-				"full_product_name": [
-					{
-						"product_id": "system-group-hardware-20170617-4.155",
-						"text": "system-group-hardware-20170617-4.155"
-					}
-				]
+				"full_product_name": {
+					"product_id": "system-group-hardware-20170617-4.155",
+					"text": "system-group-hardware-20170617-4.155"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "system-group-wheel-20170617-4.155",
-				"full_product_name": [
-					{
-						"product_id": "system-group-wheel-20170617-4.155",
-						"text": "system-group-wheel-20170617-4.155"
-					}
-				]
+				"full_product_name": {
+					"product_id": "system-group-wheel-20170617-4.155",
+					"text": "system-group-wheel-20170617-4.155"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "system-user-lp-20170617-4.155",
-				"full_product_name": [
-					{
-						"product_id": "system-user-lp-20170617-4.155",
-						"text": "system-user-lp-20170617-4.155"
-					}
-				]
+				"full_product_name": {
+					"product_id": "system-user-lp-20170617-4.155",
+					"text": "system-user-lp-20170617-4.155"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "system-user-nobody-20170617-4.155",
-				"full_product_name": [
-					{
-						"product_id": "system-user-nobody-20170617-4.155",
-						"text": "system-user-nobody-20170617-4.155"
-					}
-				]
+				"full_product_name": {
+					"product_id": "system-user-nobody-20170617-4.155",
+					"text": "system-user-nobody-20170617-4.155"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "system-user-root-20190513-3.3.1",
-				"full_product_name": [
-					{
-						"product_id": "system-user-root-20190513-3.3.1",
-						"text": "system-user-root-20190513-3.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "system-user-root-20190513-3.3.1",
+					"text": "system-user-root-20190513-3.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "systemd-234-24.72.1",
-				"full_product_name": [
-					{
-						"product_id": "systemd-234-24.72.1",
-						"text": "systemd-234-24.72.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "systemd-234-24.72.1",
+					"text": "systemd-234-24.72.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "systemd-presets-branding-SLE-15.1-20.5.1",
-				"full_product_name": [
-					{
-						"product_id": "systemd-presets-branding-SLE-15.1-20.5.1",
-						"text": "systemd-presets-branding-SLE-15.1-20.5.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "systemd-presets-branding-SLE-15.1-20.5.1",
+					"text": "systemd-presets-branding-SLE-15.1-20.5.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "systemd-presets-common-SUSE-15-6.1",
-				"full_product_name": [
-					{
-						"product_id": "systemd-presets-common-SUSE-15-6.1",
-						"text": "systemd-presets-common-SUSE-15-6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "systemd-presets-common-SUSE-15-6.1",
+					"text": "systemd-presets-common-SUSE-15-6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "systemd-sysvinit-234-24.72.1",
-				"full_product_name": [
-					{
-						"product_id": "systemd-sysvinit-234-24.72.1",
-						"text": "systemd-sysvinit-234-24.72.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "systemd-sysvinit-234-24.72.1",
+					"text": "systemd-sysvinit-234-24.72.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "sysuser-shadow-2.0-4.2.8",
-				"full_product_name": [
-					{
-						"product_id": "sysuser-shadow-2.0-4.2.8",
-						"text": "sysuser-shadow-2.0-4.2.8"
-					}
-				]
+				"full_product_name": {
+					"product_id": "sysuser-shadow-2.0-4.2.8",
+					"text": "sysuser-shadow-2.0-4.2.8"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "sysvinit-tools-2.88+-1.26",
-				"full_product_name": [
-					{
-						"product_id": "sysvinit-tools-2.88+-1.26",
-						"text": "sysvinit-tools-2.88+-1.26"
-					}
-				]
+				"full_product_name": {
+					"product_id": "sysvinit-tools-2.88+-1.26",
+					"text": "sysvinit-tools-2.88+-1.26"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "tar-1.3-3.3.2",
-				"full_product_name": [
-					{
-						"product_id": "tar-1.3-3.3.2",
-						"text": "tar-1.3-3.3.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "tar-1.3-3.3.2",
+					"text": "tar-1.3-3.3.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "tcpdump-4.9.2-3.12.1",
-				"full_product_name": [
-					{
-						"product_id": "tcpdump-4.9.2-3.12.1",
-						"text": "tcpdump-4.9.2-3.12.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "tcpdump-4.9.2-3.12.1",
+					"text": "tcpdump-4.9.2-3.12.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "terminfo-6.1-5.6.2",
-				"full_product_name": [
-					{
-						"product_id": "terminfo-6.1-5.6.2",
-						"text": "terminfo-6.1-5.6.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "terminfo-6.1-5.6.2",
+					"text": "terminfo-6.1-5.6.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "terminfo-base-6.1-5.6.2",
-				"full_product_name": [
-					{
-						"product_id": "terminfo-base-6.1-5.6.2",
-						"text": "terminfo-base-6.1-5.6.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "terminfo-base-6.1-5.6.2",
+					"text": "terminfo-base-6.1-5.6.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "thin-provisioning-tools-0.7.5-1.24",
-				"full_product_name": [
-					{
-						"product_id": "thin-provisioning-tools-0.7.5-1.24",
-						"text": "thin-provisioning-tools-0.7.5-1.24"
-					}
-				]
+				"full_product_name": {
+					"product_id": "thin-provisioning-tools-0.7.5-1.24",
+					"text": "thin-provisioning-tools-0.7.5-1.24"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "timezone-2020f-3.41.2",
-				"full_product_name": [
-					{
-						"product_id": "timezone-2020f-3.41.2",
-						"text": "timezone-2020f-3.41.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "timezone-2020f-3.41.2",
+					"text": "timezone-2020f-3.41.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "udev-234-24.72.1",
-				"full_product_name": [
-					{
-						"product_id": "udev-234-24.72.1",
-						"text": "udev-234-24.72.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "udev-234-24.72.1",
+					"text": "udev-234-24.72.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "update-alternatives-1.19.0.4-2.48",
-				"full_product_name": [
-					{
-						"product_id": "update-alternatives-1.19.0.4-2.48",
-						"text": "update-alternatives-1.19.0.4-2.48"
-					}
-				]
+				"full_product_name": {
+					"product_id": "update-alternatives-1.19.0.4-2.48",
+					"text": "update-alternatives-1.19.0.4-2.48"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "util-linux-2.33.1-4.13.1",
-				"full_product_name": [
-					{
-						"product_id": "util-linux-2.33.1-4.13.1",
-						"text": "util-linux-2.33.1-4.13.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "util-linux-2.33.1-4.13.1",
+					"text": "util-linux-2.33.1-4.13.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "util-linux-systemd-2.33.1-4.13.2",
-				"full_product_name": [
-					{
-						"product_id": "util-linux-systemd-2.33.1-4.13.2",
-						"text": "util-linux-systemd-2.33.1-4.13.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "util-linux-systemd-2.33.1-4.13.2",
+					"text": "util-linux-systemd-2.33.1-4.13.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "vim-8.0.1568-5.11.1",
-				"full_product_name": [
-					{
-						"product_id": "vim-8.0.1568-5.11.1",
-						"text": "vim-8.0.1568-5.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "vim-8.0.1568-5.11.1",
+					"text": "vim-8.0.1568-5.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "vim-data-common-8.0.1568-5.11.1",
-				"full_product_name": [
-					{
-						"product_id": "vim-data-common-8.0.1568-5.11.1",
-						"text": "vim-data-common-8.0.1568-5.11.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "vim-data-common-8.0.1568-5.11.1",
+					"text": "vim-data-common-8.0.1568-5.11.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "vlan-1.9-1.27",
-				"full_product_name": [
-					{
-						"product_id": "vlan-1.9-1.27",
-						"text": "vlan-1.9-1.27"
-					}
-				]
+				"full_product_name": {
+					"product_id": "vlan-1.9-1.27",
+					"text": "vlan-1.9-1.27"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "wget-1.20.3-3.9.2",
-				"full_product_name": [
-					{
-						"product_id": "wget-1.20.3-3.9.2",
-						"text": "wget-1.20.3-3.9.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "wget-1.20.3-3.9.2",
+					"text": "wget-1.20.3-3.9.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "which-2.21-2.2",
-				"full_product_name": [
-					{
-						"product_id": "which-2.21-2.2",
-						"text": "which-2.21-2.2"
-					}
-				]
+				"full_product_name": {
+					"product_id": "which-2.21-2.2",
+					"text": "which-2.21-2.2"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "wicked-0.6.64-3.19.9",
-				"full_product_name": [
-					{
-						"product_id": "wicked-0.6.64-3.19.9",
-						"text": "wicked-0.6.64-3.19.9"
-					}
-				]
+				"full_product_name": {
+					"product_id": "wicked-0.6.64-3.19.9",
+					"text": "wicked-0.6.64-3.19.9"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "wicked-service-0.6.64-3.19.9",
-				"full_product_name": [
-					{
-						"product_id": "wicked-service-0.6.64-3.19.9",
-						"text": "wicked-service-0.6.64-3.19.9"
-					}
-				]
+				"full_product_name": {
+					"product_id": "wicked-service-0.6.64-3.19.9",
+					"text": "wicked-service-0.6.64-3.19.9"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "xfsprogs-4.15.0-4.27.1",
-				"full_product_name": [
-					{
-						"product_id": "xfsprogs-4.15.0-4.27.1",
-						"text": "xfsprogs-4.15.0-4.27.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "xfsprogs-4.15.0-4.27.1",
+					"text": "xfsprogs-4.15.0-4.27.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "xkeyboard-config-2.23.1-3.6.1",
-				"full_product_name": [
-					{
-						"product_id": "xkeyboard-config-2.23.1-3.6.1",
-						"text": "xkeyboard-config-2.23.1-3.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "xkeyboard-config-2.23.1-3.6.1",
+					"text": "xkeyboard-config-2.23.1-3.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "xtables-plugins-1.6.2-1.12",
-				"full_product_name": [
-					{
-						"product_id": "xtables-plugins-1.6.2-1.12",
-						"text": "xtables-plugins-1.6.2-1.12"
-					}
-				]
+				"full_product_name": {
+					"product_id": "xtables-plugins-1.6.2-1.12",
+					"text": "xtables-plugins-1.6.2-1.12"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "xz-5.2.3-4.3.1",
-				"full_product_name": [
-					{
-						"product_id": "xz-5.2.3-4.3.1",
-						"text": "xz-5.2.3-4.3.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "xz-5.2.3-4.3.1",
+					"text": "xz-5.2.3-4.3.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "zypper-1.14.40-3.25.10",
-				"full_product_name": [
-					{
-						"product_id": "zypper-1.14.40-3.25.10",
-						"text": "zypper-1.14.40-3.25.10"
-					}
-				]
+				"full_product_name": {
+					"product_id": "zypper-1.14.40-3.25.10",
+					"text": "zypper-1.14.40-3.25.10"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "zypper-migration-plugin-0.12.1590748670.86b0749-6.7.1",
-				"full_product_name": [
-					{
-						"product_id": "zypper-migration-plugin-0.12.1590748670.86b0749-6.7.1",
-						"text": "zypper-migration-plugin-0.12.1590748670.86b0749-6.7.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "zypper-migration-plugin-0.12.1590748670.86b0749-6.7.1",
+					"text": "zypper-migration-plugin-0.12.1590748670.86b0749-6.7.1"
+				}
 			}
 		],
 		"relationship": [

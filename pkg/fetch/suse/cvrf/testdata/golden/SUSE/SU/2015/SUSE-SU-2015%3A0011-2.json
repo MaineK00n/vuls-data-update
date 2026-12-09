@@ -250,13 +250,11 @@
 					{
 						"type": "Product Name",
 						"name": "SUSE Linux Enterprise Server 11 SP2",
-						"full_product_name": [
-							{
-								"product_id": "SUSE Linux Enterprise Server 11 SP2",
-								"cpe": "cpe:/o:suse:suse_sles:11:sp2",
-								"text": "SUSE Linux Enterprise Server 11 SP2"
-							}
-						]
+						"full_product_name": {
+							"product_id": "SUSE Linux Enterprise Server 11 SP2",
+							"cpe": "cpe:/o:suse:suse_sles:11:sp2",
+							"text": "SUSE Linux Enterprise Server 11 SP2"
+						}
 					}
 				]
 			},
@@ -267,13 +265,11 @@
 					{
 						"type": "Product Name",
 						"name": "SUSE Linux Enterprise Server 11 SP2-LTSS",
-						"full_product_name": [
-							{
-								"product_id": "SUSE Linux Enterprise Server 11 SP2-LTSS",
-								"cpe": "cpe:/o:suse:suse_sles_ltss:11:sp2",
-								"text": "SUSE Linux Enterprise Server 11 SP2-LTSS"
-							}
-						]
+						"full_product_name": {
+							"product_id": "SUSE Linux Enterprise Server 11 SP2-LTSS",
+							"cpe": "cpe:/o:suse:suse_sles_ltss:11:sp2",
+							"text": "SUSE Linux Enterprise Server 11 SP2-LTSS"
+						}
 					}
 				]
 			},
@@ -284,95 +280,77 @@
 					{
 						"type": "Product Name",
 						"name": "SUSE Linux Enterprise Server for SAP Applications 11 SP2",
-						"full_product_name": [
-							{
-								"product_id": "SUSE Linux Enterprise Server for SAP Applications 11 SP2",
-								"cpe": "cpe:/o:suse:sles_sap:11:sp2",
-								"text": "SUSE Linux Enterprise Server for SAP Applications 11 SP2"
-							}
-						]
+						"full_product_name": {
+							"product_id": "SUSE Linux Enterprise Server for SAP Applications 11 SP2",
+							"cpe": "cpe:/o:suse:sles_sap:11:sp2",
+							"text": "SUSE Linux Enterprise Server for SAP Applications 11 SP2"
+						}
 					}
 				]
 			},
 			{
 				"type": "Product Version",
 				"name": "bind-9.9.4P2-0.6.1",
-				"full_product_name": [
-					{
-						"product_id": "bind-9.9.4P2-0.6.1",
-						"text": "bind-9.9.4P2-0.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bind-9.9.4P2-0.6.1",
+					"text": "bind-9.9.4P2-0.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "bind-chrootenv-9.9.4P2-0.6.1",
-				"full_product_name": [
-					{
-						"product_id": "bind-chrootenv-9.9.4P2-0.6.1",
-						"text": "bind-chrootenv-9.9.4P2-0.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bind-chrootenv-9.9.4P2-0.6.1",
+					"text": "bind-chrootenv-9.9.4P2-0.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "bind-devel-9.9.6P1-0.5.5",
-				"full_product_name": [
-					{
-						"product_id": "bind-devel-9.9.6P1-0.5.5",
-						"text": "bind-devel-9.9.6P1-0.5.5"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bind-devel-9.9.6P1-0.5.5",
+					"text": "bind-devel-9.9.6P1-0.5.5"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "bind-doc-9.9.4P2-0.6.1",
-				"full_product_name": [
-					{
-						"product_id": "bind-doc-9.9.4P2-0.6.1",
-						"text": "bind-doc-9.9.4P2-0.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bind-doc-9.9.4P2-0.6.1",
+					"text": "bind-doc-9.9.4P2-0.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "bind-libs-9.9.4P2-0.6.1",
-				"full_product_name": [
-					{
-						"product_id": "bind-libs-9.9.4P2-0.6.1",
-						"text": "bind-libs-9.9.4P2-0.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bind-libs-9.9.4P2-0.6.1",
+					"text": "bind-libs-9.9.4P2-0.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "bind-libs-32bit-9.9.4P2-0.6.1",
-				"full_product_name": [
-					{
-						"product_id": "bind-libs-32bit-9.9.4P2-0.6.1",
-						"text": "bind-libs-32bit-9.9.4P2-0.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bind-libs-32bit-9.9.4P2-0.6.1",
+					"text": "bind-libs-32bit-9.9.4P2-0.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "bind-libs-x86-9.9.4P2-0.6.1",
-				"full_product_name": [
-					{
-						"product_id": "bind-libs-x86-9.9.4P2-0.6.1",
-						"text": "bind-libs-x86-9.9.4P2-0.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bind-libs-x86-9.9.4P2-0.6.1",
+					"text": "bind-libs-x86-9.9.4P2-0.6.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "bind-utils-9.9.4P2-0.6.1",
-				"full_product_name": [
-					{
-						"product_id": "bind-utils-9.9.4P2-0.6.1",
-						"text": "bind-utils-9.9.4P2-0.6.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "bind-utils-9.9.4P2-0.6.1",
+					"text": "bind-utils-9.9.4P2-0.6.1"
+				}
 			}
 		],
 		"relationship": [

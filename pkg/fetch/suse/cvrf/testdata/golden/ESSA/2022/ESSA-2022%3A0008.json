@@ -103,125 +103,101 @@
 					{
 						"type": "Product Name",
 						"name": "SUSE Liberty Linux 8",
-						"full_product_name": [
-							{
-								"product_id": "SUSE Liberty Linux 8",
-								"cpe": "cpe:/o:suse:sll:8",
-								"text": "SUSE Liberty Linux 8"
-							}
-						]
+						"full_product_name": {
+							"product_id": "SUSE Liberty Linux 8",
+							"cpe": "cpe:/o:suse:sll:8",
+							"text": "SUSE Liberty Linux 8"
+						}
 					}
 				]
 			},
 			{
 				"type": "Product Version",
 				"name": "httpd-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-				"full_product_name": [
-					{
-						"product_id": "httpd-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-						"text": "httpd-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "httpd-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
+					"text": "httpd-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "httpd-devel-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-				"full_product_name": [
-					{
-						"product_id": "httpd-devel-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-						"text": "httpd-devel-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "httpd-devel-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
+					"text": "httpd-devel-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "httpd-filesystem-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-				"full_product_name": [
-					{
-						"product_id": "httpd-filesystem-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-						"text": "httpd-filesystem-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "httpd-filesystem-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
+					"text": "httpd-filesystem-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "httpd-manual-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-				"full_product_name": [
-					{
-						"product_id": "httpd-manual-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-						"text": "httpd-manual-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "httpd-manual-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
+					"text": "httpd-manual-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "httpd-tools-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-				"full_product_name": [
-					{
-						"product_id": "httpd-tools-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-						"text": "httpd-tools-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "httpd-tools-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
+					"text": "httpd-tools-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "mod_http2-1.15.7-3.module+el8.4.0+8625+d397f3da",
-				"full_product_name": [
-					{
-						"product_id": "mod_http2-1.15.7-3.module+el8.4.0+8625+d397f3da",
-						"text": "mod_http2-1.15.7-3.module+el8.4.0+8625+d397f3da"
-					}
-				]
+				"full_product_name": {
+					"product_id": "mod_http2-1.15.7-3.module+el8.4.0+8625+d397f3da",
+					"text": "mod_http2-1.15.7-3.module+el8.4.0+8625+d397f3da"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "mod_ldap-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-				"full_product_name": [
-					{
-						"product_id": "mod_ldap-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-						"text": "mod_ldap-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "mod_ldap-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
+					"text": "mod_ldap-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "mod_md-2.0.8-8.module+el8.3.0+6814+67d1e611",
-				"full_product_name": [
-					{
-						"product_id": "mod_md-2.0.8-8.module+el8.3.0+6814+67d1e611",
-						"text": "mod_md-2.0.8-8.module+el8.3.0+6814+67d1e611"
-					}
-				]
+				"full_product_name": {
+					"product_id": "mod_md-2.0.8-8.module+el8.3.0+6814+67d1e611",
+					"text": "mod_md-2.0.8-8.module+el8.3.0+6814+67d1e611"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "mod_proxy_html-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-				"full_product_name": [
-					{
-						"product_id": "mod_proxy_html-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-						"text": "mod_proxy_html-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "mod_proxy_html-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
+					"text": "mod_proxy_html-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "mod_session-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-				"full_product_name": [
-					{
-						"product_id": "mod_session-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-						"text": "mod_session-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "mod_session-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
+					"text": "mod_session-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "mod_ssl-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-				"full_product_name": [
-					{
-						"product_id": "mod_ssl-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
-						"text": "mod_ssl-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "mod_ssl-2.4.37-43.module+el8.5.0+13806+b30d9eec.1",
+					"text": "mod_ssl-2.4.37-43.module+el8.5.0+13806+b30d9eec.1"
+				}
 			}
 		],
 		"relationship": [

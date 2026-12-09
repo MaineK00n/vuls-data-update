@@ -99,292 +99,234 @@
 			{
 				"type": "Product Version",
 				"name": "libvirt-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-1.1.2-2.48.1",
-						"text": "libvirt-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-1.1.2-2.48.1",
+					"text": "libvirt-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-client-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-client-1.1.2-2.48.1",
-						"text": "libvirt-client-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-client-1.1.2-2.48.1",
+					"text": "libvirt-client-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-client-32bit-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-client-32bit-1.1.2-2.48.1",
-						"text": "libvirt-client-32bit-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-client-32bit-1.1.2-2.48.1",
+					"text": "libvirt-client-32bit-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-1.1.2-2.48.1",
-						"text": "libvirt-daemon-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-1.1.2-2.48.1",
+					"text": "libvirt-daemon-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-config-network-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-config-network-1.1.2-2.48.1",
-						"text": "libvirt-daemon-config-network-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-config-network-1.1.2-2.48.1",
+					"text": "libvirt-daemon-config-network-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-config-nwfilter-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-config-nwfilter-1.1.2-2.48.1",
-						"text": "libvirt-daemon-config-nwfilter-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-config-nwfilter-1.1.2-2.48.1",
+					"text": "libvirt-daemon-config-nwfilter-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-interface-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-interface-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-interface-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-interface-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-interface-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-libxl-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-libxl-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-libxl-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-libxl-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-libxl-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-lxc-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-lxc-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-lxc-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-lxc-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-lxc-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-network-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-network-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-network-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-network-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-network-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-nodedev-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-nodedev-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-nodedev-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-nodedev-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-nodedev-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-nwfilter-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-nwfilter-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-nwfilter-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-nwfilter-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-nwfilter-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-qemu-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-qemu-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-qemu-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-qemu-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-qemu-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-secret-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-secret-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-secret-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-secret-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-secret-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-storage-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-storage-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-storage-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-storage-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-storage-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-uml-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-uml-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-uml-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-uml-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-uml-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-vbox-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-vbox-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-vbox-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-vbox-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-vbox-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-driver-xen-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-driver-xen-1.1.2-2.48.1",
-						"text": "libvirt-daemon-driver-xen-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-driver-xen-1.1.2-2.48.1",
+					"text": "libvirt-daemon-driver-xen-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-lxc-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-lxc-1.1.2-2.48.1",
-						"text": "libvirt-daemon-lxc-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-lxc-1.1.2-2.48.1",
+					"text": "libvirt-daemon-lxc-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-qemu-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-qemu-1.1.2-2.48.1",
-						"text": "libvirt-daemon-qemu-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-qemu-1.1.2-2.48.1",
+					"text": "libvirt-daemon-qemu-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-uml-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-uml-1.1.2-2.48.1",
-						"text": "libvirt-daemon-uml-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-uml-1.1.2-2.48.1",
+					"text": "libvirt-daemon-uml-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-vbox-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-vbox-1.1.2-2.48.1",
-						"text": "libvirt-daemon-vbox-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-vbox-1.1.2-2.48.1",
+					"text": "libvirt-daemon-vbox-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-daemon-xen-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-daemon-xen-1.1.2-2.48.1",
-						"text": "libvirt-daemon-xen-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-daemon-xen-1.1.2-2.48.1",
+					"text": "libvirt-daemon-xen-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-devel-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-devel-1.1.2-2.48.1",
-						"text": "libvirt-devel-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-devel-1.1.2-2.48.1",
+					"text": "libvirt-devel-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-devel-32bit-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-devel-32bit-1.1.2-2.48.1",
-						"text": "libvirt-devel-32bit-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-devel-32bit-1.1.2-2.48.1",
+					"text": "libvirt-devel-32bit-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-doc-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-doc-1.1.2-2.48.1",
-						"text": "libvirt-doc-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-doc-1.1.2-2.48.1",
+					"text": "libvirt-doc-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-lock-sanlock-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-lock-sanlock-1.1.2-2.48.1",
-						"text": "libvirt-lock-sanlock-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-lock-sanlock-1.1.2-2.48.1",
+					"text": "libvirt-lock-sanlock-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-login-shell-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-login-shell-1.1.2-2.48.1",
-						"text": "libvirt-login-shell-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-login-shell-1.1.2-2.48.1",
+					"text": "libvirt-login-shell-1.1.2-2.48.1"
+				}
 			},
 			{
 				"type": "Product Version",
 				"name": "libvirt-python-1.1.2-2.48.1",
-				"full_product_name": [
-					{
-						"product_id": "libvirt-python-1.1.2-2.48.1",
-						"text": "libvirt-python-1.1.2-2.48.1"
-					}
-				]
+				"full_product_name": {
+					"product_id": "libvirt-python-1.1.2-2.48.1",
+					"text": "libvirt-python-1.1.2-2.48.1"
+				}
 			}
 		]
 	},

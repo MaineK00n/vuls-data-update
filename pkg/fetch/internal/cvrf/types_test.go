@@ -14,8 +14,8 @@ import (
 )
 
 // every holds every element and attribute the types know, so that each field
-// is set by its tag at least once: those of CVRF 1.2, the ScoreSet of CVRF 1.1,
-// and a branch with several products, as SUSE writes.
+// is set by its tag at least once: those of CVRF 1.2 and the ScoreSet of
+// CVRF 1.1.
 const every = `<?xml version="1.0" encoding="UTF-8"?>
 <cvrfdoc xmlns="http://docs.oasis-open.org/csaf/ns/csaf-cvrf/v1.2/cvrf">
 	<DocumentTitle xml:lang="en">Example security update</DocumentTitle>
@@ -73,10 +73,6 @@ const every = `<?xml version="1.0" encoding="UTF-8"?>
 		<Branch Type="Vendor" Name="Example">
 			<Branch Type="Product Name" Name="Example Linux 9">
 				<FullProductName ProductID="EL9" CPE="cpe:/o:example:linux:9">Example Linux 9</FullProductName>
-			</Branch>
-			<Branch Type="Product Name" Name="Example Linux 9 Images">
-				<FullProductName ProductID="image:el9-v20250101" CPE="cpe:/o:example:linux:9:image:el9-v20250101">Example Linux 9 Images el9-v20250101</FullProductName>
-				<FullProductName ProductID="image:el9-v20250102" CPE="cpe:/o:example:linux:9:image:el9-v20250102">Example Linux 9 Images el9-v20250102</FullProductName>
 			</Branch>
 		</Branch>
 		<FullProductName ProductID="example-1.0-1" CPE="cpe:/a:example:example:1.0">example-1.0-1</FullProductName>
