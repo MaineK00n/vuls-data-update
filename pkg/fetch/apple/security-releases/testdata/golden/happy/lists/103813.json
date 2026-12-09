@@ -63,6 +63,16 @@
 			"text": "iPhone v1.0 through v2.0.2 - 12 Sept 2008"
 		},
 		{
+			"name": "Safari 4.0.5",
+			"url": "https://support.apple.com/kb/HT4105",
+			"text": "Safari: - Mac OS X v10.4.11 or later (see notes)"
+		},
+		{
+			"name": "Safari 4.0.6",
+			"url": "https://support.apple.com/kb/HT4106",
+			"text": "- Windows 7, Vista, XP SP2 or later, as Safari 4.0.5 - 11 Mar 2010"
+		},
+		{
 			"name": "QuickTime 7.6.9",
 			"url": "https://support.apple.com/kb/HT4447",
 			"text": "QuickTime: - Mac OS X v10.5.8, Windows 7, Vista, XP SP2 or later - 07 Dec 2010"

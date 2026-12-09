@@ -57,6 +57,10 @@
                 <li role="listitem" class="gb-list_item">
                     <p class="gb-paragraph"><a href="http://support.apple.com/kb/HT3145" class="gb-anchor">Apple Remote Desktop 3.2.2</a> - Apple Remote Desktop 3.2.1, Mac OS X v10.3 - v10.5.516 Sept 2008<a href="http://support.apple.com/kb/HT3129" class="gb-anchor">iPhone 2.1</a>iPhone v1.0 through v2.0.2 - 12 Sept 2008</p>
                 </li>
+                <!-- HT4105 and HT4106: the text before the first of two releases goes to the first; a further link to HT4105 stays in the text of the release it follows, whether that is HT4105 or HT4106; like HT4435, they respond 404 -->
+                <li role="listitem" class="gb-list_item">
+                    <p class="gb-paragraph">Safari: <a href="/kb/HT4105" class="gb-anchor">Safari 4.0.5</a> - Mac OS X v10.4.11 or later (see <a href="/kb/HT4105" class="gb-anchor">notes</a>) <a href="/kb/HT4106" class="gb-anchor">Safari 4.0.6</a> - Windows 7, Vista, XP SP2 or later, as <a href="/kb/HT4105" class="gb-anchor">Safari 4.0.5</a> - 11 Mar 2010</p>
+                </li>
                 <!-- HT4447: an <a> without an href, here a named anchor, names no release; it goes to the text of the release after it, like any text before the first release; like HT4435, HT4447 responds 404 -->
                 <li role="listitem" class="gb-list_item">
                     <p class="gb-paragraph"><a name="quicktime" class="gb-anchor">QuickTime</a>: <a href="/kb/HT4447" class="gb-anchor">QuickTime 7.6.9</a> - Mac OS X v10.5.8, Windows 7, Vista, XP SP2 or later - 07 Dec 2010</p>
