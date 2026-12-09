@@ -154,9 +154,10 @@ func TestFetch_shift(t *testing.T) {
 	id := func(i int) string { return fmt.Sprintf("EUVD-2025-%d", 100000+i) }
 
 	tests := []struct {
-		name   string
-		change func(u *upstream, served int)
-		warn   string // how a warning the fetch logs starts, in which case what it wrote is not compared
+		name       string
+		change     func(u *upstream, served int)
+		warn       string // how the warning the fetch logs starts, if it logs one
+		incomplete bool   // the fetch may miss an entry, so what it wrote is not compared
 	}{
 		{
 			name: "unchanged",
@@ -187,11 +188,27 @@ func TestFetch_shift(t *testing.T) {
 		},
 		{
 			name: "deleted on a page not fetched yet",
+			// Nothing crosses onto a page fetched already, but the fetch
+			// cannot tell, so it warns all the same.
 			change: func(u *upstream, served int) {
 				if served == 1 {
 					u.remove(id(250))
 				}
 			},
+			warn: "EUVD List shrank while paging",
+		},
+		{
+			// The entry first on the next page crosses onto the one fetched,
+			// and is missed. The deleted entry was written, so the count
+			// does not show it.
+			name: "deleted on a page fetched already",
+			change: func(u *upstream, served int) {
+				if served == 1 {
+					u.remove(id(50))
+				}
+			},
+			warn:       "EUVD List shrank while paging",
+			incomplete: true,
 		},
 		{
 			// Catching up takes two pages, and the list shifts down between
@@ -211,8 +228,8 @@ func TestFetch_shift(t *testing.T) {
 		{
 			// Catching up takes three pages, and the list shifts up between
 			// the second and the third: what was first on the third is last
-			// on the second, below the first entry as written that the next
-			// catch-up finds.
+			// on the second, and missed. The next catch-up reads past the
+			// entries the first wrote, to the first one as paging wrote it.
 			name: "deleted while catching up",
 			change: func(u *upstream, served int) {
 				switch served {
@@ -226,6 +243,26 @@ func TestFetch_shift(t *testing.T) {
 			},
 		},
 		{
+			// As above, and before the next catch-up 101 entries are
+			// published, carrying the one missed below all three pages the
+			// first catch-up read.
+			name: "deleted while catching up, then carried down",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 4:
+					for i := range 300 {
+						u.update(id(i))
+					}
+				case 7:
+					u.remove(u.entries[0].ID)
+				case 8:
+					for i := range 101 {
+						u.publish(fmt.Sprintf("EUVD-2025-%d", 200000+i))
+					}
+				}
+			},
+		},
+		{
 			name: "keeps changing while catching up",
 			change: func(u *upstream, served int) {
 				if served == 1 || served > 5 {
@@ -234,7 +271,8 @@ func TestFetch_shift(t *testing.T) {
 					}
 				}
 			},
-			warn: "EUVD List kept changing while catching up",
+			warn:       "EUVD List kept changing while catching up",
+			incomplete: true,
 		},
 		{
 			// Not through an update, so not to the top: as an order not
@@ -245,7 +283,8 @@ func TestFetch_shift(t *testing.T) {
 					u.move(id(250), 150)
 				}
 			},
-			warn: "EUVD List entries are missing",
+			warn:       "EUVD List entries are missing",
+			incomplete: true,
 		},
 		{
 			// Held to the total paging ended with, the count would take the
@@ -260,7 +299,8 @@ func TestFetch_shift(t *testing.T) {
 					u.publish("EUVD-2025-200000")
 				}
 			},
-			warn: "EUVD List entries are missing",
+			warn:       "EUVD List entries are missing",
+			incomplete: true,
 		},
 	}
 	for _, tt := range tests {
@@ -281,14 +321,15 @@ func TestFetch_shift(t *testing.T) {
 				t.Fatal("unexpected error:", err)
 			}
 
-			if tt.warn != "" {
-				if want := `level=WARN msg="` + tt.warn; !strings.Contains(logs.String(), want) {
-					t.Errorf("logs do not contain %q:\n%s", want, logs.String())
+			if tt.warn == "" {
+				if strings.Contains(logs.String(), "level=WARN") {
+					t.Errorf("unexpected warning:\n%s", logs.String())
 				}
-				return
+			} else if want := `level=WARN msg="` + tt.warn; !strings.Contains(logs.String(), want) {
+				t.Errorf("logs do not contain %q:\n%s", want, logs.String())
 			}
-			if strings.Contains(logs.String(), "level=WARN") {
-				t.Errorf("unexpected warning:\n%s", logs.String())
+			if tt.incomplete {
+				return
 			}
 
 			// The list as it ends, every entry as of its last update, and

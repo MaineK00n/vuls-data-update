@@ -137,16 +137,18 @@ func (opts options) fetch() error {
 	// fetched yet, no page fetched has the entry, and if it was on a page
 	// fetched already, the entry was fetched as it was before. written holds
 	// the dateUpdated of every entry written, for catching up to tell what
-	// changed since.
+	// changed since, and caught the entries catching up wrote.
 	written := make(map[string]string)
 
-	if err := opts.pageThrough(client, u, written); err != nil {
+	shrank, err := opts.pageThrough(client, u, written)
+	if err != nil {
 		return errors.Wrap(err, "page through")
 	}
 
+	caught := make(map[string]struct{})
 	var c caughtUp
 	for i := 1; ; i++ {
-		c, err = opts.catchUp(client, u, written, c.depth)
+		c, err = opts.catchUp(client, u, written, caught)
 		if err != nil {
 			return errors.Wrap(err, "catch up")
 		}
@@ -160,9 +162,14 @@ func (opts options) fetch() error {
 	}
 
 	// Catching up finds what moved to the top. An entry that shifted onto a
-	// page fetched already otherwise, shuffled among entries tied on
-	// dateUpdated say, is still missing. Warn rather than fail: failing
-	// would throw away hours of paging over an entry or two.
+	// page fetched already otherwise is still missing: one carried up as an
+	// entry above it was deleted, or one shuffled among entries tied on
+	// dateUpdated, say. A deletion shows as the list shrinking, and not in
+	// the count, as the deleted entry was written. Warn rather than fail:
+	// failing would throw away hours of paging over an entry or two.
+	if shrank {
+		slog.Warn("EUVD List shrank while paging, so an entry that shifted onto a page fetched already may be missing")
+	}
 	if len(written) < c.total {
 		slog.Warn("EUVD List entries are missing: fewer were written than the list holds", slog.Int("written", len(written)), slog.Int("total", c.total))
 	}
@@ -171,8 +178,13 @@ func (opts options) fetch() error {
 }
 
 // pageThrough fetches every page of the list and writes the entries on it.
-func (opts options) pageThrough(client *utilhttp.Client, u *url.URL, written map[string]string) error {
-	var mu sync.Mutex
+// It reports whether the list shrank meanwhile.
+func (opts options) pageThrough(client *utilhttp.Client, u *url.URL, written map[string]string) (bool, error) {
+	var (
+		mu     sync.Mutex
+		top    int  // the highest total a page reported so far
+		shrank bool // a page reported a total lower than one before it
+	)
 
 	bar := progressbar.Default(-1, "Paging EUVD List")
 	g, _ := errgroup.WithContext(context.TODO())
@@ -185,18 +197,29 @@ func (opts options) pageThrough(client *utilhttp.Client, u *url.URL, written map
 					return errors.Wrapf(err, "fetch page %d", p)
 				}
 
-				if len(res.Items) == 0 {
-					return nil
+				// Writing an entry and recording it hold one lock: else
+				// another goroutine could write the same entry, fetched as
+				// it was at another time, in between, and leave the file
+				// other than recorded.
+				mu.Lock()
+				// A deletion shifts the entries after it one up, so the
+				// first on a page not fetched yet may cross onto one fetched
+				// already. It did not change, so catching up does not find it.
+				if res.Total < top {
+					shrank = true
 				}
-
+				top = max(top, res.Total)
 				for _, item := range res.Items {
 					if err := opts.write(item); err != nil {
+						mu.Unlock()
 						return errors.Wrapf(err, "write %s", item.ID)
 					}
-
-					mu.Lock()
 					written[item.ID] = item.DateUpdated
-					mu.Unlock()
+				}
+				mu.Unlock()
+
+				if len(res.Items) == 0 {
+					return nil
 				}
 
 				time.Sleep(opts.wait)
@@ -205,26 +228,32 @@ func (opts options) pageThrough(client *utilhttp.Client, u *url.URL, written map
 		})
 	}
 	if err := g.Wait(); err != nil {
-		return errors.Wrap(err, "err in goroutine")
+		return false, errors.Wrap(err, "err in goroutine")
 	}
 	_ = bar.Close()
 
-	return nil
+	return shrank, nil
 }
 
 // caughtUp is how a catch-up went.
 type caughtUp struct {
-	still bool // the list held still while it read
-	total int  // the total the last page it read reported
-	depth int  // the pages it read
+	// still is whether what it read is the list as it was when it read the
+	// first page: no entry crossed from one page it read to another while
+	// it read them. An entry updated on a page it had read moves to the top
+	// without carrying any onto a page it reads after, so the list can
+	// change and a catch-up still hold: like an entry updated once the fetch
+	// is done, that one is the next fetch's.
+	still bool
+	total int // the total the last page it read reported
 }
 
-// catchUp reads the list again from the top, down to the first entry that
-// is as written and at least depth pages, and writes every entry it reads
-// that is not as written: the ones above that entry were updated or
-// published since. If the list did not hold still meanwhile, entries may
-// have shifted past it, down or up, so a catch-up after it reads as deep.
-func (opts options) catchUp(client *utilhttp.Client, u *url.URL, written map[string]string, depth int) (caughtUp, error) {
+// catchUp reads the list again from the top, down to the first entry as
+// paging wrote it, and writes every entry it reads that is not as written:
+// as an update moves an entry to the top, the ones above that entry were
+// updated or published since paging. It does not stop at an entry as an
+// earlier catch-up wrote it: that catch-up may not have held still, and an
+// entry it skipped may since have been carried below the ones it wrote.
+func (opts options) catchUp(client *utilhttp.Client, u *url.URL, written map[string]string, caught map[string]struct{}) (caughtUp, error) {
 	var (
 		got     = make(map[string]struct{})
 		totals  = make(map[int]struct{})
@@ -250,7 +279,9 @@ func (opts options) catchUp(client *utilhttp.Client, u *url.URL, written map[str
 			got[item.ID] = struct{}{}
 
 			if d, ok := written[item.ID]; ok && d == item.DateUpdated {
-				reached = true
+				if _, ok := caught[item.ID]; !ok {
+					reached = true
+				}
 				continue
 			}
 
@@ -258,11 +289,12 @@ func (opts options) catchUp(client *utilhttp.Client, u *url.URL, written map[str
 				return caughtUp{}, errors.Wrapf(err, "write %s", item.ID)
 			}
 			written[item.ID] = item.DateUpdated
+			caught[item.ID] = struct{}{}
 		}
 
-		if len(res.Items) == 0 || (reached && p+1 >= depth) {
+		if len(res.Items) == 0 || reached {
 			// A total that changed shifted the list too, down or up.
-			return caughtUp{still: still && len(totals) == 1, total: res.Total, depth: p + 1}, nil
+			return caughtUp{still: still && len(totals) == 1, total: res.Total}, nil
 		}
 	}
 }
