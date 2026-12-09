@@ -97,6 +97,15 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// 8.0.tar.gz holds two archives, one after the other in one gzip
+			// stream. The tar reader stops at the end of the first, and the
+			// second is what is left of the stream after it.
+			name:     "two archives in one stream",
+			patches:  "testdata/fixtures/two-archives-in-one-stream/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
 			// 8.0.tar.gz holding 7.9/common/001_ppp.patch.sig.
 			name:     "path outside release",
 			patches:  "testdata/fixtures/path-outside-release/patches",
@@ -150,6 +159,14 @@ func TestFetch(t *testing.T) {
 			name:     "empty errata page",
 			patches:  "testdata/fixtures/happy/patches",
 			errata:   "testdata/fixtures/empty-errata-page/errata",
+			hasError: true,
+		},
+		{
+			// errata80.html is served the page of 3.9, an errata page all the
+			// same.
+			name:     "errata page of another release",
+			patches:  "testdata/fixtures/happy/patches",
+			errata:   "testdata/fixtures/errata-page-of-another-release/errata",
 			hasError: true,
 		},
 		{

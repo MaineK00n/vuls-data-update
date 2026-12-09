@@ -63,9 +63,10 @@ var (
 	// links it, capturing the release: "8.0/".
 	releaseDirPattern = regexp.MustCompile(`^([0-9]+\.[0-9]+)/$`)
 
-	// pagePattern is a release's errata page as errata.html links it:
-	// "errata80.html".
-	pagePattern = regexp.MustCompile(`^errata[0-9]+\.html$`)
+	// pagePattern is a release's errata page as errata.html links it,
+	// capturing the two parts of the release the name runs together:
+	// "errata80.html" is 8.0's.
+	pagePattern = regexp.MustCompile(`^errata([0-9]+)([0-9])\.html$`)
 
 	// releasesWithBinaries are the releases whose archives hold binaries
 	// beside their patches, which are left out. No release since 2.9 has had
@@ -310,11 +311,13 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 		return errors.Errorf("unexpected end of archive. expected: %q, actual: %q", "two zero blocks after the last entry", "blocks that are not zeros")
 	}
 
-	// The tar reader stops at the end of the archive. Reading the gzip stream
-	// to its end is what checks it against the checksum it ends with, which
-	// makes data damaged anywhere in it, or a stream cut off after the
-	// archive, an error.
-	if _, err := io.Copy(io.Discard, gr); err != nil {
+	// The tar reader stops at the end of the archive. What follows it in the
+	// stream fills out the archive's last record with zeros; anything else is
+	// an archive of its own, or part of one, that the tar reader never reads.
+	// Reading the stream to its end is also what checks it against the
+	// checksum it ends with, which makes data damaged anywhere in it, or a
+	// stream cut off after the archive, an error.
+	if _, err := io.Copy(zerosOnly{}, gr); err != nil {
 		return errors.Wrap(err, "read the rest of the gzip stream")
 	}
 
@@ -348,6 +351,14 @@ func (opts options) fetchErrata(client *utilhttp.Client) error {
 			return errors.Wrapf(err, "get %s", u)
 		}
 
+		m := pagePattern.FindStringSubmatch(page)
+		if m == nil {
+			return errors.Errorf("unexpected page. expected: %q, actual: %q", "errata<release>.html", page)
+		}
+		if err := validatePage(bs, fmt.Sprintf("%s.%s", m[1], m[2])); err != nil {
+			return errors.Wrapf(err, "validate %s", u)
+		}
+
 		p, err := utilfilepath.Join(opts.dir, "origin", "errata", page)
 		if err != nil {
 			return errors.Wrap(err, "join")
@@ -356,6 +367,27 @@ func (opts options) fetchErrata(client *utilhttp.Client) error {
 		if err := write(p, bs); err != nil {
 			return errors.Wrapf(err, "write %s", p)
 		}
+	}
+
+	return nil
+}
+
+// validatePage rejects a body that is not the errata page of release.
+//
+// The title is what is checked: every page names its release in it, from
+// errata20.html to the newest -- "OpenBSD 8.0 Errata" -- and the page of
+// another release, or a page that is no errata page at all, does not. There
+// are no entries to count, as openssh-security counts its own, since a release
+// that has just shipped has none. The title is matched loosely, as there: the
+// name and the release are the part that identifies the page.
+func validatePage(bs []byte, release string) error {
+	d, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
+	if err != nil {
+		return errors.Wrap(err, "parse as html")
+	}
+
+	if title := strings.TrimSpace(d.Find("title").First().Text()); !strings.Contains(title, fmt.Sprintf("OpenBSD %s", release)) {
+		return errors.Errorf("unexpected title. expected: %q, actual: %q", fmt.Sprintf("a title naming OpenBSD %s", release), title)
 	}
 
 	return nil
@@ -420,6 +452,16 @@ func get(client *utilhttp.Client, u string) ([]byte, error) {
 	}
 
 	return bs, nil
+}
+
+// zerosOnly is a writer that takes zeros, and fails on any other byte.
+type zerosOnly struct{}
+
+func (zerosOnly) Write(p []byte) (int, error) {
+	if i := slices.IndexFunc(p, func(b byte) bool { return b != 0 }); i >= 0 {
+		return i, errors.Errorf("unexpected data after the end of archive. expected: %q, actual: %q", "zeros", fmt.Sprintf("byte %#02x", p[i]))
+	}
+	return len(p), nil
 }
 
 // countingReader counts the bytes read through it, and keeps the last two
