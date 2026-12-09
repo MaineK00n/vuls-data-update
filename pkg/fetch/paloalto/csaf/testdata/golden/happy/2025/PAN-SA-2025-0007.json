@@ -108,8 +108,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Use after free in V8",
-					"details": ""
+					"details": "",
+					"description": "Use after free in V8"
 				}
 			]
 		},
@@ -144,8 +144,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Inappropriate implementation in Browser UI",
-					"details": ""
+					"details": "",
+					"description": "Inappropriate implementation in Browser UI"
 				}
 			]
 		},
@@ -180,8 +180,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Use after free in Navigation",
-					"details": ""
+					"details": "",
+					"description": "Use after free in Navigation"
 				}
 			]
 		},
@@ -216,8 +216,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Out of bounds memory access in V8",
-					"details": ""
+					"details": "",
+					"description": "Out of bounds memory access in V8"
 				}
 			]
 		},
@@ -252,8 +252,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Heap buffer overflow in V8",
-					"details": ""
+					"details": "",
+					"description": "Heap buffer overflow in V8"
 				}
 			]
 		},
@@ -288,8 +288,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Use after free in Network",
-					"details": ""
+					"details": "",
+					"description": "Use after free in Network"
 				}
 			]
 		},
@@ -324,8 +324,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Heap buffer overflow in GPU",
-					"details": ""
+					"details": "",
+					"description": "Heap buffer overflow in GPU"
 				}
 			]
 		},
@@ -360,8 +360,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Out of bounds read in V8",
-					"details": ""
+					"details": "",
+					"description": "Out of bounds read in V8"
 				}
 			]
 		},
@@ -396,8 +396,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Improper Limitation of a Pathname to a Restricted Directory in DevTools",
-					"details": ""
+					"details": "",
+					"description": "Improper Limitation of a Pathname to a Restricted Directory in DevTools"
 				}
 			]
 		},
@@ -432,8 +432,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Use after free in Profiles",
-					"details": ""
+					"details": "",
+					"description": "Use after free in Profiles"
 				}
 			]
 		},
@@ -468,8 +468,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Inappropriate implementation in Browser UI",
-					"details": ""
+					"details": "",
+					"description": "Inappropriate implementation in Browser UI"
 				}
 			]
 		},
@@ -504,8 +504,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Out of bounds read in PDFium",
-					"details": ""
+					"details": "",
+					"description": "Out of bounds read in PDFium"
 				}
 			]
 		},
@@ -540,8 +540,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Out of bounds read in Media",
-					"details": ""
+					"details": "",
+					"description": "Out of bounds read in Media"
 				}
 			]
 		},
@@ -576,8 +576,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Inappropriate implementation in Media Stream",
-					"details": ""
+					"details": "",
+					"description": "Inappropriate implementation in Media Stream"
 				}
 			]
 		},
@@ -612,8 +612,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Inappropriate implementation in Selection",
-					"details": ""
+					"details": "",
+					"description": "Inappropriate implementation in Selection"
 				}
 			]
 		},
@@ -648,8 +648,8 @@
 			"threats": [
 				{
 					"category": "impact",
-					"description": "Inappropriate implementation in Permission Prompts",
-					"details": ""
+					"details": "",
+					"description": "Inappropriate implementation in Permission Prompts"
 				}
 			]
 		}

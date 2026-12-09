@@ -7,9 +7,10 @@
 // that only one of the versions has says so. The CVSS and SSVC members follow
 // the schemas CSAF refers to.
 //
-// What a source writes against the specification is kept as well, in the
-// fields commented with the source's name, so that the raw data holds what
-// upstream wrote.
+// The types hold the specification alone. What a source writes against it is
+// kept by the fetcher of that source, in types of its own that embed these,
+// in fields commented with the source's name, so that the raw data still holds
+// what upstream wrote.
 package csaf
 
 import "encoding/json/jsontext"
@@ -270,22 +271,9 @@ type Vulnerability struct {
 		Products []ProductID `json:"products"`
 		Source   string      `json:"source,omitempty"`
 	} `json:"metrics,omitempty"`
-	Notes         []Note `json:"notes,omitempty"`
-	ProductStatus struct {
-		FirstAffected []ProductID `json:"first_affected,omitempty"`
-		FirstFixed    []ProductID `json:"first_fixed,omitempty"`
-		Fixed         []ProductID `json:"fixed,omitempty"`
-		// SUSE: known_affected with a space for the underscore, in VEX
-		// documents generated on 2023-02-15.
-		KnownAffectedWithSpace []ProductID `json:"known affected,omitempty"`
-		KnownAffected          []ProductID `json:"known_affected,omitempty"`
-		KnownNotAffected       []ProductID `json:"known_not_affected,omitempty"`
-		LastAffected           []ProductID `json:"last_affected,omitempty"`
-		Recommended            []ProductID `json:"recommended,omitempty"`
-		UnderInvestigation     []ProductID `json:"under_investigation,omitempty"`
-		Unknown                []ProductID `json:"unknown,omitempty"` // CSAF 2.1
-	} `json:"product_status,omitzero"`
-	References []struct {
+	Notes         []Note        `json:"notes,omitempty"`
+	ProductStatus ProductStatus `json:"product_status,omitzero"`
+	References    []struct {
 		Category string `json:"category,omitempty"`
 		Summary  string `json:"summary,omitempty"`
 		URL      string `json:"url,omitempty"`
@@ -304,26 +292,37 @@ type Vulnerability struct {
 		} `json:"restart_required,omitempty"`
 		URL string `json:"url,omitempty"`
 	} `json:"remediations,omitempty"`
-	Scores []struct {
-		CvssV2 *CVSSV2 `json:"cvss_v2,omitempty"`
-		CvssV3 *CVSSV3 `json:"cvss_v3,omitempty"`
-		// Palo Alto Networks: a CVSS v4.0 score in scores, which CSAF 2.0 does
-		// not define and CSAF 2.1 gives in metrics.
-		CvssV4   *CVSSV4     `json:"cvss_v4,omitempty"`
-		Products []ProductID `json:"products"`
-	} `json:"scores,omitempty"` // CSAF 2.0; 2.1 replaced them with metrics
-	Threats []struct {
-		Category string `json:"category"` // enum: exploit_status, impact, target_set
-		Date     string `json:"date,omitempty"`
-		// Palo Alto Networks: a description of the threat, beside the details
-		// CSAF defines.
-		Description string           `json:"description,omitempty"`
-		Details     string           `json:"details"`
-		GroupIDs    []ProductGroupID `json:"group_ids,omitempty"`
-		ProductIDs  []ProductID      `json:"product_ids,omitempty"`
-	} `json:"threats,omitempty"`
+	Scores      []Score     `json:"scores,omitempty"` // CSAF 2.0; 2.1 replaced them with metrics
+	Threats     []Threat    `json:"threats,omitempty"`
 	Title       string      `json:"title,omitempty"`
 	XExtensions []Extension `json:"x_extensions,omitempty"` // CSAF 2.1
+}
+
+type ProductStatus struct {
+	FirstAffected      []ProductID `json:"first_affected,omitempty"`
+	FirstFixed         []ProductID `json:"first_fixed,omitempty"`
+	Fixed              []ProductID `json:"fixed,omitempty"`
+	KnownAffected      []ProductID `json:"known_affected,omitempty"`
+	KnownNotAffected   []ProductID `json:"known_not_affected,omitempty"`
+	LastAffected       []ProductID `json:"last_affected,omitempty"`
+	Recommended        []ProductID `json:"recommended,omitempty"`
+	UnderInvestigation []ProductID `json:"under_investigation,omitempty"`
+	Unknown            []ProductID `json:"unknown,omitempty"` // CSAF 2.1
+}
+
+// Score is an item of scores, which CSAF 2.1 replaced with metrics.
+type Score struct {
+	CvssV2   *CVSSV2     `json:"cvss_v2,omitempty"`
+	CvssV3   *CVSSV3     `json:"cvss_v3,omitempty"`
+	Products []ProductID `json:"products"`
+}
+
+type Threat struct {
+	Category   string           `json:"category"` // enum: exploit_status, impact, target_set
+	Date       string           `json:"date,omitempty"`
+	Details    string           `json:"details"`
+	GroupIDs   []ProductGroupID `json:"group_ids,omitempty"`
+	ProductIDs []ProductID      `json:"product_ids,omitempty"`
 }
 
 // CVSSV2 is a CVSS v2.0 score, as https://www.first.org/cvss/cvss-v2.0.json
@@ -354,24 +353,16 @@ type CVSSV2 struct {
 // https://www.first.org/cvss/cvss-v3.0.json and
 // https://www.first.org/cvss/cvss-v3.1.json define it.
 type CVSSV3 struct {
-	// Palo Alto Networks: CVSS v2.0 metrics in a CVSS v3 score.
-	AccessComplexity string `json:"accessComplexity,omitempty"`
-	// Palo Alto Networks: see AccessComplexity.
-	AccessVector     string `json:"accessVector,omitempty"`
-	AttackComplexity string `json:"attackComplexity,omitempty"`
-	AttackVector     string `json:"attackVector,omitempty"`
-	// Palo Alto Networks: see AccessComplexity.
-	Authentication             string   `json:"authentication,omitempty"`
-	AvailabilityImpact         string   `json:"availabilityImpact,omitempty"`
-	AvailabilityRequirement    string   `json:"availabilityRequirement,omitempty"`
-	BaseScore                  float64  `json:"baseScore"`
-	BaseSeverity               string   `json:"baseSeverity"`
-	ConfidentialityImpact      string   `json:"confidentialityImpact,omitempty"`
-	ConfidentialityRequirement string   `json:"confidentialityRequirement,omitempty"`
-	EnvironmentalScore         *float64 `json:"environmentalScore,omitempty"`
-	EnvironmentalSeverity      string   `json:"environmentalSeverity,omitempty"`
-	// Microsoft: environmentalScore, misspelled.
-	EnvironmentalsScore           *float64 `json:"environmentalsScore,omitempty"`
+	AttackComplexity              string   `json:"attackComplexity,omitempty"`
+	AttackVector                  string   `json:"attackVector,omitempty"`
+	AvailabilityImpact            string   `json:"availabilityImpact,omitempty"`
+	AvailabilityRequirement       string   `json:"availabilityRequirement,omitempty"`
+	BaseScore                     float64  `json:"baseScore"`
+	BaseSeverity                  string   `json:"baseSeverity"`
+	ConfidentialityImpact         string   `json:"confidentialityImpact,omitempty"`
+	ConfidentialityRequirement    string   `json:"confidentialityRequirement,omitempty"`
+	EnvironmentalScore            *float64 `json:"environmentalScore,omitempty"`
+	EnvironmentalSeverity         string   `json:"environmentalSeverity,omitempty"`
 	ExploitCodeMaturity           string   `json:"exploitCodeMaturity,omitempty"`
 	IntegrityImpact               string   `json:"integrityImpact,omitempty"`
 	IntegrityRequirement          string   `json:"integrityRequirement,omitempty"`

@@ -17,7 +17,7 @@ func TestCSAF(t *testing.T) {
 		doc  string
 	}{
 		{
-			name: "CSAF 2.0, with what sources write against it",
+			name: "CSAF 2.0",
 			doc: `{
 				"document": {
 					"category": "csaf_vex",
@@ -41,15 +41,14 @@ func TestCSAF(t *testing.T) {
 					"cve": "CVE-2025-0002",
 					"cwe": {"id": "CWE-79", "name": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"},
 					"involvements": [{"party": "vendor", "status": "completed"}],
-					"product_status": {"known affected": ["L-P2"], "known_affected": ["P2"]},
+					"product_status": {"fixed": ["L-P2"], "known_affected": ["P2"]},
 					"release_date": "2025-01-01T00:00:00.000Z",
 					"scores": [{
 						"cvss_v2": {"baseScore": 4.3, "environmentalScore": 3.2, "temporalScore": 3.6, "vectorString": "AV:N/AC:M/Au:N/C:N/I:P/A:N/E:F/RL:OF/RC:C/CDP:L/TD:H/CR:L/IR:M/AR:L", "version": "2.0"},
-						"cvss_v3": {"accessVector": "NETWORK", "baseScore": 6.1, "baseSeverity": "MEDIUM", "environmentalsScore": 0.0, "exploitCodeMaturity": "PROOF_OF_CONCEPT", "temporalScore": 5.5, "temporalSeverity": "MEDIUM", "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N/E:P", "version": "3.1"},
-						"cvss_v4": {"baseScore": 5.1, "baseSeverity": "MEDIUM", "threatScore": 2.1, "threatSeverity": "LOW", "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N/E:U", "version": "4.0"},
+						"cvss_v3": {"attackVector": "NETWORK", "baseScore": 6.1, "baseSeverity": "MEDIUM", "exploitCodeMaturity": "PROOF_OF_CONCEPT", "temporalScore": 5.5, "temporalSeverity": "MEDIUM", "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N/E:P", "version": "3.1"},
 						"products": ["P2"]
 					}],
-					"threats": [{"category": "impact", "description": "Cross-site scripting in the web UI.", "details": ""}]
+					"threats": [{"category": "impact", "details": "Cross-site scripting in the web UI."}]
 				}]
 			}`,
 		},
