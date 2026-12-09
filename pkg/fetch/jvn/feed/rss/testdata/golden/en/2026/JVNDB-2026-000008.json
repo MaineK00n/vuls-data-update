@@ -1,0 +1,92 @@
+{
+	"about": "https://jvndb.jvn.jp/en/contents/2026/JVNDB-2026-000008.html",
+	"title": "Ruijie Networks AP180 series vulnerable to OS command injection",
+	"link": "https://jvndb.jvn.jp/en/contents/2026/JVNDB-2026-000008.html",
+	"description": "AP180 series provided by Ruijie Networks Co., Ltd. contains the following vulnerability.<ul><li>OS command injection (CWE-78) - CVE-2026-23699</li></ul>Thanh Do of BabyPhD reported this vulnerability to IPA.\r\nJPCERT/CC coordinated with the developer under Information Security Early Warning Partnership.",
+	"identifier": "JVNDB-2026-000008",
+	"references": [
+		{
+			"text": "https://jvn.jp/en/jp/JVN86850670/index.html",
+			"source": "JVN",
+			"id": "JVN#86850670"
+		},
+		{
+			"text": "https://www.cve.org/CVERecord?id=CVE-2026-23699",
+			"source": "CVE",
+			"id": "CVE-2026-23699"
+		},
+		{
+			"text": "https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html",
+			"id": "CWE-78",
+			"title": "OS Command Injection(CWE-78)"
+		}
+	],
+	"cpe": [
+		{
+			"text": "cpe:/o:ruijie:ap180",
+			"version": "2.2",
+			"vendor": "Ruijie Networks",
+			"product": "AP180"
+		},
+		{
+			"text": "cpe:/o:ruijie:ap180",
+			"version": "2.2",
+			"vendor": "Ruijie Networks",
+			"product": "AP180"
+		},
+		{
+			"text": "cpe:/o:ruijie:ap180",
+			"version": "2.2",
+			"vendor": "Ruijie Networks",
+			"product": "AP180"
+		},
+		{
+			"text": "cpe:/o:ruijie:ap180",
+			"version": "2.2",
+			"vendor": "Ruijie Networks",
+			"product": "AP180"
+		},
+		{
+			"text": "cpe:/o:ruijie:ap180",
+			"version": "2.2",
+			"vendor": "Ruijie Networks",
+			"product": "AP180"
+		},
+		{
+			"text": "cpe:/o:ruijie:ap180",
+			"version": "2.2",
+			"vendor": "Ruijie Networks",
+			"product": "AP180"
+		},
+		{
+			"text": "cpe:/o:ruijie:ap180",
+			"version": "2.2",
+			"vendor": "Ruijie Networks",
+			"product": "AP180"
+		},
+		{
+			"text": "cpe:/o:ruijie:ap180",
+			"version": "2.2",
+			"vendor": "Ruijie Networks",
+			"product": "AP180"
+		},
+		{
+			"text": "cpe:/o:ruijie:ap180",
+			"version": "2.2",
+			"vendor": "Ruijie Networks",
+			"product": "AP180"
+		}
+	],
+	"cvss": [
+		{
+			"version": "3.0",
+			"score": "7.2",
+			"type": "Base",
+			"severity": "High",
+			"vector": "CVSS:3.0/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H"
+		}
+	],
+	"date": "2026-01-21T15:17+09:00",
+	"issued": "2026-01-21T15:17+09:00",
+	"modified": "2026-01-21T15:17+09:00"
+}
