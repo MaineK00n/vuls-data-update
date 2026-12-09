@@ -126,6 +126,10 @@ func (r mountOrPush) Mount(ctx context.Context, desc ocispec.Descriptor, fromRep
 	if err == nil || uploading {
 		return err
 	}
+	// Once the copy is cancelled, the push would fail as the mount did.
+	if ctx.Err() != nil {
+		return err
+	}
 
 	slog.Warn("Push the blob, as mounting it failed", slog.String("from", fromRepo), slog.String("to", r.Reference.Repository), slog.String("digest", desc.Digest.String()), slog.String("err", err.Error()))
 
