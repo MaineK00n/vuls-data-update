@@ -28,6 +28,7 @@ package vince
 import (
 	"bytes"
 	"context"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
 	"io"
@@ -182,6 +183,13 @@ func (o options) list(client *utilhttp.Client) (map[string]VUReport, error) {
 			return errors.Errorf("error response with status code %d", resp.StatusCode)
 		}
 
+		// The API makes no redirect, and one would answer for another month
+		// than the one asked for.
+		if resp.Request.Response != nil {
+			_, _ = io.Copy(io.Discard, resp.Body)
+			return errors.Errorf("unexpected redirect. expected: %s, actual: %q", "the url requested", resp.Request.URL)
+		}
+
 		bs, err := io.ReadAll(resp.Body)
 		if err != nil {
 			return errors.Wrap(err, "read body")
@@ -272,7 +280,9 @@ func (o options) complete(client *utilhttp.Client, reports map[string]VUReport) 
 			requests[u] = request{id: id, part: p}
 		}
 	}
-	us := slices.Collect(maps.Keys(requests))
+	// Sorted, the parts of a note are asked for one after another, so a note
+	// waits for the rest of its parts only briefly.
+	us := slices.Sorted(maps.Keys(requests))
 
 	var mu sync.Mutex
 	if err := client.PipelineGet(us, o.concurrency, o.wait, false, func(resp *http.Response) error {
@@ -283,8 +293,13 @@ func (o options) complete(client *utilhttp.Client, reports map[string]VUReport) 
 			return errors.Errorf("error response with status code %d", resp.StatusCode)
 		}
 
-		// A request is traced by the URL it asked for: a redirect
-		// elsewhere, which the API does not make, fails here.
+		// A request is traced by the URL it asked for, so a redirect, which
+		// the API does not make, fails here: one to another part asked for
+		// would be taken for that part.
+		if resp.Request.Response != nil {
+			_, _ = io.Copy(io.Discard, resp.Body)
+			return errors.Errorf("unexpected redirect. expected: %s, actual: %q", "the url requested", resp.Request.URL)
+		}
 		req, ok := requests[resp.Request.URL.String()]
 		if !ok {
 			_, _ = io.Copy(io.Discard, resp.Body)
@@ -355,10 +370,10 @@ func (o options) write(n VulnerabilityNote) error {
 }
 
 // checkRetry retries what retryablehttp's ErrorPropagatedRetryPolicy retries,
-// and a 200 whose body is not a JSON array, which every endpoint used answers
-// with. The API answers a request it fails on with HTTP 200 and an error
-// object (see finalize_response of PublicAPIView in vincepub/views.py): a
-// month, and a note just listed, exist, so that is a failure to ask again
+// and a 200 whose body is not a whole JSON array, which every endpoint used
+// answers with. The API answers a request it fails on with HTTP 200 and an
+// error object (see finalize_response of PublicAPIView in vincepub/views.py):
+// a month, and a note just listed, exist, so that is a failure to ask again
 // about. A body of null is asked for again too, as it would decode as a list
 // with nothing in it: a month without its notes, or a note without a part.
 //
@@ -386,7 +401,7 @@ func checkRetry(ctx context.Context, resp *http.Response, err error) (bool, erro
 	}
 	resp.Body = io.NopCloser(bytes.NewReader(bs))
 
-	if b := bytes.TrimSpace(bs); len(b) > 0 && b[0] == '[' {
+	if b := bytes.TrimSpace(bs); len(b) > 0 && b[0] == '[' && jsontext.Value(b).IsValid() {
 		return false, nil
 	}
 

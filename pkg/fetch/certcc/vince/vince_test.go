@@ -33,9 +33,11 @@ func TestFetch(t *testing.T) {
 		// cut has the body of the first response fail partway.
 		cut bool
 		// odd is the path of a response under /vuls/api/ that is answered
-		// with each of answers in turn before its fixture is served.
+		// with each of answers in turn before its fixture is served, or that
+		// is redirected to the path redirect.
 		odd      string
 		answers  []string
+		redirect string
 		retry    int
 		hasError bool
 	}{
@@ -65,10 +67,29 @@ func TestFetch(t *testing.T) {
 			retry:    1,
 		},
 		{
+			// A body cut short that still arrives whole, as far as HTTP goes,
+			// is asked for again too.
+			name:     "a body that is not whole JSON, then the part",
+			fixtures: "happy",
+			golden:   "happy",
+			odd:      "257161/vuls/",
+			answers:  []string{`[{"note": "VU#257161"`},
+			retry:    1,
+		},
+		{
 			// A note listed whose vendors are answered with an error object
 			// every time.
 			name:     "error response",
 			fixtures: "error-response",
+			hasError: true,
+		},
+		{
+			// The vendors of a note redirected to its vendor statuses, which
+			// would be taken for that part and leave the note without vendors.
+			name:     "redirect",
+			fixtures: "happy",
+			odd:      "257161/vendors/",
+			redirect: "257161/vendors/vuls/",
 			hasError: true,
 		},
 		{
@@ -109,6 +130,10 @@ func TestFetch(t *testing.T) {
 					return
 				}
 
+				if p == tt.odd && tt.redirect != "" {
+					http.Redirect(w, r, "/vuls/api/"+tt.redirect, http.StatusFound)
+					return
+				}
 				if p == tt.odd {
 					mu.Lock()
 					i := answered

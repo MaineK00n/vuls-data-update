@@ -247,7 +247,7 @@ func extract(fetched fetchTypes.VulnerabilityNote, raws []string) (dataTypes.Dat
 // its description and the vendor statuses for it, and one per CVE ID in
 // cveids that no vul names.
 func vulnerabilities(fetched fetchTypes.VulnerabilityNote, ids *cveIDs) ([]vulnerabilityTypes.Vulnerability, error) {
-	var order []vulnerabilityContentTypes.VulnerabilityID
+	order := make([]vulnerabilityContentTypes.VulnerabilityID, 0, len(fetched.Vuls))
 	descriptions := make(map[vulnerabilityContentTypes.VulnerabilityID]string)
 	// byUID maps the uid of each vul, by which a vendor status names it, to
 	// the vulnerability it is.
@@ -424,10 +424,10 @@ func severity(n fetchTypes.VUReport) []severityTypes.Severity {
 }
 
 // references returns the note's page and each URL in its public references.
-// An entry of public is a URL, or a URL with text around it, which is taken
-// up to where the text resumes. An entry of text alone, such as a heading for
-// the URLs after it or the rest of a URL broken over two entries, makes no
-// reference: it is logged, and stays in the raw note.
+// An entry of public is a URL, taken as published, or a URL with text around
+// it, which is taken up to where the text resumes. An entry of text alone,
+// such as a heading for the URLs after it or the rest of a URL broken over two
+// entries, makes no reference: it is logged, and stays in the raw note.
 func references(n fetchTypes.VUReport) []referenceTypes.Reference {
 	refs := []referenceTypes.Reference{{
 		Source: source,
@@ -439,6 +439,9 @@ func references(n fetchTypes.VUReport) []referenceTypes.Reference {
 		us := []string{e}
 		if !wholeURLPattern.MatchString(e) {
 			us = urlPattern.FindAllString(e, -1)
+			for i, u := range us {
+				us[i] = trimURL(u)
+			}
 		}
 		if len(us) == 0 {
 			if e != "" {
@@ -447,7 +450,6 @@ func references(n fetchTypes.VUReport) []referenceTypes.Reference {
 			continue
 		}
 		for _, u := range us {
-			u = trimURL(u)
 			if slices.ContainsFunc(refs, func(r referenceTypes.Reference) bool { return r.URL == u }) {
 				continue
 			}
@@ -463,21 +465,24 @@ func references(n fetchTypes.VUReport) []referenceTypes.Reference {
 	return refs
 }
 
-// trimURL trims from the end of a URL what ends the text around it instead:
-// a punctuation mark, and a closing parenthesis without its opening one in the
-// URL, as in "(see https://...)". A URL may hold a pair of its own, as
-// .../ms123456(v=vs.85) does, which is kept.
+// trimURL cuts a URL taken from text where the text resumes: at a closing
+// parenthesis that closes none opened in the URL, as in "(see https://...)",
+// and before the punctuation that ends a sentence or a clause. A pair of
+// parentheses in the URL, as in .../ms123456(v=vs.85), is kept.
 func trimURL(u string) string {
-	for {
-		t := strings.TrimRight(u, ".,;:")
-		if strings.HasSuffix(t, ")") && strings.Count(t, "(") < strings.Count(t, ")") {
-			t = strings.TrimSuffix(t, ")")
+	depth := 0
+	for i, c := range u {
+		switch c {
+		case '(':
+			depth++
+		case ')':
+			if depth == 0 {
+				return strings.TrimRight(u[:i], ".,;:")
+			}
+			depth--
 		}
-		if t == u {
-			return u
-		}
-		u = t
 	}
+	return strings.TrimRight(u, ".,;:")
 }
 
 // publicEntries returns the entries of public. The public of a note that
