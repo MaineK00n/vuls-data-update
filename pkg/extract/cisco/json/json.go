@@ -205,7 +205,7 @@ func extract(fetched fetchTypes.Advisory, raws []string) (dataTypes.Data, error)
 	seen := make(map[string]struct{}, len(fetched.ProductNames))
 	var unconverted []criterionTypes.Criterion
 	for _, p := range fetched.ProductNames {
-		if p == "NA" {
+		if p == "NA" || strings.TrimSpace(p) == "" {
 			continue
 		}
 		base, concrete, err := convertProductName(p)
@@ -596,17 +596,30 @@ const vendorCPE = ccTypes.CPE("cpe:2.3:a:cisco:*:*:*:*:*:*:*:*:*")
 // otherwise, and the product name as published. ok is false for a name that
 // names no product version (a skip of its productConversions entry).
 func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
+	if strings.TrimSpace(name) == "" {
+		return criterionTypes.Criterion{}, false
+	}
 	cpe := vendorCPE
 	for _, c := range productConversions {
 		s, ok := strings.CutPrefix(name, c.prefix)
 		if !ok {
 			continue
 		}
-		if slices.Contains(c.skips, strings.TrimSpace(s)) {
+		s = strings.TrimSpace(s)
+		if slices.Contains(c.skips, s) {
 			return criterionTypes.Criterion{}, false
 		}
-		cpe = ccTypes.CPE(c.cpe)
+		// The family CPE only when the rest of the name has a version that
+		// did not parse; a rest without a digit names a product, not a
+		// version ("Cisco IOS XG Software ", an upstream typo, matches the
+		// "Cisco IOS " prefix), so it keeps the vendor CPE.
+		if strings.ContainsAny(s, "0123456789") {
+			cpe = ccTypes.CPE(c.cpe)
+		}
 		break
+	}
+	if url == "NA" {
+		url = ""
 	}
 	return criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeCPE,
