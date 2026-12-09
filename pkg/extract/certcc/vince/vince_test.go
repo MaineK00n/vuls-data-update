@@ -20,8 +20,25 @@ func TestExtract(t *testing.T) {
 			golden: "./testdata/golden/happy",
 		},
 		{
+			name:     "unexpected vuid",
+			args:     "./testdata/fixtures/unexpected-vuid",
+			hasError: true,
+		},
+		{
+			name:     "unexpected idnumber",
+			args:     "./testdata/fixtures/unexpected-idnumber",
+			hasError: true,
+		},
+		{
 			name:     "unexpected CVE ID",
 			args:     "./testdata/fixtures/unexpected-cve-id",
+			hasError: true,
+		},
+		{
+			// As the case above, with the CVE ID in a vul rather than in
+			// cveids.
+			name:     "unexpected CVE ID of a vulnerability",
+			args:     "./testdata/fixtures/unexpected-vul-cve-id",
 			hasError: true,
 		},
 		{
@@ -40,8 +57,13 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
-			name:     "unexpected uid",
+			name:     "unexpected uid of a vulnerability without a CVE ID",
 			args:     "./testdata/fixtures/unexpected-uid",
+			hasError: true,
+		},
+		{
+			name:     "unexpected uid of a vulnerability with a CVE ID",
+			args:     "./testdata/fixtures/unexpected-cve-uid",
 			hasError: true,
 		},
 		{

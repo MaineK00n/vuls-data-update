@@ -11,6 +11,7 @@
 package vince
 
 import (
+	"cmp"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -53,8 +54,9 @@ var (
 	// wholeURLPattern matches an entry of public that is a URL and nothing else.
 	wholeURLPattern = regexp.MustCompile(`^(?:https?|ftp)://\S+$`)
 	// urlPattern matches a URL in an entry of public that has text around it,
-	// up to the first space, quote or bracket, where the text resumes.
-	urlPattern = regexp.MustCompile(`(?:https?|ftp)://[^\s"'<>()\[\]]+`)
+	// up to the first space, quote, angle or square bracket, where the text
+	// resumes. What else of the text it takes in is trimmed by trimURL.
+	urlPattern = regexp.MustCompile(`(?:https?|ftp)://[^\s"'<>\[\]]+`)
 )
 
 // cveIDFixes corrects the CVE IDs that notes misspell in a way no rule here
@@ -210,9 +212,13 @@ func extract(fetched fetchTypes.VulnerabilityNote, raws []string) (dataTypes.Dat
 		ID: dataTypes.RootID(n.VUID),
 		Advisories: []advisoryTypes.Advisory{{
 			Content: advisoryContentTypes.Content{
-				ID:          advisoryContentTypes.AdvisoryID(n.VUID),
-				Title:       n.Name,
-				Description: n.Overview,
+				ID:    advisoryContentTypes.AdvisoryID(n.VUID),
+				Title: n.Name,
+				// The overview of a note written in VINCE is the whole of its
+				// text; that of a note from before VINCE sums up the
+				// description after it, which stands in for an overview the
+				// note leaves empty.
+				Description: cmp.Or(n.Overview, n.CleanDesc),
 				Severity:    severity(n),
 				References:  references(n),
 				Published:   published,
@@ -241,57 +247,53 @@ func extract(fetched fetchTypes.VulnerabilityNote, raws []string) (dataTypes.Dat
 // its description and the vendor statuses for it, and one per CVE ID in
 // cveids that no vul names.
 func vulnerabilities(fetched fetchTypes.VulnerabilityNote, ids *cveIDs) ([]vulnerabilityTypes.Vulnerability, error) {
-	type vul struct {
-		description string
-		uids        []string
-	}
 	var order []vulnerabilityContentTypes.VulnerabilityID
-	vuls := make(map[vulnerabilityContentTypes.VulnerabilityID]*vul)
+	descriptions := make(map[vulnerabilityContentTypes.VulnerabilityID]string)
+	// byUID maps the uid of each vul, by which a vendor status names it, to
+	// the vulnerability it is.
+	byUID := make(map[string]vulnerabilityContentTypes.VulnerabilityID, len(fetched.Vuls))
 	for _, v := range fetched.Vuls {
 		id, err := vulID(fetched.Note.VUID, v, ids)
 		if err != nil {
 			return nil, errors.Wrapf(err, "vul %d", v.CaseIncrement)
 		}
+		byUID[v.UID] = id
 
-		known, ok := vuls[id]
+		d, ok := descriptions[id]
 		if !ok {
-			vuls[id] = &vul{description: v.Description, uids: []string{v.UID}}
+			descriptions[id] = v.Description
 			order = append(order, id)
 			continue
 		}
 		// A note may list a CVE ID twice, as VU#490028 does, which is one
-		// vulnerability as long as the two tell it the same way.
-		if known.description != v.Description {
+		// vulnerability as long as the two tell it the same way. It takes the
+		// vendor statuses of both, so a vendor may have two, as published:
+		// alike but for their dates.
+		if d != v.Description {
 			return nil, errors.Errorf("unexpected duplicate vulnerability. %s is described more than once, differently", id)
-		}
-		if !slices.Contains(known.uids, v.UID) {
-			known.uids = append(known.uids, v.UID)
 		}
 	}
 
-	statuses := make(map[string][]fetchTypes.VendorVulStatus)
+	statuses := make(map[vulnerabilityContentTypes.VulnerabilityID][]fetchTypes.VendorVulStatus)
 	for _, s := range fetched.VendorVuls {
-		if !slices.ContainsFunc(fetched.Vuls, func(v fetchTypes.NoteVulnerability) bool { return v.UID == s.Vul }) {
+		id, ok := byUID[s.Vul]
+		if !ok {
 			return nil, errors.Errorf("unexpected vul of a vendor status. expected: %q, actual: %q", "the uid of a vul of the note", s.Vul)
 		}
-		statuses[s.Vul] = append(statuses[s.Vul], s)
+		statuses[id] = append(statuses[id], s)
 	}
 
 	vs := make([]vulnerabilityTypes.Vulnerability, 0, len(order))
 	for _, id := range order {
-		var ss []fetchTypes.VendorVulStatus
-		for _, uid := range vuls[id].uids {
-			ss = append(ss, statuses[uid]...)
-		}
 		vs = append(vs, vulnerabilityTypes.Vulnerability{
 			Content: vulnerabilityContentTypes.Content{
 				ID:          id,
-				Description: vuls[id].description,
+				Description: descriptions[id],
 				Optional: func() map[string]any {
-					if len(ss) == 0 {
+					if len(statuses[id]) == 0 {
 						return nil
 					}
-					return map[string]any{"vendor_vuls": ss}
+					return map[string]any{"vendor_vuls": statuses[id]}
 				}(),
 			},
 		})
@@ -305,10 +307,10 @@ func vulnerabilities(fetched fetchTypes.VulnerabilityNote, ids *cveIDs) ([]vulne
 		if id == "" {
 			continue
 		}
-		if _, ok := vuls[vulnerabilityContentTypes.VulnerabilityID(id)]; ok {
+		if _, ok := descriptions[vulnerabilityContentTypes.VulnerabilityID(id)]; ok {
 			continue
 		}
-		vuls[vulnerabilityContentTypes.VulnerabilityID(id)] = &vul{}
+		descriptions[vulnerabilityContentTypes.VulnerabilityID(id)] = ""
 		vs = append(vs, vulnerabilityTypes.Vulnerability{
 			Content: vulnerabilityContentTypes.Content{
 				ID: vulnerabilityContentTypes.VulnerabilityID(id),
@@ -397,6 +399,13 @@ func (c *cveIDs) stale() error {
 // before VINCE give, as do some written in VINCE. A metric that is not scored
 // is "--", and a note scored on none of them may hold "N/A" instead: such a
 // vector has no score and is not used.
+//
+// The vector is of the base metrics alone, so the temporal and environmental
+// scores Parse gives are those of metrics not defined, which are the base
+// score again, as for any source that gives a base vector. CERT/CC's own,
+// which differ, stay in the raw note: they were scored with an exploitability
+// metric that the API does not serve (cvss_exploitablity is null in every
+// note), so no vector made of what it serves scores them.
 func severity(n fetchTypes.VUReport) []severityTypes.Severity {
 	if n.CVSSBaseVector == "" || n.CVSSBaseVector == "N/A" || strings.Contains(n.CVSSBaseVector, ":--") {
 		return nil
@@ -418,19 +427,27 @@ func severity(n fetchTypes.VUReport) []severityTypes.Severity {
 // An entry of public is a URL, or a URL with text around it, which is taken
 // up to where the text resumes. An entry of text alone, such as a heading for
 // the URLs after it or the rest of a URL broken over two entries, makes no
-// reference; it stays in the raw note.
+// reference: it is logged, and stays in the raw note.
 func references(n fetchTypes.VUReport) []referenceTypes.Reference {
 	refs := []referenceTypes.Reference{{
 		Source: source,
 		URL:    fmt.Sprintf("https://kb.cert.org/vuls/id/%s", n.IDNumber),
 	}}
+	var texts []string
 	for _, e := range publicEntries(n.Public) {
 		e = strings.TrimSpace(e)
 		us := []string{e}
 		if !wholeURLPattern.MatchString(e) {
 			us = urlPattern.FindAllString(e, -1)
 		}
+		if len(us) == 0 {
+			if e != "" {
+				texts = append(texts, e)
+			}
+			continue
+		}
 		for _, u := range us {
+			u = trimURL(u)
 			if slices.ContainsFunc(refs, func(r referenceTypes.Reference) bool { return r.URL == u }) {
 				continue
 			}
@@ -440,7 +457,27 @@ func references(n fetchTypes.VUReport) []referenceTypes.Reference {
 			})
 		}
 	}
+	if len(texts) > 0 {
+		slog.Warn("public entries without a URL are left out of the references", slog.String("id", n.VUID), slog.Any("entries", texts))
+	}
 	return refs
+}
+
+// trimURL trims from the end of a URL what ends the text around it instead:
+// a punctuation mark, and a closing parenthesis without its opening one in the
+// URL, as in "(see https://...)". A URL may hold a pair of its own, as
+// .../ms123456(v=vs.85) does, which is kept.
+func trimURL(u string) string {
+	for {
+		t := strings.TrimRight(u, ".,;:")
+		if strings.HasSuffix(t, ")") && strings.Count(t, "(") < strings.Count(t, ")") {
+			t = strings.TrimSuffix(t, ")")
+		}
+		if t == u {
+			return u
+		}
+		u = t
+	}
 }
 
 // publicEntries returns the entries of public. The public of a note that

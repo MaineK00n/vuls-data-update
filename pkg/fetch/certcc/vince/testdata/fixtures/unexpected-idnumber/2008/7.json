@@ -1,0 +1,9 @@
+[
+  {
+    "vuid": "VU#800113a",
+    "idnumber": "800113a",
+    "name": "Multiple DNS implementations vulnerable to cache poisoning",
+    "revision": 106,
+    "vulnote": null
+  }
+]

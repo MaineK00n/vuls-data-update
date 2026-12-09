@@ -15,26 +15,33 @@
 //     the note, with an NVD URL for each description, and its
 //     /{id}/vendors/vuls/ serves the same records as /{id}/vendors/.
 //
-// The API answers a request it cannot serve, a note that does not exist
-// included, with HTTP 200 and {"error": "..."}, so a body is checked for that
-// before it is decoded. /{id}/csaf/ is not used: it makes up the product IDs
-// anew with uuid1() on every request.
+// The API answers a request it fails on, with a 500 or a 429 say, as it
+// answers one for a note that does not exist: with HTTP 200 and
+// {"error": "..."}. Every endpoint used answers with a JSON array otherwise,
+// so a 200 with any other body is asked for again, as a failed request is,
+// and fails the fetch once the retries run out. /{id}/csaf/ is not used: it
+// makes up the product IDs anew with uuid1() on every request.
 //
 // Each note is written to VU#<idnumber>.json at the top of the output.
 package vince
 
 import (
+	"bytes"
+	"context"
 	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/hashicorp/go-retryablehttp"
 	"github.com/pkg/errors"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
@@ -47,6 +54,10 @@ const baseURL = "https://kb.cert.org/vuls/api/"
 // firstYear is the year of the first notes: /{year}/summary/ lists none for
 // any year before it.
 const firstYear = 2000
+
+// maxQuotedBody is how many bytes, at most, of a body that is not a JSON array
+// are logged and quoted in an error.
+const maxQuotedBody = 512
 
 type options struct {
 	baseURL     string
@@ -134,7 +145,7 @@ func Fetch(opts ...Option) error {
 }
 
 func (o options) fetch() error {
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(o.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(o.httpClient)))
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(o.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(o.httpClient)), utilhttp.WithClientCheckRetry(checkRetry))
 
 	reports, err := o.list(client)
 	if err != nil {
@@ -151,8 +162,9 @@ func (o options) fetch() error {
 // list returns the notes first published in each month from January of
 // firstYear to the current one, keyed by idnumber.
 func (o options) list(client *utilhttp.Client) (map[string]VUReport, error) {
-	var us []string
-	for t, now := time.Date(firstYear, time.January, 1, 0, 0, 0, 0, time.UTC), time.Now().UTC(); !t.After(now); t = t.AddDate(0, 1, 0) {
+	now := time.Now().UTC()
+	us := make([]string, 0, (now.Year()-firstYear)*12+int(now.Month()))
+	for t := time.Date(firstYear, time.January, 1, 0, 0, 0, 0, time.UTC); !t.After(now); t = t.AddDate(0, 1, 0) {
 		u, err := url.JoinPath(o.baseURL, fmt.Sprintf("%d/%d/", t.Year(), t.Month()))
 		if err != nil {
 			return nil, errors.Wrap(err, "url join")
@@ -176,8 +188,8 @@ func (o options) list(client *utilhttp.Client) (map[string]VUReport, error) {
 		}
 
 		var rs []VUReport
-		if err := decode(bs, &rs); err != nil {
-			return errors.Wrap(err, "decode")
+		if err := json.Unmarshal(bs, &rs); err != nil {
+			return errors.Wrap(err, "decode json")
 		}
 
 		mu.Lock()
@@ -210,19 +222,19 @@ type part struct {
 var (
 	vuls = part{
 		path:   "vuls/",
-		decode: func(bs []byte, n *VulnerabilityNote) error { return decode(bs, &n.Vuls) },
+		decode: func(bs []byte, n *VulnerabilityNote) error { return json.Unmarshal(bs, &n.Vuls) },
 	}
 	vendors = part{
 		path:   "vendors/",
-		decode: func(bs []byte, n *VulnerabilityNote) error { return decode(bs, &n.Vendors) },
+		decode: func(bs []byte, n *VulnerabilityNote) error { return json.Unmarshal(bs, &n.Vendors) },
 	}
 	vendorVuls = part{
 		path:   "vendors/vuls/",
-		decode: func(bs []byte, n *VulnerabilityNote) error { return decode(bs, &n.VendorVuls) },
+		decode: func(bs []byte, n *VulnerabilityNote) error { return json.Unmarshal(bs, &n.VendorVuls) },
 	}
 	vendorRecords = part{
 		path:   "vendors/",
-		decode: func(bs []byte, n *VulnerabilityNote) error { return decode(bs, &n.VendorRecords) },
+		decode: func(bs []byte, n *VulnerabilityNote) error { return json.Unmarshal(bs, &n.VendorRecords) },
 	}
 )
 
@@ -249,7 +261,6 @@ func (o options) complete(client *utilhttp.Client, reports map[string]VUReport) 
 
 	pending := make(map[string]*pendingNote, len(reports))
 	requests := make(map[string]request)
-	var us []string
 	for id, r := range reports {
 		ps := parts(r)
 		pending[id] = &pendingNote{note: VulnerabilityNote{Note: r}, left: len(ps)}
@@ -259,9 +270,9 @@ func (o options) complete(client *utilhttp.Client, reports map[string]VUReport) 
 				return errors.Wrap(err, "url join")
 			}
 			requests[u] = request{id: id, part: p}
-			us = append(us, u)
 		}
 	}
+	us := slices.Collect(maps.Keys(requests))
 
 	var mu sync.Mutex
 	if err := client.PipelineGet(us, o.concurrency, o.wait, false, func(resp *http.Response) error {
@@ -343,25 +354,55 @@ func (o options) write(n VulnerabilityNote) error {
 	return nil
 }
 
-// decode decodes the JSON body bs into v. The API answers a request it cannot
-// serve with HTTP 200 and an object with nothing but an error member, which
-// fails here rather than decoding into v as a note with nothing in it.
-func decode(bs []byte, v any) error {
-	var e struct {
-		Error *string `json:"error"`
+// checkRetry retries what retryablehttp's ErrorPropagatedRetryPolicy retries,
+// and a 200 whose body is not a JSON array, which every endpoint used answers
+// with. The API answers a request it fails on with HTTP 200 and an error
+// object (see finalize_response of PublicAPIView in vincepub/views.py): a
+// month, and a note just listed, exist, so that is a failure to ask again
+// about. A body of null is asked for again too, as it would decode as a list
+// with nothing in it: a month without its notes, or a note without a part.
+//
+// What the API answered is logged as a warning each time, so that it is on
+// record even when asking again gets the list, and quoted in the error when the
+// retries run out. Either way, at most maxQuotedBody bytes of it.
+func checkRetry(ctx context.Context, resp *http.Response, err error) (bool, error) {
+	if shouldRetry, err := retryablehttp.ErrorPropagatedRetryPolicy(ctx, resp, err); shouldRetry || err != nil {
+		return shouldRetry, errors.Wrap(err, "retry policy")
 	}
-	// A body that does not decode into e, such as a list, or that has no
-	// error member, is not an error response, so the error of this decode
-	// is no concern: the decode into v below reports a body that is no JSON.
-	if err := json.Unmarshal(bs, &e); err == nil && e.Error != nil {
-		return errors.Errorf("error response: %s", *e.Error)
+	// A status the policy did not retry above is left to the continuation,
+	// which fails on it.
+	if resp.StatusCode != http.StatusOK {
+		return false, nil
 	}
 
-	if err := json.Unmarshal(bs, v); err != nil {
-		return errors.Wrap(err, "decode json")
+	// BufferBody has read the body whole within the round trip. It is put back
+	// for the continuation.
+	bs, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return true, errors.Wrap(err, "read response body")
+	}
+	if err := resp.Body.Close(); err != nil {
+		return true, errors.Wrap(err, "close response body")
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(bs))
+
+	if b := bytes.TrimSpace(bs); len(b) > 0 && b[0] == '[' {
+		return false, nil
 	}
 
-	return nil
+	// http.Transport sets the request a response answers, but a RoundTripper
+	// of another kind need not.
+	var u string
+	if resp.Request != nil {
+		u = resp.Request.URL.Redacted()
+	}
+	quoted := bs[:min(len(bs), maxQuotedBody)]
+	slog.Warn("VINCE answered with a body that is not a JSON array",
+		slog.String("url", u),
+		slog.Int("length", len(bs)),
+		slog.String("body", string(quoted)),
+	)
+	return true, errors.Errorf("unexpected response body. expected: %q, actual: %q (the first %d of %d bytes)", "a JSON array", quoted, len(quoted), len(bs))
 }
 
 // checkID checks that a note is VU#<idnumber>, with an idnumber of digits

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/certcc/vince"
@@ -18,6 +19,10 @@ import (
 // monthPath is the path of a monthly listing, under /vuls/api/.
 var monthPath = regexp.MustCompile(`^\d{4}/\d{1,2}/$`)
 
+// errorResponse is how the API answers a request it fails on, or one for a
+// note it has not got.
+const errorResponse = `{"error": "Content requested either does not exist or you do not have permissions to view it!"}`
+
 func TestFetch(t *testing.T) {
 	tests := []struct {
 		name string
@@ -26,7 +31,12 @@ func TestFetch(t *testing.T) {
 		fixtures string
 		golden   string
 		// cut has the body of the first response fail partway.
-		cut      bool
+		cut bool
+		// odd is the path of a response under /vuls/api/ that is answered
+		// with each of answers in turn before its fixture is served.
+		odd      string
+		answers  []string
+		retry    int
 		hasError bool
 	}{
 		{
@@ -41,11 +51,38 @@ func TestFetch(t *testing.T) {
 			fixtures: "happy",
 			golden:   "happy",
 			cut:      true,
+			retry:    1,
 		},
 		{
-			// A note listed whose vendors are answered with an error object.
+			// The API answers a request it fails on with HTTP 200 and an error
+			// object. The part is asked for again, and the fetch comes out as
+			// if it had not failed.
+			name:     "error response, then the part",
+			fixtures: "happy",
+			golden:   "happy",
+			odd:      "257161/vendors/vuls/",
+			answers:  []string{errorResponse},
+			retry:    1,
+		},
+		{
+			// A note listed whose vendors are answered with an error object
+			// every time.
 			name:     "error response",
 			fixtures: "error-response",
+			hasError: true,
+		},
+		{
+			// A month answered with null, which would decode as a month
+			// without notes: the fetch would go on without VU#800113.
+			name:     "null response",
+			fixtures: "happy",
+			odd:      "2008/7/",
+			answers:  []string{"null"},
+			hasError: true,
+		},
+		{
+			name:     "unexpected idnumber",
+			fixtures: "unexpected-idnumber",
 			hasError: true,
 		},
 		{
@@ -61,11 +98,26 @@ func TestFetch(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			var (
+				mu       sync.Mutex
+				answered int
+			)
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				p, ok := strings.CutPrefix(r.URL.Path, "/vuls/api/")
 				if !ok {
 					http.NotFound(w, r)
 					return
+				}
+
+				if p == tt.odd {
+					mu.Lock()
+					i := answered
+					answered++
+					mu.Unlock()
+					if i < len(tt.answers) {
+						_, _ = w.Write([]byte(tt.answers[i]))
+						return
+					}
 				}
 
 				name := filepath.Join("testdata", "fixtures", tt.fixtures, filepath.FromSlash(strings.TrimSuffix(p, "/"))+".json")
@@ -77,21 +129,21 @@ func TestFetch(t *testing.T) {
 					_, _ = w.Write([]byte("[]"))
 				case errors.Is(err, fs.ErrNotExist):
 					// Anything else the API has not got, as it answers it.
-					_, _ = w.Write([]byte(`{"error": "Content requested either does not exist or you do not have permissions to view it!"}`))
+					_, _ = w.Write([]byte(errorResponse))
 				default:
 					http.Error(w, err.Error(), http.StatusInternalServerError)
 				}
 			}))
 
-			hc, retry := ts.Client(), 0
+			hc := ts.Client()
 			var cut *utiltest.CutBody
 			if tt.cut {
 				cut = &utiltest.CutBody{Next: hc.Transport, After: 1, Err: errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer")}
-				hc, retry = &http.Client{Transport: cut}, 1
+				hc = &http.Client{Transport: cut}
 			}
 
 			dir := t.TempDir()
-			err := vince.Fetch(vince.WithHTTPClient(hc), vince.WithDir(dir), vince.WithRetry(retry), vince.WithConcurrency(2), vince.WithWait(0))
+			err := vince.Fetch(vince.WithHTTPClient(hc), vince.WithDir(dir), vince.WithRetry(tt.retry), vince.WithConcurrency(2), vince.WithWait(0))
 			if cut != nil && !cut.Cut() {
 				t.Error("no response was cut off")
 			}

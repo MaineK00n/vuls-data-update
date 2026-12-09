@@ -1,0 +1,55 @@
+{
+	"id": "VU#3062",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#3062",
+				"title": "Cenroll ActiveX Control allows creation of arbitrary files.",
+				"description": "The ActiveX control Cenroll permits unauthorized users to create files on the local system.",
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "http://msdn.microsoft.com/library/psdk/certsrv/xen_ref_1j74.htm"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://rfc.roxen.com/rfc/rfc2314.html"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://support.microsoft.com/support/kb/articles/Q242/3/66.ASP"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/3062"
+					}
+				],
+				"published": "2000-12-14T18:59:16Z",
+				"modified": "2001-08-10T15:27:41Z",
+				"optional": {
+					"vendor_records": [
+						{
+							"vuid": "VU#3062",
+							"idnumber": "3062",
+							"vendorrecordid": "SVHN-4RZQ56",
+							"vendor": "Microsoft",
+							"status": "Vulnerable",
+							"statement": "Information about this problem can be found in http://support.microsoft.com/support/kb/articles/Q242/3/66.ASP",
+							"vendorinformation": "The vendor has not provided us with any further information regarding this vulnerability.",
+							"vendorurls": "None",
+							"addendum": "The CERT/CC has no additional comments at this time.",
+							"datelastupdated": "2000-12-14T00:00:00Z",
+							"revision": 1
+						}
+					]
+				}
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#3062.json"
+		]
+	}
+}

@@ -1,0 +1,65 @@
+{
+	"id": "VU#37828",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#37828",
+				"title": "Internet Explorer DHTML\"Download Behavior\" can be tricked into exposing local files",
+				"description": "The download behavior of Internet Explorer 5.0 can be used to perform arbitrary operations on local files.",
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "http://msdn.microsoft.com/scripting/default.htm?/scripting/scriptlets/doc/letimplDHTML.htm"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://msdn.microsoft.com/workshop/author/behaviors/overview.asp"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://msdn.microsoft.com/workshop/author/behaviors/reference/behaviors/download.asp"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://support.microsoft.com/support/kb/articles/Q242/5/42.asp"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.ciac.org/ciac/bulletins/k-002.shtml"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.microsoft.com/security/bulletins/ms99-040.asp"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.microsoft.com/security/bulletins/ms99-040faq.asp"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://xforce.iss.net/static/3278.php"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/37828"
+					}
+				],
+				"published": "2001-08-15T03:24:25Z",
+				"modified": "2001-08-21T20:59:08Z"
+			}
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-1999-0891"
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#37828.json"
+		]
+	}
+}
