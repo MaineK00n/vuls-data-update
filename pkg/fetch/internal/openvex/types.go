@@ -5,23 +5,21 @@
 // https://github.com/openvex/spec/blob/v0.2.0/OPENVEX-SPEC.md, and its JSON
 // schema,
 // https://github.com/openvex/spec/blob/a68ccd19b15a9604d28ef66ebf33f27a772ba4ec/openvex_json_schema.json.
-// A field that reads a source's departure from them names the source.
+//
+// The types hold the specification alone. What a source writes against it is
+// kept by the fetcher of that source, in types of its own that embed these,
+// in fields commented with the source's name, so that the raw data still holds
+// what upstream wrote.
 package openvex
 
 type VEX struct {
-	// Ubuntu: a document of the shape Ubuntu wrote until March 2026 holds the
-	// members of Document in metadata, not at the top level. Ubuntu has
-	// written most of its documents again since, in the shape of the
-	// specification.
-	Metadata *Document `json:"metadata,omitempty"`
-
 	Document
 	Statements []Statement `json:"statements"`
 }
 
 // Document holds the members of a document other than its statements. Each
-// is omitted when empty, so that a document of Ubuntu's older shape is not
-// written with empty ones at the top level.
+// is omitted when empty, so that a document is written back without the
+// members it does not have, even those the specification requires.
 type Document struct {
 	Context     string `json:"@context,omitempty"`
 	ID          string `json:"@id,omitempty"`

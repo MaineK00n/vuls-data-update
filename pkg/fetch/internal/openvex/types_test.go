@@ -9,8 +9,8 @@ import (
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/openvex"
 )
 
-// TestVEX reads a document with every member of the OpenVEX schema, and one
-// of Ubuntu's older shape, and writes each back with nothing lost.
+// TestVEX reads a document with every member of the OpenVEX schema, and writes
+// it back with nothing lost.
 func TestVEX(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -72,26 +72,6 @@ func TestVEX(t *testing.T) {
 						"status": "affected",
 						"action_statement": "Update to 1.1.",
 						"action_statement_timestamp": "2025-01-04T00:00:00Z"
-					}
-				]
-			}`,
-		},
-		{
-			name: "Ubuntu, older shape",
-			document: `{
-				"metadata": {
-					"@context": "https://openvex.dev/ns/v0.2.0",
-					"@id": "https://github.com/canonical/ubuntu-security-notices/blob/main/vex/usn/USN-7372-1",
-					"author": "Canonical Ltd.",
-					"timestamp": "2025-03-26T17:08:28.810633",
-					"version": 1
-				},
-				"statements": [
-					{
-						"vulnerability": {"@id": "https://ubuntu.com/security/notices/USN-7372-1", "name": "USN-7372-1"},
-						"timestamp": "2025-03-26 02:44:10.025070",
-						"products": [{"@id": "pkg:deb/ubuntu/varnish@6.2.1-2ubuntu0.2?arch=source&distro=focal"}],
-						"status": "fixed"
 					}
 				]
 			}`,
