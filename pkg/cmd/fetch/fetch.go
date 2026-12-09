@@ -195,6 +195,7 @@ import (
 	vulncheckKEV "github.com/MaineK00n/vuls-data-update/pkg/fetch/vulncheck/kev"
 	vulncheckNISTNVD "github.com/MaineK00n/vuls-data-update/pkg/fetch/vulncheck/nist-nvd"
 	vulncheckNISTNVD2 "github.com/MaineK00n/vuls-data-update/pkg/fetch/vulncheck/nist-nvd2"
+	vulnerabilityLookupSighting "github.com/MaineK00n/vuls-data-update/pkg/fetch/vulnerability-lookup/sighting"
 	wolfiOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/wolfi/osv"
 	wolfiSecDB "github.com/MaineK00n/vuls-data-update/pkg/fetch/wolfi/secdb"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/wrlinux"
@@ -298,6 +299,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdVARIoTExploits(), newCmdVARIoTVulns(),
 		newCmdVSCodeOSV(),
 		newCmdVulnCheckKEV(), newCmdVulnCheckNISTNVD(), newCmdVulnCheckNISTNVD2(),
+		newCmdVulnerabilityLookupSighting(),
 		newCmdWolfiSecDB(), newCmdWolfiOSV(),
 		newCmdWRLinux(),
 	)
@@ -6162,6 +6164,33 @@ func newCmdVulnCheckNISTNVD2() *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			if err := vulncheckNISTNVD2.Fetch(args[0], vulncheckNISTNVD2.WithDir(options.dir), vulncheckNISTNVD2.WithRetry(options.retry)); err != nil {
 				return errors.Wrap(err, "failed to fetch vulncheck nist-nvd2")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+
+	return cmd
+}
+
+func newCmdVulnerabilityLookupSighting() *cobra.Command {
+	options := &base{
+		dir:   filepath.Join(util.CacheDir(), "fetch", "vulnerability-lookup", "sighting"),
+		retry: 3,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "vulnerability-lookup-sighting",
+		Short: "Fetch Vulnerability-Lookup Sightings data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch vulnerability-lookup-sighting
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := vulnerabilityLookupSighting.Fetch(vulnerabilityLookupSighting.WithDir(options.dir), vulnerabilityLookupSighting.WithRetry(options.retry)); err != nil {
+				return errors.Wrap(err, "failed to fetch vulnerability-lookup sighting")
 			}
 			return nil
 		},
