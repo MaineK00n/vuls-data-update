@@ -6,12 +6,13 @@ import "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/types/optional"
 // (https://github.com/canonical/ubuntu-com-security-api/blob/main/webapp/schemas.py),
 // and are meant to write a notice back as the API gave it.
 //
-// The API writes every field of a notice, so a field whose column upstream
-// allows to be null (models.Notice) is a pointer without omitzero: null stays
-// null and "" stays "". A package of release_packages is a stored JSON object:
-// name, version and is_source are required by the import schema, which every
-// notice comes in through, while its other members may be absent, null or
-// set, so they are optional.Values tagged omitzero.
+// The API writes every field of a notice and of its releases, so which of them
+// are pointers without omitzero, keeping null as null and "" as "", follows
+// the columns upstream (models.Notice, models.Release): a nullable column is a
+// pointer. A package of release_packages has no columns, being stored JSON, so
+// its members follow the import schema every notice comes in through: name,
+// version and is_source are required there, while its other members may be
+// absent, null or set, so they are optional.Values tagged omitzero.
 
 type response struct {
 	Notices      []Notice `json:"notices"`
@@ -56,7 +57,7 @@ type ReleasePackage struct {
 }
 
 type Release struct {
-	Codename   string `json:"codename"`
-	SupportTag string `json:"support_tag"`
-	Version    string `json:"version"`
+	Codename   string  `json:"codename"`
+	SupportTag string  `json:"support_tag"`
+	Version    *string `json:"version"`
 }
