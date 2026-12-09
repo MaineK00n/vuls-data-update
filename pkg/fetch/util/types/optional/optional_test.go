@@ -4,7 +4,7 @@ import (
 	"encoding/json/v2"
 	"testing"
 
-	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util/optional"
+	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util/types/optional"
 )
 
 type record struct {
