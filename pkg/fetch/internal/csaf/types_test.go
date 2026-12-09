@@ -41,7 +41,7 @@ func TestCSAF(t *testing.T) {
 					"cve": "CVE-2025-0002",
 					"cwe": {"id": "CWE-79", "name": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"},
 					"involvements": [{"party": "vendor", "status": "completed"}],
-					"product_status": {"known_affected": ["P2"]},
+					"product_status": {"known affected": ["L-P2"], "known_affected": ["P2"]},
 					"release_date": "2025-01-01T00:00:00.000Z",
 					"scores": [{
 						"cvss_v2": {"baseScore": 4.3, "environmentalScore": 3.2, "temporalScore": 3.6, "vectorString": "AV:N/AC:M/Au:N/C:N/I:P/A:N/E:F/RL:OF/RC:C/CDP:L/TD:H/CR:L/IR:M/AR:L", "version": "2.0"},

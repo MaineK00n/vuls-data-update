@@ -272,15 +272,18 @@ type Vulnerability struct {
 	} `json:"metrics,omitempty"`
 	Notes         []Note `json:"notes,omitempty"`
 	ProductStatus struct {
-		FirstAffected      []ProductID `json:"first_affected,omitempty"`
-		FirstFixed         []ProductID `json:"first_fixed,omitempty"`
-		Fixed              []ProductID `json:"fixed,omitempty"`
-		KnownAffected      []ProductID `json:"known_affected,omitempty"`
-		KnownNotAffected   []ProductID `json:"known_not_affected,omitempty"`
-		LastAffected       []ProductID `json:"last_affected,omitempty"`
-		Recommended        []ProductID `json:"recommended,omitempty"`
-		UnderInvestigation []ProductID `json:"under_investigation,omitempty"`
-		Unknown            []ProductID `json:"unknown,omitempty"` // CSAF 2.1
+		FirstAffected []ProductID `json:"first_affected,omitempty"`
+		FirstFixed    []ProductID `json:"first_fixed,omitempty"`
+		Fixed         []ProductID `json:"fixed,omitempty"`
+		// SUSE: known_affected with a space for the underscore, in VEX
+		// documents generated on 2023-02-15.
+		KnownAffectedWithSpace []ProductID `json:"known affected,omitempty"`
+		KnownAffected          []ProductID `json:"known_affected,omitempty"`
+		KnownNotAffected       []ProductID `json:"known_not_affected,omitempty"`
+		LastAffected           []ProductID `json:"last_affected,omitempty"`
+		Recommended            []ProductID `json:"recommended,omitempty"`
+		UnderInvestigation     []ProductID `json:"under_investigation,omitempty"`
+		Unknown                []ProductID `json:"unknown,omitempty"` // CSAF 2.1
 	} `json:"product_status,omitzero"`
 	References []struct {
 		Category string `json:"category,omitempty"`
