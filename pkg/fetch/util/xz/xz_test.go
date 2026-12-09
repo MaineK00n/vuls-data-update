@@ -1,6 +1,8 @@
 package xz_test
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -66,6 +68,13 @@ func TestReader(t *testing.T) {
 			file:    "trailing-data.xz",
 			wantErr: true,
 		},
+		{
+			// ulikunitz/xz reports the error with the last bytes, and io.EOF
+			// on the next Read
+			name:    "an index with a wrong checksum",
+			file:    "wrong-index-checksum.xz",
+			wantErr: true,
+		},
 	}
 	for _, tt := range tests {
 		for _, oneByte := range []bool{false, true} {
@@ -87,8 +96,16 @@ func TestReader(t *testing.T) {
 				if err != nil {
 					t.Fatalf("NewReader() error = %v", err)
 				}
-				if _, err := io.Copy(io.Discard, r); (err != nil) != tt.wantErr {
+				_, err = io.Copy(io.Discard, r)
+				if (err != nil) != tt.wantErr {
 					t.Errorf("read error = %v, wantErr %v", err, tt.wantErr)
+				}
+				// The end is reported again, as io.EOF or as the same error,
+				// to a reader that missed it, as xml.Decoder does when what it
+				// decodes is in its buffer already.
+				want := cmp.Or(err, io.EOF)
+				if _, err := r.Read(make([]byte, 1)); !errors.Is(err, want) {
+					t.Errorf("Read() after the end error = %v, want %v", err, want)
 				}
 			})
 		}

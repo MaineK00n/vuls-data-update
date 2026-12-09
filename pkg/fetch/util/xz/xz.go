@@ -25,7 +25,8 @@ const footerSize = 12
 // Reader decompresses the xz streams of the body it was made from. At the end
 // of the streams it also reads the rest of the body, and reports io.EOF only
 // if the body ended with a stream footer, followed by nothing but stream
-// padding.
+// padding. Once it has reported io.EOF or an error, it reports the same on
+// every later Read.
 //
 // A reader stopping before the end, as tar.Reader does at the end of the
 // archive or xml.Decoder at the end of the root element, has not seen the end
@@ -51,8 +52,13 @@ func (r *Reader) Read(p []byte) (int, error) {
 		return 0, r.err
 	}
 
+	// An error is kept, as the end is: xz.Reader does not always repeat one
+	// (after "xz: wrong checksum for index" it reports io.EOF), and a reader
+	// that missed it, as xml.Decoder does when what it decodes is in its
+	// buffer already, would read a clean end after it.
 	n, err := r.xr.Read(p)
 	if err != io.EOF {
+		r.err = err
 		return n, err
 	}
 
