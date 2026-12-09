@@ -41,7 +41,7 @@ func TestWrite(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var doc oval.OvalDefinitions
+			var doc document
 			if err := xml.Unmarshal([]byte(tt.doc), &doc); err != nil {
 				t.Fatal("unexpected error:", err)
 			}

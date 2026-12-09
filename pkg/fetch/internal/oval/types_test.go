@@ -12,6 +12,10 @@ import (
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/oval"
 )
 
+// document is a document read with the model's generator and metadata, and
+// nothing a source adds to them.
+type document = oval.OvalDefinitions[oval.Generator, oval.Metadata]
+
 // every holds every element and attribute the types know, so that each field
 // is set by its tag at least once.
 const every = `<?xml version="1.0" encoding="UTF-8"?>
@@ -22,8 +26,6 @@ const every = `<?xml version="1.0" encoding="UTF-8"?>
 		<oval:schema_version>5.11.2</oval:schema_version>
 		<oval:schema_version platform="http://oval.mitre.org/XMLSchema/oval-definitions-5#linux">5.11.2</oval:schema_version>
 		<oval:timestamp>2025-01-02T03:04:05</oval:timestamp>
-		<content_version>2025-01-02T03:04:05</content_version>
-		<terms_of_use>Copyright Example</terms_of_use>
 	</generator>
 	<definitions>
 		<definition id="oval:com.example:def:1" version="2" class="patch" deprecated="false">
@@ -35,43 +37,6 @@ const every = `<?xml version="1.0" encoding="UTF-8"?>
 				</affected>
 				<reference source="CVE" ref_id="CVE-2025-0001" ref_url="https://example.com/CVE-2025-0001"/>
 				<description>An example.</description>
-				<advisory from="security@example.com">
-					<severity>Important</severity>
-					<rights>Copyright 2025 Example</rights>
-					<issued date="2025-01-01"/>
-					<updated date="2025-01-02"/>
-					<cve href="https://example.com/CVE-2025-0001" public="20250101" impact="important" cwe="CWE-79" cvss="5.0" cvss2="5.0/AV:N/AC:L/Au:N/C:N/I:P/A:N" cvss3="6.1/CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N" cvss4="5.1/CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N" priority="medium" severity="medium" cvss_score="6.1" cvss_vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N" cvss_severity="medium" usns="7000-1" test_ref="oval:com.example:tst:1">CVE-2025-0001</cve>
-					<bdu href="https://bdu.fstec.ru/vul/2025-00001" public="20250101" impact="High" cwe="CWE-79" cvss="AV:N/AC:L/Au:N/C:N/I:P/A:N" cvss3="AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N">BDU:2025-00001</bdu>
-					<vuln href="https://github.com/advisories/GHSA-xxxx-xxxx-xxxx" public="20250101" impact="Moderate" cwe="CWE-79">GHSA-xxxx-xxxx-xxxx</vuln>
-					<bugzilla href="https://bugzilla.example.com/1" id="1">CVE-2025-0001 example: cross-site scripting</bugzilla>
-					<affected>
-						<resolution state="Affected">
-							<component>example</component>
-						</resolution>
-					</affected>
-					<affected_cpe_list>
-						<cpe>cpe:/o:example:linux:9</cpe>
-					</affected_cpe_list>
-					<bug>https://launchpad.net/bugs/1</bug>
-					<ref>https://example.com/ref</ref>
-					<public_date>2025-01-01</public_date>
-					<public_date_at_usn>2025-01-01</public_date_at_usn>
-					<crd>2025-01-01</crd>
-					<assigned_to>someone</assigned_to>
-					<discovered_by>someone</discovered_by>
-					<discoverd_by>someone</discoverd_by>
-					<component>main</component>
-					<current_version>1.0-1</current_version>
-				</advisory>
-				<debian>
-					<moreinfo>An example.</moreinfo>
-					<dsa>DSA-5000-1</dsa>
-					<date>2025-01-01</date>
-				</debian>
-				<patchable>true</patchable>
-				<advisory_date>2025-01-01T00:00:00Z</advisory_date>
-				<advisory_id>1-1</advisory_id>
-				<severity>High</severity>
 			</metadata>
 			<notes>
 				<note>A note.</note>
@@ -309,14 +274,14 @@ const every = `<?xml version="1.0" encoding="UTF-8"?>
 // types know, finds each field of every type set by it, and writes the value
 // to JSON and back with nothing lost.
 func TestOvalDefinitions(t *testing.T) {
-	var doc oval.OvalDefinitions
+	var doc document
 	if err := xml.Unmarshal([]byte(every), &doc); err != nil {
 		t.Fatal("unexpected error:", err)
 	}
 
 	set := make(map[reflect.Type][]bool)
 	mark(reflect.ValueOf(doc), set)
-	for typ, name := range types(reflect.TypeFor[oval.OvalDefinitions]()) {
+	for typ, name := range types(reflect.TypeFor[document]()) {
 		fs, ok := set[typ]
 		if !ok {
 			t.Errorf("%s: no value", name)
@@ -333,7 +298,7 @@ func TestOvalDefinitions(t *testing.T) {
 	if err != nil {
 		t.Fatal("unexpected error:", err)
 	}
-	var got oval.OvalDefinitions
+	var got document
 	if err := json.Unmarshal(bs, &got, json.RejectUnknownMembers(true)); err != nil {
 		t.Fatal("unexpected error:", err)
 	}
@@ -423,7 +388,7 @@ func TestStateEntities(t *testing.T) {
 // their names of old, and a version attribute is attr_version beside a version
 // element.
 func TestJSONNames(t *testing.T) {
-	for typ, tname := range types(reflect.TypeFor[oval.OvalDefinitions]()) {
+	for typ, tname := range types(reflect.TypeFor[document]()) {
 		element := make(map[string]bool)
 		for f := range typ.Fields() {
 			if name, opts, _ := strings.Cut(f.Tag.Get("xml"), ","); opts == "" {

@@ -23,7 +23,7 @@ import (
 // A document that holds nothing but its generator writes nothing. Every
 // document has a generator, so writing it alone would let EnsureWritten pass
 // a fetch that decoded no more than that.
-func Write(dir string, doc OvalDefinitions) error {
+func Write[G, M any](dir string, doc OvalDefinitions[G, M]) error {
 	p, err := utilfilepath.Join(dir, "generator.json")
 	if err != nil {
 		return errors.Wrap(err, "join")
@@ -35,7 +35,7 @@ func Write(dir string, doc OvalDefinitions) error {
 // documents, as Write does, but for the generator. Each document has one, so it
 // is written as generator/<name>.json, where name tells the document from the
 // others.
-func WriteShared(dir, name string, doc OvalDefinitions) error {
+func WriteShared[G, M any](dir, name string, doc OvalDefinitions[G, M]) error {
 	p, err := utilfilepath.Join(dir, "generator", fmt.Sprintf("%s.json", name))
 	if err != nil {
 		return errors.Wrap(err, "join")
@@ -43,7 +43,7 @@ func WriteShared(dir, name string, doc OvalDefinitions) error {
 	return write(dir, p, doc)
 }
 
-func write(dir, generator string, doc OvalDefinitions) error {
+func write[G, M any](dir, generator string, doc OvalDefinitions[G, M]) error {
 	n := 0
 	for _, def := range doc.Definitions.Definition {
 		p, err := utilfilepath.Join(dir, "definitions", fmt.Sprintf("%s.json", def.ID))

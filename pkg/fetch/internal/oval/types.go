@@ -11,10 +11,13 @@
 // (independent) and uname (unix). A ds:Signature, which no source writes, is
 // not read.
 //
-// OVAL leaves the end of a definition's metadata open to whatever a publisher
-// adds, and every source adds something of its own there. What the sources add
-// is kept in the fields commented with their names, so that the raw data holds
-// what upstream wrote.
+// OVAL leaves the ends of a document's generator and of a definition's
+// metadata open to whatever the publisher adds, and every source adds
+// something of its own there. The types hold the model alone, and take the
+// types of the generator and of the metadata as parameters: the fetcher of a
+// source gives Generator and Metadata, or types of its own that embed them and
+// add what the source writes, so that the raw data still holds what upstream
+// wrote.
 //
 // The JSON names are the XML names, with the name of an element that repeats
 // for the slice that holds it; the children of a criteria keep their names of
@@ -32,14 +35,15 @@ import (
 	"github.com/pkg/errors"
 )
 
-// OvalDefinitions is an oval_definitions document.
-type OvalDefinitions struct {
-	Generator   Generator   `xml:"generator" json:"generator,omitzero"`
-	Definitions Definitions `xml:"definitions" json:"definitions,omitzero"`
-	Tests       Tests       `xml:"tests" json:"tests,omitzero"`
-	Objects     Objects     `xml:"objects" json:"objects,omitzero"`
-	States      States      `xml:"states" json:"states,omitzero"`
-	Variables   Variables   `xml:"variables" json:"variables,omitzero"`
+// OvalDefinitions is an oval_definitions document whose generator is a G and
+// whose definitions' metadata are each an M.
+type OvalDefinitions[G, M any] struct {
+	Generator   G              `xml:"generator" json:"generator,omitzero"`
+	Definitions Definitions[M] `xml:"definitions" json:"definitions,omitzero"`
+	Tests       Tests          `xml:"tests" json:"tests,omitzero"`
+	Objects     Objects        `xml:"objects" json:"objects,omitzero"`
+	States      States         `xml:"states" json:"states,omitzero"`
+	Variables   Variables      `xml:"variables" json:"variables,omitzero"`
 }
 
 type Generator struct {
@@ -47,9 +51,6 @@ type Generator struct {
 	ProductVersion string          `xml:"product_version" json:"product_version,omitempty"`
 	SchemaVersion  []SchemaVersion `xml:"schema_version" json:"schema_version,omitempty"`
 	Timestamp      string          `xml:"timestamp" json:"timestamp,omitempty"`
-
-	ContentVersion string `xml:"content_version" json:"content_version,omitempty"` // Microsoft, Red Hat
-	TermsOfUse     string `xml:"terms_of_use" json:"terms_of_use,omitempty"`       // Ubuntu
 }
 
 type SchemaVersion struct {
@@ -57,16 +58,17 @@ type SchemaVersion struct {
 	Platform string `xml:"platform,attr" json:"platform,omitempty"`
 }
 
-type Definitions struct {
-	Definition []Definition `xml:"definition" json:"definition,omitempty"`
+type Definitions[M any] struct {
+	Definition []Definition[M] `xml:"definition" json:"definition,omitempty"`
 }
 
-type Definition struct {
+// Definition is a definition whose metadata is an M.
+type Definition[M any] struct {
 	ID         string   `xml:"id,attr" json:"id,omitempty"`
 	Version    string   `xml:"version,attr" json:"version,omitempty"`
 	Class      string   `xml:"class,attr" json:"class,omitempty"` // enum: compliance, inventory, miscellaneous, patch, vulnerability
 	Deprecated string   `xml:"deprecated,attr" json:"deprecated,omitempty"`
-	Metadata   Metadata `xml:"metadata" json:"metadata,omitzero"`
+	Metadata   M        `xml:"metadata" json:"metadata,omitzero"`
 	Notes      Notes    `xml:"notes" json:"notes,omitzero"`
 	Criteria   Criteria `xml:"criteria" json:"criteria,omitzero"`
 }
@@ -76,13 +78,6 @@ type Metadata struct {
 	Affected    []Affected  `xml:"affected" json:"affected,omitempty"`
 	Reference   []Reference `xml:"reference" json:"reference,omitempty"`
 	Description string      `xml:"description" json:"description,omitempty"`
-
-	Advisory     Advisory `xml:"advisory" json:"advisory,omitzero"`            // AlmaLinux, ALT, Anolis, Oracle, Photon, Red Hat, SUSE, Ubuntu
-	Debian       Debian   `xml:"debian" json:"debian,omitzero"`                // Debian
-	Patchable    string   `xml:"patchable" json:"patchable,omitempty"`         // Microsoft
-	AdvisoryDate string   `xml:"advisory_date" json:"advisory_date,omitempty"` // Microsoft
-	AdvisoryID   string   `xml:"advisory_id" json:"advisory_id,omitempty"`     // Microsoft
-	Severity     string   `xml:"severity" json:"severity,omitempty"`           // Microsoft
 }
 
 type Affected struct {
@@ -95,90 +90,6 @@ type Reference struct {
 	Source string `xml:"source,attr" json:"source,omitempty"`
 	RefID  string `xml:"ref_id,attr" json:"ref_id,omitempty"`
 	RefURL string `xml:"ref_url,attr" json:"ref_url,omitempty"`
-}
-
-// Advisory is the advisory element the sources write in a definition's
-// metadata. OVAL does not define it: each source writes its own, and each
-// field names the sources that write it.
-type Advisory struct {
-	From     string `xml:"from,attr" json:"from,omitempty"`    // AlmaLinux, ALT, Anolis, Photon, Red Hat, SUSE, Ubuntu
-	Severity string `xml:"severity" json:"severity,omitempty"` // AlmaLinux, ALT, Anolis, Oracle, Photon, Red Hat, SUSE, Ubuntu
-	Rights   string `xml:"rights" json:"rights,omitempty"`     // AlmaLinux, ALT, Anolis, Oracle, Photon, Red Hat, Ubuntu
-	Issued   struct {
-		Date string `xml:"date,attr" json:"date,omitempty"`
-	} `xml:"issued" json:"issued,omitzero"` // AlmaLinux, ALT, Anolis, Oracle, Photon, Red Hat, SUSE, Ubuntu
-	Updated struct {
-		Date string `xml:"date,attr" json:"date,omitempty"`
-	} `xml:"updated" json:"updated,omitzero"` // AlmaLinux, ALT, Anolis, Photon, Red Hat, SUSE
-	Cve []CVE `xml:"cve" json:"cve,omitempty"` // AlmaLinux, ALT, Anolis, Oracle, Photon, Red Hat, SUSE, Ubuntu
-	Bdu []struct {
-		Text   string `xml:",chardata" json:"text,omitempty"`
-		Href   string `xml:"href,attr" json:"href,omitempty"`
-		Public string `xml:"public,attr" json:"public,omitempty"`
-		Impact string `xml:"impact,attr" json:"impact,omitempty"`
-		Cwe    string `xml:"cwe,attr" json:"cwe,omitempty"`
-		Cvss   string `xml:"cvss,attr" json:"cvss,omitempty"`
-		Cvss3  string `xml:"cvss3,attr" json:"cvss3,omitempty"`
-	} `xml:"bdu" json:"bdu,omitempty"` // ALT
-	Vuln []struct {
-		Text   string `xml:",chardata" json:"text,omitempty"`
-		Href   string `xml:"href,attr" json:"href,omitempty"`
-		Public string `xml:"public,attr" json:"public,omitempty"`
-		Impact string `xml:"impact,attr" json:"impact,omitempty"`
-		Cwe    string `xml:"cwe,attr" json:"cwe,omitempty"`
-	} `xml:"vuln" json:"vuln,omitempty"` // ALT
-	Bugzilla []struct {
-		Text string `xml:",chardata" json:"text,omitempty"`
-		Href string `xml:"href,attr" json:"href,omitempty"`
-		ID   string `xml:"id,attr" json:"id,omitempty"`
-	} `xml:"bugzilla" json:"bugzilla,omitempty"` // AlmaLinux, Red Hat, SUSE
-	Affected struct {
-		Resolution []struct {
-			State     string   `xml:"state,attr" json:"state,omitempty"`
-			Component []string `xml:"component" json:"component,omitempty"`
-		} `xml:"resolution" json:"resolution,omitempty"`
-	} `xml:"affected" json:"affected,omitzero"` // Red Hat
-	AffectedCpeList struct {
-		Cpe []string `xml:"cpe" json:"cpe,omitempty"`
-	} `xml:"affected_cpe_list" json:"affected_cpe_list,omitzero"` // AlmaLinux, ALT, Anolis, Oracle, Red Hat, SUSE
-
-	Bug             []string `xml:"bug" json:"bug,omitempty"`                               // Ubuntu
-	Ref             []string `xml:"ref" json:"ref,omitempty"`                               // Ubuntu
-	PublicDate      string   `xml:"public_date" json:"public_date,omitempty"`               // Ubuntu
-	PublicDateAtUsn string   `xml:"public_date_at_usn" json:"public_date_at_usn,omitempty"` // Ubuntu
-	Crd             string   `xml:"crd" json:"crd,omitempty"`                               // Ubuntu
-	AssignedTo      string   `xml:"assigned_to" json:"assigned_to,omitempty"`               // Ubuntu
-	DiscoveredBy    string   `xml:"discovered_by" json:"discovered_by,omitempty"`           // Ubuntu
-	DiscoverdBy     string   `xml:"discoverd_by" json:"discoverd_by,omitempty"`             // Ubuntu: discovered_by, misspelt
-	Component       string   `xml:"component" json:"component,omitempty"`                   // Ubuntu
-	CurrentVersion  string   `xml:"current_version" json:"current_version,omitempty"`       // Ubuntu
-}
-
-// CVE is a cve element of an advisory.
-type CVE struct {
-	Text         string `xml:",chardata" json:"text,omitempty"`
-	Href         string `xml:"href,attr" json:"href,omitempty"`
-	Public       string `xml:"public,attr" json:"public,omitempty"`               // AlmaLinux, ALT, Anolis, Oracle, Red Hat, Ubuntu
-	Impact       string `xml:"impact,attr" json:"impact,omitempty"`               // AlmaLinux, ALT, Anolis, Red Hat, SUSE
-	Cwe          string `xml:"cwe,attr" json:"cwe,omitempty"`                     // AlmaLinux, ALT, Anolis, Red Hat
-	Cvss         string `xml:"cvss,attr" json:"cvss,omitempty"`                   // ALT
-	Cvss2        string `xml:"cvss2,attr" json:"cvss2,omitempty"`                 // Oracle, Red Hat
-	Cvss3        string `xml:"cvss3,attr" json:"cvss3,omitempty"`                 // AlmaLinux, ALT, Anolis, Oracle, Red Hat, SUSE
-	Cvss4        string `xml:"cvss4,attr" json:"cvss4,omitempty"`                 // SUSE
-	Priority     string `xml:"priority,attr" json:"priority,omitempty"`           // Ubuntu
-	Severity     string `xml:"severity,attr" json:"severity,omitempty"`           // Ubuntu
-	CvssScore    string `xml:"cvss_score,attr" json:"cvss_score,omitempty"`       // Ubuntu
-	CvssVector   string `xml:"cvss_vector,attr" json:"cvss_vector,omitempty"`     // Ubuntu
-	CvssSeverity string `xml:"cvss_severity,attr" json:"cvss_severity,omitempty"` // Ubuntu
-	Usns         string `xml:"usns,attr" json:"usns,omitempty"`                   // Ubuntu
-	TestRef      string `xml:"test_ref,attr" json:"test_ref,omitempty"`           // Ubuntu
-}
-
-// Debian is the debian element Debian writes in a definition's metadata.
-type Debian struct {
-	Moreinfo string `xml:"moreinfo" json:"moreinfo,omitempty"`
-	Dsa      string `xml:"dsa" json:"dsa,omitempty"`
-	Date     string `xml:"date" json:"date,omitempty"`
 }
 
 type Notes struct {

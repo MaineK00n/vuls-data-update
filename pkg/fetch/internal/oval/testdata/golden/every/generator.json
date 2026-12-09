@@ -10,7 +10,5 @@
 			"platform": "http://oval.mitre.org/XMLSchema/oval-definitions-5#linux"
 		}
 	],
-	"timestamp": "2025-01-02T03:04:05",
-	"content_version": "2025-01-02T03:04:05",
-	"terms_of_use": "Copyright Example"
+	"timestamp": "2025-01-02T03:04:05"
 }
