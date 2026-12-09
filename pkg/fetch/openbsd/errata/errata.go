@@ -78,6 +78,10 @@ var (
 // binarySniffLen is how much of a file isBinary looks at, as much as git does.
 const binarySniffLen = 8000
 
+// blockSize is the size of a tar block. An entry's header and its data each
+// take whole blocks, and two blocks of zeros end an archive.
+const blockSize = 512
+
 type options struct {
 	dir   string
 	retry int
@@ -228,8 +232,14 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 
 	root := filepath.Join(opts.dir, "origin", "patches", release)
 
+	// cr counts what the tar reader takes of the stream, and end is where the
+	// last entry it returned ends, padding included, for the check of the end
+	// of the archive.
+	cr := &countingReader{r: gr}
+	var end int64
+
 	written := 0
-	tr := tar.NewReader(gr)
+	tr := tar.NewReader(cr)
 	for {
 		hdr, err := tr.Next()
 		if err == io.EOF {
@@ -243,6 +253,7 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 		// hard link for a regular file, one that holds nothing.
 		switch hdr.Typeflag {
 		case tar.TypeDir:
+			end = cr.n
 			continue
 		case tar.TypeReg:
 		default:
@@ -261,6 +272,9 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 		if err != nil {
 			return errors.Wrapf(err, "read %s", hdr.Name)
 		}
+		// The tar reader has taken the data whole, and none of the padding
+		// that fills out its last block.
+		end = (cr.n + blockSize - 1) / blockSize * blockSize
 
 		if isBinary(content) {
 			if !slices.Contains(releasesWithBinaries, release) {
@@ -279,6 +293,15 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 			return errors.Wrapf(err, "write %s", p)
 		}
 		written++
+	}
+
+	// An archive ends with two blocks of zeros, and the tar reader reads them
+	// as its end. It reads a stream that stops short of them at a block
+	// boundary as an end just the same, even one that holds nothing at all,
+	// and the commit would then record the files the archive no longer holds
+	// as deleted.
+	if cr.n-end < 2*blockSize {
+		return errors.Errorf("unexpected end of archive. expected: %q, actual: %q", "two zero blocks after the last entry", fmt.Sprintf("%d bytes", cr.n-end))
 	}
 
 	// The tar reader stops at the end of the archive. Reading the gzip stream
@@ -364,7 +387,7 @@ func listPages(client *utilhttp.Client) ([]string, error) {
 	return pages, nil
 }
 
-// get returns the body of the 200 response to a GET of u.
+// get returns the body of the 200 response to a GET of u, which is not empty.
 func get(client *utilhttp.Client, u string) ([]byte, error) {
 	resp, err := client.Get(u)
 	if err != nil {
@@ -382,7 +405,29 @@ func get(client *utilhttp.Client, u string) ([]byte, error) {
 		return nil, errors.Wrap(err, "read response body")
 	}
 
+	// Nothing fetched here is ever empty: an archive with no file in it is
+	// still a gzip stream, and a release without an erratum still has a page
+	// saying so. An empty body stored as an errata page would leave the page
+	// with nothing in it.
+	if len(bs) == 0 {
+		return nil, errors.Errorf("unexpected response body. expected: %q, actual: %q", "content", "empty")
+	}
+
 	return bs, nil
+}
+
+// countingReader counts the bytes read through it.
+type countingReader struct {
+	r io.Reader
+	n int64
+}
+
+// Read passes on what the underlying reader returns, its error included as it
+// is: the tar reader tells the end of the stream by io.EOF.
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	return n, err
 }
 
 // isBinary reports whether content is a binary rather than text, by the test

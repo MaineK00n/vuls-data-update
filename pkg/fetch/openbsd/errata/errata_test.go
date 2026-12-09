@@ -70,6 +70,23 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// 8.0.tar.gz stops after its last entry, at a block boundary,
+			// without the two zero blocks that end an archive.
+			name:     "archive without end marker",
+			patches:  "testdata/fixtures/archive-without-end-marker/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
+			// 8.0.tar.gz is a gzip stream with nothing in it, which the tar
+			// reader takes for an archive with no file in it. 3.9.tar.gz is
+			// whole, so the fetch has written something by then.
+			name:     "empty archive payload",
+			patches:  "testdata/fixtures/empty-archive-payload/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
 			// 8.0.tar.gz holding 7.9/common/001_ppp.patch.sig.
 			name:     "path outside release",
 			patches:  "testdata/fixtures/path-outside-release/patches",
@@ -116,6 +133,13 @@ func TestFetch(t *testing.T) {
 			name:     "errata page not found",
 			patches:  "testdata/fixtures/errata-page-not-found/patches",
 			errata:   "testdata/fixtures/errata-page-not-found/errata",
+			hasError: true,
+		},
+		{
+			// errata80.html comes back empty, and errata39.html whole.
+			name:     "empty errata page",
+			patches:  "testdata/fixtures/happy/patches",
+			errata:   "testdata/fixtures/empty-errata-page/errata",
 			hasError: true,
 		},
 		{
