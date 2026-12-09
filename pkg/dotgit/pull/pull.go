@@ -325,10 +325,15 @@ func fullHash(name string) bool {
 // verified: once the extraction has gone through, it would pass for the
 // dotgit.
 func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, wait time.Duration) error {
-	// The verification fails every read for a digest that go-digest does not
-	// take, which would look like a download that broke off.
+	// The verification cannot hold the blob to desc otherwise: it fails every
+	// read for a digest that go-digest does not take, which would look like a
+	// download that broke off, and for a negative size, it reads none of the
+	// blob.
 	if err := desc.Digest.Validate(); err != nil {
 		return errors.Wrapf(err, "validate digest %q", desc.Digest)
+	}
+	if desc.Size < 0 {
+		return errors.Errorf("unexpected layer size. expected: %q, actual: %d", ">= 0", desc.Size)
 	}
 
 	for retry := 0; ; retry++ {

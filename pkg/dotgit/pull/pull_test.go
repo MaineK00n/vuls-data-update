@@ -984,6 +984,71 @@ func push(ctx context.Context, repo *remote.Repository, path string, tags ...str
 	return nil
 }
 
+// TestPull_invalidLayer checks that Pull fails on a layer that the
+// verification cannot hold the blob to, before it downloads anything.
+func TestPull_invalidLayer(t *testing.T) {
+	tests := []struct {
+		name  string
+		layer ocispec.Descriptor
+	}{
+		{
+			// The verification reads none of the blob, so an empty one would
+			// pass for a layer with the digest of no bytes.
+			name: "negative size",
+			layer: ocispec.Descriptor{
+				MediaType: "application/vnd.vulsio.vuls-data-db.dotgit.layer.v1.tar+zstd",
+				Digest:    "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+				Size:      -1,
+			},
+		},
+		{
+			name: "digest of an algorithm go-digest does not know",
+			layer: ocispec.Descriptor{
+				MediaType: "application/vnd.vulsio.vuls-data-db.dotgit.layer.v1.tar+zstd",
+				Digest:    "sha999:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+				Size:      0,
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reg := registry.New()
+			downloads := 0
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/blobs/") {
+					downloads++
+				}
+				reg.ServeHTTP(w, r)
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = ts.Client().Transport
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			repo, err := remote.NewRepository("ghcr.io/vulsio/vuls-data-db:vuls-data-raw-test")
+			if err != nil {
+				t.Fatalf("new repository: %v", err)
+			}
+			desc, err := oras.PackManifest(t.Context(), repo, oras.PackManifestVersion1_1, "application/vnd.vulsio.vuls-data-db.dotgit+type", oras.PackManifestOptions{Layers: []ocispec.Descriptor{tt.layer}})
+			if err != nil {
+				t.Fatalf("pack manifest: %v", err)
+			}
+			if err := repo.Tag(t.Context(), desc, repo.Reference.Reference); err != nil {
+				t.Fatalf("tag %q: %v", repo.Reference.Reference, err)
+			}
+
+			if err := pull.Pull(repo.Reference.String(), pull.WithDir(t.TempDir()), pull.WithCheckout("")); err == nil {
+				t.Error("expected error has not occurred")
+			}
+			if downloads != 0 {
+				t.Errorf("Pull() downloaded the layer %d times, want 0", downloads)
+			}
+		})
+	}
+}
+
 // TestPull_retry breaks the download of the layer off, as the storage behind
 // ghcr.io now and then does, and checks that Pull starts the download over, and
 // that it does not for an answer that another download does not change.
