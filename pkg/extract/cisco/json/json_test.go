@@ -159,3 +159,47 @@ func TestVendorCPEBinds(t *testing.T) {
 		t.Errorf("unbind %q: %v", json.VendorCPE, err)
 	}
 }
+
+func TestUnconvertedCriterion(t *testing.T) {
+	const url = "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-x"
+	tests := []struct {
+		name    string
+		product string
+		url     string
+		wantOK  bool
+		wantCPE string
+		wantDsc string
+		wantURL string
+	}{
+		{name: "skip of a mapped family", product: "Cisco Adaptive Security Appliance (ASA) Software Base", url: url},
+		{name: "blank name", product: "  ", url: url},
+		{name: "unmapped family", product: "Cisco Catalyst SD-WAN Manager 20.9.1", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Catalyst SD-WAN Manager 20.9.1", wantURL: url},
+		{name: "unmapped family, trailing space trimmed", product: "Cisco Cyber Vision ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Cyber Vision", wantURL: url},
+		{name: "mapped family, version does not parse", product: "Cisco IOS XR Software 6.0.2.01", url: url, wantOK: true, wantCPE: "cpe:2.3:o:cisco:ios_xr:*:*:*:*:*:*:*:*", wantDsc: "Cisco IOS XR Software 6.0.2.01", wantURL: url},
+		{name: "mapped prefix, rest names no version", product: "Cisco IOS XG Software ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XG Software", wantURL: url},
+		{name: "publication URL NA", product: "Cisco Cyber Vision", url: "NA", wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Cyber Vision"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, ok := json.UnconvertedCriterion(tt.product, tt.url)
+			if ok != tt.wantOK {
+				t.Fatalf("ok = %v, want %v", ok, tt.wantOK)
+			}
+			if !ok {
+				return
+			}
+			if got := string(c.CPE.CPE); got != tt.wantCPE {
+				t.Errorf("CPE = %q, want %q", got, tt.wantCPE)
+			}
+			if c.CPE.Range == nil || c.CPE.Range.Published == nil {
+				t.Fatalf("Range.Published is nil: %+v", c.CPE.Range)
+			}
+			if got := c.CPE.Range.Published.Description; got != tt.wantDsc {
+				t.Errorf("Description = %q, want %q", got, tt.wantDsc)
+			}
+			if got := c.CPE.Range.Published.URL; got != tt.wantURL {
+				t.Errorf("URL = %q, want %q", got, tt.wantURL)
+			}
+		})
+	}
+}
