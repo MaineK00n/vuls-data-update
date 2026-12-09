@@ -1071,6 +1071,9 @@ func TestPull_retry(t *testing.T) {
 		// corrupt answers the whole layer, but with zeros for its bytes, which
 		// fails the extraction with no download breaking off.
 		corrupt bool
+		// extra answers the layer with that many zeros after it, and with no
+		// Content-Length, against which oras would check the answer.
+		extra int
 		// other answers, in place of the layer, a blob that is not the layer
 		// but differs from it only in the last byte of the skippable frame of
 		// tail, which the decoder passes over: the extraction goes through,
@@ -1139,6 +1142,13 @@ func TestPull_retry(t *testing.T) {
 			hasError:      true,
 		},
 		{
+			name:          "going on past the layer, which a retry does not change",
+			extra:         64,
+			wantDownloads: 1,
+			hasError:      true,
+			wantErr:       content.ErrTrailingData,
+		},
+		{
 			name:          "not the layer, which a retry does not change",
 			tail:          64,
 			other:         true,
@@ -1159,7 +1169,7 @@ func TestPull_retry(t *testing.T) {
 				}
 
 				downloads++
-				if !tt.corrupt && !tt.other && downloads > tt.breaks {
+				if !tt.corrupt && !tt.other && tt.extra == 0 && downloads > tt.breaks {
 					reg.ServeHTTP(w, r)
 					return
 				}
@@ -1171,7 +1181,22 @@ func TestPull_retry(t *testing.T) {
 				rec := httptest.NewRecorder()
 				reg.ServeHTTP(rec, r)
 				maps.Copy(w.Header(), rec.Header())
+				if tt.extra > 0 {
+					w.Header().Del("Content-Length")
+				}
 				w.WriteHeader(rec.Code)
+				if tt.extra > 0 {
+					// Flushed before the body, the answer goes out with no
+					// Content-Length. The client may hang up as soon as it
+					// reads past the layer.
+					if err := http.NewResponseController(w).Flush(); err != nil {
+						t.Errorf("flush: %v", err)
+					}
+					if _, err := w.Write(append(rec.Body.Bytes(), make([]byte, tt.extra)...)); err != nil {
+						t.Logf("write body: %v", err)
+					}
+					return
+				}
 				if tt.corrupt {
 					// The client may hang up partway, as soon as the
 					// decoder sees that the zeros are no archive.

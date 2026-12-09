@@ -337,6 +337,7 @@ func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descri
 	}
 
 	for retry := 0; ; retry++ {
+		fetched := false
 		retryable, err := func() (bool, error) {
 			rc, err := repo.Fetch(ctx, desc)
 			if err != nil {
@@ -344,6 +345,7 @@ func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descri
 				return !errors.As(err, &errResp) && !errors.Is(err, errdef.ErrNotFound), errors.Wrap(err, "fetch content")
 			}
 			defer rc.Close()
+			fetched = true
 
 			vr := content.NewVerifyReader(rc, desc)
 			r := &recordingReader{r: vr}
@@ -367,8 +369,11 @@ func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descri
 			return nil
 		}
 
-		if err2 := os.RemoveAll(dir); err2 != nil {
-			return stderrors.Join(err, errors.Wrapf(err2, "remove %s", dir))
+		// A download that fails before the blob comes has extracted nothing.
+		if fetched {
+			if err2 := os.RemoveAll(dir); err2 != nil {
+				return stderrors.Join(err, errors.Wrapf(err2, "remove %s", dir))
+			}
 		}
 
 		if !retryable || retry >= layerRetryMax || ctx.Err() != nil {
