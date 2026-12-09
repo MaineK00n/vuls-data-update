@@ -1,0 +1,9 @@
+{
+	"about": "https://jvndb.jvn.jp/ja/contents/2023/JVNDB-2023-000001.html",
+	"title": "ruby-git における複数のコードインジェクションの脆弱性",
+	"link": "https://jvndb.jvn.jp/ja/contents/2023/JVNDB-2023-000001.html",
+	"identifier": "JVNDB-2023-000001",
+	"date": "2023-01-05T12:02+09:00",
+	"issued": "2023-01-05T12:02+09:00",
+	"modified": "2023-10-16T17:18:30+09:00"
+}
