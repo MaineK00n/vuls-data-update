@@ -317,15 +317,17 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 	}
 
 	// An archive ends with two blocks of zeros, and the tar reader reads them
-	// as its end. It reads a stream that stops short of them at a block
-	// boundary as an end just the same: one that holds nothing at all, one cut
-	// off after an entry, and one cut off after the pax header of an entry
-	// still to come, whose blocks the reader takes in looking for the entry.
-	// The commit would then record the files the archive no longer holds as
-	// deleted. So the reader has to have taken at least two blocks after the
-	// last entry, and the last two it took have to be zeros.
+	// as its end, stopping right after them. It reads a stream that stops
+	// short of them at a block boundary as an end just the same: one that
+	// holds nothing at all, one cut off after an entry, and one cut off after
+	// the pax header of an entry still to come, whose blocks the reader takes
+	// in looking for the entry. A pax header followed by the end itself is
+	// read as the end too, and the entry it was for is missing. The commit
+	// would then record the files the archive no longer holds as deleted. So
+	// the reader has to have taken exactly two blocks after the last entry,
+	// and both have to be zeros.
 	switch {
-	case cr.n-end < 2*blockSize:
+	case cr.n-end != 2*blockSize:
 		return errors.Errorf("unexpected end of archive. expected: %q, actual: %q", "two zero blocks after the last entry", fmt.Sprintf("%d bytes after it", cr.n-end))
 	case cr.tail != [2 * blockSize]byte{}:
 		return errors.Errorf("unexpected end of archive. expected: %q, actual: %q", "two zero blocks after the last entry", "blocks that are not zeros")

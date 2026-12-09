@@ -97,6 +97,15 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// 8.0.tar.gz holds the pax header of an entry and then ends, two
+			// zero blocks where the entry's own header would be. The reader
+			// takes in the header looking for the entry and finds the end.
+			name:     "orphaned pax header",
+			patches:  "testdata/fixtures/orphaned-pax-header/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
 			// 8.0.tar.gz holds two archives, one after the other in one gzip
 			// stream. The tar reader stops at the end of the first, and the
 			// second is what is left of the stream after it.
