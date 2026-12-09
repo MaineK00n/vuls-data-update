@@ -38,6 +38,22 @@ func TestWrite(t *testing.T) {
 			doc:      `<oval_definitions xmlns="http://oval.mitre.org/XMLSchema/oval-definitions-5" xmlns:linux-def="http://oval.mitre.org/XMLSchema/oval-definitions-5#linux"><tests><linux-def:rpminfo_test id="../../../outside" version="1" check="at least one"/></tests></oval_definitions>`,
 			hasError: true,
 		},
+		{
+			// It stays in the tree, but would write over a definition.
+			name:     "id out of its kind",
+			doc:      `<oval_definitions xmlns="http://oval.mitre.org/XMLSchema/oval-definitions-5" xmlns:linux-def="http://oval.mitre.org/XMLSchema/oval-definitions-5#linux"><tests><linux-def:rpminfo_test id="../../definitions/oval:x:def:1" version="1" check="at least one"/></tests></oval_definitions>`,
+			hasError: true,
+		},
+		{
+			name:     "empty id",
+			doc:      `<oval_definitions xmlns="http://oval.mitre.org/XMLSchema/oval-definitions-5" xmlns:linux-def="http://oval.mitre.org/XMLSchema/oval-definitions-5#linux"><tests><linux-def:rpminfo_test version="1" check="at least one"/></tests></oval_definitions>`,
+			hasError: true,
+		},
+		{
+			name:     "empty definition id",
+			doc:      `<oval_definitions xmlns="http://oval.mitre.org/XMLSchema/oval-definitions-5"><definitions><definition version="1" class="patch"/></definitions></oval_definitions>`,
+			hasError: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

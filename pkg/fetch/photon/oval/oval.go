@@ -83,7 +83,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch Photon OVAL", slog.String("version", ver))
 		root, err := options.fetch(ovalname)
 		if err != nil {
-			return errors.Wrapf(err, "fetch alma %s oval", ver)
+			return errors.Wrapf(err, "fetch photon %s oval", ver)
 		}
 
 		dir, err := utilfilepath.Join(options.dir, ver)

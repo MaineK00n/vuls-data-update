@@ -46,7 +46,11 @@ func WriteShared[G, M any](dir, name string, doc OvalDefinitions[G, M]) error {
 func write[G, M any](dir, generator string, doc OvalDefinitions[G, M]) error {
 	n := 0
 	for _, def := range doc.Definitions.Definition {
-		p, err := utilfilepath.Join(dir, "definitions", fmt.Sprintf("%s.json", def.ID))
+		name, err := fileName(def.ID)
+		if err != nil {
+			return errors.Wrap(err, "definition")
+		}
+		p, err := utilfilepath.Join(dir, "definitions", name)
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -71,7 +75,15 @@ func write[G, M any](dir, generator string, doc OvalDefinitions[G, M]) error {
 		for f, es := range section.value.Fields() {
 			kind, _, _ := strings.Cut(f.Tag.Get("xml"), ",")
 			for _, e := range es.Seq2() {
-				p, err := utilfilepath.Join(dir, section.name, kind, fmt.Sprintf("%s.json", e.FieldByName("ID").String()))
+				id := e.FieldByName("ID")
+				if !id.IsValid() || id.Kind() != reflect.String {
+					return errors.Errorf("unexpected %s. expected: a string field ID, actual: none", kind)
+				}
+				name, err := fileName(id.String())
+				if err != nil {
+					return errors.Wrap(err, kind)
+				}
+				p, err := utilfilepath.Join(dir, section.name, kind, name)
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}
@@ -93,4 +105,14 @@ func write[G, M any](dir, generator string, doc OvalDefinitions[G, M]) error {
 	}
 
 	return nil
+}
+
+// fileName is the name of the file of the element with the given ID. An ID
+// that is empty, or that holds a path separator or is a dot path element,
+// would write the element over another file of the tree, so it is refused.
+func fileName(id string) (string, error) {
+	if id == "" || id == "." || id == ".." || strings.ContainsAny(id, `/\`) {
+		return "", errors.Errorf("unexpected id. expected: %q, actual: %q", "an ID without a path separator", id)
+	}
+	return fmt.Sprintf("%s.json", id), nil
 }
