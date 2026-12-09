@@ -211,8 +211,8 @@ func extract(fetched fetchTypes.VulnerabilityNote, raws []string) (dataTypes.Dat
 		ID: dataTypes.RootID(n.VUID),
 		Advisories: []advisoryTypes.Advisory{{
 			Content: advisoryContentTypes.Content{
-				ID:    advisoryContentTypes.AdvisoryID(n.VUID),
-				Title: n.Name,
+				ID:          advisoryContentTypes.AdvisoryID(n.VUID),
+				Title:       n.Name,
 				Description: description(n),
 				Severity:    severity(n),
 				References:  references(n),
