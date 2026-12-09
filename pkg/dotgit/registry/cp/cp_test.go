@@ -229,6 +229,14 @@ func TestCopyMount(t *testing.T) {
 			wantUploads:   2,
 		},
 		{
+			// oras sends the requests for docker.io to registry-1.docker.io.
+			name:       "mounted on one registry by two names",
+			from:       "docker.io/vulsio/vuls-data-db:vuls-data-raw-example",
+			to:         "registry-1.docker.io/vulsio/vuls-data-db-backup:vuls-data-raw-example",
+			answer:     http.StatusCreated,
+			wantMounts: 2,
+		},
+		{
 			name:          "on another registry",
 			from:          "example.com/vulsio/vuls-data-db:vuls-data-raw-example",
 			to:            "ghcr.io/vulsio/vuls-data-db-backup:vuls-data-raw-example",

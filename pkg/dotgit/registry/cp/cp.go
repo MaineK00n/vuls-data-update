@@ -84,13 +84,15 @@ func Copy(from, to, token string, opts ...Option) error {
 
 	// On one registry, the blobs are mounted from the source rather than
 	// downloaded and uploaded again: the registry links the blob it already has
-	// into the destination. A registry that does not mount a blob answers with
-	// an upload, which oras goes on with. A mount is only a shortcut, so one
-	// that fails before the registry starts an upload is followed by a push of
-	// the blob, as a copy without mounting makes (see mountOrPush).
+	// into the destination. The hosts are compared, as oras sends the requests
+	// for docker.io to registry-1.docker.io. A registry that does not mount a
+	// blob answers with an upload, which oras goes on with. A mount is only a
+	// shortcut, so one that fails before the registry starts an upload is
+	// followed by a push of the blob, as a copy without mounting makes (see
+	// mountOrPush).
 	var dst oras.Target = tr
 	copyOpts := oras.DefaultCopyOptions
-	if fr.Reference.Registry == tr.Reference.Registry {
+	if fr.Reference.Host() == tr.Reference.Host() {
 		dst = mountOrPush{Repository: tr}
 		copyOpts.MountFrom = func(context.Context, ocispec.Descriptor) ([]string, error) {
 			return []string{fr.Reference.Repository}, nil
@@ -112,7 +114,8 @@ func Copy(from, to, token string, opts ...Option) error {
 // mount fails before the registry starts an upload: when the registry refuses
 // it, or will not let the token read the source, which a mount asks for. Once
 // the registry has started an upload, as it does for a blob it does not mount,
-// Mount goes on with that upload, and what fails there would fail a push too.
+// Mount goes on with that upload. The distribution spec makes it an upload
+// session as a push starts one, so what fails there would fail a push too.
 type mountOrPush struct {
 	*remote.Repository
 }
