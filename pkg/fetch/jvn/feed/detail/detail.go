@@ -71,7 +71,7 @@ func WithLang(lang string) Option {
 func Fetch(opts ...Option) error {
 	options := &options{
 		lang:  "ja",
-		dir:   filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "detail"),
+		dir:   filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "detail", "ja"),
 		retry: 3,
 	}
 
