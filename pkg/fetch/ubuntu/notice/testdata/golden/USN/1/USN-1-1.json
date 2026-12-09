@@ -22,22 +22,30 @@
 			{
 				"is_source": false,
 				"name": "libpng10-0",
-				"version": ""
+				"source_link": "",
+				"version": "",
+				"version_link": ""
 			},
 			{
 				"is_source": false,
 				"name": "libpng12-dev",
-				"version": ""
+				"source_link": "",
+				"version": "",
+				"version_link": ""
 			},
 			{
 				"is_source": false,
 				"name": "libpng12-0",
-				"version": ""
+				"source_link": "",
+				"version": "",
+				"version_link": ""
 			},
 			{
 				"is_source": false,
 				"name": "libpng10-dev",
-				"version": ""
+				"source_link": "",
+				"version": "",
+				"version_link": ""
 			}
 		]
 	},

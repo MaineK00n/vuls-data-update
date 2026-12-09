@@ -25,12 +25,16 @@
 			{
 				"is_source": false,
 				"name": "libgd1-xpm",
-				"version": ""
+				"source_link": "",
+				"version": "",
+				"version_link": ""
 			},
 			{
 				"is_source": false,
 				"name": "libgd1-noxpm",
-				"version": ""
+				"source_link": "",
+				"version": "",
+				"version_link": ""
 			}
 		]
 	},

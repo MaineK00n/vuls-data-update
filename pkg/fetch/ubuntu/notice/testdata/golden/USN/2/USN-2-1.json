@@ -25,17 +25,23 @@
 			{
 				"is_source": false,
 				"name": "cupsys",
-				"version": ""
+				"source_link": "",
+				"version": "",
+				"version_link": ""
 			},
 			{
 				"is_source": false,
 				"name": "xpdf-utils",
-				"version": ""
+				"source_link": "",
+				"version": "",
+				"version_link": ""
 			},
 			{
 				"is_source": false,
 				"name": "xpdf-reader",
-				"version": ""
+				"source_link": "",
+				"version": "",
+				"version_link": ""
 			}
 		]
 	},
