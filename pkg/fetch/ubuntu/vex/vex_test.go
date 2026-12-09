@@ -27,6 +27,48 @@ func TestFetch(t *testing.T) {
 			testdata: "testdata/fixtures/unexpected-id.tar.xz",
 			hasError: true,
 		},
+		{
+			// an @id outside Ubuntu's VEX directory
+			name:     "wrong-prefix",
+			testdata: "testdata/fixtures/wrong-prefix.tar.xz",
+			hasError: true,
+		},
+		{
+			// an @id that names the directory itself
+			name:     "prefix-only",
+			testdata: "testdata/fixtures/prefix-only.tar.xz",
+			hasError: true,
+		},
+		{
+			// an @id that names a directory, which would write cve/.json
+			name:     "trailing-slash",
+			testdata: "testdata/fixtures/trailing-slash.tar.xz",
+			hasError: true,
+		},
+		{
+			// an @id that leads out of the directory
+			name:     "parent-dir",
+			testdata: "testdata/fixtures/parent-dir.tar.xz",
+			hasError: true,
+		},
+		{
+			// an @id that already ends in .json, which would write .json.json
+			name:     "json-suffix",
+			testdata: "testdata/fixtures/json-suffix.tar.xz",
+			hasError: true,
+		},
+		{
+			// two documents with one @id, where the second would overwrite the first
+			name:     "duplicate-id",
+			testdata: "testdata/fixtures/duplicate-id.tar.xz",
+			hasError: true,
+		},
+		{
+			// a document of the older shape whose metadata has no @id
+			name:     "older-shape-without-id",
+			testdata: "testdata/fixtures/older-shape-without-id.tar.xz",
+			hasError: true,
+		},
 	}
 
 	for _, tt := range tests {
