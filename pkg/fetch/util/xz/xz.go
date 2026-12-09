@@ -6,6 +6,15 @@
 // footer that close it (ulikunitz/xz#83). A download cut off right after a
 // block is then read as a complete, shorter stream. Remove this package once
 // a release of ulikunitz/xz with the fix is in go.mod.
+//
+// The end it checks is that of the body, not of the stream: a stream footer,
+// followed by nothing but stream padding. A block ends with its check (CRC32,
+// CRC64 or SHA-256), so a body cut off right after one ends in what reads as a
+// footer by a chance of about 1 in 2^48. A stream without a check is the
+// exception: its blocks end with their data, so a cut right after a block
+// whose data ends in a stream footer, as an xz file stored in it does, reads
+// as whole. Only the decoder, reading the index after the last block, can
+// tell the two apart.
 package xz
 
 import (
