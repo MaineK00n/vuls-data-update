@@ -61,9 +61,35 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// 8.0.tar.gz with its checksum altered. Every entry inflates as
+			// before; only reading on past the end of the archive reaches the
+			// checksum.
+			name:     "archive checksum mismatch",
+			patches:  "testdata/fixtures/checksum-mismatch/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
 			// 8.0.tar.gz holding 7.9/common/001_ppp.patch.sig.
 			name:     "path outside release",
 			patches:  "testdata/fixtures/path-outside-release/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
+			// 8.0.tar.gz holding 8.0/../../../../escape, which starts with
+			// its release and leaves it, and the output directory, once
+			// joined.
+			name:     "path escaping release",
+			patches:  "testdata/fixtures/path-escaping-release/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
+			// A patch in UTF-16, NUL bytes and all, in a release that ships
+			// no binaries.
+			name:     "binary in a later release",
+			patches:  "testdata/fixtures/binary-in-later-release/patches",
 			errata:   "testdata/fixtures/happy/errata",
 			hasError: true,
 		},
@@ -104,13 +130,13 @@ func TestFetch(t *testing.T) {
 			// The patch tree's index and archives are on ftp.openbsd.org, the
 			// errata pages at the root of www.openbsd.org.
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				switch dir, file := path.Split(r.URL.Path); dir {
-				case "/pub/OpenBSD/patches/":
+				switch dir, file := path.Split(r.URL.Path); {
+				case r.Host == "ftp.openbsd.org" && dir == "/pub/OpenBSD/patches/":
 					if file == "" {
 						file = "index.html"
 					}
 					http.ServeFile(w, r, filepath.Join(tt.patches, file))
-				case "/":
+				case r.Host == "www.openbsd.org" && dir == "/":
 					http.ServeFile(w, r, filepath.Join(tt.errata, file))
 				default:
 					http.NotFound(w, r)

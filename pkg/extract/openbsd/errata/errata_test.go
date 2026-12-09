@@ -15,6 +15,9 @@ func TestExtract(t *testing.T) {
 		hasError bool
 	}{
 		{
+			// Extract is a template that reads nothing yet, so all this case
+			// shows is that it walks the tree without error and writes
+			// nothing.
 			name: "happy",
 			args: "./testdata/fixtures",
 		},

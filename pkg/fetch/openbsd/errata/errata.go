@@ -15,9 +15,10 @@
 //   - origin/patches/<release>/: the files of <release>.tar.gz, the archive the
 //     tree offers of each release, at the paths they have in it. One archive
 //     per release takes one request, where the tree takes one per file. Left
-//     out are the binaries releases up to 2.9 shipped beside their patches --
-//     kernels, install images, archives of X and terminfo files -- which are
-//     no patch and no text.
+//     out are the binaries five releases up to 2.9 shipped beside their
+//     patches -- kernels, install images, archives of X and terminfo files --
+//     which are no patch and no text. A binary in any other release fails the
+//     fetch.
 //   - origin/errata/: each page errata.html links, errata20.html to the newest.
 //
 // Nothing derived from the responses is recorded -- no fetch time, no ETag, nor
@@ -65,6 +66,13 @@ var (
 	// pagePattern is a release's errata page as errata.html links it:
 	// "errata80.html".
 	pagePattern = regexp.MustCompile(`^errata[0-9]+\.html$`)
+
+	// releasesWithBinaries are the releases whose archives hold binaries
+	// beside their patches, which are left out. No release since 2.9 has had
+	// one and these are long out of support, so the list is whole: a binary
+	// in any other release is not expected, and fails the fetch rather than
+	// going missing from it.
+	releasesWithBinaries = []string{"2.2", "2.3", "2.4", "2.8", "2.9"}
 )
 
 // binarySniffLen is how much of a file isBinary looks at, as much as git does.
@@ -177,7 +185,9 @@ func listReleases(client *utilhttp.Client) ([]string, error) {
 	d.Find("a[href]").Each(func(_ int, s *goquery.Selection) {
 		href, _ := s.Attr("href")
 		if m := archivePattern.FindStringSubmatch(href); m != nil {
-			releases = append(releases, m[1])
+			if !slices.Contains(releases, m[1]) {
+				releases = append(releases, m[1])
+			}
 			return
 		}
 		if m := releaseDirPattern.FindStringSubmatch(href); m != nil {
@@ -198,7 +208,7 @@ func listReleases(client *utilhttp.Client) ([]string, error) {
 }
 
 // fetchArchive stores the files of release's archive under
-// origin/patches/<release>, leaving out the binaries.
+// origin/patches/<release>, leaving out the binaries of releasesWithBinaries.
 func (opts options) fetchArchive(client *utilhttp.Client, release string) error {
 	u, err := url.JoinPath(patchesURL, fmt.Sprintf("%s.tar.gz", release))
 	if err != nil {
@@ -218,6 +228,7 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 
 	root := filepath.Join(opts.dir, "origin", "patches", release)
 
+	written := 0
 	tr := tar.NewReader(gr)
 	for {
 		hdr, err := tr.Next()
@@ -235,7 +246,7 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 			continue
 		case tar.TypeReg:
 		default:
-			return errors.Errorf("unexpected type flag of %s. expected: %q, actual: %q", hdr.Name, []string{string(tar.TypeReg), string(tar.TypeDir)}, string(hdr.Typeflag))
+			return errors.Errorf("unexpected type flag of %s. expected: %q, actual: %q", hdr.Name, []string{"0 (regular file)", "5 (directory)"}, string(hdr.Typeflag))
 		}
 
 		// Every path in an archive starts with its release, as in
@@ -252,6 +263,9 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 		}
 
 		if isBinary(content) {
+			if !slices.Contains(releasesWithBinaries, release) {
+				return errors.Errorf("unexpected content of %s. expected: %q, actual: %q", hdr.Name, "text", "binary")
+			}
 			slog.Info("Skip a binary file", slog.String("release", release), slog.String("path", hdr.Name), slog.Int("size", len(content)))
 			continue
 		}
@@ -264,6 +278,22 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 		if err := write(p, content); err != nil {
 			return errors.Wrapf(err, "write %s", p)
 		}
+		written++
+	}
+
+	// The tar reader stops at the end of the archive. Reading the gzip stream
+	// to its end is what checks it against the checksum it ends with, which
+	// makes data damaged anywhere in it, or a stream cut off after the
+	// archive, an error.
+	if _, err := io.Copy(io.Discard, gr); err != nil {
+		return errors.Wrap(err, "read the rest of the gzip stream")
+	}
+
+	// A release that has just shipped has no erratum yet, so this is no error,
+	// but it looks the same as an archive that came back without the files it
+	// had, which the commit then records as deleted.
+	if written == 0 {
+		slog.Warn("No file in the archive of a release", slog.String("release", release))
 	}
 
 	return nil
