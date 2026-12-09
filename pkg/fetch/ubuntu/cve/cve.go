@@ -126,10 +126,14 @@ func Fetch(opts ...Option) error {
 // held at the start, then for the pages after them until one comes back
 // empty, for the CVEs published while it was fetching.
 //
-// Offsets still shift when a CVE leaves the list mid-fetch, as by a change of
-// status, and the CVE that moves into a page already fetched is missed. That
-// shows as fewer CVEs written than the total the last page gives, which is
-// logged rather than failing the fetch: the next one picks the CVE up.
+// Offsets still shift while the list changes, and two shifts lose a CVE, to
+// be picked up by the next fetch:
+//   - A CVE inserted before the pages already fetched, such as an undated one
+//     sorted by ID among the nulls last, is itself missed. That leaves fewer
+//     CVEs written than the total the last page gives, which is logged.
+//   - A CVE leaving the list from a page already fetched, as by a change of
+//     status, moves the next one into that page, and it is missed. Written
+//     and total both fall by one, so this one goes unnoticed.
 func fetchStatus(client *utilhttp.Client, header http.Header, options *options, status string) error {
 	slog.Info("Fetch Ubuntu CVEs", slog.String("status", status))
 
@@ -176,7 +180,7 @@ func fetchStatus(client *utilhttp.Client, header http.Header, options *options, 
 		}
 		if len(r.Cves) == 0 {
 			if n := written.len(); n < r.TotalResults {
-				slog.Warn("Fewer Ubuntu CVEs written than listed, the list having shifted while it was fetched", slog.String("status", status), slog.Int("written", n), slog.Int("listed", r.TotalResults))
+				slog.Warn("Fewer Ubuntu CVEs written than listed, a CVE having been inserted before the pages already fetched", slog.String("status", status), slog.Int("written", n), slog.Int("listed", r.TotalResults))
 			}
 			return nil
 		}
