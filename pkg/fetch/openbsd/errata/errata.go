@@ -232,9 +232,9 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 
 	root := filepath.Join(opts.dir, "origin", "patches", release)
 
-	// cr counts what the tar reader takes of the stream, and end is where the
-	// last entry it returned ends, padding included, for the check of the end
-	// of the archive.
+	// cr counts what the tar reader takes of the stream and keeps the last two
+	// blocks of it, and end is where the last entry it returned ends, padding
+	// included, for the check of the end of the archive.
 	cr := &countingReader{r: gr}
 	var end int64
 
@@ -297,11 +297,17 @@ func (opts options) fetchArchive(client *utilhttp.Client, release string) error 
 
 	// An archive ends with two blocks of zeros, and the tar reader reads them
 	// as its end. It reads a stream that stops short of them at a block
-	// boundary as an end just the same, even one that holds nothing at all,
-	// and the commit would then record the files the archive no longer holds
-	// as deleted.
-	if cr.n-end < 2*blockSize {
-		return errors.Errorf("unexpected end of archive. expected: %q, actual: %q", "two zero blocks after the last entry", fmt.Sprintf("%d bytes", cr.n-end))
+	// boundary as an end just the same: one that holds nothing at all, one cut
+	// off after an entry, and one cut off after the pax header of an entry
+	// still to come, whose blocks the reader takes in looking for the entry.
+	// The commit would then record the files the archive no longer holds as
+	// deleted. So the reader has to have taken at least two blocks after the
+	// last entry, and the last two it took have to be zeros.
+	switch {
+	case cr.n-end < 2*blockSize:
+		return errors.Errorf("unexpected end of archive. expected: %q, actual: %q", "two zero blocks after the last entry", fmt.Sprintf("%d bytes after it", cr.n-end))
+	case cr.tail != [2 * blockSize]byte{}:
+		return errors.Errorf("unexpected end of archive. expected: %q, actual: %q", "two zero blocks after the last entry", "blocks that are not zeros")
 	}
 
 	// The tar reader stops at the end of the archive. Reading the gzip stream
@@ -416,10 +422,13 @@ func get(client *utilhttp.Client, u string) ([]byte, error) {
 	return bs, nil
 }
 
-// countingReader counts the bytes read through it.
+// countingReader counts the bytes read through it, and keeps the last two
+// blocks of them in tail. Until two blocks have been read, tail starts with the
+// zeros it was made with.
 type countingReader struct {
-	r io.Reader
-	n int64
+	r    io.Reader
+	n    int64
+	tail [2 * blockSize]byte
 }
 
 // Read passes on what the underlying reader returns, its error included as it
@@ -427,6 +436,12 @@ type countingReader struct {
 func (c *countingReader) Read(p []byte) (int, error) {
 	n, err := c.r.Read(p)
 	c.n += int64(n)
+	if n >= len(c.tail) {
+		copy(c.tail[:], p[n-len(c.tail):n])
+	} else {
+		copy(c.tail[:], c.tail[n:])
+		copy(c.tail[len(c.tail)-n:], p[:n])
+	}
 	return n, err
 }
 

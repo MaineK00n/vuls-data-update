@@ -87,6 +87,16 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// 8.0.tar.gz stops after the pax header of an entry, ahead of the
+			// entry itself. The tar reader takes in the header's two blocks,
+			// as many as the end of an archive has, and then finds the stream
+			// at an end where the entry's own header would be.
+			name:     "archive cut after a pax header",
+			patches:  "testdata/fixtures/archive-cut-after-pax-header/patches",
+			errata:   "testdata/fixtures/happy/errata",
+			hasError: true,
+		},
+		{
 			// 8.0.tar.gz holding 7.9/common/001_ppp.patch.sig.
 			name:     "path outside release",
 			patches:  "testdata/fixtures/path-outside-release/patches",
