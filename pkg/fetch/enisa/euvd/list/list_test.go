@@ -36,7 +36,7 @@ func TestFetch(t *testing.T) {
 			name:    "happy",
 			fixture: "happy",
 			args: args{
-				opts: []list.Option{list.WithConcurrency(1)},
+				opts: []list.Option{list.WithConcurrency(1), list.WithWait(0)},
 			},
 		},
 		{
@@ -243,6 +243,21 @@ func TestFetch_shift(t *testing.T) {
 			change: func(u *upstream, served int) {
 				if served == 2 {
 					u.move(id(250), 150)
+				}
+			},
+			warn: "EUVD List entries are missing",
+		},
+		{
+			// Held to the total paging ended with, the count would take the
+			// entry published after paging for the one missing. It is held
+			// to the total the last catch-up saw.
+			name: "shifted onto a page fetched already, then published",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 2:
+					u.move(id(250), 150)
+				case 5:
+					u.publish("EUVD-2025-200000")
 				}
 			},
 			warn: "EUVD List entries are missing",
