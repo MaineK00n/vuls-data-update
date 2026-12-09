@@ -17,6 +17,30 @@
 	"published": "2004-10-23T01:17:50",
 	"references": [],
 	"related_notices": [],
+	"release_packages": {
+		"warty": [
+			{
+				"is_source": false,
+				"name": "libpng10-0",
+				"version": ""
+			},
+			{
+				"is_source": false,
+				"name": "libpng12-dev",
+				"version": ""
+			},
+			{
+				"is_source": false,
+				"name": "libpng12-0",
+				"version": ""
+			},
+			{
+				"is_source": false,
+				"name": "libpng10-dev",
+				"version": ""
+			}
+		]
+	},
 	"releases": [
 		{
 			"codename": "warty",

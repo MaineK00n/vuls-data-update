@@ -20,6 +20,20 @@
 	"related_notices": [
 		"USN-11-1"
 	],
+	"release_packages": {
+		"warty": [
+			{
+				"is_source": false,
+				"name": "libgd1-xpm",
+				"version": ""
+			},
+			{
+				"is_source": false,
+				"name": "libgd1-noxpm",
+				"version": ""
+			}
+		]
+	},
 	"releases": [
 		{
 			"codename": "warty",
