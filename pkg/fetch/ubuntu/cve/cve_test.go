@@ -17,6 +17,11 @@ func TestFetch(t *testing.T) {
 		hasError bool
 	}{
 		{
+			// The pages are live responses, trimmed. active is the one
+			// synthetic part: its total is 21 at the start, and a CVE
+			// published during the fetch is served at offset 40, past the
+			// pages that total covers, for the fetch to reach by asking on
+			// until a page comes back empty.
 			name: "happy",
 		},
 	}

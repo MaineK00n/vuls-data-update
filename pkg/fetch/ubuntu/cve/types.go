@@ -25,7 +25,7 @@ type CVE struct {
 	UpdatedAt         *string              `json:"updated_at"`
 	Description       *string              `json:"description"`
 	UbuntuDescription *string              `json:"ubuntu_description"`
-	Notes             []Note               `json:"notes"`
+	Notes             *[]Note              `json:"notes"`
 	Codename          *string              `json:"codename"`
 	Priority          *string              `json:"priority"`
 	CVSS3             *float64             `json:"cvss3"`
@@ -33,7 +33,7 @@ type CVE struct {
 	Impact            *Impact              `json:"impact"`
 	Status            *string              `json:"status"`
 	Mitigation        *string              `json:"mitigation"`
-	References        []string             `json:"references"`
+	References        *[]string            `json:"references"`
 	Bugs              *[]string            `json:"bugs"`
 	Patches           *map[string][]string `json:"patches"`
 	Tags              *map[string][]string `json:"tags"`

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/go-retryablehttp"
@@ -17,13 +18,14 @@ import (
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
 )
 
-// baseURL lists the CVEs of one status, oldest first. Without cve_status the
-// API lists only the active ones. Oldest first, a CVE published while the
-// pages are being fetched joins the end of the list rather than pushing every
-// later page back by one.
+// baseURL lists the CVEs of one status, ordered by published date (nulls
+// last), then ID. Without cve_status the API lists only the active ones. In
+// this order a newly published CVE, dated now, lands at the end of the list or
+// among the undated ones, not before the pages already fetched.
 const baseURL = "https://ubuntu.com/security/cves.json?cve_status=%s&limit=%d&offset=%d&sort_by=published&order=ascending&show_hidden=true"
 
-// statuses are the values cve_status takes, every CVE having one of them.
+// statuses are the values cve_status takes. A CVE whose status is null, which
+// the API's model allows, matches none of them and cannot be listed.
 var statuses = []string{"active", "not-in-ubuntu", "rejected"}
 
 // pageSize is the most CVEs the API gives in one page.
@@ -102,7 +104,6 @@ func Fetch(opts ...Option) error {
 		return errors.Wrapf(err, "remove %s", options.dir)
 	}
 
-	slog.Info("Fetch Ubuntu CVEs")
 	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient))
 
 	header := make(http.Header)
@@ -124,6 +125,11 @@ func Fetch(opts ...Option) error {
 // fetchStatus writes the CVEs of one status. It asks for the pages the total
 // held at the start, then for the pages after them until one comes back
 // empty, for the CVEs published while it was fetching.
+//
+// Offsets still shift when a CVE leaves the list mid-fetch, as by a change of
+// status, and the CVE that moves into a page already fetched is missed. That
+// shows as fewer CVEs written than the total the last page gives, which is
+// logged rather than failing the fetch: the next one picks the CVE up.
 func fetchStatus(client *utilhttp.Client, header http.Header, options *options, status string) error {
 	slog.Info("Fetch Ubuntu CVEs", slog.String("status", status))
 
@@ -131,6 +137,8 @@ func fetchStatus(client *utilhttp.Client, header http.Header, options *options, 
 	if err != nil {
 		return errors.Wrap(err, "get total")
 	}
+
+	var written writtenIDs
 
 	var reqs []*retryablehttp.Request
 	for i := 0; i < r.TotalResults; i += pageSize {
@@ -154,23 +162,57 @@ func fetchStatus(client *utilhttp.Client, header http.Header, options *options, 
 			return errors.Wrap(err, "decode json")
 		}
 
-		return write(options.dir, r.Cves)
+		return written.write(options.dir, r.Cves)
 	}); err != nil {
 		return errors.Wrap(err, "pipeline do")
 	}
 
 	for offset := len(reqs) * pageSize; ; offset += pageSize {
+		time.Sleep(options.wait)
+
 		r, err := get(client, header, options.baseURL, status, pageSize, offset)
 		if err != nil {
 			return errors.Wrapf(err, "get offset %d", offset)
 		}
 		if len(r.Cves) == 0 {
+			if n := written.len(); n < r.TotalResults {
+				slog.Warn("Fewer Ubuntu CVEs written than listed, the list having shifted while it was fetched", slog.String("status", status), slog.Int("written", n), slog.Int("listed", r.TotalResults))
+			}
 			return nil
 		}
-		if err := write(options.dir, r.Cves); err != nil {
+		if err := written.write(options.dir, r.Cves); err != nil {
 			return errors.Wrapf(err, "write offset %d", offset)
 		}
 	}
+}
+
+// writtenIDs writes CVEs and counts the distinct ones, from the concurrent
+// continuations of a pipeline.
+type writtenIDs struct {
+	mu  sync.Mutex
+	ids map[string]struct{}
+}
+
+func (w *writtenIDs) write(dir string, cves []CVE) error {
+	if err := write(dir, cves); err != nil {
+		return errors.Wrap(err, "write")
+	}
+
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.ids == nil {
+		w.ids = make(map[string]struct{})
+	}
+	for _, c := range cves {
+		w.ids[c.ID] = struct{}{}
+	}
+	return nil
+}
+
+func (w *writtenIDs) len() int {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return len(w.ids)
 }
 
 func get(client *utilhttp.Client, header http.Header, baseURL, status string, limit, offset int) (response, error) {
