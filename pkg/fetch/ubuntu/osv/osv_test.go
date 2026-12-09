@@ -19,6 +19,12 @@ func TestFetch(t *testing.T) {
 		{
 			name: "happy",
 		},
+		{
+			// happy cut off right after its one xz block, before the index
+			// and footer
+			name:     "cut-before-index",
+			hasError: true,
+		},
 	}
 
 	for _, tt := range tests {

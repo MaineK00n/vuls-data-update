@@ -21,6 +21,12 @@ import (
 
 const dataURL = "https://www.fortiguard.com/psirt/cvrf/%s"
 
+// maxQuotedBody is how many bytes, at most, of a body that is not CVRF the
+// error quotes. Such a body is a page, such as a bot check, that can run to
+// kilobytes, and every advisory answered with one fails with it, so only its
+// start is quoted.
+const maxQuotedBody = 512
+
 type options struct {
 	dataURL     string
 	dir         string
@@ -115,8 +121,15 @@ func Fetch(args []string, opts ...Option) error {
 		}
 
 		if !slices.Contains([]string{"application/xml", "text/xml"}, mediaType) {
-			bs, _ := io.ReadAll(resp.Body)
-			return errors.Errorf("unexpected media type %q. response body: %q", mediaType, string(bs))
+			bs, err := io.ReadAll(io.LimitReader(resp.Body, maxQuotedBody+1))
+			if err != nil {
+				return errors.Wrapf(err, "read the body of media type %q", mediaType)
+			}
+			if len(bs) > maxQuotedBody {
+				_, _ = io.Copy(io.Discard, resp.Body)
+				return errors.Errorf("unexpected media type %q. response body, cut to %d bytes: %q", mediaType, maxQuotedBody, bs[:maxQuotedBody])
+			}
+			return errors.Errorf("unexpected media type %q. response body: %q", mediaType, bs)
 		}
 
 		var a CVRF

@@ -23,11 +23,11 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/schollz/progressbar/v3"
-	"github.com/ulikunitz/xz"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
+	utilxz "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/xz"
 )
 
 const dataURL = "https://salsa.debian.org/security-tracker-team/security-tracker/-/archive/master/security-tracker-master.tar.gz?path=data"
@@ -930,9 +930,9 @@ func fetchSource(c *utilhttp.Client, sourceURL string) (map[string]textproto.MIM
 
 					return sources, nil
 				case "xz":
-					r, err := xz.NewReader(resp.Body)
+					r, err := utilxz.NewReader(resp.Body)
 					if err != nil {
-						return nil, errors.Wrap(err, "create gzip reader")
+						return nil, errors.Wrap(err, "create xz reader")
 					}
 
 					sources, err := parseSource(r)
@@ -988,6 +988,9 @@ func parseSource(r io.Reader) (map[string]textproto.MIMEHeader, error) {
 		m[name] = header
 
 		buf.Reset()
+	}
+	if err := s.Err(); err != nil {
+		return nil, errors.Wrap(err, "scan")
 	}
 
 	return m, nil

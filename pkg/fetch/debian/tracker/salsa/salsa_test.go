@@ -3,6 +3,7 @@ package salsa_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,11 +16,22 @@ func TestFetch(t *testing.T) {
 	tests := []struct {
 		name     string
 		testdata string
+		// overlay holds files served in place of those of the release mirrors
+		overlay  string
 		hasError bool
 	}{
 		{
 			name:     "happy path",
 			testdata: "testdata/fixtures/security-tracker-master.tar.gz",
+		},
+		{
+			// bookworm-security main's Sources.xz in two xz blocks, one per
+			// paragraph, cut off after the first: one complete paragraph, and
+			// no index or footer
+			name:     "Sources.xz cut off at a block boundary",
+			testdata: "testdata/fixtures/security-tracker-master.tar.gz",
+			overlay:  "testdata/fixtures/cut-sources",
+			hasError: true,
 		},
 	}
 	for _, tt := range tests {
@@ -42,6 +54,12 @@ func TestFetch(t *testing.T) {
 				case "archive.debian.org":
 					http.ServeFile(w, r, filepath.Join("testdata", "fixtures", "archive", rel))
 				default:
+					if tt.overlay != "" {
+						if _, err := os.Stat(filepath.Join(tt.overlay, rel)); err == nil {
+							http.ServeFile(w, r, filepath.Join(tt.overlay, rel))
+							return
+						}
+					}
 					http.ServeFile(w, r, filepath.Join("testdata", "fixtures", "release", rel))
 				}
 			}))

@@ -69,6 +69,13 @@ func TestFetch(t *testing.T) {
 			testdata: "testdata/fixtures/older-shape-without-id.tar.xz",
 			hasError: true,
 		},
+		{
+			// cut off right after its one xz block, before the index and
+			// footer
+			name:     "cut off before the xz index",
+			testdata: "testdata/fixtures/vex-all-cut-before-index.tar.xz",
+			hasError: true,
+		},
 	}
 
 	for _, tt := range tests {
