@@ -69,3 +69,13 @@ func TestValue_accessors(t *testing.T) {
 		})
 	}
 }
+
+func TestValue_unmarshalError(t *testing.T) {
+	var r record
+	if err := json.Unmarshal([]byte(`{"s":1}`), &r); err == nil {
+		t.Error("expected error has not occurred")
+	}
+	if !r.S.IsZero() {
+		t.Errorf("S = %+v, want absent after a failed decode", r.S)
+	}
+}
