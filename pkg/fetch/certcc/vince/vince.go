@@ -338,6 +338,10 @@ func (o options) complete(client *utilhttp.Client, reports map[string]VUReport) 
 			return nil
 		}
 
+		if err := checkNote(n); err != nil {
+			return errors.Wrapf(err, "check %s", n.Note.VUID)
+		}
+
 		if err := o.write(n); err != nil {
 			return errors.Wrapf(err, "write %s", n.Note.VUID)
 		}
@@ -401,7 +405,9 @@ func checkRetry(ctx context.Context, resp *http.Response, err error) (bool, erro
 	}
 	resp.Body = io.NopCloser(bytes.NewReader(bs))
 
-	if b := bytes.TrimSpace(bs); len(b) > 0 && b[0] == '[' && jsontext.Value(b).IsValid() {
+	// The body is looked at as it came, as the continuation decodes it, so a
+	// body let through here is one that decodes there.
+	if v := jsontext.Value(bs); v.Kind() == '[' && v.IsValid() {
 		return false, nil
 	}
 
@@ -430,6 +436,30 @@ func checkID(r VUReport) error {
 	}
 	if want := fmt.Sprintf("VU#%s", r.IDNumber); r.VUID != want {
 		return errors.Errorf("unexpected vuid. expected: %q, actual: %q", want, r.VUID)
+	}
+	return nil
+}
+
+// checkNote checks that the records the per-note endpoints answered with are of
+// the note they were asked for, which each of them names by its idnumber: one
+// of another note would be written into this one. The records of
+// /{id}/vendors/vuls/ name no note, and are tied to the note by its vuls when
+// it is extracted.
+func checkNote(n VulnerabilityNote) error {
+	for _, v := range n.Vuls {
+		if v.Note != n.Note.IDNumber {
+			return errors.Errorf("unexpected note of a vul. expected: %q, actual: %q", n.Note.IDNumber, v.Note)
+		}
+	}
+	for _, v := range n.Vendors {
+		if v.Note != n.Note.IDNumber {
+			return errors.Errorf("unexpected note of a vendor. expected: %q, actual: %q", n.Note.IDNumber, v.Note)
+		}
+	}
+	for _, r := range n.VendorRecords {
+		if r.IDNumber != n.Note.IDNumber {
+			return errors.Errorf("unexpected idnumber of a vendor record. expected: %q, actual: %q", n.Note.IDNumber, r.IDNumber)
+		}
 	}
 	return nil
 }

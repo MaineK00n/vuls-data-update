@@ -77,6 +77,17 @@ func TestFetch(t *testing.T) {
 			retry:    1,
 		},
 		{
+			// An array after a space that JSON does not allow, one that
+			// bytes.TrimSpace would take away, is asked for again too: the
+			// continuation decodes the body as it came.
+			name:     "a body with a space JSON does not allow, then the part",
+			fixtures: "happy",
+			golden:   "happy",
+			odd:      "257161/vendors/",
+			answers:  []string{" []"},
+			retry:    1,
+		},
+		{
 			// A note listed whose vendors are answered with an error object
 			// every time.
 			name:     "error response",
@@ -86,10 +97,44 @@ func TestFetch(t *testing.T) {
 		{
 			// The vendors of a note redirected to its vendor statuses, which
 			// would be taken for that part and leave the note without vendors.
-			name:     "redirect",
+			name:     "redirected part",
 			fixtures: "happy",
 			odd:      "257161/vendors/",
 			redirect: "257161/vendors/vuls/",
+			hasError: true,
+		},
+		{
+			// A month redirected to one without notes, which would be taken
+			// for it: the fetch would go on without VU#800113.
+			name:     "redirected month",
+			fixtures: "happy",
+			odd:      "2008/7/",
+			redirect: "2000/1/",
+			hasError: true,
+		},
+		{
+			// The vuls of a note answered with one of another note.
+			name:     "vul of another note",
+			fixtures: "happy",
+			odd:      "257161/vuls/",
+			answers:  []string{`[{"note": "800113", "uid": "VU#800113.1"}]`},
+			hasError: true,
+		},
+		{
+			// The vendors of a note answered with one of another note.
+			name:     "vendor of another note",
+			fixtures: "happy",
+			odd:      "257161/vendors/",
+			answers:  []string{`[{"note": "800113", "vendor": "Example"}]`},
+			hasError: true,
+		},
+		{
+			// The vendor records of a note from before VINCE answered with one
+			// of another note.
+			name:     "vendor record of another note",
+			fixtures: "happy",
+			odd:      "800113/vendors/",
+			answers:  []string{`[{"vuid": "VU#257161", "idnumber": "257161", "vendor": "Example"}]`},
 			hasError: true,
 		},
 		{
