@@ -21,13 +21,13 @@ import (
 	"github.com/klauspost/compress/zstd"
 	"github.com/pkg/errors"
 	"github.com/schollz/progressbar/v3"
-	"github.com/ulikunitz/xz"
 	"golang.org/x/sync/errgroup"
 	"gopkg.in/yaml.v3"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
+	utilxz "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/xz"
 )
 
 const baseURL = "https://dl.fedoraproject.org/pub/"
@@ -409,7 +409,7 @@ func (o options) fetchUpdateinfo(client *utilhttp.Client, u string) error {
 			return errors.Wrap(err, "read gzip")
 		}
 	case strings.HasSuffix(resp.Request.URL.String(), ".xz"):
-		r, err := xz.NewReader(resp.Body)
+		r, err := utilxz.NewReader(resp.Body)
 		if err != nil {
 			return errors.Wrap(err, "create xz reader")
 		}
