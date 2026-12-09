@@ -11,6 +11,7 @@ import (
 	referenceTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/reference"
 	remediationTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/remediation"
 	severityTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/severity"
+	sightingTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/sighting"
 )
 
 type Content struct {
@@ -23,6 +24,7 @@ type Content struct {
 	Workarounds []remediationTypes.Remediation `json:"workarounds,omitempty"`
 	Exploit     []exploitTypes.Exploit         `json:"exploit,omitempty"`
 	KEV         *kevTypes.KEV                  `json:"kev,omitempty"`
+	Sighting    []sightingTypes.Sighting       `json:"sighting,omitempty"`
 	References  []referenceTypes.Reference     `json:"references,omitempty"`
 	Published   *time.Time                     `json:"published,omitempty"`
 	Modified    *time.Time                     `json:"modified,omitempty"`
@@ -51,6 +53,8 @@ func (c *Content) Sort() {
 		c.KEV.Sort()
 	}
 
+	slices.SortFunc(c.Sighting, sightingTypes.Compare)
+
 	slices.SortFunc(c.References, referenceTypes.Compare)
 }
 
@@ -76,6 +80,7 @@ func Compare(x, y Content) int {
 				return kevTypes.Compare(*x.KEV, *y.KEV)
 			}
 		}(),
+		slices.CompareFunc(x.Sighting, y.Sighting, sightingTypes.Compare),
 		slices.CompareFunc(x.References, y.References, referenceTypes.Compare),
 		func() int {
 			switch {
