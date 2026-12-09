@@ -1,15 +1,101 @@
 package v5
 
-import cveTypes "github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/cve"
+import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 
-// CVE and the types it is made of are those of the CVE Record Format, which
-// the fetchers of CVE records share.
+	"github.com/pkg/errors"
+
+	cveTypes "github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/cve"
+)
+
+// CVE is a CVE record as the CVE List holds it. It and the types below hold
+// the CVE Record Format's types, which the fetchers of CVE records share, and
+// replace the members that lead to what CNAs write against the format.
+type CVE struct {
+	cveTypes.CVE
+	Containers Containers `json:"containers"`
+}
+
+type Containers struct {
+	CNA CNA   `json:"cna"`
+	ADP []ADP `json:"adp,omitempty"`
+}
+
+// CNA is the format's container of the CNA, written out rather than embedded:
+// encoding/json/v2 does not embed a type with unmarshal methods, and that
+// container has one to keep only its x_ members.
+type CNA struct {
+	ProviderMetadata ProviderMetadata   `json:"providerMetadata"`
+	Title            *string            `json:"title,omitempty"`
+	Descriptions     []Description      `json:"descriptions,omitempty"`
+	Affected         []Product          `json:"affected,omitempty"`
+	CPEApplicability []CPEApplicability `json:"cpeApplicability,omitempty"`
+	ProblemTypes     []ProblemType      `json:"problemTypes,omitempty"`
+	Impacts          []Impact           `json:"impacts,omitempty"`
+	Metrics          []Metric           `json:"metrics,omitempty"`
+	Workarounds      []Description      `json:"workarounds,omitempty"`
+	Solutions        []Description      `json:"solutions,omitempty"`
+	Exploits         []Description      `json:"exploits,omitempty"`
+	Configurations   []Description      `json:"configurations,omitempty"`
+	References       []Reference        `json:"references,omitempty"`
+	Timeline         Timeline           `json:"timeline,omitempty"`
+	Credits          Credits            `json:"credits,omitempty"`
+	Source           any                `json:"source,omitempty"`
+	Tags             []string           `json:"tags,omitempty"`
+	TaxonomyMappings TaxonomyMappings   `json:"taxonomyMappings,omitzero"`
+	DateAssigned     *string            `json:"dateAssigned,omitempty"`
+	DatePublic       *string            `json:"datePublic,omitempty"`
+	RejectedReasons  []Description      `json:"rejectedReasons,omitempty"`
+	ReplacedBy       []string           `json:"replacedBy,omitempty"`
+
+	// Extensions holds, by name, the members whose names match ^x_[^.]*$,
+	// which the format leaves to the CNA.
+	Extensions map[string]jsontext.Value `json:",embed"`
+}
+
+// UnmarshalJSONFrom reads the container as the format's container is read: of
+// the members the format does not name, it keeps those in Extensions and
+// skips any other.
+func (c *CNA) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type container CNA // without the method, which would call itself
+	if err := json.UnmarshalDecode(dec, (*container)(c)); err != nil {
+		return errors.Wrap(err, "unmarshal cna container")
+	}
+	c.Extensions = cveTypes.Extensions(c.Extensions)
+	return nil
+}
+
+type Product struct {
+	cveTypes.Product
+
+	// Autodesk: cpes, named cpe.
+	CPE []string `json:"cpe,omitempty"`
+
+	// IBM: x_ members, which the format allows in a container but not in a
+	// product.
+	XEdition   jsontext.Value `json:"x_edition,omitempty"`
+	XSWEdition jsontext.Value `json:"x_SWEdition,omitempty"`
+}
+
+type CPEApplicability struct {
+	cveTypes.CPEApplicability
+	Nodes []CPENode `json:"nodes"`
+}
+
+type CPENode struct {
+	cveTypes.CPENode
+
+	// RTI: negate, misspelled.
+	Negated *bool `json:"negated,omitempty"`
+}
+
+// The rest are the CVE Record Format's types.
 type (
-	CVE              = cveTypes.CVE
+	ADP              = cveTypes.ADP
 	CVEMetadata      = cveTypes.CVEMetadata
 	ProviderMetadata = cveTypes.ProviderMetadata
 	Description      = cveTypes.Description
-	Product          = cveTypes.Product
 	ProblemType      = cveTypes.ProblemType
 	Impact           = cveTypes.Impact
 	Metric           = cveTypes.Metric

@@ -6,9 +6,10 @@
 // It only adds to the earlier 5.x versions, so a record of any 5.x version is
 // read whole. The CVSS members follow the schemas the format imports.
 //
-// What a source writes against the format is kept as well, in the fields
-// commented with the source's name, so that the raw data holds what upstream
-// wrote.
+// The types hold the format alone. What a source writes against it is kept by
+// the fetcher of that source, in types of its own that embed these, in fields
+// commented with the source's name, so that the raw data still holds what
+// upstream wrote.
 package cve
 
 import (
@@ -71,7 +72,7 @@ func (c *CNA) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	if err := json.UnmarshalDecode(dec, (*container)(c)); err != nil {
 		return errors.Wrap(err, "unmarshal cna container")
 	}
-	c.Extensions = extensions(c.Extensions)
+	c.Extensions = Extensions(c.Extensions)
 	return nil
 }
 
@@ -110,13 +111,14 @@ func (a *ADP) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	if err := json.UnmarshalDecode(dec, (*container)(a)); err != nil {
 		return errors.Wrap(err, "unmarshal adp container")
 	}
-	a.Extensions = extensions(a.Extensions)
+	a.Extensions = Extensions(a.Extensions)
 	return nil
 }
 
-// extensions returns the members of m whose names match ^x_[^.]*$, or nil if
-// there are none.
-func extensions(m map[string]jsontext.Value) map[string]jsontext.Value {
+// Extensions returns the members of m whose names match ^x_[^.]*$, or nil if
+// there are none. A container keeps those of the members the format does not
+// name.
+func Extensions(m map[string]jsontext.Value) map[string]jsontext.Value {
 	maps.DeleteFunc(m, func(name string, _ jsontext.Value) bool {
 		return !strings.HasPrefix(name, "x_") || strings.Contains(name, ".")
 	})
@@ -183,14 +185,6 @@ type Product struct {
 		} `json:"changes,omitempty"`
 	} `json:"versions,omitempty"`
 	PackageURL *string `json:"packageURL,omitempty"`
-
-	// Autodesk: cpes, named cpe.
-	CPE []string `json:"cpe,omitempty"`
-
-	// IBM: x_ members, which the format allows in a container but not in a
-	// product.
-	XEdition   jsontext.Value `json:"x_edition,omitempty"`
-	XSWEdition jsontext.Value `json:"x_SWEdition,omitempty"`
 }
 
 // CPEApplicability is a statement of the affected products in the CPE
@@ -205,9 +199,6 @@ type CPENode struct {
 	Operator string     `json:"operator"` // enum: AND, OR
 	Negate   *bool      `json:"negate,omitempty"`
 	CPEMatch []CPEMatch `json:"cpeMatch"`
-
-	// RTI: negate, misspelled.
-	Negated *bool `json:"negated,omitempty"`
 }
 
 type CPEMatch struct {

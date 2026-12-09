@@ -17,7 +17,7 @@ func TestCVE(t *testing.T) {
 		record string
 	}{
 		{
-			name: "published, with what CNAs write against the format",
+			name: "published",
 			record: `{
 				"dataType": "CVE_RECORD",
 				"dataVersion": "5.2",
@@ -56,10 +56,7 @@ func TestCVE(t *testing.T) {
 							{
 								"vendor": "Example",
 								"product": "Example Desktop",
-								"defaultStatus": "affected",
-								"cpe": ["cpe:2.3:a:example:example_desktop:2025:*:*:*:*:*:*:*"],
-								"x_edition": "LTS",
-								"x_SWEdition": "LTS"
+								"defaultStatus": "affected"
 							}
 						],
 						"cpeApplicability": [{
@@ -67,7 +64,7 @@ func TestCVE(t *testing.T) {
 							"negate": false,
 							"nodes": [
 								{"operator": "OR", "negate": false, "cpeMatch": [{"vulnerable": true, "criteria": "cpe:2.3:a:example:example:*:*:*:*:*:*:*:*", "matchCriteriaId": "00000000-0000-4000-8000-000000000003", "versionStartIncluding": "1.0", "versionEndExcluding": "1.1"}]},
-								{"operator": "OR", "negated": false, "cpeMatch": [{"vulnerable": false, "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*", "versionStartExcluding": "4.0", "versionEndIncluding": "6.0"}]}
+								{"operator": "OR", "cpeMatch": [{"vulnerable": false, "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*", "versionStartExcluding": "4.0", "versionEndIncluding": "6.0"}]}
 							]
 						}],
 						"problemTypes": [{"descriptions": [{"type": "CWE", "lang": "en", "description": "CWE-787 Out-of-bounds Write", "cweId": "CWE-787", "references": [{"url": "https://cwe.mitre.org/data/definitions/787.html"}]}]}],
