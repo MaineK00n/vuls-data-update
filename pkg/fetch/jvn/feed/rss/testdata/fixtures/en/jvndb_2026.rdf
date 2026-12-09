@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:sec="http://jvn.jp/rss/mod_sec/" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xsi:schemaLocation="http://purl.org/rss/1.0/ https://jvndb.jvn.jp/schema/jvnrss_2.0.xsd" xml:lang="ja">
+  <channel rdf:about="https://jvndb.jvn.jp/en/rss/years/jvndb_2026.rdf">
+    <title>JVNDB RSS Feed - 2026 Years Entry</title>
+    <link>https://jvndb.jvn.jp/en/</link>
+    <description>JVN iPedia Yearly Entry</description>
+    <dc:creator></dc:creator>
+    <dc:date>2026-12-06T09:17:07+09:00</dc:date>
+    <dcterms:modified>2026-12-06T09:17:07+09:00</dcterms:modified>
+    <items>
+      <rdf:Seq>
+        <rdf:li rdf:resource="https://jvndb.jvn.jp/en/contents/2026/JVNDB-2026-000008.html"/>
+      </rdf:Seq>
+    </items>
+  </channel>
+  <item rdf:about="https://jvndb.jvn.jp/en/contents/2026/JVNDB-2026-000008.html">
+    <title>Ruijie Networks AP180 series vulnerable to OS command injection</title>
+    <link>https://jvndb.jvn.jp/en/contents/2026/JVNDB-2026-000008.html</link>
+    <description>AP180 series provided by Ruijie Networks Co., Ltd. contains the following vulnerability.&lt;ul&gt;&lt;li&gt;OS command injection (CWE-78) - CVE-2026-23699&lt;/li&gt;&lt;/ul&gt;Thanh Do of BabyPhD reported this vulnerability to IPA.&#13;
+JPCERT/CC coordinated with the developer under Information Security Early Warning Partnership.</description>
+    <sec:identifier>JVNDB-2026-000008</sec:identifier>
+    <sec:references source="JVN" id="JVN#86850670">https://jvn.jp/en/jp/JVN86850670/index.html</sec:references>
+    <sec:references source="CVE" id="CVE-2026-23699">https://www.cve.org/CVERecord?id=CVE-2026-23699</sec:references>
+    <sec:references title="OS Command Injection(CWE-78)" id="CWE-78">https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html</sec:references>
+    <sec:cpe version="2.2" vendor="Ruijie Networks" product="AP180">cpe:/o:ruijie:ap180</sec:cpe>
+    <sec:cpe version="2.2" vendor="Ruijie Networks" product="AP180">cpe:/o:ruijie:ap180</sec:cpe>
+    <sec:cpe version="2.2" vendor="Ruijie Networks" product="AP180">cpe:/o:ruijie:ap180</sec:cpe>
+    <sec:cpe version="2.2" vendor="Ruijie Networks" product="AP180">cpe:/o:ruijie:ap180</sec:cpe>
+    <sec:cpe version="2.2" vendor="Ruijie Networks" product="AP180">cpe:/o:ruijie:ap180</sec:cpe>
+    <sec:cpe version="2.2" vendor="Ruijie Networks" product="AP180">cpe:/o:ruijie:ap180</sec:cpe>
+    <sec:cpe version="2.2" vendor="Ruijie Networks" product="AP180">cpe:/o:ruijie:ap180</sec:cpe>
+    <sec:cpe version="2.2" vendor="Ruijie Networks" product="AP180">cpe:/o:ruijie:ap180</sec:cpe>
+    <sec:cpe version="2.2" vendor="Ruijie Networks" product="AP180">cpe:/o:ruijie:ap180</sec:cpe>
+    <sec:cvss version="3.0" score="7.2" type="Base" severity="High" vector="CVSS:3.0/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H"/>
+    <dc:date>2026-01-21T15:17+09:00</dc:date>
+    <dcterms:issued>2026-01-21T15:17+09:00</dcterms:issued>
+    <dcterms:modified>2026-01-21T15:17+09:00</dcterms:modified>
+  </item>
+</rdf:RDF>

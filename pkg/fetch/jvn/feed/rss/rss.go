@@ -24,9 +24,10 @@ import (
 const dataURL = "https://jvndb.jvn.jp/%s/feed/checksum.txt"
 
 type options struct {
-	lang  string
-	dir   string
-	retry int
+	lang     string
+	dir      string
+	dirGiven bool // WithDir was given, so WithLang leaves dir alone
+	retry    int
 
 	// httpClient is only ever set by WithHTTPClient, which lives in
 	// export_test.go and is therefore absent from the production build.
@@ -41,6 +42,7 @@ type dirOption string
 
 func (d dirOption) apply(opts *options) {
 	opts.dir = string(d)
+	opts.dirGiven = true
 }
 
 func WithDir(dir string) Option {
@@ -61,10 +63,14 @@ type langOption string
 
 func (l langOption) apply(opts *options) {
 	opts.lang = string(l)
+	if !opts.dirGiven {
+		opts.dir = filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "rss", string(l))
+	}
 }
 
-// WithLang picks the language of the feeds: "ja", the default, or "en". It
-// leaves the output directory alone, so pass WithDir as well.
+// WithLang picks the language of the feeds: "ja", the default, or "en". Unless
+// WithDir is given, the output goes to that language's default directory,
+// <CacheDir>/fetch/jvn/feed/rss/<lang>.
 func WithLang(lang string) Option {
 	return langOption(lang)
 }

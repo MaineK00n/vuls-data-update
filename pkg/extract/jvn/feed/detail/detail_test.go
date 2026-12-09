@@ -1,6 +1,7 @@
 package detail_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/jvn/feed/detail"
@@ -13,6 +14,7 @@ func TestExtract(t *testing.T) {
 		args     string
 		lang     string
 		golden   string
+		wantErr  string
 		hasError bool
 	}{
 		{
@@ -30,6 +32,7 @@ func TestExtract(t *testing.T) {
 			name:     "unknown-lang",
 			args:     "./testdata/fixtures/happy",
 			lang:     "fr",
+			wantErr:  `unexpected lang. expected: ["ja" "en"], actual: "fr"`,
 			hasError: true,
 		},
 	}
@@ -41,6 +44,9 @@ func TestExtract(t *testing.T) {
 				opts = append(opts, detail.WithLang(tt.lang))
 			}
 			err := detail.Extract(tt.args, opts...)
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("Extract() error = %v, want it to contain %q", err, tt.wantErr)
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)

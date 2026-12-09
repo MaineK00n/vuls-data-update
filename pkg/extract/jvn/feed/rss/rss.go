@@ -44,8 +44,9 @@ import (
 )
 
 type options struct {
-	dir  string
-	lang string
+	dir      string
+	dirGiven bool // WithDir was given, so WithLang leaves dir alone
+	lang     string
 }
 
 type Option interface {
@@ -56,6 +57,7 @@ type dirOption string
 
 func (d dirOption) apply(opts *options) {
 	opts.dir = string(d)
+	opts.dirGiven = true
 }
 
 func WithDir(dir string) Option {
@@ -66,11 +68,14 @@ type langOption string
 
 func (l langOption) apply(opts *options) {
 	opts.lang = string(l)
+	if !opts.dirGiven {
+		opts.dir = filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "rss", string(l))
+	}
 }
 
-// WithLang picks the language of the fetched feeds: "ja", the default, or
-// "en". It picks the data source and leaves the output directory alone, so
-// pass WithDir as well.
+// WithLang picks the language of the fetched feeds, "ja", the default, or
+// "en", and with it the data source. Unless WithDir is given, the output goes
+// to that language's default directory, <CacheDir>/extract/jvn/feed/rss/<lang>.
 func WithLang(lang string) Option {
 	return langOption(lang)
 }

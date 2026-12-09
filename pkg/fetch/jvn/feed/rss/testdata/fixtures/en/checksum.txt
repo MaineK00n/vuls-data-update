@@ -1,0 +1,86 @@
+[
+    {
+        "url": "https://jvndb.jvn.jp/en/rss/jvndb_new.rdf",
+        "filename": "jvndb_new.rdf",
+        "sha256": "e785f3bc684d111e8b449d11cab926cb702aefef6f7449d6309d01352cfef496",
+        "size": 1396647,
+        "lastModified": "2026/12/09 17:01:02"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/rss/jvndb.rdf",
+        "filename": "jvndb.rdf",
+        "sha256": "ced6b40a9153a3262b7854e392e228a786cdecb2a0b1565e51282c17704eaca6",
+        "size": 1440397,
+        "lastModified": "2026/12/09 17:00:57"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/rss/years/jvndb_2026.rdf",
+        "filename": "jvndb_2026.rdf",
+        "sha256": "65a829137a51894ed7526b8279ded9e103bfa30ed23164276702b84049627269",
+        "size": 1028890,
+        "lastModified": "2026/12/06 09:17:08"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/rss/years/jvndb_2024.rdf",
+        "filename": "jvndb_2024.rdf",
+        "sha256": "6c382ea832891ec10c225e239227ac425672a2f73f5cbd0c82d03e605d8c7aee",
+        "size": 471119,
+        "lastModified": "2026/12/06 09:17:10"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/rss/years/jvndb_2023.rdf",
+        "filename": "jvndb_2023.rdf",
+        "sha256": "45a636918246b0af8875d93610f998bde405661d3446bdc9b6ef61d464ea3a59",
+        "size": 500882,
+        "lastModified": "2026/12/06 09:17:10"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/rss/years/jvndb_2021.rdf",
+        "filename": "jvndb_2021.rdf",
+        "sha256": "ac0d00f0a46f1688a955d4a5c8a90d87d9384b53b1e312e3292cbc4507a3cbe7",
+        "size": 398776,
+        "lastModified": "2026/12/06 09:17:11"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/feed/detail/jvndb_detail_2026.rdf",
+        "filename": "jvndb_detail_2026.rdf",
+        "sha256": "897b6942f53ea1ca0cda8a1f28edb2a2e036f34792f27aa909a46140acbcca54",
+        "size": 2284098,
+        "lastModified": "2026/12/06 09:26:30"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/feed/detail/jvndb_detail_2024.rdf",
+        "filename": "jvndb_detail_2024.rdf",
+        "sha256": "5709961fa5a586efd390bae3218658c78898fbf270dded32cb36ccea58874b18",
+        "size": 1029458,
+        "lastModified": "2026/12/06 09:26:31"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/feed/vendor/myjvn_vendor_202612.rdf",
+        "filename": "myjvn_vendor_202612.rdf",
+        "sha256": "a57e804868ad65629f93f47bc208e7227787de3837cf573a045fd0b8f23a25da",
+        "size": 2638242,
+        "lastModified": "2026/12/01 08:10:26"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/feed/vendor/myjvn_vendor_202611.rdf",
+        "filename": "myjvn_vendor_202611.rdf",
+        "sha256": "c72037580abafcbf5fe5d55466d62d87b00d69e2d39f494b43d0218ca35c8cde",
+        "size": 2635579,
+        "lastModified": "2026/11/01 08:10:26"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/feed/product/myjvn_product_202612.rdf",
+        "filename": "myjvn_product_202612.rdf",
+        "sha256": "3a7beeae8843551e7e6acf9e8a6be6992385e30511440540ee5c4f47f970f217",
+        "size": 12287805,
+        "lastModified": "2026/12/01 08:20:35"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/en/feed/product/myjvn_product_202611.rdf",
+        "filename": "myjvn_product_202611.rdf",
+        "sha256": "a52584a5808715e2ea4b769248086fc61b05ef615939448c5671ddc64e673ddb",
+        "size": 12265893,
+        "lastModified": "2026/11/01 08:20:36"
+    }
+]

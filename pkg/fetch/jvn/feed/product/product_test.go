@@ -18,6 +18,7 @@ func TestFetch(t *testing.T) {
 	tests := []struct {
 		name     string
 		lang     string
+		wantErr  string
 		hasError bool
 	}{
 		{
@@ -30,6 +31,7 @@ func TestFetch(t *testing.T) {
 		{
 			name:     "unknown-lang",
 			lang:     "fr",
+			wantErr:  `unexpected lang. expected: ["ja" "en"], actual: "fr"`,
 			hasError: true,
 		},
 	}
@@ -51,6 +53,9 @@ func TestFetch(t *testing.T) {
 				opts = append(opts, product.WithLang(tt.lang))
 			}
 			err := product.Fetch(opts...)
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("Fetch() error = %v, want it to contain %q", err, tt.wantErr)
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)
