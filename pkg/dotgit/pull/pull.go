@@ -308,9 +308,9 @@ func fullHash(name string) bool {
 // already handed over, nor a connection that fails for anything but a dial
 // timeout. So a download that breaks off, of the body or of the request, is
 // retried here from an emptied dir. What fails otherwise is not retried, as
-// another download does not change it: an answer of the registry, such as a
-// blob that is not there, and an error of the extraction itself, such as a full
-// disk.
+// another download does not change it: an error that the registry answers
+// with, such as for a blob that is not there, and an error of the extraction
+// itself, such as a full disk. Nothing is retried once ctx is done.
 //
 // oras checks the Content-Length of the answer, and its Docker-Content-Digest
 // header if there is one, but not the blob itself. So the blob is hashed as
@@ -318,7 +318,8 @@ func fullHash(name string) bool {
 // end of the tar archive, such as the padding of its last record or the rest of
 // the zstd stream, is read before the blob is verified. A blob that the
 // verification finds going on past the size, or not matching the digest, is
-// not retried either.
+// not retried either. A mismatch that oras finds in the headers is retried,
+// though, as its error cannot be told from that of a request that breaks off.
 //
 // Whatever fails, what was extracted is removed from dir, as it is not
 // verified: once the extraction has gone through, it would pass for the

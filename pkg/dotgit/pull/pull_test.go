@@ -1057,6 +1057,16 @@ func TestPull_retry(t *testing.T) {
 			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
 		},
 		{
+			// Every download extracts the whole archive before it breaks off,
+			// so the last one leaves a tree that passes for the dotgit.
+			name:          "broken off after the archive every time",
+			breaks:        100,
+			tail:          64,
+			short:         32,
+			wantDownloads: 4,
+			hasError:      true,
+		},
+		{
 			name:          "corrupt, which a retry does not change",
 			corrupt:       true,
 			wantDownloads: 1,
