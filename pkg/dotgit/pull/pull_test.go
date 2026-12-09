@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -1236,6 +1237,13 @@ func TestPull_retry(t *testing.T) {
 				if err := push(t.Context(), repo, p, repo.Reference.Reference); err != nil {
 					t.Fatalf("push %s: %v", p, err)
 				}
+
+				// With more than one P, the decoder reads ahead, and may read
+				// the frame, and come on the break in it, before the
+				// extraction is over. With one, it reads only what the
+				// extraction asks for, and leaves the frame to the read to the
+				// end of the blob, which these cases are there to check.
+				defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
 			}
 			armed = true
 
