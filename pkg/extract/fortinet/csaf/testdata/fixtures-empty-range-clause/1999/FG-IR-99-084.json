@@ -1,0 +1,36 @@
+{
+	"document": {
+		"title": "Synthetic advisory with a structurally invalid range",
+		"tracking": {
+			"id": "FG-IR-99-084"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"category": "product",
+				"name": "FortiOS",
+				"branches": [
+					{
+						"category": "product_version_range",
+						"name": "FortiOS/>=7.2.0|",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/>=7.2.0|"
+						}
+					}
+				]
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2026-999997",
+			"product_status": {
+				"known_affected": [
+					"FortiOS/>=7.2.0|"
+				]
+			}
+		}
+	]
+}
