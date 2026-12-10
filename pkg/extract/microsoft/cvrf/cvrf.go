@@ -811,33 +811,20 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 				}
 
 				if kbCriterion == nil && fixedBuildCriterion == nil {
-					// The covered mark above suppresses the ProductStatuses
-					// unfixed fallback, so a Vendor Fix that yields no criterion
-					// would leave the CVE silently undetectable on the product.
-					// For the Microsoft Edge (Chromium-based) browser, whose
-					// fixed builds the Edge release notes give, require an
-					// explicit overrideFixedBuild (overrideNoFixedBuild to
-					// intentionally skip) so that upstream FixedBuild gaps fail
-					// the extraction instead of silently dropping detections
-					// (e.g. the 2026-Jul document shipped 79 Chromium CVEs
-					// without a usable FixedBuild). Limited to the
-					// version-comparable browser products (isEdgeBrowserProduct);
-					// tool products such as the Updater are not detected and
-					// stay exempt.
-					if isEdgeBrowserProduct(criterionProductName) {
-						if _, ok := o.noFixedBuild[ri]; !ok {
-							missingFixedBuilds = append(missingFixedBuilds, fmt.Sprintf("%s (%s)", v.CVE, criterionProductName))
-						}
-						continue
-					}
-
-					// For the other products, the fix is kept as published in
-					// an unconverted criterion, unless an overrideNoFixedBuild
-					// acknowledges the gap.
+					// Keep the published fix even without a usable detection
+					// criterion, unless an override explicitly drops it.
 					if _, ok := o.noFixedBuild[ri]; ok {
 						continue
 					}
-					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, r.URL)
+					url := r.URL
+					if isEdgeBrowserProduct(criterionProductName) {
+						slog.Warn("Edge Vendor Fix has no usable FixedBuild or KB",
+							slog.String("cve", v.CVE), slog.String("product", criterionProductName))
+						if strings.TrimSpace(url) == "" {
+							url = releaseNotesURL(v, pid)
+						}
+					}
+					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, url)
 					if err != nil {
 						return nil, nil, errors.Wrap(err, "build unconverted criterion")
 					}
@@ -969,9 +956,9 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 		// An Edge browser product listed without a Vendor Fix is fixed in nearly
 		// every case (e.g. CVE-2026-58616/62904/66798 list Chromium-based as Known
 		// Affected and attach the Vendor Fix only to the platform products), and
-		// registering it as unfixed reports every Edge host for good. Fail like the
-		// Vendor Fix guard above unless an overrideFixedBuild from "" gave the
-		// product its fixed build (then it is covered and does not get here), or an
+		// registering it as unfixed reports every Edge host for good. Fail unless
+		// an overrideFixedBuild from "" gave the product its fixed build (then it
+		// is covered and does not get here), or an
 		// overrideNoFixedBuild from "" acknowledges that it has none, which is
 		// registered as unfixed.
 		if isEdgeBrowserProduct(criterionProductName) {
@@ -995,6 +982,26 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	}
 
 	return conditionsByEcosystem, missingFixedBuilds, nil
+}
+
+// releaseNotesURL returns the companion Release Notes URL for the product ID
+// when the document lists just one distinct link for it.
+func releaseNotesURL(v cvrf.Vulnerability, pid string) string {
+	var url string
+	for _, r := range v.Remediations.Remediation {
+		if r.Type != "Release Notes" || !slices.Contains(r.ProductID, pid) {
+			continue
+		}
+		link := strings.TrimSpace(r.URL)
+		if link == "" {
+			continue
+		}
+		if url != "" && url != link {
+			return ""
+		}
+		url = link
+	}
+	return url
 }
 
 // vendorFixCoverageName identifies when a Vendor Fix for one product ID also

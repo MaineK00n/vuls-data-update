@@ -2843,9 +2843,9 @@ func TestExtract(t *testing.T) {
 			golden: "./testdata/golden-override-addproduct-vendorfix-unlisted",
 		},
 		{
-			name:     "microsoft edge (chromium-based) vendor fix without FixedBuild",
-			args:     "./testdata/fixtures-edge-missing-fixedbuild",
-			hasError: true,
+			name:   "microsoft edge (chromium-based) vendor fix without FixedBuild",
+			args:   "./testdata/fixtures-edge-missing-fixedbuild",
+			golden: "./testdata/golden-edge-missing-fixedbuild",
 		},
 		{
 			name:     "microsoft edge (chromium-based) listed without a vendor fix",
