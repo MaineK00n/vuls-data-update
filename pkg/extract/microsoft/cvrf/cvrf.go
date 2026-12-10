@@ -772,8 +772,8 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	var tags []segmentTypes.DetectionTag
 	fixesByTag := make(map[segmentTypes.DetectionTag][]vendorFix)
 	excludedTags := make(map[segmentTypes.DetectionTag][]string)
-	// Unconverted criteria of the Vendor Fix remediations that yield neither a KB
-	// nor a fixed build criterion (see buildUnconvertedCriterion).
+	// Unconverted criteria preserve published fixes with no usable criterion
+	// and FixedBuilds that could not be converted even when a KB is usable.
 	unconvertedByTag := make(map[segmentTypes.DetectionTag][]criterionTypes.Criterion)
 
 	for ri, r := range v.Remediations.Remediation {
@@ -806,11 +806,16 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 
 				kbCriterion := buildKBCriterion(criterionProductName, r.Description)
 				fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
+				var conversionErr *fixedBuildConversionError
 				if err != nil {
-					return nil, nil, errors.Wrap(err, "build fixed build criterion")
+					if r.FixedBuild != o.listedFixedBuild(ri) || !errors.As(err, &conversionErr) {
+						return nil, nil, errors.Wrap(err, "build fixed build criterion")
+					}
+					slog.Warn("could not convert CVRF FixedBuild", slog.Any("err", err))
+					unconvertedByTag[tag] = append(unconvertedByTag[tag], *newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, r.URL))
 				}
 
-				if kbCriterion == nil && fixedBuildCriterion == nil {
+				if kbCriterion == nil && fixedBuildCriterion == nil && conversionErr == nil {
 					// The covered mark above suppresses the ProductStatuses
 					// unfixed fallback, so a Vendor Fix that yields no criterion
 					// would leave the CVE silently undetectable on the product.
@@ -849,8 +854,9 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 				}
 
 				f := vendorFix{
-					hotpatch: isHotpatchSubType(r.SubType),
-					version:  fixedBuildCriterion,
+					hotpatch:      isHotpatchSubType(r.SubType),
+					version:       fixedBuildCriterion,
+					conversionErr: conversionErr,
 				}
 				if kbCriterion != nil {
 					f.kbs = append(f.kbs, *kbCriterion)
@@ -1038,13 +1044,21 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 
 			criterionProductName := o.vendorFixProductName(ri, productName)
 			fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
-			if err != nil {
+			var conversionErr *fixedBuildConversionError
+			if err != nil && (r.FixedBuild != o.listedFixedBuild(ri) || !errors.As(err, &conversionErr)) {
 				return errors.Wrap(err, "build fixed build criterion")
 			}
 			if buildKBCriterion(criterionProductName, r.Description) != nil || fixedBuildCriterion != nil {
 				return errors.Errorf("unexpected Vendor Fix. expected: no KB and no comparable FixedBuild, actual: KB %q, FixedBuild %q for %q, please check the CVE FAQ", r.Description, r.FixedBuild, productName)
 			}
 			if _, ok := o.noFixedBuild[ri]; ok {
+				continue
+			}
+			if conversionErr != nil {
+				slog.Warn("could not convert CVRF FixedBuild", slog.Any("err", conversionErr))
+				appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{
+					*newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, r.URL),
+				})
 				continue
 			}
 			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, r.URL)
@@ -1170,6 +1184,8 @@ type vendorFix struct {
 	hotpatch bool
 	kbs      []criterionTypes.Criterion
 	version  *criterionTypes.Criterion
+	// A hotpatch group needs a comparable build for every fix to order its gates.
+	conversionErr *fixedBuildConversionError
 }
 
 // equal reports whether f and g give the same criterions.
@@ -1289,7 +1305,9 @@ func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosyste
 			if f.version != nil {
 				cns = append(cns, *f.version)
 			}
-			appendConditions(conditionsByEcosystem, tag, cns)
+			if len(cns) != 0 {
+				appendConditions(conditionsByEcosystem, tag, cns)
+			}
 		}
 		return nil
 	}
@@ -1300,6 +1318,9 @@ func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosyste
 	}
 	vfs := make([]versionedFix, 0, len(fixes))
 	for _, f := range fixes {
+		if f.conversionErr != nil {
+			return errors.Wrap(f.conversionErr, "cannot order FixedBuilds for a product offering a hotpatch")
+		}
 		if len(f.kbs) == 0 {
 			// Without a KB the fix cannot gate the builds of the fixes above
 			// it, which brings back the false positive the gating removes.
@@ -1575,6 +1596,13 @@ func buildDotNetSDKCriterion(productName, fixedBuild string) (*criterionTypes.Cr
 	}, nil
 }
 
+// fixedBuildConversionError marks a published build that cannot be compared.
+// Vendor Fix extraction can retain it as unconverted. The same error in an
+// explicit override still fails, since the override should supply a usable build.
+type fixedBuildConversionError struct{ error }
+
+func (e *fixedBuildConversionError) Unwrap() error { return e.error }
+
 func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criterionTypes.Criterion, error) {
 	fixedBuild := cleanFixedBuild(rawFixedBuild)
 
@@ -1584,7 +1612,7 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 
 	rt, err := productRangeType(productName)
 	if err != nil {
-		return nil, errors.Wrapf(err, "unexpected FixedBuild format for %s (%s): %q", cveID, productName, fixedBuild)
+		return nil, &fixedBuildConversionError{errors.Wrapf(err, "unexpected FixedBuild format for %s (%s): %q", cveID, productName, fixedBuild)}
 	}
 
 	// .NET SDK products (".NET X installed on <OS>"; vendorFixProductName gives a
@@ -1592,7 +1620,7 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 	if rt == rangeTypes.RangeTypeMicrosoftDotNetCoreSDK {
 		c, err := buildDotNetSDKCriterion(productName, fixedBuild)
 		if err != nil {
-			return nil, errors.Wrapf(err, "build .NET SDK criterion for %s (%s)", cveID, productName)
+			return nil, &fixedBuildConversionError{errors.Wrapf(err, "build .NET SDK criterion for %s (%s)", cveID, productName)}
 		}
 		return c, nil
 	}
@@ -1601,7 +1629,11 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 		return nil, nil
 	}
 	if err := validateFixedBuild(rt, productName, fixedBuild); err != nil {
-		return nil, errors.Wrapf(err, "unexpected FixedBuild format for %s (%s): %q", cveID, productName, fixedBuild)
+		err = errors.Wrapf(err, "unexpected FixedBuild format for %s (%s): %q", cveID, productName, fixedBuild)
+		if errors.Is(err, errUnhandledFixedBuildRangeType) {
+			return nil, err
+		}
+		return nil, &fixedBuildConversionError{err}
 	}
 
 	return &criterionTypes.Criterion{
@@ -1672,9 +1704,9 @@ func isEdgeBrowserProduct(productName string) bool {
 
 // productRangeType returns the range type that the FixedBuild of productName is
 // compared with. RangeTypeUnknown means the product is not version-compared: a tool,
-// an extension, a mobile app, or a product outside the detection families below. A
-// product that looks like one of those families but is not listed fails, so that it
-// gets classified.
+// an extension, a mobile app, or a product outside the detection families below.
+// A product in those families that has no mapping returns an error so the
+// extractor can preserve the build as unconverted and flag it for classification.
 func productRangeType(productName string) (rangeTypes.RangeType, error) {
 	if isEdgeBrowserProduct(productName) {
 		return rangeTypes.RangeTypeMicrosoftEdge, nil
@@ -2258,8 +2290,10 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 	}
 }
 
-// validateFixedBuild parses fixedBuild with the comparator of rt, so that a value the
-// range type cannot compare fails the extract instead of reaching the criterion.
+var errUnhandledFixedBuildRangeType = errors.New("no validator for FixedBuild range type")
+
+// validateFixedBuild parses fixedBuild with the comparator of rt, so that a value
+// the range type cannot compare never reaches a version criterion.
 func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string) error {
 	switch rt {
 	case rangeTypes.RangeTypeMicrosoftDefenderAndroid:
@@ -2367,7 +2401,7 @@ func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string)
 	default:
 		// The .NET SDK range type is built by buildDotNetSDKCriterion, which parses its
 		// own values.
-		return errors.Errorf("unexpected range type. expected: a range type productRangeType returns for a version-compared FixedBuild, actual: %q", rt)
+		return errors.Wrapf(errUnhandledFixedBuildRangeType, "unexpected range type %q", rt)
 	}
 	return nil
 }

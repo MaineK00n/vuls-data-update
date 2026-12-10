@@ -1,0 +1,13 @@
+{
+	"kb_id": "5130001",
+	"url": "https://support.microsoft.com/help/5130001",
+	"products": [
+		"Microsoft SQL Server 2025 for x64-based Systems (CU999)"
+	],
+	"data_source": {
+		"id": "microsoft-cvrf",
+		"raws": [
+			"fixtures-unconvertible-fixed-build/2099-Jan/2099/vendor-fixes.json"
+		]
+	}
+}
