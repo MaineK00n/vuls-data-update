@@ -1,0 +1,97 @@
+{
+    "releases": [
+        {
+            "moniker": "mainline",
+            "version": "7.4-rc5",
+            "iseol": false,
+            "released": {
+                "timestamp": 1796039838,
+                "isodate": "2026-11-30"
+            },
+            "source": "https://git.kernel.org/torvalds/t/linux-7.4-rc5.tar.gz",
+            "pgp": null,
+            "patch": {
+                "full": "https://cdn.kernel.org/pub/linux/kernel/v7.x/patch-7.4-rc5.xz",
+                "incremental": null
+            },
+            "changelog": null,
+            "gitweb": "https://git.kernel.org/torvalds/h/v7.4-rc5",
+            "diffview": null
+        },
+        {
+            "moniker": "stable",
+            "version": "7.3.7",
+            "iseol": false,
+            "released": {
+                "timestamp": 1796039838,
+                "isodate": "2026-11-30"
+            },
+            "source": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.7.tar.xz",
+            "pgp": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.7.tar.sign",
+            "patch": {
+                "full": "https://cdn.kernel.org/pub/linux/kernel/v7.x/patch-7.3.7.xz",
+                "incremental": null
+            },
+            "changelog": "https://cdn.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.3.7",
+            "gitweb": "https://git.kernel.org/stable/h/v7.3.7",
+            "diffview": null
+        },
+        {
+            "moniker": "longterm",
+            "version": "6.18.66",
+            "iseol": false,
+            "released": {
+                "timestamp": 1796039838,
+                "isodate": "2026-11-30"
+            },
+            "source": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.66.tar.xz",
+            "pgp": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.66.tar.sign",
+            "patch": {
+                "full": "https://cdn.kernel.org/pub/linux/kernel/v6.x/patch-6.18.66.xz",
+                "incremental": null
+            },
+            "changelog": "https://cdn.kernel.org/pub/linux/kernel/v6.x/ChangeLog-6.18.66",
+            "gitweb": "https://git.kernel.org/stable/h/v6.18.66",
+            "diffview": null
+        },
+        {
+            "moniker": "linux-next",
+            "version": "next-20261202",
+            "iseol": false,
+            "released": {
+                "timestamp": 1796039838,
+                "isodate": "2026-11-30"
+            },
+            "source": null,
+            "pgp": null,
+            "patch": {
+                "full": null,
+                "incremental": null
+            },
+            "changelog": null,
+            "gitweb": "https://git.kernel.org/next/linux-next/h/next-20261202",
+            "diffview": null
+        },
+        {
+            "moniker": "experimental",
+            "version": "7.4.0-exp1",
+            "iseol": false,
+            "released": {
+                "timestamp": 1796039838,
+                "isodate": "2026-11-30"
+            },
+            "source": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.4.0-exp1.tar.xz",
+            "pgp": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.4.0-exp1.tar.sign",
+            "patch": {
+                "full": "https://cdn.kernel.org/pub/linux/kernel/v7.x/patch-7.4.0-exp1.xz",
+                "incremental": null
+            },
+            "changelog": "https://cdn.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.4.0-exp1",
+            "gitweb": "https://git.kernel.org/stable/h/v7.4.0-exp1",
+            "diffview": null
+        }
+    ],
+    "latest_stable": {
+        "version": "7.3.7"
+    }
+}
