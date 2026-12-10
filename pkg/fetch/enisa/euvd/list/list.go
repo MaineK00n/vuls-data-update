@@ -265,11 +265,13 @@ type caughtUp struct {
 // missed may since have been carried below the ones it wrote.
 func (opts options) catchUp(client *utilhttp.Client, u *url.URL, written map[string]string, caught map[string]struct{}, totals *trend) (caughtUp, error) {
 	var (
-		first   []Item                   // page 0 as it read it
-		seen    = make(map[int]struct{}) // the totals its pages reported
-		anchor  string                   // the dateUpdated of the first entry as paging wrote it
-		reached bool                     // it read that entry
-		passed  bool                     // it read an entry below the ones tied with that one
+		first   []Item                      // page 0 as it read it
+		got     = make(map[string]struct{}) // the entries it read
+		twice   bool                        // it read an entry twice
+		seen    = make(map[int]struct{})    // the totals its pages reported
+		anchor  string                      // the dateUpdated of the first entry as paging wrote it
+		reached bool                        // it read that entry
+		passed  bool                        // it read an entry below the ones tied with that one
 	)
 	for p := 0; ; p++ {
 		time.Sleep(opts.wait)
@@ -288,6 +290,14 @@ func (opts options) catchUp(client *utilhttp.Client, u *url.URL, written map[str
 			if reached && item.DateUpdated != anchor {
 				passed = true
 			}
+
+			if _, ok := got[item.ID]; ok {
+				// An earlier page had it too: the list shifted down between
+				// the two.
+				twice = true
+				continue
+			}
+			got[item.ID] = struct{}{}
 
 			if d, ok := written[item.ID]; ok && d == item.DateUpdated {
 				if _, ok := caught[item.ID]; !ok && !reached {
@@ -308,11 +318,18 @@ func (opts options) catchUp(client *utilhttp.Client, u *url.URL, written map[str
 				return caughtUp{still: true, total: res.Total}, nil
 			}
 
-			// An entry the list carried from one page it read onto another
-			// meanwhile was read twice, or not at all. Every update or
-			// publication brings an entry to the top, so page 0 reads the
-			// same again only if there was none, and a deletion without one
-			// changes the total.
+			// An entry carried meanwhile from a page not read yet onto one
+			// read was not read at all. A deletion carries the entries after
+			// it up, but changes the total, unless a publication makes up for
+			// it and carries them down again. An update or publication
+			// carries an entry up, and the entries between its new place and
+			// its old one down: the one carried onto the next page comes
+			// twice, unless it was never read either, as an entry published
+			// meanwhile was not. A publication comes to the top, though, so
+			// page 0 then reads otherwise again. Only a burst of more than a
+			// page of entries updated in one second could hide more: the
+			// list orders entries tied on dateUpdated by ID, so an update
+			// can then land below page 0.
 			time.Sleep(opts.wait)
 			again, err := opts.get(client, u, 0)
 			if err != nil {
@@ -324,7 +341,7 @@ func (opts options) catchUp(client *utilhttp.Client, u *url.URL, written map[str
 			same := slices.EqualFunc(first, again.Items, func(a, b Item) bool {
 				return a.ID == b.ID && a.DateUpdated == b.DateUpdated
 			})
-			return caughtUp{still: same && len(seen) == 1, total: again.Total}, nil
+			return caughtUp{still: !twice && same && len(seen) == 1, total: again.Total}, nil
 		}
 	}
 }

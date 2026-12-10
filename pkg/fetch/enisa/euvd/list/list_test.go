@@ -322,6 +322,31 @@ func TestFetch_shift(t *testing.T) {
 			},
 		},
 		{
+			// 150 entries updated in one second fill page 0, and between the
+			// second and the third pages a catch-up reads, an entry on the
+			// third is updated in the same second. Its ID is lower than
+			// theirs, so the list puts it below them, onto the second page:
+			// page 0 reads the same again, and the total holds, but the
+			// entry last on the second page comes again on the third.
+			name: "updated into a burst while catching up",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 4:
+					u.update(id(150))
+					for i := range 100 {
+						u.update(id(i))
+					}
+					var ids []string
+					for i := 200; i < n; i++ {
+						ids = append(ids, id(i))
+					}
+					u.burst(ids...)
+				case 7:
+					u.tie(id(150), id(200))
+				}
+			},
+		},
+		{
 			// Catching up reads four pages, and an entry on the second is
 			// deleted between the second and the third: what was first on
 			// the third is last on the second, and missed. Page 0 reads the
@@ -564,4 +589,21 @@ func (u *upstream) tie(id, with string) {
 	j := u.index(with)
 	e.DateUpdated = u.entries[j].DateUpdated
 	u.entries = slices.Insert(u.entries, j+1, e)
+}
+
+// burst gives entries one new dateUpdated, as updates in one second get, and
+// puts them at the top, ordered by ID descending, as the list orders entries
+// tied on dateUpdated.
+func (u *upstream) burst(ids ...string) {
+	u.clock++
+	es := make([]list.Item, 0, len(ids))
+	for _, id := range ids {
+		i := u.index(id)
+		e := u.entries[i]
+		e.DateUpdated = fmt.Sprintf("update %d", u.clock)
+		es = append(es, e)
+		u.entries = slices.Delete(u.entries, i, i+1)
+	}
+	slices.SortFunc(es, func(a, b list.Item) int { return strings.Compare(b.ID, a.ID) })
+	u.entries = slices.Concat(es, u.entries)
 }
