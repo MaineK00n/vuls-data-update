@@ -131,9 +131,8 @@ var respellings = []struct {
 // rt as an advisory spells it, in the spelling of Fortinet's release notes
 // (see respellings), the one rt's comparator parses and a scanner reports.
 // Only the releases of a NonNumericVersioned range type are respelled. Any
-// other ver is returned as given, for the caller to validate
-// (ValidateVersion), so a misspelling not seen before fails the extract
-// rather than being guessed at.
+// other ver is returned as given, for the caller to validate with
+// ValidateVersion.
 func NormalizeVersion(rt ccRangeTypes.RangeType, ver string) string {
 	if !NonNumericVersioned(rt) {
 		return ver

@@ -1,6 +1,7 @@
 package csaf_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -15,10 +16,11 @@ import (
 
 func TestExtract(t *testing.T) {
 	tests := []struct {
-		name     string
-		args     string
-		golden   string
-		hasError bool
+		name      string
+		args      string
+		golden    string
+		hasError  bool
+		wantError string
 	}{
 		{
 			name:   "happy",
@@ -41,6 +43,29 @@ func TestExtract(t *testing.T) {
 			name:     "undefined known_not_affected product of no known shape",
 			args:     "./testdata/fixtures-undefined-not-affected",
 			hasError: true,
+		},
+		{
+			name:   "unconvertible affected products beside comparable products",
+			args:   "./testdata/fixtures-unconvertible-affected",
+			golden: "./testdata/golden-unconvertible-affected",
+		},
+		{
+			name:      "unconvertible known_not_affected product",
+			args:      "./testdata/fixtures-unconvertible-not-affected",
+			hasError:  true,
+			wantError: `unexpected concrete version "7.0.x"`,
+		},
+		{
+			name:      "affected range with an empty clause",
+			args:      "./testdata/fixtures-empty-range-clause",
+			hasError:  true,
+			wantError: `unexpected bound ""`,
+		},
+		{
+			name:      "unknown affected product with an inverted range",
+			args:      "./testdata/fixtures-inverted-unknown-product-range",
+			hasError:  true,
+			wantError: "inverted range",
 		},
 		{
 			name:     "product branch with two distinct scores",
@@ -135,8 +160,9 @@ func TestExtract(t *testing.T) {
 			case err == nil && tt.hasError:
 				t.Error("expected error has not occurred")
 			case err != nil && tt.hasError:
-				// error was expected and occurred, test passed
-				return
+				if tt.wantError != "" && !strings.Contains(err.Error(), tt.wantError) {
+					t.Errorf("error %q does not contain %q", err, tt.wantError)
+				}
 			default:
 				if err := utiltest.Diff(tt.golden, dir); err != nil {
 					t.Error("unexpected error:", err)

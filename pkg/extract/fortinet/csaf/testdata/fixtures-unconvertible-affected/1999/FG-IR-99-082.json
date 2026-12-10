@@ -1,0 +1,80 @@
+{
+	"document": {
+		"title": "Synthetic advisory with unconvertible affected products",
+		"tracking": {
+			"id": "FG-IR-99-082"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"category": "product",
+				"name": "FortiOS",
+				"branches": [
+					{
+						"category": "product_version_range",
+						"name": "FortiOS/>=7.0.0|<=7.0.4",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/>=7.0.0|<=7.0.4"
+						}
+					},
+					{
+						"category": "product_version_range",
+						"name": "FortiOS/>=7.2.0|<=7.2.x",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/>=7.2.0|<=7.2.x"
+						}
+					},
+					{
+						"category": "product_version",
+						"name": "FortiOS/7.0.x",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/7.0.x"
+						}
+					},
+					{
+						"category": "product_version",
+						"name": "FortiOS/7.0.5",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/7.0.5"
+						}
+					}
+				]
+			},
+			{
+				"category": "product",
+				"name": "FortiExample",
+				"branches": [
+					{
+						"category": "product_version",
+						"name": "FortiExample/1.0.0",
+						"product": {
+							"name": "FortiExample",
+							"product_id": "FortiExample/1.0.0"
+						}
+					}
+				]
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2026-999997",
+			"product_status": {
+				"known_affected": [
+					"FortiOS/>=7.0.0|<=7.0.4",
+					"FortiOS/>=7.2.0|<=7.2.x",
+					"FortiOS/7.0.x",
+					"FortiExample/1.0.0"
+				],
+				"known_not_affected": [
+					"FortiOS/7.0.5"
+				]
+			}
+		}
+	]
+}

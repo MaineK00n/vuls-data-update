@@ -1,0 +1,47 @@
+{
+	"document": {
+		"title": "Synthetic advisory with an unconvertible exclusion",
+		"tracking": {
+			"id": "FG-IR-99-083"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"category": "product",
+				"name": "FortiOS",
+				"branches": [
+					{
+						"category": "product_version",
+						"name": "FortiOS/7.0.4",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/7.0.4"
+						}
+					},
+					{
+						"category": "product_version",
+						"name": "FortiOS/7.0.x",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/7.0.x"
+						}
+					}
+				]
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2026-999997",
+			"product_status": {
+				"known_affected": [
+					"FortiOS/7.0.4"
+				],
+				"known_not_affected": [
+					"FortiOS/7.0.x"
+				]
+			}
+		}
+	]
+}

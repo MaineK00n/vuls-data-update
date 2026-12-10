@@ -1,0 +1,36 @@
+{
+	"document": {
+		"title": "Synthetic advisory with a structurally invalid range",
+		"tracking": {
+			"id": "FG-IR-99-085"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"category": "product",
+				"name": "FortiExample",
+				"branches": [
+					{
+						"category": "product_version_range",
+						"name": "FortiExample/>=9.0.0|<=7.0.0",
+						"product": {
+							"name": "FortiExample",
+							"product_id": "FortiExample/>=9.0.0|<=7.0.0"
+						}
+					}
+				]
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2026-999997",
+			"product_status": {
+				"known_affected": [
+					"FortiExample/>=9.0.0|<=7.0.0"
+				]
+			}
+		}
+	]
+}

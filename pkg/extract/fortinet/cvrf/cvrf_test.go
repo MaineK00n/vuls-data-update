@@ -2,7 +2,6 @@ package cvrf_test
 
 import (
 	"maps"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"testing"
@@ -24,11 +23,18 @@ func TestExtract(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     string
+		golden   string
 		hasError bool
 	}{
 		{
-			name: "happy",
-			args: "./testdata/fixtures",
+			name:   "happy",
+			args:   "./testdata/fixtures",
+			golden: "./testdata/golden",
+		},
+		{
+			name:   "unconvertible affected products beside a comparable version",
+			args:   "./testdata/fixtures-unconvertible-affected",
+			golden: "./testdata/golden-unconvertible-affected",
 		},
 	}
 	for _, tt := range tests {
@@ -44,7 +50,7 @@ func TestExtract(t *testing.T) {
 				// error was expected and occurred, test passed
 				return
 			default:
-				if err := utiltest.Diff(filepath.Join("testdata", "golden"), dir); err != nil {
+				if err := utiltest.Diff(tt.golden, dir); err != nil {
 					t.Error("unexpected error:", err)
 				}
 			}
@@ -52,9 +58,7 @@ func TestExtract(t *testing.T) {
 	}
 }
 
-// Whitelist enforcement: a Known Affected product that is absent from the tree
-// or not in the product table must hard-error rather than be silently dropped.
-func TestKnownAffectedCriteriaWhitelist(t *testing.T) {
+func TestKnownAffectedCriteriaProductReference(t *testing.T) {
 	tests := []struct {
 		name      string
 		productID string
@@ -72,16 +76,10 @@ func TestKnownAffectedCriteriaWhitelist(t *testing.T) {
 			prodMap:   map[string]cvrf.ProductVersion{},
 			wantErr:   true,
 		},
-		{
-			name:      "unknown product name → hard error",
-			productID: "FortiNonexistent-1.0.0",
-			prodMap:   map[string]cvrf.ProductVersion{"FortiNonexistent-1.0.0": cvrf.NewProductVersion("FortiNonexistent", "1.0.0")},
-			wantErr:   true,
-		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := cvrf.KnownAffectedCriteria([]string{tt.productID}, tt.prodMap)
+			_, err := cvrf.KnownAffectedCriteria("FG-IR-99-001", []string{tt.productID}, tt.prodMap)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("KnownAffectedCriteria(%q) error = %v, wantErr %v", tt.productID, err, tt.wantErr)
 			}
@@ -98,7 +96,6 @@ func TestKnownAffectedCriteria(t *testing.T) {
 		productIDs []string
 		prodMap    map[string]cvrf.ProductVersion
 		want       criteriaTypes.Criteria
-		wantErr    bool
 	}{
 		{
 			name:       "FortiSASE misspellings respelled",
@@ -148,33 +145,12 @@ func TestKnownAffectedCriteria(t *testing.T) {
 				}},
 			},
 		},
-		{
-			// A misspelling not seen before is not guessed at: it parses under
-			// no scheme, so the extract fails.
-			name:       "FortiSASE version its comparator cannot parse → error",
-			productIDs: []string{"FortiSASE-25.1.a10"},
-			prodMap: map[string]cvrf.ProductVersion{
-				"FortiSASE-25.1.a10": cvrf.NewProductVersion("FortiSASE", "25.1.a10"),
-			},
-			wantErr: true,
-		},
-		{
-			name:       "FortiOS version its comparator cannot parse → error",
-			productIDs: []string{"FortiOS-7.0.x"},
-			prodMap: map[string]cvrf.ProductVersion{
-				"FortiOS-7.0.x": cvrf.NewProductVersion("FortiOS", "7.0.x"),
-			},
-			wantErr: true,
-		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := cvrf.KnownAffectedCriteria(tt.productIDs, tt.prodMap)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("KnownAffectedCriteria(%q) error = %v, wantErr %v", tt.productIDs, err, tt.wantErr)
-			}
-			if tt.wantErr {
-				return
+			got, err := cvrf.KnownAffectedCriteria("FG-IR-99-001", tt.productIDs, tt.prodMap)
+			if err != nil {
+				t.Fatalf("KnownAffectedCriteria(%q) error = %v", tt.productIDs, err)
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("KnownAffectedCriteria(%q) (-want +got):\n%s", tt.productIDs, diff)
