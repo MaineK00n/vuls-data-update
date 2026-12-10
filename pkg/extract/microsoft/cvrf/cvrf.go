@@ -881,12 +881,12 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	}
 
 	for _, tag := range slices.Sorted(maps.Keys(excludedTags)) {
-		if _, ok := fixesByTag[tag]; ok {
+		if slices.ContainsFunc(fixesByTag[tag], vendorFix.hasCriterion) {
 			continue
 		}
-		// Every Vendor Fix of the product was excluded. The product is
-		// covered, so the ProductStatuses fallback skips it as well and the
-		// CVE would become silently undetectable on it, unless each fix was
+		// No usable Vendor Fix remains for the product. The ProductStatuses
+		// fallback skips it because a Vendor Fix covers it, so the CVE would
+		// become silently undetectable on it, unless each excluded fix was
 		// moved by an overrideAddVendorFix to another product of the same name
 		// after microsoftutil.NormalizeProductName.
 		product := microsoftutil.NormalizeProductName(string(tag))
@@ -1188,6 +1188,11 @@ type vendorFix struct {
 	conversionErr *fixedBuildConversionError
 }
 
+// hasCriterion reports whether f can contribute a KB or version check.
+func (f vendorFix) hasCriterion() bool {
+	return len(f.kbs) > 0 || f.version != nil
+}
+
 // equal reports whether f and g give the same criterions.
 func (f vendorFix) equal(g vendorFix) bool {
 	return f.hotpatch == g.hotpatch &&
@@ -1212,12 +1217,12 @@ func addVendorFixes(o overriddenVulnerability, tags []segmentTypes.DetectionTag,
 	for _, i := range o.addedVendorFixes() {
 		a := cvrfOverrides[i]
 		tag := segmentTypes.DetectionTag(a.product)
-		_, kept := fixesByTag[tag]
+		fixes, listed := fixesByTag[tag]
 		_, excluded := excludedTags[tag]
-		if !kept && !excluded {
+		if !excluded && !slices.ContainsFunc(fixes, vendorFix.hasCriterion) {
 			return nil, nil, errors.Errorf("unexpected overrideAddVendorFix for %s. expected: a product listed with a Vendor Fix that yields a criterion, actual: %q, please use an overrideAddProduct if CVRF omits it, or check its Vendor Fix if CVRF lists it without a KB ID or a usable fixed build", o.v.CVE, a.product)
 		}
-		if !kept {
+		if !listed {
 			tags = append(tags, tag)
 		}
 
@@ -1230,7 +1235,7 @@ func addVendorFixes(o overriddenVulnerability, tags []segmentTypes.DetectionTag,
 		if kb := buildKBCriterion(product, a.kbID); kb != nil {
 			f.kbs = append(f.kbs, *kb)
 		}
-		if len(f.kbs) == 0 && f.version == nil {
+		if !f.hasCriterion() {
 			return nil, nil, errors.Errorf("unexpected overrideAddVendorFix for %s (%s). expected: a numeric KB ID or a usable fixed build, actual: KB ID %q, fixed build %q", o.v.CVE, a.product, a.kbID, a.fixedBuild)
 		}
 		// The product has the fix either way, so an excluded KB counts as moved.

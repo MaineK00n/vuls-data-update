@@ -2796,10 +2796,11 @@ func TestKBCumulativeTwins(t *testing.T) {
 
 func TestExtract(t *testing.T) {
 	tests := []struct {
-		name     string
-		args     string
-		golden   string
-		hasError bool
+		name          string
+		args          string
+		golden        string
+		hasError      bool
+		errorContains string
 	}{
 		{
 			name:   "happy",
@@ -2847,9 +2848,10 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
-			name:     "overrideExcludeVendorFix excluding every Vendor Fix of a product",
-			args:     "./testdata/fixtures-hotpatch-all-excluded",
-			hasError: true,
+			name:          "overrideExcludeVendorFix leaving only an unconvertible fix",
+			args:          "./testdata/fixtures-hotpatch-all-excluded",
+			hasError:      true,
+			errorContains: "actual: all excluded",
 		},
 		{
 			name:     "hotpatch product with a Vendor Fix without FixedBuild",
@@ -2897,7 +2899,9 @@ func TestExtract(t *testing.T) {
 			case err == nil && tt.hasError:
 				t.Error("expected error has not occurred")
 			case err != nil && tt.hasError:
-				// error was expected and occurred, test passed
+				if tt.errorContains != "" && !strings.Contains(err.Error(), tt.errorContains) {
+					t.Errorf("Extract() error = %v, want error containing %q", err, tt.errorContains)
+				}
 				return
 			default:
 				if err := utiltest.Diff(tt.golden, dir); err != nil {
