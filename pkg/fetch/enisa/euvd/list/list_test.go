@@ -84,7 +84,8 @@ func TestFetch(t *testing.T) {
 // concurrency-th page. Paging has to request every page exactly once: one
 // requested twice is another one never requested, and its items never
 // written. Catching up then asks for page 0 once more, and stops there, as
-// nothing changed.
+// nothing changed: its first entry is as paging wrote it, and the second has
+// another dateUpdated, so it is below the entries tied with the first.
 //
 // A few pages are enough. A page going astray needs two goroutines to build
 // their URL at the same instant, which this many pages rarely does, but the
@@ -109,12 +110,12 @@ func TestFetch_concurrent(t *testing.T) {
 			mu.Unlock()
 
 			if p >= pages {
-				if _, err := fmt.Fprintf(w, `{"items":[],"total":%d}`, pages); err != nil {
+				if _, err := fmt.Fprintf(w, `{"items":[],"total":%d}`, 2*pages); err != nil {
 					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 				}
 				return
 			}
-			if _, err := fmt.Fprintf(w, `{"items":[{"id":"EUVD-2025-%d"}],"total":%d}`, 100000+p, pages); err != nil {
+			if _, err := fmt.Fprintf(w, `{"items":[{"id":"EUVD-2025-%[1]d","dateUpdated":"%[1]d"},{"id":"EUVD-2025-%[2]d","dateUpdated":"%[2]d"}],"total":%[3]d}`, 100000+2*p, 100000+2*p+1, 2*pages); err != nil {
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			}
 		default:
@@ -137,8 +138,10 @@ func TestFetch_concurrent(t *testing.T) {
 		if requested[p] != want {
 			t.Errorf("page %d: requested %d times, want %d", p, requested[p], want)
 		}
-		if _, err := os.Stat(filepath.Join(dir, "2025", fmt.Sprintf("EUVD-2025-%d.json", 100000+p))); err != nil {
-			t.Errorf("page %d: item not written: %v", p, err)
+		for _, i := range []int{2 * p, 2*p + 1} {
+			if _, err := os.Stat(filepath.Join(dir, "2025", fmt.Sprintf("EUVD-2025-%d.json", 100000+i))); err != nil {
+				t.Errorf("page %d: item not written: %v", p, err)
+			}
 		}
 	}
 }
@@ -152,6 +155,10 @@ func TestFetch_shift(t *testing.T) {
 	// ones after them catch up.
 	const n = 350
 	id := func(i int) string { return fmt.Sprintf("EUVD-2025-%d", 100000+i) }
+
+	// The warning a fetch logs when the total falls: an entry deleted may
+	// hide another missing from the count.
+	const fell = "EUVD List entries may be missing: a page reported a lower total"
 
 	tests := []struct {
 		name       string
@@ -187,15 +194,15 @@ func TestFetch_shift(t *testing.T) {
 			},
 		},
 		{
-			name: "deleted on a page not fetched yet",
 			// Nothing crosses onto a page fetched already, but the fetch
 			// cannot tell, so it warns all the same.
+			name: "deleted on a page not fetched yet",
 			change: func(u *upstream, served int) {
 				if served == 1 {
 					u.remove(id(250))
 				}
 			},
-			warn: "EUVD List shrank while paging",
+			warn: fell,
 		},
 		{
 			// The entry first on the next page crosses onto the one fetched,
@@ -207,12 +214,12 @@ func TestFetch_shift(t *testing.T) {
 					u.remove(id(50))
 				}
 			},
-			warn:       "EUVD List shrank while paging",
+			warn:       fell,
 			incomplete: true,
 		},
 		{
-			// The total rises before it falls: the shrinking shows against
-			// the highest total before it, not against the first.
+			// The total rises before it falls: the fall shows against the
+			// highest total before it, not against the first.
 			name: "published, then deleted on a page fetched already",
 			change: func(u *upstream, served int) {
 				switch served {
@@ -222,11 +229,44 @@ func TestFetch_shift(t *testing.T) {
 					u.remove(id(50))
 				}
 			},
-			warn:       "EUVD List shrank while paging",
+			warn:       fell,
 			incomplete: true,
 		},
 		{
-			// Catching up takes two pages, and the list shifts down between
+			// Paging fetches an entry updated before it, and one it fetched
+			// earlier is updated after, in the same second: the list orders
+			// entries tied on dateUpdated by ID descending, so that one
+			// comes below the first, here first on the page after it when
+			// catching up. Catching up reads on through the entries tied
+			// with the first entry as paging wrote it.
+			name: "tied with an entry paging fetched",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 1:
+					// Updated before paging fetches page 1, and carried down
+					// onto it by the 150 updated after it.
+					u.update(id(300))
+					for i := 100; i < 250; i++ {
+						u.update(id(i))
+					}
+				case 2:
+					// The ones paging fetched above it on page 1 updated
+					// again, and one it fetched on page 0 tied with it.
+					for i := 100; i < 150; i++ {
+						u.update(id(i))
+					}
+					u.tie(id(50), id(300))
+				case 5:
+					// Enough updated after paging to carry the two down to
+					// either side of the boundary between pages 1 and 2.
+					for i := 301; i < n; i++ {
+						u.update(id(i))
+					}
+				}
+			},
+		},
+		{
+			// Catching up reads two pages, and the list shifts down between
 			// them: what was last on the first is first on the second.
 			name: "updated while catching up",
 			change: func(u *upstream, served int) {
@@ -241,10 +281,54 @@ func TestFetch_shift(t *testing.T) {
 			},
 		},
 		{
-			// Catching up takes three pages, and the list shifts up between
-			// the second and the third: what was first on the third is last
-			// on the second, and missed. The next catch-up reads past the
-			// entries the first wrote, to the first one as paging wrote it.
+			// Catching up reads four pages, and the entry first on the first
+			// is updated again between them, staying first: page 0 read
+			// again shows it.
+			name: "updated at the top while catching up",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 4:
+					for i := range 300 {
+						u.update(id(i))
+					}
+				case 7:
+					u.update(u.entries[0].ID)
+				}
+			},
+		},
+		{
+			// Between the first two pages a catch-up reads, an entry on the
+			// first is deleted and another published, and then the rest of
+			// the first page and the entry first on the second are updated.
+			// That entry crosses onto the first page, but what crosses onto
+			// the second is the one published, which it never read, so no
+			// entry comes twice, and the total holds. Page 0 read again
+			// shows the list changed.
+			name: "updated past one published while catching up",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 4:
+					for i := range 300 {
+						u.update(id(i))
+					}
+				case 6:
+					u.remove(id(250))
+					u.publish("EUVD-2025-200000")
+					for _, e := range slices.Clone(u.entries[1:100]) {
+						u.update(e.ID)
+					}
+					u.update(id(199))
+				}
+			},
+		},
+		{
+			// Catching up reads four pages, and an entry on the second is
+			// deleted between the second and the third: what was first on
+			// the third is last on the second, and missed. Page 0 reads the
+			// same again, but the total fell. The next catch-up reads past
+			// the entries the first wrote, to the first one as paging wrote
+			// it. The fetch warns, as the total fell, though nothing is
+			// missing.
 			name: "deleted while catching up",
 			change: func(u *upstream, served int) {
 				switch served {
@@ -253,14 +337,15 @@ func TestFetch_shift(t *testing.T) {
 						u.update(id(i))
 					}
 				case 7:
-					u.remove(u.entries[0].ID)
+					u.remove(u.entries[150].ID)
 				}
 			},
+			warn: fell,
 		},
 		{
-			// As above, and before the next catch-up 101 entries are
-			// published, carrying the one missed below all three pages the
-			// first catch-up read.
+			// As above, and once the first catch-up is done, 101 entries
+			// are published, carrying the one it missed below the ones it
+			// wrote.
 			name: "deleted while catching up, then carried down",
 			change: func(u *upstream, served int) {
 				switch served {
@@ -269,13 +354,14 @@ func TestFetch_shift(t *testing.T) {
 						u.update(id(i))
 					}
 				case 7:
-					u.remove(u.entries[0].ID)
-				case 8:
+					u.remove(u.entries[150].ID)
+				case 10:
 					for i := range 101 {
 						u.publish(fmt.Sprintf("EUVD-2025-%d", 200000+i))
 					}
 				}
 			},
+			warn: fell,
 		},
 		{
 			name: "keeps changing while catching up",
@@ -317,12 +403,28 @@ func TestFetch_shift(t *testing.T) {
 			warn:       "EUVD List entries are missing",
 			incomplete: true,
 		},
+		{
+			// As above, but an entry written is deleted after paging: the
+			// count comes out right, as the deleted one makes up for the one
+			// missing, but the total fell.
+			name: "shifted onto a page fetched already, then deleted",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 2:
+					u.move(id(250), 150)
+				case 5:
+					u.remove(id(10))
+				}
+			},
+			warn:       fell,
+			incomplete: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			u := &upstream{sent: make(map[string]list.Item), removed: make(map[string]list.Item), change: tt.change}
 			for i := range n {
-				u.entries = append(u.entries, list.Item{ID: id(i), DateUpdated: "initial"})
+				u.entries = append(u.entries, list.Item{ID: id(i), DateUpdated: fmt.Sprintf("initial %d", i)})
 			}
 			ts := httptest.NewTestServer(t, u)
 
@@ -450,4 +552,16 @@ func (u *upstream) move(id string, to int) {
 	i := u.index(id)
 	e := u.entries[i]
 	u.entries = slices.Insert(slices.Delete(u.entries, i, i+1), to, e)
+}
+
+// tie gives an entry the dateUpdated of another with a higher ID, and puts it
+// right below that one, as the list orders entries tied on dateUpdated by ID
+// descending.
+func (u *upstream) tie(id, with string) {
+	i := u.index(id)
+	e := u.entries[i]
+	u.entries = slices.Delete(u.entries, i, i+1)
+	j := u.index(with)
+	e.DateUpdated = u.entries[j].DateUpdated
+	u.entries = slices.Insert(u.entries, j+1, e)
 }
