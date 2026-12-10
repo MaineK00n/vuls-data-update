@@ -143,7 +143,13 @@ func Fetch(opts ...Option) error {
 	}
 
 	slog.Info("Fetch Debian Security Tracker Salsa repository")
-	resp, err := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient)).Get(options.dataURL)
+	// A response cut off partway through its body, as by an HTTP/2 stream
+	// error or a connection reset, would fail the fetch where the archive is
+	// read, out of reach of the retries. The archive is written whole to a
+	// temporary file first, which has such a cut retried like a request that
+	// got no response. Nor is the connection then left waiting while the
+	// sources are fetched from within the loop over the archive.
+	resp, err := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(options.httpClient))).Get(options.dataURL)
 	if err != nil {
 		return errors.Wrap(err, "fetch salsa repository")
 	}
@@ -811,7 +817,10 @@ func (opts *options) fetchSource(codename string, archived bool) (map[string]map
 		backportURL = opts.mirror.ArchiveBackport
 	}
 
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(opts.retry), utilhttp.WithClientHTTPClient(opts.httpClient))
+	// Every body here is a Release or a Sources index, small enough to be read
+	// whole first, which has one cut off partway retried like a request that
+	// got no response.
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(opts.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(opts.httpClient)))
 
 	slog.Info("Fetch Debian stable", slog.String("codename", codename))
 	sections, err := fetchRelease(client, fmt.Sprintf("%s/dists/%s/Release", stableURL, codename))
@@ -907,8 +916,14 @@ func parseRelease(rd io.Reader) ([]string, error) {
 }
 
 func fetchSource(c *utilhttp.Client, sourceURL string) (map[string]textproto.MIMEHeader, error) {
+	// An index that fails to download, as one cut off partway on every
+	// attempt, is logged and the next compression tried, as for one not
+	// found. If none is found, the fetch fails with the last such error,
+	// rather than as if there were no index at all.
+	var lastErr error
 	for _, compress := range []string{"gz", "xz", "bz2"} {
-		resp, err := c.Get(fmt.Sprintf("%s.%s", sourceURL, compress))
+		u := fmt.Sprintf("%s.%s", sourceURL, compress)
+		resp, err := c.Get(u)
 		if err == nil {
 			if resp.StatusCode != http.StatusOK {
 				_, _ = io.Copy(io.Discard, resp.Body)
@@ -955,8 +970,13 @@ func fetchSource(c *utilhttp.Client, sourceURL string) (map[string]textproto.MIM
 				}
 			}()
 		}
+		slog.Warn("fetch error", slog.String("url", u), slog.Any("err", err))
+		lastErr = err
 	}
 
+	if lastErr != nil {
+		return nil, errors.Wrapf(lastErr, "get %s.(gz|xz|bz2)", sourceURL)
+	}
 	return nil, errors.Errorf("%s.(gz|xz|bz2) not found", sourceURL)
 }
 

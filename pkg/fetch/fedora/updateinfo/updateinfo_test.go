@@ -1,10 +1,14 @@
 package updateinfo_test
 
 import (
+	"cmp"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/fedora/updateinfo"
@@ -16,27 +20,57 @@ func TestFetch(t *testing.T) {
 		opts []updateinfo.Option
 	}
 	tests := []struct {
-		name     string
-		args     args
+		name string
+		args args
+		// fixture names the fixture tree, where a case reads what another
+		// does.
+		fixture string
+		// cut has the first updateinfo asked for cut off halfway.
+		cut      bool
 		hasError bool
 	}{
 		{
 			name: "happy",
 		},
+		{
+			// The first updateinfo asked for is cut off partway, as by a
+			// dropped connection. It is asked for again, and the fetch comes
+			// out as if it had not been cut.
+			name:    "cut-body",
+			fixture: "happy",
+			cut:     true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			var cut atomic.Bool
 			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				rel, ok := strings.CutPrefix(r.URL.Path, "/pub/")
 				if !ok {
 					http.NotFound(w, r)
 					return
 				}
-				http.ServeFile(w, r, filepath.Join("testdata", "fixtures", tt.name, rel))
+				p := filepath.Join("testdata", "fixtures", cmp.Or(tt.fixture, tt.name), rel)
+				if tt.cut && strings.Contains(r.URL.Path, "updateinfo.xml") && cut.CompareAndSwap(false, true) {
+					bs, err := os.ReadFile(p)
+					if err != nil {
+						http.Error(w, err.Error(), http.StatusInternalServerError)
+						return
+					}
+					// Half of the updateinfo, and then the connection is gone.
+					w.Header().Set("Content-Length", strconv.Itoa(len(bs)))
+					_, _ = w.Write(bs[:len(bs)/2])
+					_ = http.NewResponseController(w).Flush()
+					panic(http.ErrAbortHandler)
+				}
+				http.ServeFile(w, r, p)
 			}))
 			dir := t.TempDir()
 			opts := append([]updateinfo.Option{updateinfo.WithHTTPClient(ts.Client()), updateinfo.WithDir(dir), updateinfo.WithWait(0)}, tt.args.opts...)
 			err := updateinfo.Fetch(opts...)
+			if tt.cut && !cut.Load() {
+				t.Error("no updateinfo was cut off")
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)

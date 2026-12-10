@@ -1,6 +1,7 @@
 package vex_test
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -14,6 +15,8 @@ func TestFetch(t *testing.T) {
 	tests := []struct {
 		name     string
 		testdata string
+		// cut has the body of the first response fail partway.
+		cut      bool
 		hasError bool
 	}{
 		{
@@ -27,6 +30,14 @@ func TestFetch(t *testing.T) {
 			testdata: "testdata/fixtures/vex-all-cut-before-index.tar.xz",
 			hasError: true,
 		},
+		{
+			// The archive is cut off partway, as by an HTTP/2 stream error. It
+			// is asked for again, and the fetch comes out as if it had not
+			// been cut.
+			name:     "body cut off partway",
+			testdata: "testdata/fixtures/vex-all.tar.xz",
+			cut:      true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -35,8 +46,17 @@ func TestFetch(t *testing.T) {
 				http.ServeFile(w, r, tt.testdata)
 			}))
 
+			hc, retry := ts.Client(), 0
+			var cut *utiltest.CutBody
+			if tt.cut {
+				cut = &utiltest.CutBody{Next: hc.Transport, After: 16, Err: errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer")}
+				hc, retry = &http.Client{Transport: cut}, 1
+			}
 			dir := t.TempDir()
-			err := vex.Fetch(vex.WithHTTPClient(ts.Client()), vex.WithDir(dir), vex.WithRetry(0))
+			err := vex.Fetch(vex.WithHTTPClient(hc), vex.WithDir(dir), vex.WithRetry(retry))
+			if cut != nil && !cut.Cut() {
+				t.Error("no response was cut off")
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)
