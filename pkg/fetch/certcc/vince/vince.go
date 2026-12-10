@@ -221,20 +221,42 @@ func (o options) list(client *utilhttp.Client) (map[string]VUReport, error) {
 	return reports, nil
 }
 
-// part is a per-note endpoint, and the member of VulnerabilityNote it fills.
+// part is a per-note endpoint, the member of VulnerabilityNote it fills, and
+// the check of what it filled.
 type part struct {
 	path   string
 	decode func(bs []byte, n *VulnerabilityNote) error
+	// check checks that each record decode filled is of the note asked for,
+	// which the record names by its idnumber: one of another note would be
+	// written into this one. It is nil for /{id}/vendors/vuls/, whose records
+	// name no note and are tied to the note by its vuls when it is extracted.
+	check func(n VulnerabilityNote) error
 }
 
 var (
 	vuls = part{
 		path:   "vuls/",
 		decode: func(bs []byte, n *VulnerabilityNote) error { return json.Unmarshal(bs, &n.Vuls) },
+		check: func(n VulnerabilityNote) error {
+			for _, v := range n.Vuls {
+				if v.Note != n.Note.IDNumber {
+					return errors.Errorf("unexpected note of a vul. expected: %q, actual: %q", n.Note.IDNumber, v.Note)
+				}
+			}
+			return nil
+		},
 	}
 	vendors = part{
 		path:   "vendors/",
 		decode: func(bs []byte, n *VulnerabilityNote) error { return json.Unmarshal(bs, &n.Vendors) },
+		check: func(n VulnerabilityNote) error {
+			for _, v := range n.Vendors {
+				if v.Note != n.Note.IDNumber {
+					return errors.Errorf("unexpected note of a vendor. expected: %q, actual: %q", n.Note.IDNumber, v.Note)
+				}
+			}
+			return nil
+		},
 	}
 	vendorVuls = part{
 		path:   "vendors/vuls/",
@@ -243,6 +265,14 @@ var (
 	vendorRecords = part{
 		path:   "vendors/",
 		decode: func(bs []byte, n *VulnerabilityNote) error { return json.Unmarshal(bs, &n.VendorRecords) },
+		check: func(n VulnerabilityNote) error {
+			for _, r := range n.VendorRecords {
+				if r.IDNumber != n.Note.IDNumber {
+					return errors.Errorf("unexpected idnumber of a vendor record. expected: %q, actual: %q", n.Note.IDNumber, r.IDNumber)
+				}
+			}
+			return nil
+		},
 	}
 )
 
@@ -324,10 +354,12 @@ func (o options) complete(client *utilhttp.Client, reports map[string]VUReport) 
 			if err := req.part.decode(bs, &p.note); err != nil {
 				return VulnerabilityNote{}, false, errors.Wrap(err, "decode")
 			}
-			// Checked as each part arrives, so that a failure names the part
-			// at fault.
-			if err := checkNote(p.note); err != nil {
-				return VulnerabilityNote{}, false, errors.Wrap(err, "check note")
+			// Only what this part filled is checked, so that a failure names
+			// the part at fault, and the parts after it do not fail on it too.
+			if req.part.check != nil {
+				if err := req.part.check(p.note); err != nil {
+					return VulnerabilityNote{}, false, errors.Wrap(err, "check note")
+				}
 			}
 			p.left--
 			if p.left > 0 {
@@ -437,30 +469,6 @@ func checkID(r VUReport) error {
 	}
 	if want := fmt.Sprintf("VU#%s", r.IDNumber); r.VUID != want {
 		return errors.Errorf("unexpected vuid. expected: %q, actual: %q", want, r.VUID)
-	}
-	return nil
-}
-
-// checkNote checks that the records the per-note endpoints answered with are of
-// the note they were asked for, which each of them names by its idnumber: one
-// of another note would be written into this one. The records of
-// /{id}/vendors/vuls/ name no note, and are tied to the note by its vuls when
-// it is extracted.
-func checkNote(n VulnerabilityNote) error {
-	for _, v := range n.Vuls {
-		if v.Note != n.Note.IDNumber {
-			return errors.Errorf("unexpected note of a vul. expected: %q, actual: %q", n.Note.IDNumber, v.Note)
-		}
-	}
-	for _, v := range n.Vendors {
-		if v.Note != n.Note.IDNumber {
-			return errors.Errorf("unexpected note of a vendor. expected: %q, actual: %q", n.Note.IDNumber, v.Note)
-		}
-	}
-	for _, r := range n.VendorRecords {
-		if r.IDNumber != n.Note.IDNumber {
-			return errors.Errorf("unexpected idnumber of a vendor record. expected: %q, actual: %q", n.Note.IDNumber, r.IDNumber)
-		}
 	}
 	return nil
 }
