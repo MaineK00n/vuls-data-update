@@ -211,6 +211,21 @@ func TestFetch_shift(t *testing.T) {
 			incomplete: true,
 		},
 		{
+			// The total rises before it falls: the shrinking shows against
+			// the highest total before it, not against the first.
+			name: "published, then deleted on a page fetched already",
+			change: func(u *upstream, served int) {
+				switch served {
+				case 1:
+					u.publish("EUVD-2025-200000")
+				case 2:
+					u.remove(id(50))
+				}
+			},
+			warn:       "EUVD List shrank while paging",
+			incomplete: true,
+		},
+		{
 			// Catching up takes two pages, and the list shifts down between
 			// them: what was last on the first is first on the second.
 			name: "updated while catching up",
