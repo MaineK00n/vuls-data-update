@@ -1,0 +1,16 @@
+{
+	"id": "oval:com.example:var:16",
+	"version": "1",
+	"datatype": "int",
+	"comment": "one function",
+	"deprecated": "false",
+	"count": {
+		"components": [
+			{
+				"literal_component": {
+					"text": "a"
+				}
+			}
+		]
+	}
+}

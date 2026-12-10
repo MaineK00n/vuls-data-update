@@ -1,0 +1,66 @@
+{
+	"id": "oval:com.example:def:1",
+	"version": "2",
+	"class": "patch",
+	"deprecated": "false",
+	"metadata": {
+		"title": "EXSA-2025:0001: example security update (Important)",
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Example Linux 9"
+				],
+				"product": [
+					"example"
+				]
+			}
+		],
+		"reference": [
+			{
+				"source": "CVE",
+				"ref_id": "CVE-2025-0001",
+				"ref_url": "https://example.com/CVE-2025-0001"
+			}
+		],
+		"description": "An example."
+	},
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"criteria": {
+		"applicability_check": "true",
+		"operator": "AND",
+		"negate": "false",
+		"comment": "Example Linux 9 is installed",
+		"criterias": [
+			{
+				"operator": "OR",
+				"criterions": [
+					{
+						"test_ref": "oval:com.example:tst:2",
+						"comment": "example is earlier than 0:1.0-2"
+					}
+				]
+			}
+		],
+		"criterions": [
+			{
+				"applicability_check": "true",
+				"test_ref": "oval:com.example:tst:1",
+				"negate": "false",
+				"comment": "example is installed"
+			}
+		],
+		"extend_definitions": [
+			{
+				"applicability_check": "true",
+				"definition_ref": "oval:com.example:def:2",
+				"negate": "false",
+				"comment": "Example Linux 9 is installed"
+			}
+		]
+	}
+}

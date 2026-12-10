@@ -850,9 +850,12 @@ func (e extractor) walkCriterions(ca criteriaTypes.Criteria, name, stream string
 				return criteriaTypes.Criteria{}, errors.Wrapf(err, "read %s", filepath.Join("objects", "rpminfo_object", t1.Object.ObjectRef))
 			}
 
+			if len(t1.State) != 1 {
+				return criteriaTypes.Criteria{}, errors.Errorf("unexpected number of states. test: %s, expected: %d, actual: %d", t1.ID, 1, len(t1.State))
+			}
 			var s v2.RpminfoState
-			if err := e.read(name, stream, "states", "rpminfo_state", t1.State.StateRef, &s); err != nil {
-				return criteriaTypes.Criteria{}, errors.Wrapf(err, "read %s", filepath.Join("states", "rpminfo_state", t1.State.StateRef))
+			if err := e.read(name, stream, "states", "rpminfo_state", t1.State[0].StateRef, &s); err != nil {
+				return criteriaTypes.Criteria{}, errors.Wrapf(err, "read %s", filepath.Join("states", "rpminfo_state", t1.State[0].StateRef))
 			}
 
 			if s.Evr == nil {
@@ -868,7 +871,7 @@ func (e extractor) walkCriterions(ca criteriaTypes.Criteria, name, stream string
 						Package: packageTypes.Package{
 							Type: packageTypes.PackageTypeBinary,
 							Binary: &vcBinaryPackageTypes.Package{
-								Name: o.Name,
+								Name: o.Name.Text,
 								Architectures: func() []string {
 									if s.Arch == nil {
 										return nil
@@ -893,9 +896,12 @@ func (e extractor) walkCriterions(ca criteriaTypes.Criteria, name, stream string
 				return criteriaTypes.Criteria{}, errors.Wrapf(err, "read %s", filepath.Join("objects", "rpminfo_object", t1.Object.ObjectRef))
 			}
 
+			if len(t1.State) != 1 {
+				return criteriaTypes.Criteria{}, errors.Errorf("unexpected number of states. test: %s, expected: %d, actual: %d", t1.ID, 1, len(t1.State))
+			}
 			var s v2.RpminfoState
-			if err := e.read(name, stream, "states", "rpminfo_state", t1.State.StateRef, &s); err != nil {
-				return criteriaTypes.Criteria{}, errors.Wrapf(err, "read %s", filepath.Join("states", "rpminfo_state", t1.State.StateRef))
+			if err := e.read(name, stream, "states", "rpminfo_state", t1.State[0].StateRef, &s); err != nil {
+				return criteriaTypes.Criteria{}, errors.Wrapf(err, "read %s", filepath.Join("states", "rpminfo_state", t1.State[0].StateRef))
 			}
 
 			if s.Evr == nil {
@@ -910,7 +916,7 @@ func (e extractor) walkCriterions(ca criteriaTypes.Criteria, name, stream string
 						Package: packageTypes.Package{
 							Type: packageTypes.PackageTypeBinary,
 							Binary: &vcBinaryPackageTypes.Package{
-								Name: o.Name,
+								Name: o.Name.Text,
 								Architectures: func() []string {
 									if s.Arch == nil {
 										return nil
@@ -942,7 +948,7 @@ func (e extractor) walkCriterions(ca criteriaTypes.Criteria, name, stream string
 					Package: packageTypes.Package{
 						Type: packageTypes.PackageTypeBinary,
 						Binary: &vcBinaryPackageTypes.Package{
-							Name: o.Name,
+							Name: o.Name.Text,
 						},
 					},
 				},
@@ -959,7 +965,7 @@ func (e extractor) walkCriterions(ca criteriaTypes.Criteria, name, stream string
 				NoneExist: &necTypes.Criterion{
 					Type: necTypes.PackageTypeBinary,
 					Binary: &necBinaryPackageTypes.Package{
-						Name: o.Name,
+						Name: o.Name.Text,
 					},
 				},
 			})
@@ -1026,9 +1032,15 @@ func (e extractor) walkCriterions(ca criteriaTypes.Criteria, name, stream string
 			}
 			module := strings.ReplaceAll(remaining, `\`, "")
 
+			if len(t3.State) != 1 {
+				return criteriaTypes.Criteria{}, errors.Errorf("unexpected number of states. test: %s, expected: %d, actual: %d", t3.ID, 1, len(t3.State))
+			}
 			var s v2.Textfilecontent54State
-			if err := e.read(name, stream, "states", "textfilecontent54_state", t3.State.StateRef, &s); err != nil {
-				return criteriaTypes.Criteria{}, errors.Wrapf(err, "read %s", filepath.Join("states", "textfilecontent54_state", t3.State.StateRef))
+			if err := e.read(name, stream, "states", "textfilecontent54_state", t3.State[0].StateRef, &s); err != nil {
+				return criteriaTypes.Criteria{}, errors.Wrapf(err, "read %s", filepath.Join("states", "textfilecontent54_state", t3.State[0].StateRef))
+			}
+			if s.Text == nil {
+				return criteriaTypes.Criteria{}, errors.Errorf("text is empty. ref: %s", t3.State[0].StateRef)
 			}
 
 			// <ind-def:text operation="pattern match">\nstream\s*=\s*3.0\b[\w\W]*\nstate\s*=\s*(enabled|1|true)|\nstate\s*=\s*(enabled|1|true)[\w\W]*\nstream\s*=\s*3.0\b</ind-def:text>

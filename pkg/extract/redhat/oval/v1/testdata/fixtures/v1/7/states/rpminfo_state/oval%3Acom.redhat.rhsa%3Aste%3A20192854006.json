@@ -1,6 +1,6 @@
 {
 	"id": "oval:com.redhat.rhsa:ste:20192854006",
-	"version": "640",
+	"attr_version": "640",
 	"arch": {
 		"text": "ppc64le|x86_64",
 		"datatype": "string",

@@ -1,0 +1,8 @@
+{
+	"id": "oval:com.example:tst:1",
+	"version": "1",
+	"check": "at least one",
+	"object": {
+		"object_ref": "oval:com.example:obj:1"
+	}
+}

@@ -1,10 +1,9 @@
 {
-	"check": "at least one",
-	"comment": "zlib-static is installed",
 	"id": "oval:com.redhat.cve:tst:202237434007",
 	"version": "636",
+	"check": "at least one",
+	"comment": "zlib-static is installed",
 	"object": {
 		"object_ref": "oval:com.redhat.cve:obj:202237434004"
-	},
-	"state": {}
+	}
 }

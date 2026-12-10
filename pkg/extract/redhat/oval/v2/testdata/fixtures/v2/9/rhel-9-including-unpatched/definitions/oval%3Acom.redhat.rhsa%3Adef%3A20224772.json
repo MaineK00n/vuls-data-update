@@ -4,49 +4,72 @@
 	"class": "patch",
 	"metadata": {
 		"title": "RHSA-2022:4772: thunderbird security update (Critical)",
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Red Hat Enterprise Linux 9"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "RHSA",
 				"ref_id": "RHSA-2022:4772",
-				"ref_url": "https://access.redhat.com/errata/RHSA-2022:4772",
-				"source": "RHSA"
+				"ref_url": "https://access.redhat.com/errata/RHSA-2022:4772"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-1529",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-1529",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-1529"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-1802",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-1802",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-1802"
 			}
 		],
 		"description": "Mozilla Thunderbird is a standalone mail and newsgroup client.\n\nThis update upgrades Thunderbird to version 91.9.1.\n\nSecurity Fix(es):\n\n* Mozilla: Untrusted input used in JavaScript object indexing, leading to prototype pollution (CVE-2022-1529)\n\n* Mozilla: Prototype pollution in Top-Level Await implementation (CVE-2022-1802)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
 		"advisory": {
 			"from": "secalert@redhat.com",
 			"severity": "Critical",
+			"rights": "Copyright 2022 Red Hat, Inc.",
+			"issued": {
+				"date": "2022-05-27"
+			},
 			"updated": {
 				"date": "2022-05-27"
 			},
 			"cve": [
 				{
 					"text": "CVE-2022-1529",
-					"cvss3": "8.8/CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
-					"cwe": "CWE-843",
 					"href": "https://access.redhat.com/security/cve/CVE-2022-1529",
+					"public": "20220520",
 					"impact": "critical",
-					"public": "20220520"
+					"cwe": "CWE-843",
+					"cvss3": "8.8/CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				},
 				{
 					"text": "CVE-2022-1802",
-					"cvss3": "8.8/CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
-					"cwe": "CWE-843",
 					"href": "https://access.redhat.com/security/cve/CVE-2022-1802",
+					"public": "20220520",
 					"impact": "critical",
-					"public": "20220520"
+					"cwe": "CWE-843",
+					"cvss3": "8.8/CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				}
 			],
-			"affected": {},
+			"bugzilla": [
+				{
+					"text": "CVE-2022-1802 Mozilla: Prototype pollution in Top-Level Await implementation",
+					"href": "https://bugzilla.redhat.com/2089217",
+					"id": "2089217"
+				},
+				{
+					"text": "CVE-2022-1529 Mozilla: Untrusted input used in JavaScript object indexing, leading to prototype pollution",
+					"href": "https://bugzilla.redhat.com/2089218",
+					"id": "2089218"
+				}
+			],
 			"affected_cpe_list": {
 				"cpe": [
 					"cpe:/a:redhat:enterprise_linux:9",
@@ -62,29 +85,7 @@
 					"cpe:/o:redhat:enterprise_linux:9",
 					"cpe:/o:redhat:enterprise_linux:9::baseos"
 				]
-			},
-			"rights": "Copyright 2022 Red Hat, Inc.",
-			"issued": {
-				"date": "2022-05-27"
-			},
-			"bugzilla": [
-				{
-					"text": "CVE-2022-1802 Mozilla: Prototype pollution in Top-Level Await implementation",
-					"href": "https://bugzilla.redhat.com/2089217",
-					"id": "2089217"
-				},
-				{
-					"text": "CVE-2022-1529 Mozilla: Untrusted input used in JavaScript object indexing, leading to prototype pollution",
-					"href": "https://bugzilla.redhat.com/2089218",
-					"id": "2089218"
-				}
-			]
-		},
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Red Hat Enterprise Linux 9"
-			]
+			}
 		}
 	},
 	"criteria": {

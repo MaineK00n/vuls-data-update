@@ -4,12 +4,14 @@
 	"class": "patch",
 	"metadata": {
 		"title": "\nOLAMSA-2025-0002: OLAM 2.2 security update (IMPORTANT)\n",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Oracle Linux 8"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Oracle Linux 8"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "olamsa",
@@ -63,44 +65,44 @@
 				{
 					"text": "CVE-2024-26130",
 					"href": "https://linux.oracle.com/cve/CVE-2024-26130.html",
-					"cvss3": "7.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-					"public": "20240221"
+					"public": "20240221",
+					"cvss3": "7.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
 				},
 				{
 					"text": "CVE-2023-49083",
 					"href": "https://linux.oracle.com/cve/CVE-2023-49083.html",
-					"cvss3": "7.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-					"public": "20231129"
+					"public": "20231129",
+					"cvss3": "7.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
 				},
 				{
 					"text": "CVE-2024-6345",
 					"href": "https://linux.oracle.com/cve/CVE-2024-6345.html",
-					"cvss3": "8.8/CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
-					"public": "20240715"
+					"public": "20240715",
+					"cvss3": "8.8/CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				},
 				{
 					"text": "CVE-2024-4340",
 					"href": "https://linux.oracle.com/cve/CVE-2024-4340.html",
-					"cvss3": "7.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-					"public": "20240430"
+					"public": "20240430",
+					"cvss3": "7.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
 				},
 				{
 					"text": "CVE-2024-5620",
 					"href": "https://linux.oracle.com/cve/CVE-2024-5620.html",
-					"cvss3": "6.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
-					"public": "20240718"
+					"public": "20240718",
+					"cvss3": "6.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N"
 				},
 				{
 					"text": "CVE-2024-53899",
 					"href": "https://linux.oracle.com/cve/CVE-2024-53899.html",
-					"cvss3": "7.8/CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
-					"public": "20241124"
+					"public": "20241124",
+					"cvss3": "7.8/CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				},
 				{
 					"text": "CVE-2024-53908",
 					"href": "https://linux.oracle.com/cve/CVE-2024-53908.html",
-					"cvss3": "9.8/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
-					"public": "20241206"
+					"public": "20241206",
+					"cvss3": "9.8/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
 				}
 			],
 			"affected_cpe_list": {

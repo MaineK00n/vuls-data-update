@@ -1,0 +1,22 @@
+{
+	"id": "oval:com.example:var:7",
+	"version": "1",
+	"datatype": "int",
+	"comment": "one function",
+	"deprecated": "false",
+	"arithmetic": {
+		"arithmetic_operation": "multiply",
+		"components": [
+			{
+				"literal_component": {
+					"text": "1"
+				}
+			},
+			{
+				"literal_component": {
+					"text": "2"
+				}
+			}
+		]
+	}
+}

@@ -7,7 +7,9 @@
 	"object": {
 		"object_ref": "oval:com.ubuntu.jammy:obj:200224390000040"
 	},
-	"state": {
-		"state_ref": "oval:com.ubuntu.jammy:ste:200224390000040"
-	}
+	"state": [
+		{
+			"state_ref": "oval:com.ubuntu.jammy:ste:200224390000040"
+		}
+	]
 }

@@ -4,12 +4,14 @@
 	"class": "patch",
 	"metadata": {
 		"title": "\nOVMSA-2025-0001: Unbreakable Enterprise kernel security update (IMPORTANT)\n",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Oracle Linux 6"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Oracle Linux 6"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "ovmsa",
@@ -33,8 +35,8 @@
 				{
 					"text": "CVE-2024-26840",
 					"href": "https://linux.oracle.com/cve/CVE-2024-26840.html",
-					"cvss3": "5.5/CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
-					"public": "20240417"
+					"public": "20240417",
+					"cvss3": "5.5/CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"
 				}
 			],
 			"affected_cpe_list": {

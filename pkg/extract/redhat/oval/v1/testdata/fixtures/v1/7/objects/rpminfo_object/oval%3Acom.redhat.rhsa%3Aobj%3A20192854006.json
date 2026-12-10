@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhsa:obj:20192854006",
 	"version": "640",
-	"name": "kpatch-patch-3_10_0-1062"
+	"name": {
+		"text": "kpatch-patch-3_10_0-1062"
+	}
 }

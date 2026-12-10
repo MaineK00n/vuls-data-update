@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268027",
 	"version": "635",
-	"name": "softhsm-devel"
+	"name": {
+		"text": "softhsm-devel"
+	}
 }

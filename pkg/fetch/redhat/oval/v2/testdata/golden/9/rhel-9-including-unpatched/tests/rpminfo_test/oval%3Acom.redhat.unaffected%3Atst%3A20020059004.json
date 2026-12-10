@@ -1,9 +1,9 @@
 {
-	"check": "at least one",
-	"comment": "zlib-debugsource is not installed",
 	"id": "oval:com.redhat.unaffected:tst:20020059004",
 	"version": "635",
 	"check_existence": "none_exist",
+	"check": "at least one",
+	"comment": "zlib-debugsource is not installed",
 	"object": {
 		"object_ref": "oval:com.redhat.cve:obj:202237434006"
 	}

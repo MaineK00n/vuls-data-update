@@ -6,6 +6,5 @@
 	"comment": "Does the 'gcc-mingw-w64' package exist?",
 	"object": {
 		"object_ref": "oval:com.ubuntu.jammy:obj:200224390000020"
-	},
-	"state": {}
+	}
 }

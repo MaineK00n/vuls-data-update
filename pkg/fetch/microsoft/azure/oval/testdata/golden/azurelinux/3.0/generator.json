@@ -1,0 +1,11 @@
+{
+	"product_name": "Azure Linux OVAL Definition Generator",
+	"product_version": "19",
+	"schema_version": [
+		{
+			"text": "5.11"
+		}
+	],
+	"timestamp": "2025-03-31T12:04:28.968886367Z",
+	"content_version": "1743422668"
+}

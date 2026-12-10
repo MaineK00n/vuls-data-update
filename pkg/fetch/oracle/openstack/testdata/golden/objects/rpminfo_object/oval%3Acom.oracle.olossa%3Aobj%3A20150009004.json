@@ -1,6 +1,7 @@
 {
-	"xmlns": "http://oval.mitre.org/XMLSchema/oval-definitions-5#linux",
 	"id": "oval:com.oracle.olossa:obj:20150009004",
 	"version": "501",
-	"name": "python-keystone"
+	"name": {
+		"text": "python-keystone"
+	}
 }

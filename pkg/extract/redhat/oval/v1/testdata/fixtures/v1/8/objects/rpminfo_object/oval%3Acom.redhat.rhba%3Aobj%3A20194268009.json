@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268009",
 	"version": "635",
-	"name": "ipa-python-compat"
+	"name": {
+		"text": "ipa-python-compat"
+	}
 }

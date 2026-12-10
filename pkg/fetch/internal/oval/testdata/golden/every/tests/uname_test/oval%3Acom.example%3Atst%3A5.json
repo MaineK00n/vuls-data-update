@@ -1,0 +1,22 @@
+{
+	"id": "oval:com.example:tst:5",
+	"version": "1",
+	"check_existence": "at_least_one_exists",
+	"check": "at least one",
+	"state_operator": "AND",
+	"comment": "kernel earlier than 0:1.0-2 is currently running",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"object": {
+		"object_ref": "oval:com.example:obj:5"
+	},
+	"state": [
+		{
+			"state_ref": "oval:com.example:ste:5"
+		}
+	]
+}

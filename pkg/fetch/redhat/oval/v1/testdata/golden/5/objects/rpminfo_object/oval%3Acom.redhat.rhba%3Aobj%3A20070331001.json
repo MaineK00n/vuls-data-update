@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20070331001",
 	"version": "635",
-	"name": "luci"
+	"name": {
+		"text": "luci"
+	}
 }

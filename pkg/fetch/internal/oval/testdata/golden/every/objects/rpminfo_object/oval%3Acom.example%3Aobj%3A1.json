@@ -1,0 +1,48 @@
+{
+	"id": "oval:com.example:obj:1",
+	"version": "1",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"set": {
+		"set_operator": "UNION",
+		"set": [
+			{
+				"set_operator": "INTERSECTION",
+				"object_reference": [
+					"oval:com.example:obj:3"
+				]
+			}
+		],
+		"object_reference": [
+			"oval:com.example:obj:2"
+		],
+		"filter": [
+			{
+				"text": "oval:com.example:ste:1",
+				"action": "exclude"
+			}
+		]
+	},
+	"behaviors": {
+		"filepaths": "true"
+	},
+	"name": {
+		"text": "example",
+		"datatype": "string",
+		"operation": "equals",
+		"mask": "false",
+		"var_ref": "oval:com.example:var:1",
+		"var_check": "at least one"
+	},
+	"filter": [
+		{
+			"text": "oval:com.example:ste:1",
+			"action": "include"
+		}
+	]
+}

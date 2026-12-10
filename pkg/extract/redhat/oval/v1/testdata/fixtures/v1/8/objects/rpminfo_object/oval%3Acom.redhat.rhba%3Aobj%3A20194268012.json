@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268012",
 	"version": "635",
-	"name": "ipa-server-dns"
+	"name": {
+		"text": "ipa-server-dns"
+	}
 }

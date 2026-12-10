@@ -1,0 +1,12 @@
+{
+	"id": "oval:com.example:def:1",
+	"version": "1",
+	"class": "patch",
+	"criteria": {
+		"criterions": [
+			{
+				"test_ref": "oval:com.example:tst:1"
+			}
+		]
+	}
+}

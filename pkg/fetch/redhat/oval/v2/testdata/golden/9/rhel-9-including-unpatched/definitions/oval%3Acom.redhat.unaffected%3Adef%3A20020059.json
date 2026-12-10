@@ -6,9 +6,9 @@
 		"title": "Unaffected components for: CVE-2002-0059 zlib: Double free in inflateEnd (moderate)",
 		"reference": [
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2002-0059",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2002-0059",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2002-0059"
 			}
 		],
 		"description": "Red Hat's versions of the associated software have been determined to NOT be affected by CVE-2002-0059.",
@@ -21,11 +21,11 @@
 			"cve": [
 				{
 					"text": "CVE-2002-0059",
-					"cvss3": "7.0/CVSS:3.1/AV:L/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
-					"cwe": "CWE-416",
 					"href": "https://access.redhat.com/security/cve/CVE-2002-0059",
+					"public": "20020309",
 					"impact": "moderate",
-					"public": "20020309"
+					"cwe": "CWE-416",
+					"cvss3": "7.0/CVSS:3.1/AV:L/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				}
 			],
 			"affected_cpe_list": {

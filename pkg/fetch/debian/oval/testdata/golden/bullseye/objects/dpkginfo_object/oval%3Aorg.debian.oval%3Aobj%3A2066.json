@@ -1,6 +1,7 @@
 {
 	"id": "oval:org.debian.oval:obj:2066",
 	"version": "1",
-	"xmlns": "http://oval.mitre.org/XMLSchema/oval-definitions-5#linux",
-	"name": "php7.4"
+	"name": {
+		"text": "php7.4"
+	}
 }

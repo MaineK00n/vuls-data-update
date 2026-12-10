@@ -1,0 +1,48 @@
+{
+	"id": "oval:com.example:ste:1",
+	"attr_version": "1",
+	"operator": "AND",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"name": {
+		"text": "example"
+	},
+	"arch": {
+		"text": "aarch64|x86_64",
+		"operation": "pattern match"
+	},
+	"epoch": {
+		"text": "0"
+	},
+	"release": {
+		"text": "2"
+	},
+	"version": {
+		"text": "1.0"
+	},
+	"evr": {
+		"text": "0:1.0-2",
+		"datatype": "evr_string",
+		"operation": "less than",
+		"mask": "false",
+		"var_ref": "oval:com.example:var:2",
+		"var_check": "all",
+		"entity_check": "all",
+		"check_existence": "at_least_one_exists"
+	},
+	"signature_keyid": {
+		"text": "199e2f91fd431d51",
+		"operation": "equals"
+	},
+	"extended_name": {
+		"text": "example-0:1.0-2.x86_64"
+	},
+	"filepath": {
+		"text": "/usr/bin/example"
+	}
+}
