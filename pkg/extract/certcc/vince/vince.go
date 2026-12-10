@@ -433,7 +433,10 @@ func severity(n fetchTypes.VUReport) []severityTypes.Severity {
 
 // references returns the note's page and each URL in its public references.
 // An entry of public is a URL, taken as published, or a URL with text around
-// it, which is taken up to where the text resumes. An entry of text alone,
+// it, which is taken up to where the text resumes. A URL taken as published
+// keeps its last character even when that is punctuation, which may belong to
+// it (the period ending the text fragment in VU#915947) or not (the comma
+// after VU#37828's): nothing in the entry tells which. An entry of text alone,
 // such as a heading for the URLs after it or the rest of a URL broken over two
 // entries, makes no reference: it is logged, and stays in the raw note.
 func references(n fetchTypes.VUReport) []referenceTypes.Reference {

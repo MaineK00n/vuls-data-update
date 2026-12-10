@@ -19,7 +19,9 @@
 // answers one for a note that does not exist: with HTTP 200 and
 // {"error": "..."}. Every endpoint used answers with a JSON array otherwise,
 // so a 200 with any other body is asked for again, as a failed request is,
-// and fails the fetch once the retries run out. /{id}/csaf/ is not used: it
+// and fails the fetch once the retries run out. So does a note withdrawn after
+// it is listed and before its parts are answered, which the next run no longer
+// lists. /{id}/csaf/ is not used: it
 // makes up the product IDs anew with uuid1() on every request.
 //
 // Each note is written to VU#<idnumber>.json at the top of the output.
