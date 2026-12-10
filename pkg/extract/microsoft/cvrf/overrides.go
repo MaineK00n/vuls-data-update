@@ -1068,6 +1068,12 @@ var cvrfOverrides = []cvrfOverride{
 	{cve: "CVE-2021-28322", kind: overrideFixedBuild, product: "Microsoft Visual Studio 2019 version 16.9 (includes 16.0 - 16.8)", from: "", fixedBuild: "16.9.4"},
 	{cve: "CVE-2021-31204", kind: overrideFixedBuild, product: "Microsoft Visual Studio 2019 version 16.9 (includes 16.0 - 16.8)", from: "", fixedBuild: "16.9.5"},
 
+	// Microsoft Defender for Endpoint EDR sensor on Windows 11
+	// 2026-Dec (CVE-2026-127994, FixedBuild "10.8451" gives no revision; the other EDR
+	// sensor fixes name one, e.g. "10.8047.22439" in CVE-2022-23278, and the Vendor Fix
+	// names no KB, so the fixed build is not known)
+	{cve: "CVE-2026-127994", kind: overrideNoFixedBuild, product: "Microsoft Defender for Endpoint EDR sensor on Windows 11", from: "10.8451"},
+
 	// Microsoft Defender for Endpoint for Linux (FixedBuild is 4-part, parser expects 3-part)
 	// 2026-Feb (CVE-2026-21537, FixedBuild "1.0.9.0" has extra revision segment)
 	{cve: "CVE-2026-21537", kind: overrideFixedBuild, product: "Microsoft Defender for Endpoint for Linux", from: "1.0.9.0", fixedBuild: "1.0.9"},
@@ -1515,6 +1521,10 @@ var cvrfOverrides = []cvrfOverride{
 	{cve: "CVE-2026-116926", kind: overrideFixedBuild, product: "Microsoft Teams for Android", from: "1416/1.0.0.2026202302", fixedBuild: "1.0.0.2026202302"},
 	{cve: "CVE-2026-122979", kind: overrideFixedBuild, product: "Microsoft Teams for Android", from: "1416/1.0.0.2026173602", fixedBuild: "1.0.0.2026173602"},
 	{cve: "CVE-2026-69901", kind: overrideFixedBuild, product: "Microsoft Teams for Android", from: "1416/1.0.0.2026202302", fixedBuild: "1.0.0.2026202302"},
+	// 2026-Dec (CVE-2026-122783, FixedBuild "1416/..." has numeric prefix; listed as
+	// "Microsoft Teams on Microsoft Teams for Android", which
+	// microsoftutil.NormalizeProductName names "Microsoft Teams for Android")
+	{cve: "CVE-2026-122783", kind: overrideFixedBuild, product: "Microsoft Teams on Microsoft Teams for Android", from: "1416/1.0.0.2026202302", fixedBuild: "1.0.0.2026202302"},
 
 	// Microsoft Teams for iOS (FixedBuild has trailing parenthetical build ID)
 	// 2025-Jul (CVE-2025-49731, FixedBuild has trailing parenthetical build ID)

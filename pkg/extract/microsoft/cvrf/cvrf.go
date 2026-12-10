@@ -1742,7 +1742,8 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 	case "Microsoft Defender for Endpoint EDR sensor on Windows Server 2012 R2",
 		"Microsoft Defender for Endpoint EDR sensor on Windows Server 2012 R2 (Server Core installation)",
 		"Microsoft Defender for Endpoint EDR sensor on Windows Server 2016",
-		"Microsoft Defender for Endpoint EDR sensor on Windows Server 2016 (Server Core installation)":
+		"Microsoft Defender for Endpoint EDR sensor on Windows Server 2016 (Server Core installation)",
+		"Microsoft Defender for Endpoint EDR sensor on Windows 11":
 		return rangeTypes.RangeTypeMicrosoftWindows, nil
 
 	// .NET Core / .NET 5+
@@ -1954,6 +1955,7 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 		"Microsoft SQL Server 2022 for x64-based Systems (CU 5)",
 		"Microsoft SQL Server 2022 for x64-based Systems (CU 8)",
 		"Microsoft SQL Server 2022 for x64-based Systems (CU27)",
+		"Microsoft SQL Server 2022 for x64-based Systems (CU28)",
 		"Microsoft SQL Server 2022 for x64-based Systems (GDR)",
 		"Microsoft SQL Server 2025 for x64-based Systems (CU2)",
 		"Microsoft SQL Server 2025 for x64-based Systems (CU3)",
@@ -1962,6 +1964,7 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 		"Microsoft SQL Server 2025 for x64-based Systems (CU8)",
 		"Microsoft SQL Server 2025 for x64-based Systems (CU9)",
 		"Microsoft SQL Server 2025 for x64-based Systems CU10", // 2026-Nov, the only spelling of CU10, without the parentheses
+		"Microsoft SQL Server 2025 for x64-based Systems (CU11)",
 		"Microsoft SQL Server 2025 for x64-based Systems (GDR)",
 		"SQL Server 2019 for Linux Containers",
 		"SQL Server Integration Services for Visual Studio 2019",
@@ -2178,11 +2181,15 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 		".NET Install Tool for Extension Authors",
 		".NET source-build Linux tarballs (all archive types)",
 		"Microsoft Edge (Chromium-based) Updater",
+		"Microsoft Defender for Identity",
 		"Microsoft Office Deployment Tool",
 		"Microsoft Office for Android",
 		"Microsoft Office for Universal",
 		"Microsoft Office for iOS",
 		"Microsoft Outlook 2016 for Mac",
+		"Microsoft Teams SDK on @microsoft/teams-ai (NPM)",
+		"Microsoft Teams SDK on Microsoft.Teams.AI (NuGet)",
+		"Microsoft Teams SDK on teams-ai (PyPI)",
 		"SQL Server backend for Django",
 		"Teams Panels",
 		"Teams Phones",

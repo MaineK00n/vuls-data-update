@@ -1,0 +1,18 @@
+{
+	"kb_id": "5133578",
+	"url": "https://support.microsoft.com/help/5133578",
+	"products": [
+		"Microsoft SQL Server 2022 for x64-based Systems (CU28)"
+	],
+	"supersedes": [
+		{
+			"kb_id": "5129300"
+		}
+	],
+	"data_source": {
+		"id": "microsoft-cvrf",
+		"raws": [
+			"fixtures/2026-Dec/2026/CVE-2026-134095.json"
+		]
+	}
+}

@@ -1555,6 +1555,114 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "SQL Server 2022 CU28 (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-124234",
+				productName:   "Microsoft SQL Server 2022 for x64-based Systems (CU28)",
+				rawFixedBuild: "16.0.4335.5",
+			},
+			want: &criterionTypes.Criterion{
+				Type: criterionTypes.CriterionTypeVersion,
+				Version: &vcTypes.Criterion{
+					Vulnerable: true,
+					FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+					Package: packageTypes.Package{
+						Type:   packageTypes.PackageTypeBinary,
+						Binary: &binaryTypes.Package{Name: "Microsoft SQL Server 2022 for x64-based Systems (CU28)"},
+					},
+					Affected: &affectedTypes.Affected{
+						Type:  affectedrangeTypes.RangeTypeMicrosoftSQLServer,
+						Range: []affectedrangeTypes.Range{{LessThan: "16.0.4335.5"}},
+						Fixed: []string{"16.0.4335.5"},
+					},
+				},
+			},
+		},
+		{
+			name: "SQL Server 2025 CU11 (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-67649",
+				productName:   "Microsoft SQL Server 2025 for x64-based Systems (CU11)",
+				rawFixedBuild: "17.0.5075.4",
+			},
+			want: &criterionTypes.Criterion{
+				Type: criterionTypes.CriterionTypeVersion,
+				Version: &vcTypes.Criterion{
+					Vulnerable: true,
+					FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+					Package: packageTypes.Package{
+						Type:   packageTypes.PackageTypeBinary,
+						Binary: &binaryTypes.Package{Name: "Microsoft SQL Server 2025 for x64-based Systems (CU11)"},
+					},
+					Affected: &affectedTypes.Affected{
+						Type:  affectedrangeTypes.RangeTypeMicrosoftSQLServer,
+						Range: []affectedrangeTypes.Range{{LessThan: "17.0.5075.4"}},
+						Fixed: []string{"17.0.5075.4"},
+					},
+				},
+			},
+		},
+		{
+			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision skipped by its override (CVE-2026-127994)",
+			args: args{
+				cveID:         "CVE-2026-127994",
+				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
+				rawFixedBuild: "10.8451",
+			},
+			want: nil,
+		},
+		{
+			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision fails without an override",
+			args: args{
+				cveID:         "CVE-2099-0001",
+				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
+				rawFixedBuild: "10.8451",
+			},
+			wantErr: true,
+		},
+		{
+			name: "Defender for Endpoint EDR sensor on Windows 11 compared as a Windows version",
+			args: args{
+				cveID:         "CVE-2099-0001",
+				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
+				rawFixedBuild: "10.8451.22439",
+			},
+			want: &criterionTypes.Criterion{
+				Type: criterionTypes.CriterionTypeVersion,
+				Version: &vcTypes.Criterion{
+					Vulnerable: true,
+					FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+					Package: packageTypes.Package{
+						Type:   packageTypes.PackageTypeBinary,
+						Binary: &binaryTypes.Package{Name: "Microsoft Defender for Endpoint EDR sensor on Windows 11"},
+					},
+					Affected: &affectedTypes.Affected{
+						Type:  affectedrangeTypes.RangeTypeMicrosoftWindows,
+						Range: []affectedrangeTypes.Range{{LessThan: "10.8451.22439"}},
+						Fixed: []string{"10.8451.22439"},
+					},
+				},
+			},
+		},
+		{
+			name: "Defender for Identity not detected (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-125568",
+				productName:   "Microsoft Defender for Identity",
+				rawFixedBuild: "2.255.19347.63719",
+			},
+			want: nil,
+		},
+		{
+			name: "Teams SDK package not detected (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-139920",
+				productName:   "Microsoft Teams SDK on @microsoft/teams-ai (NPM)",
+				rawFixedBuild: "1.7.5",
+			},
+			want: nil,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
