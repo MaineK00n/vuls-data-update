@@ -1,0 +1,194 @@
+{
+	"id": "december-8-2026",
+	"date": "December 8, 2026",
+	"builds": [
+		{
+			"channel": "Current Channel",
+			"version": "2611",
+			"build": "20625.20206"
+		},
+		{
+			"channel": "Monthly Enterprise Channel",
+			"version": "2611",
+			"build": "20625.20204"
+		},
+		{
+			"channel": "Monthly Enterprise Channel",
+			"version": "2610",
+			"build": "20527.20278"
+		},
+		{
+			"channel": "Monthly Enterprise Channel",
+			"version": "2609",
+			"build": "20430.20334"
+		},
+		{
+			"channel": "Semi-Annual Enterprise Channel (receives Monthly Enterprise Channel builds)",
+			"version": "2611",
+			"build": "20625.20202"
+		},
+		{
+			"channel": "Semi-Annual Enterprise Channel (receives Monthly Enterprise Channel builds)",
+			"version": "2610",
+			"build": "20527.20276"
+		},
+		{
+			"channel": "Semi-Annual Enterprise Channel (receives Monthly Enterprise Channel builds)",
+			"version": "2609",
+			"build": "20430.20332"
+		},
+		{
+			"channel": "Windows Server 2019/2022",
+			"version": "2608",
+			"build": "20326.20440"
+		},
+		{
+			"channel": "Windows Server 2016",
+			"version": "2602",
+			"build": "19725.20796"
+		},
+		{
+			"channel": "Office 2024 Retail",
+			"version": "2611",
+			"build": "20625.20206"
+		},
+		{
+			"channel": "Office LTSC 2024 Volume Licensed",
+			"version": "2408",
+			"build": "17932.21216"
+		},
+		{
+			"channel": "Office LTSC 2021 Volume Licensed",
+			"version": "2108",
+			"build": "14334.21116"
+		}
+	],
+	"sections": [
+		{
+			"name": "Access",
+			"items": [
+				{
+					"text": "CVE-2026-130120",
+					"links": [
+						{
+							"text": "CVE-2026-130120",
+							"url": "https://portal.msrc.microsoft.com/security-guidance/advisory/CVE-2026-130120"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Excel",
+			"items": [
+				{
+					"text": "CVE-2026-97761",
+					"links": [
+						{
+							"text": "CVE-2026-97761",
+							"url": "https://portal.msrc.microsoft.com/security-guidance/advisory/CVE-2026-97761"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Office suite",
+			"items": [
+				{
+					"text": "CVE-2026-116924",
+					"links": [
+						{
+							"text": "CVE-2026-116924",
+							"url": "https://portal.msrc.microsoft.com/security-guidance/advisory/CVE-2026-116924"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "OneNote",
+			"items": [
+				{
+					"text": "CVE-2026-130104",
+					"links": [
+						{
+							"text": "CVE-2026-130104",
+							"url": "https://portal.msrc.microsoft.com/security-guidance/advisory/CVE-2026-130104"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Outlook",
+			"items": [
+				{
+					"text": "CVE-2026-130100",
+					"links": [
+						{
+							"text": "CVE-2026-130100",
+							"url": "https://portal.msrc.microsoft.com/security-guidance/advisory/CVE-2026-130100"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "PowerPoint",
+			"items": [
+				{
+					"text": "CVE-2026-130109",
+					"links": [
+						{
+							"text": "CVE-2026-130109",
+							"url": "https://portal.msrc.microsoft.com/security-guidance/advisory/CVE-2026-130109"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Publisher",
+			"items": [
+				{
+					"text": "CVE-2026-131660",
+					"links": [
+						{
+							"text": "CVE-2026-131660",
+							"url": "https://portal.msrc.microsoft.com/security-guidance/advisory/CVE-2026-131660"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Visio",
+			"items": [
+				{
+					"text": "CVE-2026-129213",
+					"links": [
+						{
+							"text": "CVE-2026-129213",
+							"url": "https://portal.msrc.microsoft.com/security-guidance/advisory/CVE-2026-129213"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Word",
+			"items": [
+				{
+					"text": "CVE-2026-129191",
+					"links": [
+						{
+							"text": "CVE-2026-129191",
+							"url": "https://portal.msrc.microsoft.com/security-guidance/advisory/CVE-2026-129191"
+						}
+					]
+				}
+			]
+		}
+	]
+}

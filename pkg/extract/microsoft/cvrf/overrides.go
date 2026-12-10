@@ -43,6 +43,10 @@ const (
 	// overrideAddVendorFix adds a Vendor Fix (kbID, fixedBuild, hotpatch) to the
 	// detection of product, which CVRF lists with a Vendor Fix of its own.
 	overrideAddVendorFix
+	// overrideUnconvertedFixedBuild disables comparison of a specific published
+	// build. When there is no KB criterion, the published build is retained
+	// in an unconverted criterion instead of being dropped.
+	overrideUnconvertedFixedBuild
 )
 
 func (k overrideKind) String() string {
@@ -57,6 +61,8 @@ func (k overrideKind) String() string {
 		return "overrideFixedBuild"
 	case overrideNoFixedBuild:
 		return "overrideNoFixedBuild"
+	case overrideUnconvertedFixedBuild:
+		return "overrideUnconvertedFixedBuild"
 	case overrideExcludeVendorFix:
 		return "overrideExcludeVendorFix"
 	case overrideAddVendorFix:
@@ -93,7 +99,7 @@ func (o cvrfOverride) String() string {
 		fmt.Fprintf(&sb, " fixed build %q", o.fixedBuild)
 	case overrideFixedBuild:
 		fmt.Fprintf(&sb, " from %q to %q", o.from, o.fixedBuild)
-	case overrideNoFixedBuild:
+	case overrideNoFixedBuild, overrideUnconvertedFixedBuild:
 		fmt.Fprintf(&sb, " from %q", o.from)
 	case overrideExcludeVendorFix:
 		fmt.Fprintf(&sb, " KB %q", o.kbID)
@@ -132,6 +138,8 @@ func (o cvrfOverride) validate() error {
 		required = []string{"product", "fixedBuild"}
 	case overrideFixedBuild:
 		required, allowed = []string{"product", "fixedBuild"}, []string{"from"}
+	case overrideUnconvertedFixedBuild:
+		required = []string{"product", "from"}
 	case overrideNoFixedBuild:
 		required, allowed = []string{"product"}, []string{"from"}
 	case overrideExcludeVendorFix:
@@ -139,7 +147,7 @@ func (o cvrfOverride) validate() error {
 	case overrideAddVendorFix:
 		required, allowed = []string{"product"}, []string{"kbID", "fixedBuild", "hotpatch"}
 	default:
-		return errors.Errorf("unexpected override kind. expected: %q, actual: %q", []overrideKind{overrideExcludeVulnerability, overrideRenameProduct, overrideAddProduct, overrideFixedBuild, overrideNoFixedBuild, overrideExcludeVendorFix, overrideAddVendorFix}, o.kind)
+		return errors.Errorf("unexpected override kind. expected: %q, actual: %q", []overrideKind{overrideExcludeVulnerability, overrideRenameProduct, overrideAddProduct, overrideFixedBuild, overrideNoFixedBuild, overrideExcludeVendorFix, overrideAddVendorFix, overrideUnconvertedFixedBuild}, o.kind)
 	}
 	for _, f := range fields {
 		switch {
@@ -239,7 +247,8 @@ func (u *overrideUsage) unused() []string {
 
 // overriddenVulnerability is a vulnerability entry with the overrides that
 // correct its CVRF data applied: overrideRenameProduct, overrideAddProduct,
-// overrideFixedBuild and overrideNoFixedBuild. Every extraction step reads it.
+// overrideFixedBuild, overrideNoFixedBuild and overrideUnconvertedFixedBuild.
+// Every extraction step reads it.
 // overrideExcludeVendorFix and overrideAddVendorFix are applied by
 // buildDetections only: they reshape how the fixes of a product combine, which
 // the KBs collected from CVRF do not follow.
@@ -293,7 +302,7 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 	}
 
 	pinned := false
-	for _, kind := range []overrideKind{overrideRenameProduct, overrideAddProduct, overrideFixedBuild, overrideNoFixedBuild} {
+	for _, kind := range []overrideKind{overrideRenameProduct, overrideAddProduct, overrideFixedBuild, overrideNoFixedBuild, overrideUnconvertedFixedBuild} {
 		for _, i := range idxs {
 			ov := cvrfOverrides[i]
 			if ov.kind != kind {
@@ -362,7 +371,7 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 				noFixedBuild = append(noFixedBuild, false)
 				rewritten = append(rewritten, true)
 				listedFixedBuilds = append(listedFixedBuilds, "")
-			case overrideFixedBuild, overrideNoFixedBuild:
+			case overrideFixedBuild, overrideNoFixedBuild, overrideUnconvertedFixedBuild:
 				fixedBuild := ov.fixedBuild
 				if kind == overrideNoFixedBuild {
 					fixedBuild = ""
@@ -1068,6 +1077,11 @@ var cvrfOverrides = []cvrfOverride{
 	{cve: "CVE-2021-28322", kind: overrideFixedBuild, product: "Microsoft Visual Studio 2019 version 16.9 (includes 16.0 - 16.8)", from: "", fixedBuild: "16.9.4"},
 	{cve: "CVE-2021-31204", kind: overrideFixedBuild, product: "Microsoft Visual Studio 2019 version 16.9 (includes 16.0 - 16.8)", from: "", fixedBuild: "16.9.5"},
 
+	// CVRF and the CNA both publish "10.8451" for this EDR sensor fix. The
+	// Windows version parser requires a revision; retain the published build
+	// as unconverted rather than guessing one or dropping the fix.
+	{cve: "CVE-2026-127994", kind: overrideUnconvertedFixedBuild, product: "Microsoft Defender for Endpoint EDR sensor on Windows 11", from: "10.8451"},
+
 	// Microsoft Defender for Endpoint for Linux (FixedBuild is 4-part, parser expects 3-part)
 	// 2026-Feb (CVE-2026-21537, FixedBuild "1.0.9.0" has extra revision segment)
 	{cve: "CVE-2026-21537", kind: overrideFixedBuild, product: "Microsoft Defender for Endpoint for Linux", from: "1.0.9.0", fixedBuild: "1.0.9"},
@@ -1515,6 +1529,10 @@ var cvrfOverrides = []cvrfOverride{
 	{cve: "CVE-2026-116926", kind: overrideFixedBuild, product: "Microsoft Teams for Android", from: "1416/1.0.0.2026202302", fixedBuild: "1.0.0.2026202302"},
 	{cve: "CVE-2026-122979", kind: overrideFixedBuild, product: "Microsoft Teams for Android", from: "1416/1.0.0.2026173602", fixedBuild: "1.0.0.2026173602"},
 	{cve: "CVE-2026-69901", kind: overrideFixedBuild, product: "Microsoft Teams for Android", from: "1416/1.0.0.2026202302", fixedBuild: "1.0.0.2026202302"},
+	// 2026-Dec (CVE-2026-122783, FixedBuild "1416/..." has numeric prefix; listed as
+	// "Microsoft Teams on Microsoft Teams for Android", which
+	// microsoftutil.NormalizeProductName names "Microsoft Teams for Android")
+	{cve: "CVE-2026-122783", kind: overrideFixedBuild, product: "Microsoft Teams on Microsoft Teams for Android", from: "1416/1.0.0.2026202302", fixedBuild: "1.0.0.2026202302"},
 
 	// Microsoft Teams for iOS (FixedBuild has trailing parenthetical build ID)
 	// 2025-Jul (CVE-2025-49731, FixedBuild has trailing parenthetical build ID)

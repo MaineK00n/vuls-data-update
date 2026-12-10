@@ -1,0 +1,18 @@
+{
+	"kb_id": "5132747",
+	"url": "https://support.microsoft.com/help/5132747",
+	"products": [
+		"Microsoft SQL Server 2022 for x64-based Systems (GDR)"
+	],
+	"superseded_by": [
+		{
+			"kb_id": "5136059"
+		}
+	],
+	"data_source": {
+		"id": "microsoft-cvrf",
+		"raws": [
+			"fixtures/2026-Dec/2026/CVE-2026-134095.json"
+		]
+	}
+}

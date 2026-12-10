@@ -1,0 +1,18 @@
+{
+	"kb_id": "5132751",
+	"url": "https://support.microsoft.com/help/5132751",
+	"products": [
+		"Microsoft SQL Server 2019 for x64-based Systems (GDR)"
+	],
+	"superseded_by": [
+		{
+			"kb_id": "5136061"
+		}
+	],
+	"data_source": {
+		"id": "microsoft-cvrf",
+		"raws": [
+			"fixtures/2026-Dec/2026/CVE-2026-134095.json"
+		]
+	}
+}

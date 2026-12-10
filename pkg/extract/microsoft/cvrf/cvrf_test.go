@@ -2,11 +2,14 @@ package cvrf_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/cvrf"
+	dataTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data"
 	conditionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition"
 	criteriaTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria"
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
@@ -1555,6 +1558,114 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "SQL Server 2022 CU28 (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-124234",
+				productName:   "Microsoft SQL Server 2022 for x64-based Systems (CU28)",
+				rawFixedBuild: "16.0.4335.5",
+			},
+			want: &criterionTypes.Criterion{
+				Type: criterionTypes.CriterionTypeVersion,
+				Version: &vcTypes.Criterion{
+					Vulnerable: true,
+					FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+					Package: packageTypes.Package{
+						Type:   packageTypes.PackageTypeBinary,
+						Binary: &binaryTypes.Package{Name: "Microsoft SQL Server 2022 for x64-based Systems (CU28)"},
+					},
+					Affected: &affectedTypes.Affected{
+						Type:  affectedrangeTypes.RangeTypeMicrosoftSQLServer,
+						Range: []affectedrangeTypes.Range{{LessThan: "16.0.4335.5"}},
+						Fixed: []string{"16.0.4335.5"},
+					},
+				},
+			},
+		},
+		{
+			name: "SQL Server 2025 CU11 (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-67649",
+				productName:   "Microsoft SQL Server 2025 for x64-based Systems (CU11)",
+				rawFixedBuild: "17.0.5075.4",
+			},
+			want: &criterionTypes.Criterion{
+				Type: criterionTypes.CriterionTypeVersion,
+				Version: &vcTypes.Criterion{
+					Vulnerable: true,
+					FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+					Package: packageTypes.Package{
+						Type:   packageTypes.PackageTypeBinary,
+						Binary: &binaryTypes.Package{Name: "Microsoft SQL Server 2025 for x64-based Systems (CU11)"},
+					},
+					Affected: &affectedTypes.Affected{
+						Type:  affectedrangeTypes.RangeTypeMicrosoftSQLServer,
+						Range: []affectedrangeTypes.Range{{LessThan: "17.0.5075.4"}},
+						Fixed: []string{"17.0.5075.4"},
+					},
+				},
+			},
+		},
+		{
+			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision left unconverted (CVE-2026-127994)",
+			args: args{
+				cveID:         "CVE-2026-127994",
+				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
+				rawFixedBuild: "10.8451",
+			},
+			want: nil,
+		},
+		{
+			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision fails without an override",
+			args: args{
+				cveID:         "CVE-2099-0001",
+				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
+				rawFixedBuild: "10.8451",
+			},
+			wantErr: true,
+		},
+		{
+			name: "Defender for Endpoint EDR sensor on Windows 11 corrected build is not overridden",
+			args: args{
+				cveID:         "CVE-2026-127994",
+				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
+				rawFixedBuild: "10.8451.22439",
+			},
+			want: &criterionTypes.Criterion{
+				Type: criterionTypes.CriterionTypeVersion,
+				Version: &vcTypes.Criterion{
+					Vulnerable: true,
+					FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+					Package: packageTypes.Package{
+						Type:   packageTypes.PackageTypeBinary,
+						Binary: &binaryTypes.Package{Name: "Microsoft Defender for Endpoint EDR sensor on Windows 11"},
+					},
+					Affected: &affectedTypes.Affected{
+						Type:  affectedrangeTypes.RangeTypeMicrosoftWindows,
+						Range: []affectedrangeTypes.Range{{LessThan: "10.8451.22439"}},
+						Fixed: []string{"10.8451.22439"},
+					},
+				},
+			},
+		},
+		{
+			name: "Defender for Identity not detected (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-125568",
+				productName:   "Microsoft Defender for Identity",
+				rawFixedBuild: "2.255.19347.63719",
+			},
+			want: nil,
+		},
+		{
+			name: "Teams SDK package not detected (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-139920",
+				productName:   "Microsoft Teams SDK on @microsoft/teams-ai (NPM)",
+				rawFixedBuild: "1.7.5",
+			},
+			want: nil,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -2175,6 +2286,11 @@ func TestValidateOverride(t *testing.T) {
 		hasError bool
 	}{
 		{
+			name:     "unconverted fixed build requires a published value",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideUnconvertedFixedBuild, Product: "Windows Server 2012 R2"},
+			hasError: true,
+		},
+		{
 			name: "fixed build",
 			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "1.000", FixedBuild: "6.3.9600.22080"},
 		},
@@ -2277,6 +2393,19 @@ func TestApplyOverrides(t *testing.T) {
 		entry     string
 		want      cvrf.AppliedOverrides
 	}{
+		{
+			name:      "unconverted override splits only the matching product and preserves published builds",
+			overrides: []cvrf.Override{{CVE: "CVE-2026-0001", Kind: cvrf.OverrideUnconvertedFixedBuild, Product: "Windows Server 2012 R2", From: "10.8451"}},
+			entry:     `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Vendor Fix","product_id":["1","2"],"fixed_build":"10.8451"},{"type":"Vendor Fix","product_id":["1"],"fixed_build":"10.8451.22439"}]}}`,
+			want: cvrf.AppliedOverrides{
+				Remediations: []cvrf.AppliedRemediation{
+					{Type: "Vendor Fix", ProductID: []string{"2"}, FixedBuild: "10.8451", ListedFixedBuild: "10.8451"},
+					{Type: "Vendor Fix", ProductID: []string{"1"}, ListedFixedBuild: "10.8451"},
+					{Type: "Vendor Fix", ProductID: []string{"1"}, FixedBuild: "10.8451.22439", ListedFixedBuild: "10.8451.22439"},
+				},
+				Products: products,
+			},
+		},
 		{
 			name:      "rename of a product the entry names",
 			overrides: []cvrf.Override{rename},
@@ -2794,6 +2923,87 @@ func TestExtract(t *testing.T) {
 			default:
 				if err := utiltest.Diff(tt.golden, dir); err != nil {
 					t.Error("unexpected error:", err)
+				}
+			}
+		})
+	}
+}
+
+// CVRF can list both names for SQL Server 2022 GDR while attaching the Vendor
+// Fix to only one product ID. The other ID must not make a patched host match.
+func TestExtractSQLServerGDRAliasCoverage(t *testing.T) {
+	const (
+		filename   = "CVE-2026-134095.json"
+		product    = "Microsoft SQL Server 2022 for x64-based Systems (GDR)"
+		fixedBuild = "16.0.1230.4"
+	)
+	b, err := os.ReadFile(filepath.Join("testdata", "fixtures", "2026-Dec", "2026", filename))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fixedID := range []string{"12147", "12147-22047"} {
+		t.Run(fixedID, func(t *testing.T) {
+			var raw fetchcvrf.CVRF
+			if err := json.Unmarshal(b, &raw); err != nil {
+				t.Fatal(err)
+			}
+			remediations := raw.Vulnerability[0].Remediations.Remediation
+			found := false
+			for i, r := range remediations {
+				if r.Type == "Vendor Fix" && r.Description == "5136059" {
+					remediations[i].ProductID = []string{fixedID}
+					found = true
+					break
+				}
+			}
+			if !found {
+				t.Fatal("fixture does not list the SQL Server GDR fix")
+			}
+			input, err := json.Marshal(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			in, out := t.TempDir(), t.TempDir()
+			if err := os.WriteFile(filepath.Join(in, filename), input, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := cvrf.Extract(in, cvrf.WithDir(out)); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(filepath.Join(out, "data", "CVE", "2026", filename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var data dataTypes.Data
+			if err := json.Unmarshal(got, &data); err != nil {
+				t.Fatal(err)
+			}
+			for _, tt := range []struct {
+				version  string
+				affected bool
+			}{
+				{version: "16.0.1220.3", affected: true},
+				{version: fixedBuild, affected: false},
+			} {
+				query := criterionTypes.Query{Version: []vcTypes.Query{{Binary: &vcTypes.QueryBinary{
+					Family: ecosystemTypes.EcosystemTypeMicrosoft, Name: product, Version: tt.version,
+				}}}}
+				affected := false
+				for _, detection := range data.Detections {
+					for _, condition := range detection.Conditions {
+						filtered, err := condition.Accept(query)
+						if err != nil {
+							t.Fatal(err)
+						}
+						match, err := filtered.Affected()
+						if err != nil {
+							t.Fatal(err)
+						}
+						affected = affected || match
+					}
+				}
+				if affected != tt.affected {
+					t.Errorf("SQL Server GDR %s affected = %t, want %t", tt.version, affected, tt.affected)
 				}
 			}
 		})
