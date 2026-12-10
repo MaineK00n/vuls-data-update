@@ -762,8 +762,8 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 
 	// Track which product IDs are covered by Vendor Fix remediations.
 	coveredProductIDs := make(map[string]struct{})
-	// Track their names too: a Vendor Fix of one ID also covers the other IDs
-	// of the same name (see the ProductStatuses fallback below).
+	// Track their names too: a Vendor Fix also covers other IDs of the same
+	// product (see the ProductStatuses fallback below).
 	coveredProductNames := make(map[string]struct{})
 
 	// Vendor Fix criteria are collected per detection tag first and emitted
@@ -794,7 +794,7 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 				// the Vendor Fix carries neither a KB ID nor a usable FixedBuild
 				// (e.g. "Click to Run"), which buildUnconvertedCriterion records.
 				coveredProductIDs[pid] = struct{}{}
-				coveredProductNames[productName] = struct{}{}
+				coveredProductNames[vendorFixCoverageName(productName)] = struct{}{}
 
 				tag := segmentTypes.DetectionTag(productName)
 				criterionProductName := o.vendorFixProductName(ri, productName)
@@ -951,14 +951,15 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 		// Edge. Otherwise the other IDs would add an unfixed criterion beside
 		// the fixed one under the same tag, and every host with the product
 		// would be reported (for an Edge browser product, the check below
-		// fails instead).
+		// fails instead). The two names for SQL Server 2022 GDR also share
+		// coverage (see vendorFixCoverageName).
 		//
 		// For the same reason, an overrideFixedBuild or overrideNoFixedBuild
 		// from "" gives such a product no Vendor Fix and does not mark it
 		// unfixed (see applyOverrides): it is read by a Vendor Fix without a
 		// FixedBuild only, where overrideNoFixedBuild skips the fix instead of
 		// registering the product as unfixed.
-		if _, ok := coveredProductNames[productName]; ok {
+		if _, ok := coveredProductNames[vendorFixCoverageName(productName)]; ok {
 			continue
 		}
 
@@ -996,6 +997,18 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	return conditionsByEcosystem, missingFixedBuilds, nil
 }
 
+// vendorFixCoverageName identifies when a Vendor Fix for one product ID also
+// covers another. CVRF lists the two SQL Server 2022 GDR names with the same
+// build and KB in CVE-2026-134095. Keep the other names as published: package
+// name normalization can combine distinct editions, such as Teams for Mac
+// Classic and New Edition.
+func vendorFixCoverageName(productName string) string {
+	if productName == "Microsoft SQL Server 2022 for x64-based Systems (GDR) on Windows" {
+		return microsoftutil.NormalizeProductName(productName)
+	}
+	return productName
+}
+
 // noCustomerActionDescription is the Published.Description of a product of an
 // entry that requires no customer action and lists no Vendor Fix for it: the
 // entry's "Customer Action Required" note, as CVRF gives it.
@@ -1021,7 +1034,7 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 			if isCBLMarinerOrAzureLinux(productName) {
 				continue
 			}
-			coveredProductNames[productName] = struct{}{}
+			coveredProductNames[vendorFixCoverageName(productName)] = struct{}{}
 
 			criterionProductName := o.vendorFixProductName(ri, productName)
 			fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
@@ -1052,9 +1065,9 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 		if isCBLMarinerOrAzureLinux(productName) {
 			continue
 		}
-		// A Vendor Fix of one ID covers the other IDs of the same name, as in
-		// buildDetections.
-		if _, ok := coveredProductNames[productName]; ok {
+		// A Vendor Fix of one ID covers the other IDs of the same product,
+		// as in buildDetections.
+		if _, ok := coveredProductNames[vendorFixCoverageName(productName)]; ok {
 			continue
 		}
 		appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*newUnconvertedCriterion(microsoftutil.NormalizeProductName(productName), "", noCustomerActionDescription, "")})
@@ -2180,8 +2193,8 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 	case ".NET Education Bundle SDK Install Tool",
 		".NET Install Tool for Extension Authors",
 		".NET source-build Linux tarballs (all archive types)",
-		"Microsoft Edge (Chromium-based) Updater",
 		"Microsoft Defender for Identity",
+		"Microsoft Edge (Chromium-based) Updater",
 		"Microsoft Office Deployment Tool",
 		"Microsoft Office for Android",
 		"Microsoft Office for Universal",

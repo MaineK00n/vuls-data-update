@@ -2,11 +2,14 @@ package cvrf_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/cvrf"
+	dataTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data"
 	conditionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition"
 	criteriaTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria"
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
@@ -2920,6 +2923,87 @@ func TestExtract(t *testing.T) {
 			default:
 				if err := utiltest.Diff(tt.golden, dir); err != nil {
 					t.Error("unexpected error:", err)
+				}
+			}
+		})
+	}
+}
+
+// CVRF can list both names for SQL Server 2022 GDR while attaching the Vendor
+// Fix to only one product ID. The other ID must not make a patched host match.
+func TestExtractSQLServerGDRAliasCoverage(t *testing.T) {
+	const (
+		filename   = "CVE-2026-134095.json"
+		product    = "Microsoft SQL Server 2022 for x64-based Systems (GDR)"
+		fixedBuild = "16.0.1230.4"
+	)
+	b, err := os.ReadFile(filepath.Join("testdata", "fixtures", "2026-Dec", "2026", filename))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fixedID := range []string{"12147", "12147-22047"} {
+		t.Run(fixedID, func(t *testing.T) {
+			var raw fetchcvrf.CVRF
+			if err := json.Unmarshal(b, &raw); err != nil {
+				t.Fatal(err)
+			}
+			remediations := raw.Vulnerability[0].Remediations.Remediation
+			found := false
+			for i, r := range remediations {
+				if r.Type == "Vendor Fix" && r.Description == "5136059" {
+					remediations[i].ProductID = []string{fixedID}
+					found = true
+					break
+				}
+			}
+			if !found {
+				t.Fatal("fixture does not list the SQL Server GDR fix")
+			}
+			input, err := json.Marshal(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			in, out := t.TempDir(), t.TempDir()
+			if err := os.WriteFile(filepath.Join(in, filename), input, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := cvrf.Extract(in, cvrf.WithDir(out)); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(filepath.Join(out, "data", "CVE", "2026", filename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var data dataTypes.Data
+			if err := json.Unmarshal(got, &data); err != nil {
+				t.Fatal(err)
+			}
+			for _, tt := range []struct {
+				version  string
+				affected bool
+			}{
+				{version: "16.0.1220.3", affected: true},
+				{version: fixedBuild, affected: false},
+			} {
+				query := criterionTypes.Query{Version: []vcTypes.Query{{Binary: &vcTypes.QueryBinary{
+					Family: ecosystemTypes.EcosystemTypeMicrosoft, Name: product, Version: tt.version,
+				}}}}
+				affected := false
+				for _, detection := range data.Detections {
+					for _, condition := range detection.Conditions {
+						filtered, err := condition.Accept(query)
+						if err != nil {
+							t.Fatal(err)
+						}
+						match, err := filtered.Affected()
+						if err != nil {
+							t.Fatal(err)
+						}
+						affected = affected || match
+					}
+				}
+				if affected != tt.affected {
+					t.Errorf("SQL Server GDR %s affected = %t, want %t", tt.version, affected, tt.affected)
 				}
 			}
 		})
