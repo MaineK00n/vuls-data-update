@@ -1604,7 +1604,7 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 			},
 		},
 		{
-			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision skipped by its override (CVE-2026-127994)",
+			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision left unconverted (CVE-2026-127994)",
 			args: args{
 				cveID:         "CVE-2026-127994",
 				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
@@ -1622,9 +1622,9 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name: "Defender for Endpoint EDR sensor on Windows 11 compared as a Windows version",
+			name: "Defender for Endpoint EDR sensor on Windows 11 corrected build is not overridden",
 			args: args{
-				cveID:         "CVE-2099-0001",
+				cveID:         "CVE-2026-127994",
 				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
 				rawFixedBuild: "10.8451.22439",
 			},
@@ -2283,6 +2283,11 @@ func TestValidateOverride(t *testing.T) {
 		hasError bool
 	}{
 		{
+			name:     "unconverted fixed build requires a published value",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideUnconvertedFixedBuild, Product: "Windows Server 2012 R2"},
+			hasError: true,
+		},
+		{
 			name: "fixed build",
 			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "1.000", FixedBuild: "6.3.9600.22080"},
 		},
@@ -2385,6 +2390,19 @@ func TestApplyOverrides(t *testing.T) {
 		entry     string
 		want      cvrf.AppliedOverrides
 	}{
+		{
+			name:      "unconverted override splits only the matching product and preserves published builds",
+			overrides: []cvrf.Override{{CVE: "CVE-2026-0001", Kind: cvrf.OverrideUnconvertedFixedBuild, Product: "Windows Server 2012 R2", From: "10.8451"}},
+			entry:     `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Vendor Fix","product_id":["1","2"],"fixed_build":"10.8451"},{"type":"Vendor Fix","product_id":["1"],"fixed_build":"10.8451.22439"}]}}`,
+			want: cvrf.AppliedOverrides{
+				Remediations: []cvrf.AppliedRemediation{
+					{Type: "Vendor Fix", ProductID: []string{"2"}, FixedBuild: "10.8451", ListedFixedBuild: "10.8451"},
+					{Type: "Vendor Fix", ProductID: []string{"1"}, ListedFixedBuild: "10.8451"},
+					{Type: "Vendor Fix", ProductID: []string{"1"}, FixedBuild: "10.8451.22439", ListedFixedBuild: "10.8451.22439"},
+				},
+				Products: products,
+			},
+		},
 		{
 			name:      "rename of a product the entry names",
 			overrides: []cvrf.Override{rename},
