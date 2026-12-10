@@ -1,0 +1,86 @@
+{
+	"document_title": "Synthetic advisory with unconvertible affected products",
+	"documenttracking": {
+		"identification": {
+			"id": "FG-IR-99-081"
+		}
+	},
+	"vulnerability": {
+		"cve": [
+			"CVE-2026-999997"
+		],
+		"product_statuses": {
+			"status": {
+				"type": "Known Affected",
+				"product_id": [
+					"FortiOS-7.0.4",
+					"FortiOS-7.0.x",
+					"FortiOS-unknown",
+					"FortiSASE-25.1.a10",
+					"FortiExample-1.0.0"
+				]
+			}
+		}
+	},
+	"product_tree": {
+		"branch": {
+			"name": "Fortinet",
+			"type": "Vendor",
+			"branch": [
+				{
+					"name": "FortiOS",
+					"type": "Product Name",
+					"branch": [
+						{
+							"name": "7.0.4",
+							"type": "Product Version",
+							"full_product_name": {
+								"product_id": "FortiOS-7.0.4"
+							}
+						},
+						{
+							"name": "7.0.x",
+							"type": "Product Version",
+							"full_product_name": {
+								"product_id": "FortiOS-7.0.x"
+							}
+						},
+						{
+							"name": "unknown",
+							"type": "Product Version",
+							"full_product_name": {
+								"product_id": "FortiOS-unknown"
+							}
+						}
+					]
+				},
+				{
+					"name": "FortiSASE",
+					"type": "Product Name",
+					"branch": [
+						{
+							"name": "25.1.a10",
+							"type": "Product Version",
+							"full_product_name": {
+								"product_id": "FortiSASE-25.1.a10"
+							}
+						}
+					]
+				},
+				{
+					"name": "FortiExample",
+					"type": "Product Name",
+					"branch": [
+						{
+							"name": "1.0.0",
+							"type": "Product Version",
+							"full_product_name": {
+								"product_id": "FortiExample-1.0.0"
+							}
+						}
+					]
+				}
+			]
+		}
+	}
+}
