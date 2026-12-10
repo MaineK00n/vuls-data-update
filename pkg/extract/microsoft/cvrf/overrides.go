@@ -43,10 +43,6 @@ const (
 	// overrideAddVendorFix adds a Vendor Fix (kbID, fixedBuild, hotpatch) to the
 	// detection of product, which CVRF lists with a Vendor Fix of its own.
 	overrideAddVendorFix
-	// overrideUnconvertedFixedBuild disables comparison of a specific published
-	// build. When there is no KB criterion, the published build is retained
-	// in an unconverted criterion instead of being dropped.
-	overrideUnconvertedFixedBuild
 )
 
 func (k overrideKind) String() string {
@@ -61,8 +57,6 @@ func (k overrideKind) String() string {
 		return "overrideFixedBuild"
 	case overrideNoFixedBuild:
 		return "overrideNoFixedBuild"
-	case overrideUnconvertedFixedBuild:
-		return "overrideUnconvertedFixedBuild"
 	case overrideExcludeVendorFix:
 		return "overrideExcludeVendorFix"
 	case overrideAddVendorFix:
@@ -99,7 +93,7 @@ func (o cvrfOverride) String() string {
 		fmt.Fprintf(&sb, " fixed build %q", o.fixedBuild)
 	case overrideFixedBuild:
 		fmt.Fprintf(&sb, " from %q to %q", o.from, o.fixedBuild)
-	case overrideNoFixedBuild, overrideUnconvertedFixedBuild:
+	case overrideNoFixedBuild:
 		fmt.Fprintf(&sb, " from %q", o.from)
 	case overrideExcludeVendorFix:
 		fmt.Fprintf(&sb, " KB %q", o.kbID)
@@ -138,8 +132,6 @@ func (o cvrfOverride) validate() error {
 		required = []string{"product", "fixedBuild"}
 	case overrideFixedBuild:
 		required, allowed = []string{"product", "fixedBuild"}, []string{"from"}
-	case overrideUnconvertedFixedBuild:
-		required = []string{"product", "from"}
 	case overrideNoFixedBuild:
 		required, allowed = []string{"product"}, []string{"from"}
 	case overrideExcludeVendorFix:
@@ -147,7 +139,7 @@ func (o cvrfOverride) validate() error {
 	case overrideAddVendorFix:
 		required, allowed = []string{"product"}, []string{"kbID", "fixedBuild", "hotpatch"}
 	default:
-		return errors.Errorf("unexpected override kind. expected: %q, actual: %q", []overrideKind{overrideExcludeVulnerability, overrideRenameProduct, overrideAddProduct, overrideFixedBuild, overrideNoFixedBuild, overrideExcludeVendorFix, overrideAddVendorFix, overrideUnconvertedFixedBuild}, o.kind)
+		return errors.Errorf("unexpected override kind. expected: %q, actual: %q", []overrideKind{overrideExcludeVulnerability, overrideRenameProduct, overrideAddProduct, overrideFixedBuild, overrideNoFixedBuild, overrideExcludeVendorFix, overrideAddVendorFix}, o.kind)
 	}
 	for _, f := range fields {
 		switch {
@@ -247,8 +239,7 @@ func (u *overrideUsage) unused() []string {
 
 // overriddenVulnerability is a vulnerability entry with the overrides that
 // correct its CVRF data applied: overrideRenameProduct, overrideAddProduct,
-// overrideFixedBuild, overrideNoFixedBuild and overrideUnconvertedFixedBuild.
-// Every extraction step reads it.
+// overrideFixedBuild and overrideNoFixedBuild. Every extraction step reads it.
 // overrideExcludeVendorFix and overrideAddVendorFix are applied by
 // buildDetections only: they reshape how the fixes of a product combine, which
 // the KBs collected from CVRF do not follow.
@@ -302,7 +293,7 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 	}
 
 	pinned := false
-	for _, kind := range []overrideKind{overrideRenameProduct, overrideAddProduct, overrideFixedBuild, overrideNoFixedBuild, overrideUnconvertedFixedBuild} {
+	for _, kind := range []overrideKind{overrideRenameProduct, overrideAddProduct, overrideFixedBuild, overrideNoFixedBuild} {
 		for _, i := range idxs {
 			ov := cvrfOverrides[i]
 			if ov.kind != kind {
@@ -371,7 +362,7 @@ func applyOverrides(v cvrf.Vulnerability, products map[string]string, u *overrid
 				noFixedBuild = append(noFixedBuild, false)
 				rewritten = append(rewritten, true)
 				listedFixedBuilds = append(listedFixedBuilds, "")
-			case overrideFixedBuild, overrideNoFixedBuild, overrideUnconvertedFixedBuild:
+			case overrideFixedBuild, overrideNoFixedBuild:
 				fixedBuild := ov.fixedBuild
 				if kind == overrideNoFixedBuild {
 					fixedBuild = ""
@@ -1076,11 +1067,6 @@ var cvrfOverrides = []cvrfOverride{
 	{cve: "CVE-2021-28321", kind: overrideFixedBuild, product: "Microsoft Visual Studio 2019 version 16.9 (includes 16.0 - 16.8)", from: "", fixedBuild: "16.9.4"},
 	{cve: "CVE-2021-28322", kind: overrideFixedBuild, product: "Microsoft Visual Studio 2019 version 16.9 (includes 16.0 - 16.8)", from: "", fixedBuild: "16.9.4"},
 	{cve: "CVE-2021-31204", kind: overrideFixedBuild, product: "Microsoft Visual Studio 2019 version 16.9 (includes 16.0 - 16.8)", from: "", fixedBuild: "16.9.5"},
-
-	// CVRF and the CNA both publish "10.8451" for this EDR sensor fix. The
-	// Windows version parser requires a revision; retain the published build
-	// as unconverted rather than guessing one or dropping the fix.
-	{cve: "CVE-2026-127994", kind: overrideUnconvertedFixedBuild, product: "Microsoft Defender for Endpoint EDR sensor on Windows 11", from: "10.8451"},
 
 	// Microsoft Defender for Endpoint for Linux (FixedBuild is 4-part, parser expects 3-part)
 	// 2026-Feb (CVE-2026-21537, FixedBuild "1.0.9.0" has extra revision segment)
