@@ -29,6 +29,9 @@ import (
 //   - 2026-10-13: the volume-licensed bands of Office 2019, LTSC 2021 and
 //     LTSC 2024, from 16.0.0.0, beside the retail branches of the same
 //     families, and Office 2019 with no retail line left.
+//   - 2026-12-08: the Windows Server lines of Microsoft 365 Apps ("Windows
+//     Server 2019/2022" on 2608, "Windows Server 2016" on 2602), each
+//     bounding a branch no channel of the entry lists.
 func TestExtract(t *testing.T) {
 	tests := []struct {
 		name     string
