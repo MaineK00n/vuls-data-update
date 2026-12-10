@@ -20,8 +20,9 @@ import (
 
 // baseURL lists the CVEs of one status, ordered by published date (nulls
 // last), then ID. Without cve_status the API lists only the active ones. In
-// this order a newly published CVE, dated now, lands at the end of the list or
-// among the undated ones, not before the pages already fetched.
+// this order a newly published CVE, dated now, lands at the end of the dated
+// ones: past the pages already fetched, unless the fetch has reached the
+// undated ones.
 const baseURL = "https://ubuntu.com/security/cves.json?cve_status=%s&limit=%d&offset=%d&sort_by=published&order=ascending&show_hidden=true"
 
 // statuses are the values cve_status takes. A CVE whose status is null, which

@@ -21,7 +21,8 @@ func TestFetch(t *testing.T) {
 			// synthetic part: its total is 21 at the start, and a CVE
 			// published during the fetch is served at offset 40, past the
 			// pages that total covers, for the fetch to reach by asking on
-			// until a page comes back empty.
+			// until a page comes back empty. The pages are trimmed below the
+			// totals they give, so the run logs the shortfall warning.
 			name: "happy",
 		},
 	}
