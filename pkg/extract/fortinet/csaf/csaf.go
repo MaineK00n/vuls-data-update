@@ -677,49 +677,28 @@ func toCriterions(productID string, refMap map[string]productRef) ([]criterionTy
 		return nil, errors.Errorf("cannot resolve %q to a named product_version in the tree", productID)
 	}
 
-	cpes, rt, ok := product.Resolve(ref.productName)
-	if !ok {
-		return nil, &unconvertibleProductError{errors.Errorf("unknown fortinet product %q (%q; add it to internal/product)", ref.productName, productID)}
-	}
-
+	cpes, rt, knownProduct := product.Resolve(ref.productName)
 	r, bakeVersion, err := resolveVersion(ref.productName, rt, ref.versionExp)
 	if err != nil {
 		return nil, errors.Wrapf(err, "resolve version for %q", productID)
 	}
-	// rt (the product's per-product range type, resolved above) selects the
-	// detect-time comparator; it is only consulted on the range/bake paths below.
-	//
-	// Range-bound invariants. The first two asserts keep a non-numeric-versioned
-	// product's comparator safe at detect time: they guarantee a non-numeric
-	// version (FortiSASE "25.2.a") is only ever compared against a numeric bound
-	// that runs out of components before the letter, never against a numeric
-	// component at the same position (the comparator's "incomparable" case). The
-	// third keeps the range satisfiable. If Fortinet's data ever breaks an
-	// invariant, this fails loudly at extract rather than silently
-	// mis-detecting later.
+	// Check numeric bounds and satisfiability before falling back for a product
+	// name we do not recognize. Contradictory numeric bounds are invalid for
+	// every product.
 	if r != nil {
-		r.Type = rt
 		for _, b := range []string{r.GreaterEqual, r.GreaterThan, r.LessEqual, r.LessThan} {
 			if b == "" {
 				continue
 			}
-			// (1) Every bound is numeric across the whole corpus. A non-numeric
+			// Every bound is numeric across the whole corpus. A non-numeric
 			// bound (a version like "25.2.a", which only ever appears as an
 			// enumerated concrete version, never as a bound) signals an upstream
 			// format change or a parsing bug.
 			if _, err := numericVersion.NewVersion(b); err != nil {
 				return nil, &unconvertibleProductError{errors.Wrapf(err, "unexpected non-numeric range bound %q for %q (expr %q)", b, productID, ref.versionExp)}
 			}
-			// (2) A non-numeric-versioned product (e.g. FortiSASE) keeps its ranges
-			// train-granular (bound dot <= 1: "25.2", not "25.2.0"). A
-			// multi-component numeric bound would line a numeric component up with
-			// such a version's letter — the comparator's undefined numeric-vs-
-			// alphabetic case — so reject it here.
-			if product.NonNumericVersioned(rt) && strings.Count(b, ".") >= 2 {
-				return nil, &unconvertibleProductError{errors.Errorf("product %q is non-numeric-versioned and must use a train range (bound dot<=1), got bound %q (expr %q)", productID, b, ref.versionExp)}
-			}
 		}
-		// (3) Reject a range no version can satisfy: extraction would succeed
+		// Reject a range no version can satisfy: extraction would succeed
 		// and the detector never match, a silent false negative. Two shapes: a
 		// lower bound above the upper one (">=7.2.7|<=7.2.0"), and equal bounds
 		// with an exclusive side (">7.2.0|<7.2.0", ">7.2.0|<=7.2.0"), since
@@ -747,6 +726,20 @@ func toCriterions(productID string, refMap map[string]productRef) ([]criterionTy
 				return nil, errors.Errorf("inverted range for %q: lower bound %q > upper bound %q (expr %q)", productID, lo, hi, ref.versionExp)
 			case c == 0 && (r.GreaterThan != "" || r.LessThan != ""):
 				return nil, errors.Errorf("empty range for %q: bounds %q and %q are equal but not both inclusive (expr %q)", productID, lo, hi, ref.versionExp)
+			}
+		}
+		r.Type = rt
+	}
+	if !knownProduct {
+		return nil, &unconvertibleProductError{errors.Errorf("unknown fortinet product %q (%q; add it to internal/product)", ref.productName, productID)}
+	}
+	if r != nil && product.NonNumericVersioned(rt) {
+		// Milestone releases need train-granular bounds (e.g. "25.2"). A
+		// longer numeric bound can put a number across from a milestone letter,
+		// which the comparator cannot order.
+		for _, b := range []string{r.GreaterEqual, r.GreaterThan, r.LessEqual, r.LessThan} {
+			if strings.Count(b, ".") >= 2 {
+				return nil, &unconvertibleProductError{errors.Errorf("product %q is non-numeric-versioned and must use a train range (bound dot<=1), got bound %q (expr %q)", productID, b, ref.versionExp)}
 			}
 		}
 	}
@@ -902,7 +895,7 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 			case strings.HasPrefix(part, "<"):
 				op, bound, side = "<", &r.LessThan, "upper"
 			default:
-				return nil, "", &unconvertibleProductError{errors.Errorf("unexpected bound %q in %q", part, exp)}
+				return nil, "", errors.Errorf("unexpected bound %q in %q", part, exp)
 			}
 			if seen[side] {
 				return nil, "", errors.Errorf("more than one %s bound in %q", side, exp)

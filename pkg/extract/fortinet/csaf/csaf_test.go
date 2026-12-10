@@ -56,6 +56,18 @@ func TestExtract(t *testing.T) {
 			wantError: `unexpected concrete version "7.0.x"`,
 		},
 		{
+			name:      "affected range with an empty clause",
+			args:      "./testdata/fixtures-empty-range-clause",
+			hasError:  true,
+			wantError: `unexpected bound ""`,
+		},
+		{
+			name:      "unknown affected product with an inverted range",
+			args:      "./testdata/fixtures-inverted-unknown-product-range",
+			hasError:  true,
+			wantError: "inverted range",
+		},
+		{
 			name:     "product branch with two distinct scores",
 			args:     "./testdata/fixtures-distinct-scores",
 			hasError: true,
