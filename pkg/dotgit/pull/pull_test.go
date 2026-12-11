@@ -1014,7 +1014,7 @@ func TestPull_retry(t *testing.T) {
 		{
 			name:          "broken off every time",
 			breaks:        100,
-			wantDownloads: 4,
+			wantDownloads: 5,
 			hasError:      true,
 		},
 		{
@@ -1028,7 +1028,7 @@ func TestPull_retry(t *testing.T) {
 			name:          "request broken off every time",
 			breaks:        100,
 			beforeAnswer:  true,
-			wantDownloads: 4,
+			wantDownloads: 5,
 			hasError:      true,
 		},
 		{
@@ -1139,7 +1139,7 @@ func TestPull_retry(t *testing.T) {
 // TestPull_retryRequest puts the registry behind a token service, as ghcr.io
 // is, answers requests with an error, as ghcr.io and its token service at
 // times answer a 503 for a while, and checks that Pull asks again for what a
-// retry may change, up to 6 retries, and only once for what it does not.
+// retry may change, up to 4 retries, and only once for what it does not.
 func TestPull_retryRequest(t *testing.T) {
 	tests := []struct {
 		name string
@@ -1163,7 +1163,7 @@ func TestPull_retryRequest(t *testing.T) {
 			name:         "token unavailable every time",
 			refusals:     map[string]int{"token": 100},
 			status:       http.StatusServiceUnavailable,
-			wantRequests: map[string]int{"token": 7},
+			wantRequests: map[string]int{"token": 5},
 			hasError:     true,
 			wantErr:      "response status code 503: unavailable: service unavailable",
 		},
@@ -1266,7 +1266,7 @@ func TestPull_retryRequest(t *testing.T) {
 			armed = true
 
 			dir := t.TempDir()
-			err = pull.Pull(repo.Reference.String(), pull.WithDir(dir), pull.WithCheckout(""), pull.WithRequestRetryWait(time.Millisecond))
+			err = pull.Pull(repo.Reference.String(), pull.WithDir(dir), pull.WithCheckout(""), pull.WithRetryWait(time.Millisecond))
 			if diff := cmp.Diff(tt.wantRequests, requests); diff != "" {
 				t.Errorf("Pull() requests. (-expected +got):\n%s", diff)
 			}

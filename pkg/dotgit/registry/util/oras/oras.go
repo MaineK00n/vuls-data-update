@@ -27,8 +27,8 @@ func (w retryWaitOption) apply(opts *options) {
 	opts.retryWait = time.Duration(w)
 }
 
-// WithRetryWait sets the wait before the first retry, a second by default. Each
-// retry after waits twice as long as the one before.
+// WithRetryWait sets the wait before the first retry, 5 seconds by default.
+// Each retry after waits twice as long as the one before.
 func WithRetryWait(wait time.Duration) Option {
 	return retryWaitOption(wait)
 }
@@ -40,7 +40,7 @@ func (m retryMaxOption) apply(opts *options) {
 }
 
 // WithRetryMax sets the number of retries of a request that the registry, or
-// its token service, answered with an error a retry may change, 6 by default.
+// its token service, answered with an error a retry may change, 4 by default.
 // 0, or less, retries nothing.
 func WithRetryMax(retryMax int) Option {
 	return retryMaxOption(retryMax)
@@ -49,22 +49,23 @@ func WithRetryMax(retryMax int) Option {
 // NewHTTPClient returns an HTTP client for an oras client, such as the Client
 // of an auth.Client, that keeps retrying for longer than the one of oras.
 //
-// ghcr.io, and its token service as well, at times answer 503 for a while. The
-// retry policy of oras retries a request answered with a 5xx, a 408 or a 429,
-// or that timed out, and the request for a token goes through it too, but it
-// gives up after 5 retries that wait about 7 seconds in all, which such a while
-// can outlast. Here the first retry waits a second, or what WithRetryWait sets,
-// and each one after twice as long, for 6 retries, or what WithRetryMax sets:
-// about a minute in all by default. A 429 that says how long to wait is waited
-// for as long, up to the longest of those waits. What else oras retries, and
-// what it does not, is as it is: a request with a body that cannot be sent
-// again is not retried.
+// ghcr.io, and its token service as well, at times answer 503 for a while, of
+// half a minute and more. The retry policy of oras retries a request answered
+// with a 5xx, a 408 or a 429, or that failed with a timeout, a connection reset
+// or an unexpected EOF, and the request for a token goes through it too, but
+// it gives up after 5 retries that wait about 7 seconds in all. Here the first
+// retry waits 5 seconds, or what WithRetryWait sets, and each one after twice
+// as long, for 4 retries, or what WithRetryMax sets: 75 seconds in all by
+// default. The commands that use it run mostly in CI, where waiting longer
+// costs little. A 429 that says how long to wait is waited for as long, up to
+// the longest of those waits. What else oras retries, and what it does not, is
+// as it is: a request with a body that cannot be sent again is not retried.
 //
 // Each retry is logged at Warn.
 func NewHTTPClient(opts ...Option) *http.Client {
 	options := &options{
-		retryWait: time.Second,
-		retryMax:  6,
+		retryWait: 5 * time.Second,
+		retryMax:  4,
 	}
 	for _, opt := range opts {
 		opt.apply(options)

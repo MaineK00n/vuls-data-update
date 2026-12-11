@@ -36,7 +36,7 @@ func TestNewHTTPClient(t *testing.T) {
 		{
 			name:         "unavailable every time",
 			statuses:     []int{http.StatusServiceUnavailable},
-			wantRequests: 7,
+			wantRequests: 5,
 			wantStatus:   http.StatusServiceUnavailable,
 		},
 		{
@@ -117,10 +117,10 @@ func TestNewHTTPClient(t *testing.T) {
 
 // TestNewHTTPClient_defaultPolicy asks the retry policy of a client made
 // without options how long to wait before each retry of a 503, so that the
-// waits of about a minute in all are checked without sleeping through them:
-// a second before the first retry, twice as long before each one after, give or
-// take the jitter of a tenth and within a second and 32 seconds, and no retry
-// after the sixth. A 404 is not retried at all.
+// waits of 75 seconds in all are checked without sleeping through them: 5
+// seconds before the first retry, twice as long before each one after, give or
+// take the jitter of a tenth and within 5 and 40 seconds, and no retry after
+// the fourth. A 404 is not retried at all.
 func TestNewHTTPClient_defaultPolicy(t *testing.T) {
 	tr, ok := utilORAS.NewHTTPClient().Transport.(*retry.Transport)
 	if !ok {
@@ -133,24 +133,24 @@ func TestNewHTTPClient_defaultPolicy(t *testing.T) {
 
 	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
 	var total time.Duration
-	for attempt := range 6 {
+	for attempt := range 4 {
 		wait, err := p.Retry(attempt, unavailable, nil)
 		if err != nil {
 			t.Fatalf("Retry(%d): %v", attempt, err)
 		}
-		base := time.Second << attempt
-		lo, hi := max(base*9/10, time.Second), min(base*11/10, 32*time.Second)
+		base := 5 * time.Second << attempt
+		lo, hi := max(base*9/10, 5*time.Second), min(base*11/10, 40*time.Second)
 		if wait < lo || wait > hi {
 			t.Errorf("Retry(%d) = %v, want between %v and %v", attempt, wait, lo, hi)
 		}
 		total += wait
 	}
-	if total < 56*time.Second || total > 67*time.Second {
-		t.Errorf("total wait = %v, want about a minute", total)
+	if total < 68*time.Second || total > 79*time.Second {
+		t.Errorf("total wait = %v, want about 75 seconds", total)
 	}
 
-	if wait, err := p.Retry(6, unavailable, nil); err != nil || wait >= 0 {
-		t.Errorf("Retry(6) = %v, %v, want no retry", wait, err)
+	if wait, err := p.Retry(4, unavailable, nil); err != nil || wait >= 0 {
+		t.Errorf("Retry(4) = %v, %v, want no retry", wait, err)
 	}
 	if wait, err := p.Retry(0, &http.Response{StatusCode: http.StatusNotFound}, nil); err != nil || wait >= 0 {
 		t.Errorf("Retry(0) of a 404 = %v, %v, want no retry", wait, err)

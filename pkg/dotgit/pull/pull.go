@@ -31,22 +31,20 @@ type options struct {
 	checkout string
 	restore  bool
 
-	// retryWait is the wait before the first retry of a layer whose download
-	// broke off, doubled for each one after. It is only ever changed by
-	// WithRetryWait, which lives in export_test.go and is therefore absent from
-	// the production build.
+	// retryWait is the wait before the first retry, doubled for each one
+	// after, both of a request that the registry answered with an error a
+	// retry may change and of a layer whose download broke off. It is only
+	// ever changed by WithRetryWait, which lives in export_test.go and is
+	// therefore absent from the production build.
 	retryWait time.Duration
-
-	// requestRetryWait is the wait before the first retry of a request that
-	// the registry answered with an error a retry may change, doubled for
-	// each one after (utilORAS.WithRetryWait). It is only ever changed by
-	// WithRequestRetryWait, which lives in export_test.go and is therefore
-	// absent from the production build.
-	requestRetryWait time.Duration
 }
 
-// layerRetryMax is the number of retries of a layer whose download broke off.
-const layerRetryMax = 3
+// retryMax is the number of retries, both of a request that the registry
+// answered with an error a retry may change and of a layer whose download
+// broke off. With the wait of 5 seconds to begin with, the retries wait 75
+// seconds in all, which outlasts a while of 503s from ghcr.io that is half a
+// minute long.
+const retryMax = 4
 
 type Option interface {
 	apply(*options)
@@ -95,11 +93,10 @@ func WithRestore(restore bool) Option {
 
 func Pull(repository string, opts ...Option) error {
 	options := &options{
-		dir:              filepath.Join(util.CacheDir(), "dotgit"),
-		checkout:         "main",
-		restore:          false,
-		retryWait:        5 * time.Second,
-		requestRetryWait: time.Second,
+		dir:       filepath.Join(util.CacheDir(), "dotgit"),
+		checkout:  "main",
+		restore:   false,
+		retryWait: 5 * time.Second,
 	}
 
 	for _, opt := range opts {
@@ -117,7 +114,7 @@ func Pull(repository string, opts ...Option) error {
 	if repo.Reference.Reference == "" {
 		return errors.Errorf("unexpected repository format. expected: %q, actual: %q", []string{"<repository>@<digest>", "<repository>:<tag>", "<repository>:<tag>@<digest>"}, repository)
 	}
-	repo.Client = utilORAS.NewClient(utilORAS.WithRetryWait(options.requestRetryWait))
+	repo.Client = utilORAS.NewClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetryMax(retryMax))
 
 	if err := os.RemoveAll(filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference)); err != nil {
 		return errors.Wrapf(err, "remove %s", filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference))
@@ -340,7 +337,7 @@ func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descri
 		if err == nil {
 			return nil
 		}
-		if !retryable || retry >= layerRetryMax {
+		if !retryable || retry >= retryMax {
 			return err
 		}
 
