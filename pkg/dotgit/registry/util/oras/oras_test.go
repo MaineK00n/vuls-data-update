@@ -2,6 +2,10 @@ package oras_test
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/json/v2"
+	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +13,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-containerregistry/pkg/registry"
+	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/pkg/errors"
+	"oras.land/oras-go/v2"
+	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/retry"
 
@@ -215,5 +225,195 @@ func TestNewClient(t *testing.T) {
 	c.Header.Set("User-Agent", "changed")
 	if got := auth.DefaultClient.Header.Get("User-Agent"); got == "changed" {
 		t.Error("changing the header of the client changed auth.DefaultClient")
+	}
+}
+
+// TestNewClient_retry reads a manifest and its blob through NewClient from a
+// registry behind a bearer token service, as ghcr.io is, answers requests with
+// an error, as ghcr.io and its token service at times answer a 503 for a
+// while, and checks that the client asks again for what a retry may change,
+// the token too, and only once for what it does not.
+func TestNewClient_retry(t *testing.T) {
+	tests := []struct {
+		name string
+		// refusals is how many requests of each kind, "token", "manifest" and
+		// "blob", are answered with status before one goes through.
+		refusals map[string]int
+		// status is what the refused requests are answered with.
+		status       int
+		wantRequests map[string]int
+		hasError     bool
+		// wantErr is a part of the error.
+		wantErr string
+	}{
+		{
+			name:         "token unavailable twice",
+			refusals:     map[string]int{"token": 2},
+			status:       http.StatusServiceUnavailable,
+			wantRequests: map[string]int{"token": 3, "manifest": 1, "blob": 1},
+		},
+		{
+			name:         "token unavailable every time",
+			refusals:     map[string]int{"token": 100},
+			status:       http.StatusServiceUnavailable,
+			wantRequests: map[string]int{"token": 5},
+			hasError:     true,
+			wantErr:      "response status code 503: unavailable: service unavailable",
+		},
+		{
+			name:         "manifest unavailable once",
+			refusals:     map[string]int{"manifest": 1},
+			status:       http.StatusServiceUnavailable,
+			wantRequests: map[string]int{"token": 1, "manifest": 2, "blob": 1},
+		},
+		{
+			name:         "blob unavailable once",
+			refusals:     map[string]int{"blob": 1},
+			status:       http.StatusServiceUnavailable,
+			wantRequests: map[string]int{"token": 1, "manifest": 1, "blob": 2},
+		},
+		{
+			name:         "manifest not found, which a retry does not change",
+			refusals:     map[string]int{"manifest": 100},
+			status:       http.StatusNotFound,
+			wantRequests: map[string]int{"token": 1, "manifest": 1},
+			hasError:     true,
+			wantErr:      "fetch manifest: ghcr.io/vulsio/vuls-data-db:test: not found",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// A token of its own, as the client caches tokens across reads: one
+			// cached by another case is refused, which has the client ask the
+			// token service for a new one.
+			token := rand.Text()
+
+			reg := registry.New()
+			armed := false
+			requests := make(map[string]int)
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if !armed {
+					reg.ServeHTTP(w, r)
+					return
+				}
+
+				kind := func() string {
+					switch {
+					case r.URL.Path == "/token":
+						return "token"
+					case strings.Contains(r.URL.Path, "/manifests/"):
+						return "manifest"
+					case strings.Contains(r.URL.Path, "/blobs/"):
+						return "blob"
+					default:
+						return ""
+					}
+				}()
+
+				if kind != "token" && r.Header.Get("Authorization") != fmt.Sprintf("Bearer %s", token) {
+					w.Header().Set("WWW-Authenticate", `Bearer realm="https://ghcr.io/token",service="ghcr.io",scope="repository:vulsio/vuls-data-db:pull"`)
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
+
+				if kind != "" {
+					requests[kind]++
+					if requests[kind] <= tt.refusals[kind] {
+						w.Header().Set("Content-Type", "application/json")
+						w.WriteHeader(tt.status)
+						code, message := "UNAVAILABLE", "service unavailable"
+						if tt.status == http.StatusNotFound {
+							code, message = "MANIFEST_UNKNOWN", "manifest unknown"
+						}
+						if _, err := fmt.Fprintf(w, `{"errors":[{"code":%q,"message":%q}]}`, code, message); err != nil {
+							t.Errorf("write body: %v", err)
+						}
+						return
+					}
+				}
+
+				if kind == "token" {
+					w.Header().Set("Content-Type", "application/json")
+					if _, err := fmt.Fprintf(w, `{"token":%q}`, token); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+					return
+				}
+				reg.ServeHTTP(w, r)
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = ts.Client().Transport
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			repo, err := remote.NewRepository("ghcr.io/vulsio/vuls-data-db:test")
+			if err != nil {
+				t.Fatalf("new repository: %v", err)
+			}
+
+			// Pushed with the default client, before the token service is
+			// armed.
+			layer := []byte("layer")
+			layerDescriptor, err := oras.PushBytes(t.Context(), repo, "application/octet-stream", layer)
+			if err != nil {
+				t.Fatalf("push layer: %v", err)
+			}
+			desc, err := oras.PackManifest(t.Context(), repo, oras.PackManifestVersion1_1, "application/vnd.test", oras.PackManifestOptions{Layers: []ocispec.Descriptor{layerDescriptor}})
+			if err != nil {
+				t.Fatalf("pack manifest: %v", err)
+			}
+			if err := repo.Tag(t.Context(), desc, repo.Reference.Reference); err != nil {
+				t.Fatalf("tag %q: %v", repo.Reference.Reference, err)
+			}
+			armed = true
+
+			repo.Client = utilORAS.NewClient(utilORAS.WithRetryWait(time.Millisecond))
+			got, err := func() ([]byte, error) {
+				_, rc, err := oras.Fetch(t.Context(), repo, repo.Reference.Reference, oras.DefaultFetchOptions)
+				if err != nil {
+					return nil, errors.Wrap(err, "fetch manifest")
+				}
+				defer rc.Close()
+
+				var manifest ocispec.Manifest
+				if err := json.UnmarshalRead(rc, &manifest); err != nil {
+					return nil, errors.Wrap(err, "decode manifest")
+				}
+				if len(manifest.Layers) != 1 {
+					return nil, errors.Errorf("unexpected number of layers. expected: %d, actual: %d", 1, len(manifest.Layers))
+				}
+
+				rc, err = repo.Fetch(t.Context(), manifest.Layers[0])
+				if err != nil {
+					return nil, errors.Wrap(err, "fetch layer")
+				}
+				defer rc.Close()
+
+				bs, err := io.ReadAll(rc)
+				if err != nil {
+					return nil, errors.Wrap(err, "read layer")
+				}
+				return bs, nil
+			}()
+			if diff := cmp.Diff(tt.wantRequests, requests); diff != "" {
+				t.Errorf("requests. (-expected +got):\n%s", diff)
+			}
+			switch {
+			case err != nil && !tt.hasError:
+				t.Errorf("unexpected err: %v", err)
+			case err == nil && tt.hasError:
+				t.Error("expected error has not occurred")
+			case err != nil && tt.hasError:
+				if !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("error = %q, want it to contain %q", err, tt.wantErr)
+				}
+			default:
+				if !bytes.Equal(got, layer) {
+					t.Errorf("layer = %q, want %q", got, layer)
+				}
+			}
+		})
 	}
 }
