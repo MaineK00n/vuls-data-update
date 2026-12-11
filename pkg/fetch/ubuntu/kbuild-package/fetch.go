@@ -2,6 +2,7 @@ package kbuildpackage
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json/v2"
@@ -15,6 +16,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
@@ -96,6 +98,11 @@ func Fetch(ctx context.Context, manifest string, opts ...Option) error {
 	for _, opt := range opts {
 		opt(&o)
 	}
+	dir, err := filepath.Abs(o.dir)
+	if err != nil {
+		return errors.Wrap(err, "resolve output directory")
+	}
+	o.dir = dir
 	rawDir := filepath.Join(o.dir, "raw")
 	if _, err := checkDatasetIndex(rawDir); err != nil {
 		return err
@@ -115,8 +122,17 @@ func Fetch(ctx context.Context, manifest string, opts ...Option) error {
 	if err != nil {
 		return err
 	}
+	if err := os.MkdirAll(filepath.Dir(o.dir), 0755); err != nil {
+		return errors.Wrap(err, "create output parent directory")
+	}
+	stage, err := os.MkdirTemp(filepath.Dir(o.dir), ".ubuntu-kbuild-acquire-")
+	if err != nil {
+		return errors.Wrap(err, "stage Ubuntu kernel package downloads")
+	}
+	defer os.RemoveAll(stage)
 	store := artifactStore{
-		dir: filepath.Join(origin, "blobs"),
+		dir:   filepath.Join(origin, "blobs"),
+		stage: stage,
 		client: utilhttp.NewClient(utilhttp.WithClientRetryMax(o.retry),
 			utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(nil))),
 	}
@@ -173,7 +189,7 @@ func rebuild(ctx context.Context, origin, rawDir string) error {
 	if err != nil {
 		return errors.Wrap(err, "read archived target manifests")
 	}
-	stage, err := os.MkdirTemp(filepath.Dir(rawDir), ".ubuntu-kbuild-rebuild-")
+	stage, err := os.MkdirTemp(filepath.Dir(filepath.Dir(origin)), ".ubuntu-kbuild-rebuild-")
 	if err != nil {
 		return errors.Wrap(err, "stage raw dataset")
 	}
@@ -212,7 +228,7 @@ func generateArchived(ctx context.Context, origin, rawDir, manifest string) erro
 
 func generate(ctx context.Context, origin, rawDir, id string, t target, saveTo string) error {
 	// Stage on the same filesystem. The build becomes visible only after its tree.
-	stage, err := os.MkdirTemp(filepath.Dir(rawDir), ".ubuntu-kbuild-")
+	stage, err := os.MkdirTemp(filepath.Dir(filepath.Dir(origin)), ".ubuntu-kbuild-")
 	if err != nil {
 		return errors.Wrap(err, "create staging directory")
 	}
@@ -223,7 +239,7 @@ func generate(ctx context.Context, origin, rawDir, id string, t target, saveTo s
 		return err
 	}
 	if saveTo != "" {
-		saved, err := saveManifest(saveTo, t)
+		saved, err := saveManifest(saveTo, stage, t)
 		if err != nil {
 			return err
 		}
@@ -430,9 +446,58 @@ func publish(from, to string) error {
 		return errors.Wrap(err, "create output section")
 	}
 	if err := os.Rename(from, to); err != nil {
-		// Another invocation can have published the same immutable object.
-		if st, statErr := os.Stat(to); statErr != nil || !st.IsDir() {
+		if !errors.Is(err, os.ErrExist) && !errors.Is(err, syscall.ENOTEMPTY) {
 			return errors.Wrapf(err, "publish %s", to)
+		}
+		// A retry or another fetch may have published this immutable object.
+		info, statErr := os.Lstat(to)
+		if statErr != nil || !info.IsDir() {
+			return errors.Wrapf(err, "publish %s", to)
+		}
+		if err := matchPublished(from, to); err != nil {
+			return errors.Wrapf(err, "existing raw output %s differs from generated output; move raw aside and regenerate with --offline", to)
+		}
+	}
+	return nil
+}
+
+func matchPublished(from, to string) error {
+	want, err := os.ReadDir(from)
+	if err != nil {
+		return errors.Wrapf(err, "list staged directory %s", from)
+	}
+	have, err := os.ReadDir(to)
+	if err != nil {
+		return errors.Wrapf(err, "list published directory %s", to)
+	}
+	if len(want) != len(have) {
+		return errors.Errorf("different directory entries in %s", to)
+	}
+	for i, entry := range want {
+		dest := filepath.Join(to, entry.Name())
+		source := filepath.Join(from, entry.Name())
+		if have[i].Name() != entry.Name() || have[i].Type() != entry.Type() {
+			return errors.Errorf("missing or different file type for %s", dest)
+		}
+		if entry.IsDir() {
+			if err := matchPublished(source, dest); err != nil {
+				return err
+			}
+			continue
+		}
+		if !entry.Type().IsRegular() {
+			return errors.Errorf("unexpected file type for %s", dest)
+		}
+		a, err := os.ReadFile(source)
+		if err != nil {
+			return errors.Wrapf(err, "read staged file %s", source)
+		}
+		b, err := os.ReadFile(dest)
+		if err != nil {
+			return errors.Wrapf(err, "read published file %s", dest)
+		}
+		if !bytes.Equal(a, b) {
+			return errors.Errorf("different contents in %s", dest)
 		}
 	}
 	return nil

@@ -6,12 +6,15 @@ import (
 	"crypto/sha256"
 	"encoding/json/v2"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
+	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
 )
 
 func TestFetchRejectsIncompatibleIndexBeforeCollection(t *testing.T) {
@@ -123,7 +126,7 @@ func TestOfflineRejectsInvalidOrigin(t *testing.T) {
 		want    string
 	}{
 		{name: "missing", want: "open archived signed.dsc"},
-		{name: "corrupt", content: []byte("corrupt descriptor"), want: "SHA-256 mismatch for archived signed.dsc"},
+		{name: "corrupt", content: []byte("corrupt descriptor"), want: "SHA-256 mismatch for archived artifact"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -144,7 +147,7 @@ func TestOfflineRejectsInvalidOrigin(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := saveManifest(filepath.Join(origin, "manifests", id+".json"), target); err != nil {
+			if _, err := saveManifest(filepath.Join(origin, "manifests", id+".json"), t.TempDir(), target); err != nil {
 				t.Fatal(err)
 			}
 			if tc.content != nil {
@@ -194,5 +197,82 @@ func TestTargetIDIgnoresMirrorURLs(t *testing.T) {
 	}
 	if changed == first {
 		t.Fatal("different package content has the same build ID")
+	}
+}
+
+func TestPublishChecksExistingOutput(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		existing map[string]string
+		wantErr  bool
+	}{
+		{name: "identical", existing: map[string]string{"build.json": "build", "modules.json": "modules"}},
+		{name: "missing module inventory", existing: map[string]string{"build.json": "build"}, wantErr: true},
+		{name: "changed module inventory", existing: map[string]string{"build.json": "build", "modules.json": "changed"}, wantErr: true},
+		{name: "extra file", existing: map[string]string{"build.json": "build", "modules.json": "modules", "extra": "extra"}, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			from, to := t.TempDir(), t.TempDir()
+			for dir, files := range map[string]map[string]string{
+				from: {"build.json": "build", "modules.json": "modules"},
+				to:   tc.existing,
+			} {
+				for name, content := range files {
+					if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			err := publish(from, to)
+			if tc.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "differs from generated output") {
+					t.Fatalf("expected a mismatch, got %v", err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestDownloadRepairsCorruptBlobOnlyWithVerifiedBytes(t *testing.T) {
+	const original = "original artifact"
+	const corrupt = "locally corrupted"
+	for _, tc := range []struct {
+		name, response, want string
+		wantErr              bool
+	}{
+		{name: "verified response", response: original, want: original},
+		{name: "wrong upstream response", response: "unexpected bytes", want: corrupt, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(tc.response))
+			}))
+			defer server.Close()
+			spec := artifact{URL: server.URL, SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(original)))}
+			store := artifactStore{dir: t.TempDir(), stage: t.TempDir(), client: utilhttp.NewClient(utilhttp.WithClientHTTPClient(server.Client()))}
+			blob := filepath.Join(store.dir, spec.SHA256)
+			if err := os.WriteFile(blob, []byte(corrupt), 0644); err != nil {
+				t.Fatal(err)
+			}
+
+			got, err := store.download(t.Context(), spec, "package.deb")
+			if tc.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "SHA-256 mismatch") {
+					t.Fatalf("expected upstream checksum rejection, got %v", err)
+				}
+			} else if err != nil || got != blob {
+				t.Fatalf("got (%q, %v), want (%q, nil)", got, err, blob)
+			}
+
+			data, err := os.ReadFile(blob)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(data) != tc.want {
+				t.Fatalf("archived bytes: got %q, want %q", data, tc.want)
+			}
+		})
 	}
 }

@@ -18,8 +18,11 @@ import (
 
 type artifactStore struct {
 	dir    string
+	stage  string
 	client *utilhttp.Client
 }
+
+var errArchivedChecksum = errors.New("SHA-256 mismatch for archived artifact")
 
 func (s artifactStore) acquire(ctx context.Context, t target) error {
 	if err := os.MkdirAll(s.dir, 0755); err != nil {
@@ -69,14 +72,19 @@ func (s artifactStore) local(a artifact, name string) (string, error) {
 		return "", errors.Wrapf(err, "read archived %s", name)
 	}
 	if hex.EncodeToString(h.Sum(nil)) != want {
-		return "", errors.Errorf("SHA-256 mismatch for archived %s", name)
+		return "", errors.Wrapf(errArchivedChecksum, "%s (%s)", name, want)
 	}
 	return dest, nil
 }
 
 func (s artifactStore) download(ctx context.Context, a artifact, name string) (string, error) {
-	if dest, err := s.local(a, name); !errors.Is(err, os.ErrNotExist) {
-		return dest, err
+	cached, cacheErr := s.local(a, name)
+	if cacheErr == nil {
+		return cached, nil
+	}
+	repair := errors.Is(cacheErr, errArchivedChecksum)
+	if !repair && !errors.Is(cacheErr, os.ErrNotExist) {
+		return "", cacheErr
 	}
 	u, err := url.Parse(a.URL)
 	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil {
@@ -94,7 +102,7 @@ func (s artifactStore) download(ctx context.Context, a artifact, name string) (s
 	if resp.StatusCode != http.StatusOK {
 		return "", errors.Errorf("download %s: HTTP %d", name, resp.StatusCode)
 	}
-	out, err := os.CreateTemp(s.dir, ".download-")
+	out, err := os.CreateTemp(s.stage, ".download-")
 	if err != nil {
 		return "", errors.Wrapf(err, "stage %s", name)
 	}
@@ -116,6 +124,13 @@ func (s artifactStore) download(ctx context.Context, a artifact, name string) (s
 		return "", errors.Errorf("SHA-256 mismatch for %s", name)
 	}
 	dest := filepath.Join(s.dir, want)
+	if repair {
+		// Keep the old blob until a replacement has passed SHA-256 validation.
+		if err := os.Rename(out.Name(), dest); err != nil {
+			return "", errors.Wrapf(err, "replace archived %s (%s)", name, want)
+		}
+		return dest, nil
+	}
 	if err := os.Link(out.Name(), dest); err != nil {
 		if os.IsExist(err) {
 			return s.local(a, name)
@@ -125,16 +140,11 @@ func (s artifactStore) download(ctx context.Context, a artifact, name string) (s
 	return dest, nil
 }
 
-func saveManifest(dest string, t target) (bool, error) {
+func saveManifest(dest, stage string, t target) (bool, error) {
 	dir := filepath.Dir(dest)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return false, errors.Wrap(err, "create origin manifest directory")
 	}
-	stage, err := os.MkdirTemp(dir, ".manifest-")
-	if err != nil {
-		return false, errors.Wrap(err, "stage origin manifest")
-	}
-	defer os.RemoveAll(stage)
 	file := filepath.Join(stage, filepath.Base(dest))
 	if err := util.Write(file, t); err != nil {
 		return false, errors.Wrap(err, "write origin manifest")

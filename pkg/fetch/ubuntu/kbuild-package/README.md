@@ -55,6 +55,9 @@ available. It does not enumerate archived releases.
   points to the corresponding Kbuild input under `raw/trees/`.
 
 Running another manifest against the same directory retains earlier builds.
+An online fetch replaces a corrupt archived blob only after the downloaded
+replacement matches its pinned SHA-256. If existing raw files differ from
+the generated evidence, the fetch reports the mismatch.
 To regenerate, move any existing `raw/` aside and run the fetcher with the
 saved `origin/` and no external manifest. It checks the archived bytes against
 the pinned hashes and publishes the rebuilt dataset after all targets succeed.
