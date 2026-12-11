@@ -41,11 +41,28 @@ needs an additional package resolver. The fetcher consumes explicit targets,
 so historical backfills can be added incrementally as exact files become
 available. It does not enumerate archived releases.
 
-## Raw layout
+## Output layout and offline regeneration
 
-The versioned `index.json` identifies the dataset. A complete build is added
-under `builds/<id>/` after all its requested inputs pass verification.
-`build.json` records the build, package and source provenance and points to
-the shared `trees/<id>/` Kbuild input. Running another manifest against the
-same directory retains earlier builds. This initial consumer mode is for
-reporting and validation in kernel-reachability.
+- `origin/blobs/<sha256>` contains the original bytes of the signed and
+  unsigned package inputs: the supplied DEBs, the two source descriptors and
+  the archives listed by the kernel source descriptor. Identical files share
+  one blob.
+- `origin/manifests/<build-id>.json` records the target, its acquisition URLs
+  and the pinned checksums. The version, release, distribution, architecture,
+  and descriptor and package checksums identify the build across mirrors.
+- `raw/index.json` identifies the dataset. `raw/builds/<build-id>/` holds the
+  extracted config, module lists and build provenance. Its `build.json`
+  points to the corresponding Kbuild input under `raw/trees/`.
+
+Running another manifest against the same directory retains earlier builds.
+To regenerate, move any existing `raw/` aside and run the fetcher with the
+saved `origin/` and no external manifest. It checks the archived bytes against
+the pinned hashes and publishes the rebuilt dataset after all targets succeed.
+
+```sh
+mv ./ubuntu-kbuild/raw ./ubuntu-kbuild/raw-before
+vuls-data-update fetch ubuntu-kbuild-package --offline --dir ./ubuntu-kbuild
+diff -r ./ubuntu-kbuild/raw-before ./ubuntu-kbuild/raw
+kernel-reachability compare --package-kbuild ./ubuntu-kbuild/raw \
+  --report ./package-report.json ./results/host.json
+```

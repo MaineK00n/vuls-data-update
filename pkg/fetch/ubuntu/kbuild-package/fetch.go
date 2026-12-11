@@ -2,14 +2,10 @@ package kbuildpackage
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json/v2"
 	"fmt"
-	"io"
-	"net/http"
 	"net/textproto"
 	"net/url"
 	"os"
@@ -49,14 +45,18 @@ type target struct {
 }
 
 type options struct {
-	dir   string
-	retry int
+	dir     string
+	retry   int
+	offline bool
 }
 
 type Option func(*options)
 
 func WithDir(dir string) Option  { return func(o *options) { o.dir = dir } }
 func WithRetry(retry int) Option { return func(o *options) { o.retry = retry } }
+
+// WithOffline rebuilds raw evidence from all manifests saved under origin.
+func WithOffline() Option { return func(o *options) { o.offline = true } }
 
 type sourceInfo struct {
 	Name    string              `json:"name"`
@@ -91,80 +91,160 @@ type dataset struct {
 	Distribution string `json:"distribution"`
 }
 
-type downloader struct {
-	client *utilhttp.Client
-	dir    string
-}
-
 func Fetch(ctx context.Context, manifest string, opts ...Option) error {
 	o := options{dir: filepath.Join(util.CacheDir(), "fetch", "ubuntu", "kbuild-package"), retry: 3}
 	for _, opt := range opts {
 		opt(&o)
 	}
+	rawDir := filepath.Join(o.dir, "raw")
+	if _, err := checkDatasetIndex(rawDir); err != nil {
+		return err
+	}
+	origin := filepath.Join(o.dir, "origin")
+	if o.offline {
+		if manifest != "" {
+			return errors.New("offline regeneration uses the manifests saved under origin")
+		}
+		return rebuild(ctx, origin, rawDir)
+	}
+	t, err := readTarget(manifest)
+	if err != nil {
+		return err
+	}
+	id, err := t.id()
+	if err != nil {
+		return err
+	}
+	store := artifactStore{
+		dir: filepath.Join(origin, "blobs"),
+		client: utilhttp.NewClient(utilhttp.WithClientRetryMax(o.retry),
+			utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(nil))),
+	}
+	if err := store.acquire(ctx, t); err != nil {
+		return err
+	}
+	saved := filepath.Join(origin, "manifests", id+".json")
+	if _, err := os.Stat(saved); err == nil {
+		return generateArchived(ctx, origin, rawDir, saved)
+	} else if !os.IsNotExist(err) {
+		return errors.Wrap(err, "check archived target manifest")
+	}
+	return generate(ctx, origin, rawDir, id, t, saved)
+}
+
+func readTarget(manifest string) (target, error) {
+	var t target
 	raw, err := os.ReadFile(manifest)
 	if err != nil {
-		return errors.Wrap(err, "read target manifest")
+		return t, errors.Wrap(err, "read target manifest")
 	}
-	var t target
 	if err := json.Unmarshal(raw, &t, json.RejectUnknownMembers(true)); err != nil {
-		return errors.Wrap(err, "decode target manifest")
+		return t, errors.Wrap(err, "decode target manifest")
 	}
-	if err := t.validate(); err != nil {
-		return err
-	}
-	if _, err := checkDatasetIndex(o.dir); err != nil {
-		return err
-	}
+	return t, t.validate()
+}
 
-	if err := os.MkdirAll(o.dir, 0755); err != nil {
-		return errors.Wrap(err, "create output directory")
+func (t target) id() (string, error) {
+	// The pinned descriptors and packages identify the bytes. URLs record
+	// provenance and can change when an artifact moves to another mirror.
+	t.Source = artifact{SHA256: strings.ToLower(t.Source.SHA256)}
+	t.SignedSource = artifact{SHA256: strings.ToLower(t.SignedSource.SHA256)}
+	t.SourceFiles = nil
+	packages := make(map[string]artifact, len(t.Packages))
+	for name, spec := range t.Packages {
+		packages[name] = artifact{SHA256: strings.ToLower(spec.SHA256)}
 	}
-	// Keep staging outside the published raw tree and on the same filesystem.
-	stage, err := os.MkdirTemp(filepath.Dir(o.dir), ".ubuntu-kbuild-")
+	t.Packages = packages
+	key, err := json.Marshal(t, json.Deterministic(true))
+	if err != nil {
+		return "", errors.Wrap(err, "encode target manifest key")
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(key)), nil
+}
+
+func rebuild(ctx context.Context, origin, rawDir string) error {
+	if _, err := os.Lstat(rawDir); err == nil {
+		return errors.Errorf("move existing %s aside before regenerating it", rawDir)
+	} else if !os.IsNotExist(err) {
+		return errors.Wrap(err, "check raw output directory")
+	}
+	dir := filepath.Join(origin, "manifests")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return errors.Wrap(err, "read archived target manifests")
+	}
+	stage, err := os.MkdirTemp(filepath.Dir(rawDir), ".ubuntu-kbuild-rebuild-")
+	if err != nil {
+		return errors.Wrap(err, "stage raw dataset")
+	}
+	defer os.RemoveAll(stage)
+	stagedRaw := filepath.Join(stage, "raw")
+	count := 0
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".json" {
+			continue
+		}
+		if err := generateArchived(ctx, origin, stagedRaw, filepath.Join(dir, entry.Name())); err != nil {
+			return err
+		}
+		count++
+	}
+	if count == 0 {
+		return errors.Errorf("no archived target manifests in %s", dir)
+	}
+	return errors.Wrap(os.Rename(stagedRaw, rawDir), "publish regenerated raw dataset")
+}
+
+func generateArchived(ctx context.Context, origin, rawDir, manifest string) error {
+	t, err := readTarget(manifest)
+	if err != nil {
+		return err
+	}
+	id, err := t.id()
+	if err != nil {
+		return err
+	}
+	if filepath.Base(manifest) != id+".json" {
+		return errors.Errorf("archived target manifest %s does not match its build ID", manifest)
+	}
+	return generate(ctx, origin, rawDir, id, t, "")
+}
+
+func generate(ctx context.Context, origin, rawDir, id string, t target, saveTo string) error {
+	// Stage on the same filesystem. The build becomes visible only after its tree.
+	stage, err := os.MkdirTemp(filepath.Dir(rawDir), ".ubuntu-kbuild-")
 	if err != nil {
 		return errors.Wrap(err, "create staging directory")
 	}
 	defer os.RemoveAll(stage)
-
-	d := downloader{
-		client: utilhttp.NewClient(utilhttp.WithClientRetryMax(o.retry),
-			utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(nil))),
-		dir: filepath.Join(stage, "inputs"),
-	}
-	if err := os.Mkdir(d.dir, 0755); err != nil {
-		return errors.Wrap(err, "create input directory")
-	}
-
-	// A build is immutable and its directory is visible to readers only after
-	// the source tree and all requested evidence have been published.
-	manifestKey, err := json.Marshal(t, json.Deterministic(true))
+	store := artifactStore{dir: filepath.Join(origin, "blobs")}
+	b, err := collect(ctx, store, stage, t)
 	if err != nil {
-		return errors.Wrap(err, "encode target manifest key")
+		return err
 	}
-	id := fmt.Sprintf("%x", sha256.Sum256(manifestKey))
-	buildDir := filepath.Join(o.dir, "builds", id)
-	if _, err := os.Stat(filepath.Join(buildDir, "build.json")); err == nil {
-		if err := ensureDatasetIndex(o.dir, stage); err != nil {
+	if saveTo != "" {
+		saved, err := saveManifest(saveTo, t)
+		if err != nil {
 			return err
 		}
-		return checkWritten(o.dir)
-	} else if !os.IsNotExist(err) {
-		return errors.Wrap(err, "check existing build")
+		if !saved {
+			// Use the winning acquisition record if another fetch published it.
+			return generateArchived(ctx, origin, rawDir, saveTo)
+		}
 	}
-	b, err := collect(ctx, d, stage, t)
-	if err != nil {
+	if err := os.MkdirAll(rawDir, 0755); err != nil {
+		return errors.Wrap(err, "create raw output directory")
+	}
+	if err := ensureDatasetIndex(rawDir, stage); err != nil {
 		return err
 	}
-	if err := ensureDatasetIndex(o.dir, stage); err != nil {
+	if err := publish(filepath.Join(stage, "tree"), filepath.Join(rawDir, "trees", b.Tree)); err != nil {
 		return err
 	}
-	if err := publish(filepath.Join(stage, "tree"), filepath.Join(o.dir, "trees", b.Tree)); err != nil {
+	if err := publish(filepath.Join(stage, "build"), filepath.Join(rawDir, "builds", id)); err != nil {
 		return err
 	}
-	if err := publish(filepath.Join(stage, "build"), buildDir); err != nil {
-		return err
-	}
-	return checkWritten(o.dir)
+	return checkWritten(rawDir)
 }
 
 func checkWritten(dir string) error {
@@ -231,47 +311,6 @@ func (t target) validate() error {
 	return nil
 }
 
-func (d downloader) get(ctx context.Context, a artifact, name string) (string, error) {
-	u, err := url.Parse(a.URL)
-	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil {
-		return "", errors.Errorf("invalid artifact URL for %s", name)
-	}
-	want, err := hex.DecodeString(a.SHA256)
-	if err != nil || len(want) != sha256.Size {
-		return "", errors.Errorf("invalid SHA-256 for %s", name)
-	}
-	req, err := utilhttp.NewRequest(http.MethodGet, a.URL, utilhttp.WithRequestHeader(http.Header{"Accept-Encoding": {"identity"}}))
-	if err != nil {
-		return "", errors.Wrapf(err, "request %s", name)
-	}
-	resp, err := d.client.Do(req.WithContext(ctx))
-	if err != nil {
-		return "", errors.Wrapf(err, "download %s", name)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return "", errors.Errorf("download %s: HTTP %d", name, resp.StatusCode)
-	}
-	dest := filepath.Join(d.dir, name)
-	out, err := os.Create(dest)
-	if err != nil {
-		return "", errors.Wrapf(err, "create %s", name)
-	}
-	h := sha256.New()
-	_, copyErr := io.Copy(io.MultiWriter(out, h), resp.Body)
-	closeErr := out.Close()
-	if copyErr != nil {
-		return "", errors.Wrapf(copyErr, "download %s", name)
-	}
-	if closeErr != nil {
-		return "", errors.Wrapf(closeErr, "close %s", name)
-	}
-	if !bytes.Equal(h.Sum(nil), want) {
-		return "", errors.Errorf("SHA-256 mismatch for %s", name)
-	}
-	return dest, nil
-}
-
 func control(data []byte) (textproto.MIMEHeader, error) {
 	s := strings.ReplaceAll(string(data), "\r\n", "\n")
 	if strings.HasPrefix(s, "-----BEGIN PGP SIGNED MESSAGE-----") {
@@ -290,9 +329,9 @@ func getControl(file string) (textproto.MIMEHeader, error) {
 	return control(data)
 }
 
-func collect(ctx context.Context, d downloader, stage string, t target) (build, error) {
+func collect(ctx context.Context, store artifactStore, stage string, t target) (build, error) {
 	var b build
-	signed, err := d.get(ctx, t.SignedSource, "signed.dsc")
+	signed, err := store.local(t.SignedSource, "signed.dsc")
 	if err != nil {
 		return b, err
 	}
@@ -308,7 +347,7 @@ func collect(ctx context.Context, d downloader, stage string, t target) (build, 
 		return b, errors.Errorf("signed source does not pin %s at %s", unsigned, t.Version)
 	}
 
-	dsc, err := d.get(ctx, t.Source, "source.dsc")
+	dsc, err := store.local(t.Source, "source.dsc")
 	if err != nil {
 		return b, err
 	}
@@ -321,12 +360,26 @@ func collect(ctx context.Context, d downloader, stage string, t target) (build, 
 		return b, errors.Errorf("unexpected source name or version in %s", dsc)
 	}
 
-	files, err := sourceInputs(ctx, d, h.Get("Checksums-Sha256"), t)
+	files, err := sourceInputs(h.Get("Checksums-Sha256"), t)
 	if err != nil {
 		return b, err
 	}
+	// dpkg-source resolves archive names from the descriptor's directory.
+	dscInStage := filepath.Join(stage, "source.dsc")
+	if err := os.Link(dsc, dscInStage); err != nil {
+		return b, errors.Wrap(err, "stage source descriptor")
+	}
+	for name, spec := range files {
+		file, err := store.local(spec, name)
+		if err != nil {
+			return b, err
+		}
+		if err := os.Link(file, filepath.Join(stage, name)); err != nil {
+			return b, errors.Wrapf(err, "stage source file %s", name)
+		}
+	}
 	sourceDir := filepath.Join(stage, "source")
-	out, err := exec.CommandContext(ctx, "dpkg-source", "--no-check", "-x", dsc, sourceDir).CombinedOutput()
+	out, err := exec.CommandContext(ctx, "dpkg-source", "--no-check", "-x", dscInStage, sourceDir).CombinedOutput()
 	if err != nil {
 		return b, errors.Wrapf(err, "unpack Ubuntu source: %s", out)
 	}
@@ -339,13 +392,13 @@ func collect(ctx context.Context, d downloader, stage string, t target) (build, 
 		Architecture: t.Architecture, Image: image, Tree: tree, SignedSource: t.SignedSource,
 		Source:   sourceInfo{Name: source, Version: t.Version, DSC: t.Source, Inputs: files},
 		Packages: make(map[string]packageInfo, len(t.Packages))}
-	if err := collectPackages(ctx, d, filepath.Join(stage, "build"), t, &b, sh.Get("Source")); err != nil {
+	if err := collectPackages(ctx, store, filepath.Join(stage, "build"), t, &b, sh.Get("Source")); err != nil {
 		return b, err
 	}
 	return b, util.Write(filepath.Join(stage, "build", "build.json"), b)
 }
 
-func sourceInputs(ctx context.Context, d downloader, checksums string, t target) (map[string]artifact, error) {
+func sourceInputs(checksums string, t target) (map[string]artifact, error) {
 	fields := strings.Fields(checksums)
 	if len(fields) == 0 || len(fields)%3 != 0 {
 		return nil, errors.New("missing or malformed source Checksums-Sha256")
@@ -367,11 +420,7 @@ func sourceInputs(ctx context.Context, d downloader, checksums string, t target)
 		if override := t.SourceFiles[name]; override != "" {
 			location = override
 		}
-		a := artifact{URL: location, SHA256: fields[i]}
-		if _, err := d.get(ctx, a, name); err != nil {
-			return nil, err
-		}
-		files[name] = a
+		files[name] = artifact{URL: location, SHA256: fields[i]}
 	}
 	return files, nil
 }

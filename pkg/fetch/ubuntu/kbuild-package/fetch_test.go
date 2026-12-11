@@ -3,8 +3,9 @@ package kbuildpackage
 import (
 	"archive/tar"
 	"bytes"
-	"context"
+	"crypto/sha256"
 	"encoding/json/v2"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,8 +16,12 @@ import (
 
 func TestFetchRejectsIncompatibleIndexBeforeCollection(t *testing.T) {
 	dir := t.TempDir()
+	raw := filepath.Join(dir, "raw")
+	if err := os.Mkdir(raw, 0755); err != nil {
+		t.Fatal(err)
+	}
 	index := []byte(`{"schema":99,"distribution":"ubuntu"}`)
-	if err := os.WriteFile(filepath.Join(dir, "index.json"), index, 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(raw, "index.json"), index, 0644); err != nil {
 		t.Fatal(err)
 	}
 	manifest := filepath.Join(t.TempDir(), "manifest.json")
@@ -32,17 +37,17 @@ func TestFetchRejectsIncompatibleIndexBeforeCollection(t *testing.T) {
 	if err := util.Write(manifest, target); err != nil {
 		t.Fatal(err)
 	}
-	if err := Fetch(context.Background(), manifest, WithDir(dir)); err == nil || !strings.Contains(err.Error(), "incompatible dataset index") {
+	if err := Fetch(t.Context(), manifest, WithDir(dir)); err == nil || !strings.Contains(err.Error(), "incompatible dataset index") {
 		t.Fatalf("expected index rejection before collection, got %v", err)
 	}
-	entries, err := os.ReadDir(dir)
+	entries, err := os.ReadDir(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(entries) != 1 || entries[0].Name() != "index.json" {
 		t.Fatalf("unexpected output entries: %v", entries)
 	}
-	got, err := os.ReadFile(filepath.Join(dir, "index.json"))
+	got, err := os.ReadFile(filepath.Join(raw, "index.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,5 +113,86 @@ func TestArchivedSourceManifest(t *testing.T) {
 	t0.Packages["../other"] = artifact{}
 	if err := t0.validate(); err == nil {
 		t.Fatal("unexpected acceptance of malformed package name")
+	}
+}
+
+func TestOfflineRejectsInvalidOrigin(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		content []byte
+		want    string
+	}{
+		{name: "missing", want: "open archived signed.dsc"},
+		{name: "corrupt", content: []byte("corrupt descriptor"), want: "SHA-256 mismatch for archived signed.dsc"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			origin := filepath.Join(dir, "origin")
+			const release = "5.15.0-135-generic"
+			spec := artifact{URL: "https://example.invalid/input", SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte("descriptor")))}
+			target := target{
+				Suite: "jammy", OSVersion: "22.04", Release: release,
+				Architecture: "amd64", Version: "5.15.0-135.146",
+				SignedSource: spec, Source: spec,
+				Packages: map[string]artifact{
+					"linux-image-" + release:          spec,
+					"linux-image-unsigned-" + release: spec,
+					"linux-modules-" + release:        spec,
+				},
+			}
+			id, err := target.id()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := saveManifest(filepath.Join(origin, "manifests", id+".json"), target); err != nil {
+				t.Fatal(err)
+			}
+			if tc.content != nil {
+				blobs := filepath.Join(origin, "blobs")
+				if err := os.MkdirAll(blobs, 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(blobs, spec.SHA256), tc.content, 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := Fetch(t.Context(), "", WithDir(dir), WithOffline()); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("expected %q, got %v", tc.want, err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "raw")); !os.IsNotExist(err) {
+				t.Fatalf("failed rebuild published raw data: %v", err)
+			}
+		})
+	}
+}
+
+func TestTargetIDIgnoresMirrorURLs(t *testing.T) {
+	spec := artifact{URL: "https://archive.example/source", SHA256: "0123abcd"}
+	target := target{
+		Source: spec, SignedSource: spec, Packages: map[string]artifact{"linux-image": spec},
+	}
+	first, err := target.id()
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec.URL = "https://old-releases.example/source"
+	target.Source, target.SignedSource = spec, spec
+	target.Packages["linux-image"] = spec
+	target.SourceFiles = map[string]string{"source.tar.gz": spec.URL}
+	mirror, err := target.id()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mirror != first {
+		t.Fatalf("mirror changed the build ID: %s vs %s", mirror, first)
+	}
+	spec.SHA256 = "0123abce"
+	target.Packages["linux-image"] = spec
+	changed, err := target.id()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed == first {
+		t.Fatal("different package content has the same build ID")
 	}
 }

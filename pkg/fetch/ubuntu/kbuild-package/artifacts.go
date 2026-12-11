@@ -31,12 +31,12 @@ type evidence struct {
 	image   bool
 }
 
-func collectPackages(ctx context.Context, d downloader, dest string, t target, b *build, signedSource string) error {
+func collectPackages(ctx context.Context, store artifactStore, dest string, t target, b *build, signedSource string) error {
 	e := evidence{configs: make(map[string][]byte), modules: make(map[string][]module)}
 	unsigned := "linux-image-unsigned-" + t.Release
 	for _, name := range keys(t.Packages) {
 		spec := t.Packages[name]
-		file, err := d.get(ctx, spec, name+".deb")
+		file, err := store.local(spec, name+".deb")
 		if err != nil {
 			return err
 		}
