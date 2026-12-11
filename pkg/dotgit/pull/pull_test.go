@@ -982,19 +982,26 @@ func push(ctx context.Context, repo *remote.Repository, path string, tags ...str
 	return nil
 }
 
-// TestPull_retryLayer breaks the download of the layer off after half of the
-// blob, as the storage behind ghcr.io now and then does, or before the
-// registry answers, and checks that Pull starts the download over, as many
-// times as WithRetry sets, 4 by default.
+// TestPull_retryLayer fails the download of the layer, as ghcr.io and the
+// storage behind it now and then do, and checks that Pull downloads it again,
+// as many times as WithRetry sets, 4 by default: a download that broke off,
+// after half of the blob or before the registry answered, is started over by
+// the layer retry, and one that the registry answered with a 503 is asked for
+// again by the HTTP client, and not by the layer retry on top. What else the
+// client asks for again, such as a token, and what it does not, is checked in
+// utilORAS (TestNewClient_retry).
 func TestPull_retryLayer(t *testing.T) {
 	tests := []struct {
 		name string
-		// breaks is how many downloads of the layer break off before one goes
-		// through.
-		breaks int
+		// fails is how many downloads of the layer fail before one goes
+		// through. By default each breaks off after half of the blob.
+		fails int
 		// beforeAnswer breaks the downloads off before the registry answers,
 		// which fails the request rather than the body.
 		beforeAnswer bool
+		// unavailable answers the downloads with a 503 instead of breaking
+		// them off.
+		unavailable bool
 		// corrupt answers the whole layer, but with zeros for its bytes, which
 		// fails the extraction with no download breaking off.
 		corrupt bool
@@ -1009,43 +1016,81 @@ func TestPull_retryLayer(t *testing.T) {
 	}{
 		{
 			name:          "body broken off once",
-			breaks:        1,
+			fails:         1,
 			wantDownloads: 2,
 			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
 		},
 		{
 			name:          "body broken off every time",
-			breaks:        100,
+			fails:         100,
 			wantDownloads: 5,
 			hasError:      true,
 		},
 		{
 			name:          "body broken off every time, 2 retries",
-			breaks:        100,
+			fails:         100,
 			opts:          []pull.Option{pull.WithRetry(2)},
 			wantDownloads: 3,
 			hasError:      true,
 		},
 		{
 			name:          "body broken off once, no retry",
-			breaks:        1,
+			fails:         1,
 			opts:          []pull.Option{pull.WithRetry(0)},
 			wantDownloads: 1,
 			hasError:      true,
 		},
 		{
 			name:          "broken off before the answer once",
-			breaks:        1,
+			fails:         1,
 			beforeAnswer:  true,
 			wantDownloads: 2,
 			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
 		},
 		{
 			name:          "broken off before the answer every time",
-			breaks:        100,
+			fails:         100,
 			beforeAnswer:  true,
 			wantDownloads: 5,
 			hasError:      true,
+		},
+		{
+			name:          "unavailable once",
+			fails:         1,
+			unavailable:   true,
+			wantDownloads: 2,
+			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
+		},
+		{
+			name:          "unavailable every time",
+			fails:         100,
+			unavailable:   true,
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "unavailable every time, 2 retries",
+			fails:         100,
+			unavailable:   true,
+			opts:          []pull.Option{pull.WithRetry(2)},
+			wantDownloads: 3,
+			hasError:      true,
+		},
+		{
+			name:          "unavailable once, no retry",
+			fails:         1,
+			unavailable:   true,
+			opts:          []pull.Option{pull.WithRetry(0)},
+			wantDownloads: 1,
+			hasError:      true,
+		},
+		{
+			name:          "unavailable once, a negative wait",
+			fails:         1,
+			unavailable:   true,
+			opts:          []pull.Option{pull.WithRetryWait(-time.Second)},
+			wantDownloads: 2,
+			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
 		},
 		{
 			name:          "corrupt, which a retry does not change",
@@ -1066,13 +1111,22 @@ func TestPull_retryLayer(t *testing.T) {
 				}
 
 				downloads++
-				if !tt.corrupt && downloads > tt.breaks {
+				if !tt.corrupt && downloads > tt.fails {
 					reg.ServeHTTP(w, r)
 					return
 				}
 
 				if tt.beforeAnswer {
 					panic(http.ErrAbortHandler)
+				}
+
+				if tt.unavailable {
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusServiceUnavailable)
+					if _, err := fmt.Fprint(w, `{"errors":[{"code":"UNAVAILABLE","message":"service unavailable"}]}`); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+					return
 				}
 
 				rec := httptest.NewRecorder()
@@ -1143,138 +1197,6 @@ func TestPull_retryLayer(t *testing.T) {
 				want, err := archiveEntries(tt.archive)
 				if err != nil {
 					t.Fatalf("read %s: %v", tt.archive, err)
-				}
-				if diff := cmp.Diff(want, got); diff != "" {
-					t.Errorf("Pull(). (-expected +got):\n%s", diff)
-				}
-			}
-		})
-	}
-}
-
-// TestPull_retryErrorAnswer answers requests for the manifest or the blob with
-// a 503, as ghcr.io at times does for a while, and checks that Pull asks again
-// as many times as WithRetry sets, 4 by default, and that a blob the registry
-// keeps refusing is not asked for again by the layer retry on top of that.
-// What else the registry, or its token service, may answer that is asked for
-// again, and what is not, is checked in utilORAS (TestNewClient_retry).
-func TestPull_retryErrorAnswer(t *testing.T) {
-	tests := []struct {
-		name string
-		// refusals is how many requests of each kind, "manifest" and "blob",
-		// are answered with a 503 before one goes through.
-		refusals map[string]int
-		// opts are given after WithDir, WithCheckout and WithRetryWait.
-		opts         []pull.Option
-		wantRequests map[string]int
-		hasError     bool
-	}{
-		{
-			name:         "manifest unavailable once",
-			refusals:     map[string]int{"manifest": 1},
-			wantRequests: map[string]int{"manifest": 2, "blob": 1},
-		},
-		{
-			name:         "manifest unavailable every time",
-			refusals:     map[string]int{"manifest": 100},
-			wantRequests: map[string]int{"manifest": 5},
-			hasError:     true,
-		},
-		{
-			name:         "manifest unavailable every time, 2 retries",
-			refusals:     map[string]int{"manifest": 100},
-			opts:         []pull.Option{pull.WithRetry(2)},
-			wantRequests: map[string]int{"manifest": 3},
-			hasError:     true,
-		},
-		{
-			name:         "manifest unavailable once, a negative wait",
-			refusals:     map[string]int{"manifest": 1},
-			opts:         []pull.Option{pull.WithRetryWait(-time.Second)},
-			wantRequests: map[string]int{"manifest": 2, "blob": 1},
-		},
-		{
-			name:         "manifest unavailable once, no retry",
-			refusals:     map[string]int{"manifest": 1},
-			opts:         []pull.Option{pull.WithRetry(0)},
-			wantRequests: map[string]int{"manifest": 1},
-			hasError:     true,
-		},
-		{
-			name:         "blob unavailable every time, which the layer retry does not ask for again",
-			refusals:     map[string]int{"blob": 100},
-			wantRequests: map[string]int{"manifest": 1, "blob": 5},
-			hasError:     true,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			reg := registry.New()
-			armed := false
-			requests := make(map[string]int)
-			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				kind := func() string {
-					switch {
-					case strings.Contains(r.URL.Path, "/manifests/"):
-						return "manifest"
-					case strings.Contains(r.URL.Path, "/blobs/"):
-						return "blob"
-					default:
-						return ""
-					}
-				}()
-
-				if armed && kind != "" {
-					requests[kind]++
-					if requests[kind] <= tt.refusals[kind] {
-						w.Header().Set("Content-Type", "application/json")
-						w.WriteHeader(http.StatusServiceUnavailable)
-						if _, err := fmt.Fprint(w, `{"errors":[{"code":"UNAVAILABLE","message":"service unavailable"}]}`); err != nil {
-							t.Errorf("write body: %v", err)
-						}
-						return
-					}
-				}
-				reg.ServeHTTP(w, r)
-			}))
-
-			originalTransport := http.DefaultTransport
-			http.DefaultTransport = ts.Client().Transport
-			t.Cleanup(func() {
-				http.DefaultTransport = originalTransport
-			})
-
-			repo, err := remote.NewRepository("ghcr.io/vulsio/vuls-data-db:vuls-data-raw-test")
-			if err != nil {
-				t.Fatalf("new repository: %v", err)
-			}
-
-			if err := setup(fmt.Sprintf("%s/%s", repo.Reference.Registry, repo.Reference.Repository)); err != nil {
-				t.Fatalf("setup: %v", err)
-			}
-			armed = true
-
-			dir := t.TempDir()
-			err = pull.Pull(repo.Reference.String(), append([]pull.Option{pull.WithDir(dir), pull.WithCheckout(""), pull.WithRetryWait(time.Millisecond)}, tt.opts...)...)
-			if diff := cmp.Diff(tt.wantRequests, requests); diff != "" {
-				t.Errorf("Pull() requests. (-expected +got):\n%s", diff)
-			}
-			switch {
-			case err != nil && !tt.hasError:
-				t.Errorf("unexpected err: %v", err)
-			case err == nil && tt.hasError:
-				t.Error("expected error has not occurred")
-			case err != nil && tt.hasError:
-				// error was expected and occurred, test passed
-				return
-			default:
-				got, err := treeEntries(filepath.Join(dir, "ghcr.io", "vulsio", "vuls-data-db"))
-				if err != nil {
-					t.Fatalf("read %s: %v", dir, err)
-				}
-				want, err := archiveEntries("testdata/fixtures/vuls-data-raw-test.tar.zst")
-				if err != nil {
-					t.Fatalf("read %s: %v", "testdata/fixtures/vuls-data-raw-test.tar.zst", err)
 				}
 				if diff := cmp.Diff(want, got); diff != "" {
 					t.Errorf("Pull(). (-expected +got):\n%s", diff)
