@@ -15,10 +15,10 @@ import (
 	"oras.land/oras-go/v2/content/memory"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
-	"oras.land/oras-go/v2/registry/remote/retry"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/ls"
 	utilGitHub "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/github"
+	utilOras "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
 
 const (
@@ -107,7 +107,7 @@ func (o options) moveTagToDummy(ctx context.Context, owner, pack, tag, token str
 	}
 
 	dst.Client = &auth.Client{
-		Client: retry.DefaultClient,
+		Client: utilOras.NewHTTPClient(),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(dst.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty

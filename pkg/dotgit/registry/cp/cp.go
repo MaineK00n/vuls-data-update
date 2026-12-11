@@ -8,7 +8,8 @@ import (
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
-	"oras.land/oras-go/v2/registry/remote/retry"
+
+	utilOras "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
 
 type options struct {
@@ -47,6 +48,7 @@ func Copy(from, to, token string, opts ...Option) error {
 	if fr.Reference.Reference == "" {
 		return errors.Errorf("unexpected repository format. expected: %q, actual: %q", []string{"<repository>@<digest>", "<repository>:<tag>", "<repository>:<tag>@<digest>"}, from)
 	}
+	fr.Client = utilOras.NewClient()
 
 	tr, err := remote.NewRepository(to)
 	if err != nil {
@@ -61,7 +63,7 @@ func Copy(from, to, token string, opts ...Option) error {
 	}
 
 	tr.Client = &auth.Client{
-		Client: retry.DefaultClient,
+		Client: utilOras.NewHTTPClient(),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(tr.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty
