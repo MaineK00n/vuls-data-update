@@ -10,7 +10,7 @@ import (
 	"oras.land/oras-go/v2"
 	"oras.land/oras-go/v2/registry/remote"
 
-	utilOras "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
+	utilORAS "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
 
 func Status(repository string) (ocispec.Manifest, error) {
@@ -23,7 +23,7 @@ func Status(repository string) (ocispec.Manifest, error) {
 	if repo.Reference.Reference == "" {
 		return ocispec.Manifest{}, errors.Errorf("unexpected repository format. expected: %q, actual: %q", []string{"<repository>@<digest>", "<repository>:<tag>", "<repository>:<tag>@<digest>"}, repository)
 	}
-	repo.Client = utilOras.NewClient()
+	repo.Client = utilORAS.NewClient()
 
 	_, r, err := oras.Fetch(ctx, repo, repo.Reference.Reference, oras.DefaultFetchOptions)
 	if err != nil {

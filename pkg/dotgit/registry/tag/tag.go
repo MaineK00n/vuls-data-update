@@ -9,7 +9,7 @@ import (
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
 
-	utilOras "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
+	utilORAS "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
 
 func Tag(imageRef, newTag, token string) error {
@@ -24,7 +24,7 @@ func Tag(imageRef, newTag, token string) error {
 	}
 
 	repo.Client = &auth.Client{
-		Client: utilOras.NewHTTPClient(),
+		Client: utilORAS.NewHTTPClient(),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(repo.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty

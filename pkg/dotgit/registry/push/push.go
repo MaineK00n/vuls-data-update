@@ -13,7 +13,7 @@ import (
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
 
-	utilOras "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
+	utilORAS "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
 
 type options struct {
@@ -56,7 +56,7 @@ func Push(image, dotgit, token string, opts ...Option) error {
 	}
 
 	repo.Client = &auth.Client{
-		Client: utilOras.NewHTTPClient(),
+		Client: utilORAS.NewHTTPClient(),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(repo.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty

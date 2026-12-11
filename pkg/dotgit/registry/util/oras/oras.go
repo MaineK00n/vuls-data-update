@@ -12,12 +12,9 @@ import (
 	"oras.land/oras-go/v2/registry/remote/retry"
 )
 
-// retryMax is the number of retries of a request that the registry, or its
-// token service, answered with an error a retry may change.
-const retryMax = 6
-
 type options struct {
 	retryWait time.Duration
+	retryMax  int
 }
 
 type Option interface {
@@ -36,6 +33,19 @@ func WithRetryWait(wait time.Duration) Option {
 	return retryWaitOption(wait)
 }
 
+type retryMaxOption int
+
+func (m retryMaxOption) apply(opts *options) {
+	opts.retryMax = max(int(m), 0)
+}
+
+// WithRetryMax sets the number of retries of a request that the registry, or
+// its token service, answered with an error a retry may change, 6 by default.
+// 0, or less, retries nothing.
+func WithRetryMax(retryMax int) Option {
+	return retryMaxOption(retryMax)
+}
+
 // NewHTTPClient returns an HTTP client for an oras client, such as the Client
 // of an auth.Client, that keeps retrying for longer than the one of oras.
 //
@@ -44,15 +54,17 @@ func WithRetryWait(wait time.Duration) Option {
 // or that timed out, and the request for a token goes through it too, but it
 // gives up after 5 retries that wait about 7 seconds in all, which such a while
 // can outlast. Here the first retry waits a second, or what WithRetryWait sets,
-// and each one after twice as long, up to retryMax: about a minute in all for a
-// second. A 429 that says how long to wait is waited for as long, up to the
-// longest of those waits. What else oras retries, and what it does not, is as
-// it is: a request with a body that cannot be sent again is not retried.
+// and each one after twice as long, for 6 retries, or what WithRetryMax sets:
+// about a minute in all by default. A 429 that says how long to wait is waited
+// for as long, up to the longest of those waits. What else oras retries, and
+// what it does not, is as it is: a request with a body that cannot be sent
+// again is not retried.
 //
 // Each retry is logged at Warn.
 func NewHTTPClient(opts ...Option) *http.Client {
 	options := &options{
 		retryWait: time.Second,
+		retryMax:  6,
 	}
 	for _, opt := range opts {
 		opt.apply(options)
@@ -66,8 +78,10 @@ func NewHTTPClient(opts ...Option) *http.Client {
 						Retryable: retry.DefaultPredicate,
 						Backoff:   retry.ExponentialBackoff(options.retryWait, 2, 0.1),
 						MinWait:   options.retryWait,
-						MaxWait:   options.retryWait << (retryMax - 1),
-						MaxRetry:  retryMax,
+						// The wait before the last retry. A shift by a
+						// negative count panics, hence the max for no retry.
+						MaxWait:  options.retryWait << max(options.retryMax-1, 0),
+						MaxRetry: options.retryMax,
 					},
 				}
 			},

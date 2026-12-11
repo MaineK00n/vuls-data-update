@@ -12,7 +12,7 @@ import (
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/retry"
 
-	utilOras "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
+	utilORAS "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
 
 // TestNewHTTPClient answers a request with the given statuses, one per
@@ -20,7 +20,9 @@ import (
 // the client sends it and what it gives back.
 func TestNewHTTPClient(t *testing.T) {
 	tests := []struct {
-		name         string
+		name string
+		// opts are given after WithRetryWait, which shortens the waits.
+		opts         []utilORAS.Option
 		statuses     []int
 		wantRequests int
 		wantStatus   int
@@ -35,6 +37,27 @@ func TestNewHTTPClient(t *testing.T) {
 			name:         "unavailable every time",
 			statuses:     []int{http.StatusServiceUnavailable},
 			wantRequests: 7,
+			wantStatus:   http.StatusServiceUnavailable,
+		},
+		{
+			name:         "unavailable every time, 2 retries",
+			opts:         []utilORAS.Option{utilORAS.WithRetryMax(2)},
+			statuses:     []int{http.StatusServiceUnavailable},
+			wantRequests: 3,
+			wantStatus:   http.StatusServiceUnavailable,
+		},
+		{
+			name:         "unavailable every time, no retry",
+			opts:         []utilORAS.Option{utilORAS.WithRetryMax(0)},
+			statuses:     []int{http.StatusServiceUnavailable},
+			wantRequests: 1,
+			wantStatus:   http.StatusServiceUnavailable,
+		},
+		{
+			name:         "unavailable every time, a negative number of retries",
+			opts:         []utilORAS.Option{utilORAS.WithRetryMax(-1)},
+			statuses:     []int{http.StatusServiceUnavailable},
+			wantRequests: 1,
 			wantStatus:   http.StatusServiceUnavailable,
 		},
 		{
@@ -76,7 +99,7 @@ func TestNewHTTPClient(t *testing.T) {
 				http.DefaultTransport = originalTransport
 			})
 
-			resp, err := utilOras.NewHTTPClient(utilOras.WithRetryWait(time.Millisecond)).Get("https://ghcr.io/v2/vulsio/vuls-data-db/manifests/vuls-data-raw-test")
+			resp, err := utilORAS.NewHTTPClient(append([]utilORAS.Option{utilORAS.WithRetryWait(time.Millisecond)}, tt.opts...)...).Get("https://ghcr.io/v2/vulsio/vuls-data-db/manifests/vuls-data-raw-test")
 			if err != nil {
 				t.Fatalf("get: %v", err)
 			}
@@ -99,9 +122,9 @@ func TestNewHTTPClient(t *testing.T) {
 // take the jitter of a tenth and within a second and 32 seconds, and no retry
 // after the sixth. A 404 is not retried at all.
 func TestNewHTTPClient_defaultPolicy(t *testing.T) {
-	tr, ok := utilOras.NewHTTPClient().Transport.(*retry.Transport)
+	tr, ok := utilORAS.NewHTTPClient().Transport.(*retry.Transport)
 	if !ok {
-		t.Fatalf("unexpected transport type. expected: %T, actual: %T", &retry.Transport{}, utilOras.NewHTTPClient().Transport)
+		t.Fatalf("unexpected transport type. expected: %T, actual: %T", &retry.Transport{}, utilORAS.NewHTTPClient().Transport)
 	}
 	if tr.Policy == nil {
 		t.Fatal("the transport has no policy of its own")
@@ -158,7 +181,7 @@ func TestNewHTTPClient_log(t *testing.T) {
 		slog.SetDefault(originalLogger)
 	})
 
-	resp, err := utilOras.NewHTTPClient(utilOras.WithRetryWait(time.Millisecond)).Get("https://pkg-containers.githubusercontent.com/ghcr1/blobs/sha256:00?sig=secret")
+	resp, err := utilORAS.NewHTTPClient(utilORAS.WithRetryWait(time.Millisecond)).Get("https://pkg-containers.githubusercontent.com/ghcr1/blobs/sha256:00?sig=secret")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -178,7 +201,7 @@ func TestNewHTTPClient_log(t *testing.T) {
 // TestNewClient checks that the client is auth.DefaultClient but for its HTTP
 // client, and that its header is a copy.
 func TestNewClient(t *testing.T) {
-	c := utilOras.NewClient()
+	c := utilORAS.NewClient()
 	if got, want := c.Header.Get("User-Agent"), auth.DefaultClient.Header.Get("User-Agent"); got != want {
 		t.Errorf("User-Agent = %q, want %q", got, want)
 	}

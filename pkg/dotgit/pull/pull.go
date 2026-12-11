@@ -22,7 +22,7 @@ import (
 	"oras.land/oras-go/v2/registry/remote/errcode"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/contains"
-	utilOras "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
+	utilORAS "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/util"
 )
 
@@ -39,7 +39,7 @@ type options struct {
 
 	// requestRetryWait is the wait before the first retry of a request that
 	// the registry answered with an error a retry may change, doubled for
-	// each one after (utilOras.WithRetryWait). It is only ever changed by
+	// each one after (utilORAS.WithRetryWait). It is only ever changed by
 	// WithRequestRetryWait, which lives in export_test.go and is therefore
 	// absent from the production build.
 	requestRetryWait time.Duration
@@ -117,7 +117,7 @@ func Pull(repository string, opts ...Option) error {
 	if repo.Reference.Reference == "" {
 		return errors.Errorf("unexpected repository format. expected: %q, actual: %q", []string{"<repository>@<digest>", "<repository>:<tag>", "<repository>:<tag>@<digest>"}, repository)
 	}
-	repo.Client = utilOras.NewClient(utilOras.WithRetryWait(options.requestRetryWait))
+	repo.Client = utilORAS.NewClient(utilORAS.WithRetryWait(options.requestRetryWait))
 
 	if err := os.RemoveAll(filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference)); err != nil {
 		return errors.Wrapf(err, "remove %s", filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference))
@@ -312,7 +312,7 @@ func fullHash(name string) bool {
 // The layer is read straight into the extraction, so a connection that breaks
 // off in the middle of the blob, as the storage behind ghcr.io now and then
 // does with an HTTP/2 stream error or a connection reset, fails the extraction.
-// The HTTP client of oras (utilOras.NewHTTPClient) retries a request that
+// The HTTP client of oras (utilORAS.NewHTTPClient) retries a request that
 // fails, but not a body it has already handed over, nor a connection that
 // fails for anything but a dial timeout. So a download that breaks off, of the body or of the request, is
 // retried here from an emptied dir. What fails otherwise is not retried, as

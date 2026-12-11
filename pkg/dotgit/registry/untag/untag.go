@@ -18,7 +18,7 @@ import (
 
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/ls"
 	utilGitHub "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/github"
-	utilOras "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
+	utilORAS "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
 
 const (
@@ -107,7 +107,7 @@ func (o options) moveTagToDummy(ctx context.Context, owner, pack, tag, token str
 	}
 
 	dst.Client = &auth.Client{
-		Client: utilOras.NewHTTPClient(),
+		Client: utilORAS.NewHTTPClient(),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(dst.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty
