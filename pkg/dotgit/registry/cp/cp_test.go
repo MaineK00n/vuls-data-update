@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -236,5 +238,124 @@ func TestCopyReference(t *testing.T) {
 	defer mu.Unlock()
 	if requests != 0 {
 		t.Errorf("Copy() made %d requests, want none before the destination is rejected", requests)
+	}
+}
+
+// TestCopy_retry answers requests for the manifest of the source, or of the
+// destination, with a 503, as ghcr.io at times does for a while, and checks
+// that Copy asks again as many times as WithRetry sets, 4 by default, after the
+// waits that WithRetryWait sets. The source and the destination are read
+// through clients of their own, and both have to get the options.
+func TestCopy_retry(t *testing.T) {
+	const (
+		from = "ghcr.io/vulsio/vuls-data-db:vuls-data-raw-example"
+		to   = "ghcr.io/vulsio/vuls-data-db-backup:vuls-data-raw-example"
+	)
+	tests := []struct {
+		name string
+		// repository is the one whose manifest requests are refused.
+		repository string
+		// refusals is how many of them are answered with a 503 before one goes
+		// through.
+		refusals int
+		// opts are given after WithRetryWait(time.Millisecond).
+		opts        []cp.Option
+		wantRefused int
+		wantErr     bool
+	}{
+		{
+			name:        "source unavailable once",
+			repository:  "vulsio/vuls-data-db",
+			refusals:    1,
+			wantRefused: 1,
+		},
+		{
+			name:        "source unavailable every time",
+			repository:  "vulsio/vuls-data-db",
+			refusals:    100,
+			wantRefused: 5,
+			wantErr:     true,
+		},
+		{
+			name:        "source unavailable every time, 2 retries",
+			repository:  "vulsio/vuls-data-db",
+			refusals:    100,
+			opts:        []cp.Option{cp.WithRetry(2)},
+			wantRefused: 3,
+			wantErr:     true,
+		},
+		{
+			name:        "source unavailable once, no retry",
+			repository:  "vulsio/vuls-data-db",
+			refusals:    1,
+			opts:        []cp.Option{cp.WithRetry(0)},
+			wantRefused: 1,
+			wantErr:     true,
+		},
+		{
+			name:        "destination unavailable once",
+			repository:  "vulsio/vuls-data-db-backup",
+			refusals:    1,
+			wantRefused: 1,
+		},
+		{
+			name:        "destination unavailable every time, 2 retries",
+			repository:  "vulsio/vuls-data-db-backup",
+			refusals:    100,
+			opts:        []cp.Option{cp.WithRetry(2)},
+			wantRefused: 3,
+			wantErr:     true,
+		},
+		{
+			name:        "destination unavailable once, no retry",
+			repository:  "vulsio/vuls-data-db-backup",
+			refusals:    1,
+			opts:        []cp.Option{cp.WithRetry(0)},
+			wantRefused: 1,
+			wantErr:     true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reg := registry.New()
+			armed := false
+			refused := 0
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if armed && strings.HasPrefix(r.URL.Path, fmt.Sprintf("/v2/%s/manifests/", tt.repository)) && refused < tt.refusals {
+					refused++
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusServiceUnavailable)
+					if _, err := fmt.Fprint(w, `{"errors":[{"code":"UNAVAILABLE","message":"service unavailable"}]}`); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+					return
+				}
+				reg.ServeHTTP(w, r)
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = ts.Client().Transport
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			if err := push.Push(from, "testdata/fixtures/vuls-data-raw-example.tar.zst", ""); err != nil {
+				t.Fatalf("push to %s: %v", from, err)
+			}
+			armed = true
+
+			start := time.Now()
+			err := cp.Copy(from, to, "token", append([]cp.Option{cp.WithRetryWait(time.Millisecond)}, tt.opts...)...)
+			// The first wait is 5 seconds by default, give or take a tenth.
+			if elapsed := time.Since(start); elapsed > 4*time.Second {
+				t.Errorf("Copy() took %v, as if the wait of WithRetryWait had not reached the client", elapsed)
+			}
+			if refused != tt.wantRefused {
+				t.Errorf("Copy() was refused %d times, want %d", refused, tt.wantRefused)
+			}
+			if (err != nil) != tt.wantErr {
+				t.Errorf("Copy() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
 	}
 }

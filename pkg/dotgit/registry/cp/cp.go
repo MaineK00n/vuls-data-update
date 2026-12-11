@@ -2,6 +2,7 @@ package cp
 
 import (
 	"context"
+	"time"
 
 	"github.com/pkg/errors"
 	"oras.land/oras-go/v2"
@@ -13,7 +14,9 @@ import (
 )
 
 type options struct {
-	force bool
+	force     bool
+	retry     int
+	retryWait time.Duration
 }
 
 type Option interface {
@@ -30,9 +33,37 @@ func WithForce(force bool) Option {
 	return forceOption(force)
 }
 
+type retryOption int
+
+func (r retryOption) apply(opts *options) {
+	opts.retry = int(r)
+}
+
+// WithRetry sets the number of retries of a request that the registry, or its
+// token service, answered with an error a retry may change, 4 by default, of
+// the source and of the destination alike. 0, or less, retries nothing.
+func WithRetry(retry int) Option {
+	return retryOption(retry)
+}
+
+type retryWaitOption time.Duration
+
+func (w retryWaitOption) apply(opts *options) {
+	opts.retryWait = time.Duration(w)
+}
+
+// WithRetryWait sets the wait before the first retry, 5 seconds by default.
+// Each retry after waits twice as long as the one before. 0, or less, retries
+// at once.
+func WithRetryWait(wait time.Duration) Option {
+	return retryWaitOption(wait)
+}
+
 func Copy(from, to, token string, opts ...Option) error {
 	options := &options{
-		force: false,
+		force:     false,
+		retry:     4,
+		retryWait: 5 * time.Second,
 	}
 
 	for _, opt := range opts {
@@ -48,7 +79,7 @@ func Copy(from, to, token string, opts ...Option) error {
 	if fr.Reference.Reference == "" {
 		return errors.Errorf("unexpected repository format. expected: %q, actual: %q", []string{"<repository>@<digest>", "<repository>:<tag>", "<repository>:<tag>@<digest>"}, from)
 	}
-	fr.Client = utilORAS.NewClient()
+	fr.Client = utilORAS.NewClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetryMax(options.retry))
 
 	tr, err := remote.NewRepository(to)
 	if err != nil {
@@ -63,7 +94,7 @@ func Copy(from, to, token string, opts ...Option) error {
 	}
 
 	tr.Client = &auth.Client{
-		Client: utilORAS.NewHTTPClient(),
+		Client: utilORAS.NewHTTPClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetryMax(options.retry)),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(tr.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty

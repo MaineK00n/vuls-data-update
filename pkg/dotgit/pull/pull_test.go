@@ -1177,7 +1177,12 @@ func TestPull_retryLayer(t *testing.T) {
 			armed = true
 
 			dir := t.TempDir()
+			start := time.Now()
 			err = pull.Pull(repo.Reference.String(), append([]pull.Option{pull.WithDir(dir), pull.WithCheckout(""), pull.WithRetryWait(time.Millisecond)}, tt.opts...)...)
+			// The first wait is 5 seconds by default, give or take a tenth.
+			if elapsed := time.Since(start); elapsed > 4*time.Second {
+				t.Errorf("Pull() took %v, as if the wait of WithRetryWait had not reached the client or the layer retry", elapsed)
+			}
 			if downloads != tt.wantDownloads {
 				t.Errorf("Pull() downloaded the layer %d times, want %d", downloads, tt.wantDownloads)
 			}
