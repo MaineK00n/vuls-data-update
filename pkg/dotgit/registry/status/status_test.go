@@ -1,9 +1,12 @@
 package status_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -91,4 +94,90 @@ func setup(image string) error {
 	}
 
 	return nil
+}
+
+// TestStatus_retry answers requests for the manifest with a 503, as ghcr.io at
+// times does for a while, and checks that Status asks again as many times as
+// WithRetry sets, 4 by default, after the waits that WithRetryWait sets.
+func TestStatus_retry(t *testing.T) {
+	tests := []struct {
+		name string
+		// refusals is how many requests for the manifest are answered with a
+		// 503 before one goes through.
+		refusals int
+		// opts are given after WithRetryWait(time.Millisecond).
+		opts        []status.Option
+		wantRefused int
+		wantErr     bool
+	}{
+		{
+			name:        "unavailable once",
+			refusals:    1,
+			wantRefused: 1,
+		},
+		{
+			name:        "unavailable every time",
+			refusals:    100,
+			wantRefused: 5,
+			wantErr:     true,
+		},
+		{
+			name:        "unavailable every time, 2 retries",
+			refusals:    100,
+			opts:        []status.Option{status.WithRetry(2)},
+			wantRefused: 3,
+			wantErr:     true,
+		},
+		{
+			name:        "unavailable once, no retry",
+			refusals:    1,
+			opts:        []status.Option{status.WithRetry(0)},
+			wantRefused: 1,
+			wantErr:     true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reg := registry.New()
+			armed := false
+			refused := 0
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if armed && strings.Contains(r.URL.Path, "/manifests/") && refused < tt.refusals {
+					refused++
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusServiceUnavailable)
+					if _, err := fmt.Fprint(w, `{"errors":[{"code":"UNAVAILABLE","message":"service unavailable"}]}`); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+					return
+				}
+				reg.ServeHTTP(w, r)
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = ts.Client().Transport
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			image := "ghcr.io/vulsio/vuls-data-db:vuls-data-raw-test"
+			if err := setup(image); err != nil {
+				t.Fatalf("setup(): %v", err)
+			}
+			armed = true
+
+			start := time.Now()
+			_, err := status.Status(image, append([]status.Option{status.WithRetryWait(time.Millisecond)}, tt.opts...)...)
+			// The first wait is 5 seconds by default, give or take a tenth.
+			if elapsed := time.Since(start); elapsed > 4*time.Second {
+				t.Errorf("Status() took %v, as if the wait of WithRetryWait had not reached the client", elapsed)
+			}
+			if refused != tt.wantRefused {
+				t.Errorf("Status() was refused %d times, want %d", refused, tt.wantRefused)
+			}
+			if (err != nil) != tt.wantErr {
+				t.Errorf("Status() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
 }

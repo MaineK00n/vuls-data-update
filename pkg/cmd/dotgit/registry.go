@@ -6,6 +6,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/MakeNowJust/heredoc"
 	"github.com/pkg/errors"
@@ -131,6 +132,14 @@ func newCmdRegistryLs() *cobra.Command {
 }
 
 func newCmdRegistryStatus() *cobra.Command {
+	options := &struct {
+		retry     int
+		retryWait time.Duration
+	}{
+		retry:     4,
+		retryWait: 5 * time.Second,
+	}
+
 	cmd := &cobra.Command{
 		Use:   "status <image>",
 		Short: "Show registry dotgit image status",
@@ -139,7 +148,7 @@ func newCmdRegistryStatus() *cobra.Command {
 		`),
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			s, err := status.Status(args[0])
+			s, err := status.Status(args[0], status.WithRetry(options.retry), status.WithRetryWait(options.retryWait))
 			if err != nil {
 				return errors.Wrap(err, "failed to get registry dotgit status")
 			}
@@ -150,16 +159,23 @@ func newCmdRegistryStatus() *cobra.Command {
 		},
 	}
 
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retries of a request to the registry")
+	cmd.Flags().DurationVarP(&options.retryWait, "retry-wait", "", options.retryWait, "wait before the first retry, doubled for each one after")
+
 	return cmd
 }
 
 func newCmdRegistryPush() *cobra.Command {
 	options := &struct {
-		force bool
-		token string
+		force     bool
+		token     string
+		retry     int
+		retryWait time.Duration
 	}{
-		force: false,
-		token: os.Getenv("GITHUB_TOKEN"),
+		force:     false,
+		token:     os.Getenv("GITHUB_TOKEN"),
+		retry:     4,
+		retryWait: 5 * time.Second,
 	}
 
 	cmd := &cobra.Command{
@@ -174,7 +190,7 @@ func newCmdRegistryPush() *cobra.Command {
 				return errors.Wrap(err, "failed to check GitHub token scopes")
 			}
 
-			if err := push.Push(args[0], args[1], options.token, push.WithForce(options.force)); err != nil {
+			if err := push.Push(args[0], args[1], options.token, push.WithForce(options.force), push.WithRetry(options.retry), push.WithRetryWait(options.retryWait)); err != nil {
 				return errors.Wrap(err, "failed to push dotgit image")
 			}
 			return nil
@@ -183,6 +199,8 @@ func newCmdRegistryPush() *cobra.Command {
 
 	cmd.Flags().BoolVarP(&options.force, "force", "f", options.force, "overwrite existing tag")
 	cmd.Flags().StringVarP(&options.token, "token", "", options.token, "specify GitHub token")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retries of a request to the registry")
+	cmd.Flags().DurationVarP(&options.retryWait, "retry-wait", "", options.retryWait, "wait before the first retry, doubled for each one after")
 
 	return cmd
 }
@@ -232,11 +250,15 @@ func newCmdRegistryDelete() *cobra.Command {
 
 func newCmdRegistryCp() *cobra.Command {
 	options := &struct {
-		force bool
-		token string
+		force     bool
+		token     string
+		retry     int
+		retryWait time.Duration
 	}{
-		force: false,
-		token: os.Getenv("GITHUB_TOKEN"),
+		force:     false,
+		token:     os.Getenv("GITHUB_TOKEN"),
+		retry:     4,
+		retryWait: 5 * time.Second,
 	}
 
 	cmd := &cobra.Command{
@@ -251,7 +273,7 @@ func newCmdRegistryCp() *cobra.Command {
 				return errors.Wrap(err, "failed to check GitHub token scopes")
 			}
 
-			if err := cp.Copy(args[0], args[1], options.token, cp.WithForce(options.force)); err != nil {
+			if err := cp.Copy(args[0], args[1], options.token, cp.WithForce(options.force), cp.WithRetry(options.retry), cp.WithRetryWait(options.retryWait)); err != nil {
 				return errors.Wrap(err, "failed to copy registry dotgit image")
 			}
 			return nil
@@ -260,15 +282,21 @@ func newCmdRegistryCp() *cobra.Command {
 
 	cmd.Flags().BoolVarP(&options.force, "force", "f", options.force, "overwrite existing image")
 	cmd.Flags().StringVarP(&options.token, "token", "", options.token, "specify GitHub token")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retries of a request to the registry")
+	cmd.Flags().DurationVarP(&options.retryWait, "retry-wait", "", options.retryWait, "wait before the first retry, doubled for each one after")
 
 	return cmd
 }
 
 func newCmdRegistryTag() *cobra.Command {
 	options := &struct {
-		token string
+		token     string
+		retry     int
+		retryWait time.Duration
 	}{
-		token: os.Getenv("GITHUB_TOKEN"),
+		token:     os.Getenv("GITHUB_TOKEN"),
+		retry:     4,
+		retryWait: 5 * time.Second,
 	}
 
 	cmd := &cobra.Command{
@@ -284,7 +312,7 @@ func newCmdRegistryTag() *cobra.Command {
 				return errors.Wrap(err, "failed to check GitHub token scopes")
 			}
 
-			if err := tag.Tag(args[0], args[1], options.token); err != nil {
+			if err := tag.Tag(args[0], args[1], options.token, tag.WithRetry(options.retry), tag.WithRetryWait(options.retryWait)); err != nil {
 				return errors.Wrap(err, "failed to add tag")
 			}
 			return nil
@@ -292,15 +320,21 @@ func newCmdRegistryTag() *cobra.Command {
 	}
 
 	cmd.Flags().StringVarP(&options.token, "token", "", options.token, "specify GitHub token")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retries of a request to the registry")
+	cmd.Flags().DurationVarP(&options.retryWait, "retry-wait", "", options.retryWait, "wait before the first retry, doubled for each one after")
 
 	return cmd
 }
 
 func newCmdRegistryUntag() *cobra.Command {
 	options := &struct {
-		token string
+		token     string
+		retry     int
+		retryWait time.Duration
 	}{
-		token: os.Getenv("GITHUB_TOKEN"),
+		token:     os.Getenv("GITHUB_TOKEN"),
+		retry:     4,
+		retryWait: 5 * time.Second,
 	}
 
 	cmd := &cobra.Command{
@@ -315,7 +349,7 @@ func newCmdRegistryUntag() *cobra.Command {
 				return errors.Wrap(err, "failed to check GitHub token scopes")
 			}
 
-			if err := untag.Untag(args[0], options.token); err != nil {
+			if err := untag.Untag(args[0], options.token, untag.WithRetry(options.retry), untag.WithRetryWait(options.retryWait)); err != nil {
 				return errors.Wrap(err, "failed to remove tag")
 			}
 			return nil
@@ -323,6 +357,8 @@ func newCmdRegistryUntag() *cobra.Command {
 	}
 
 	cmd.Flags().StringVarP(&options.token, "token", "", options.token, "specify GitHub token")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retries of a request to the registry")
+	cmd.Flags().DurationVarP(&options.retryWait, "retry-wait", "", options.retryWait, "wait before the first retry, doubled for each one after")
 
 	return cmd
 }

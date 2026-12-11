@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"time"
 
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/pkg/errors"
@@ -12,11 +13,14 @@ import (
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
-	"oras.land/oras-go/v2/registry/remote/retry"
+
+	utilORAS "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
 
 type options struct {
-	force bool
+	force     bool
+	retry     int
+	retryWait time.Duration
 }
 
 type Option interface {
@@ -33,9 +37,38 @@ func WithForce(force bool) Option {
 	return forceOption(force)
 }
 
+type retryOption int
+
+func (r retryOption) apply(opts *options) {
+	opts.retry = int(r)
+}
+
+// WithRetry sets the number of retries of a request that the registry, or its
+// token service, answered with an error a retry may change, 4 by default. 0,
+// or less, retries nothing. The request that carries the layer is not retried,
+// as it streams the file, which cannot be sent again.
+func WithRetry(retry int) Option {
+	return retryOption(retry)
+}
+
+type retryWaitOption time.Duration
+
+func (w retryWaitOption) apply(opts *options) {
+	opts.retryWait = time.Duration(w)
+}
+
+// WithRetryWait sets the wait before the first retry, 5 seconds by default.
+// Each retry after waits twice as long as the one before. 0, or less, retries
+// at once.
+func WithRetryWait(wait time.Duration) Option {
+	return retryWaitOption(wait)
+}
+
 func Push(image, dotgit, token string, opts ...Option) error {
 	options := &options{
-		force: false,
+		force:     false,
+		retry:     4,
+		retryWait: 5 * time.Second,
 	}
 
 	for _, opt := range opts {
@@ -55,7 +88,7 @@ func Push(image, dotgit, token string, opts ...Option) error {
 	}
 
 	repo.Client = &auth.Client{
-		Client: retry.DefaultClient,
+		Client: utilORAS.NewHTTPClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetry(options.retry)),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(repo.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty
