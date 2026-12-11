@@ -1188,6 +1188,12 @@ func TestPull_retryErrorAnswer(t *testing.T) {
 			hasError:     true,
 		},
 		{
+			name:         "manifest unavailable once, a negative wait",
+			refusals:     map[string]int{"manifest": 1},
+			opts:         []pull.Option{pull.WithRetryWait(-time.Second)},
+			wantRequests: map[string]int{"manifest": 2, "blob": 1},
+		},
+		{
 			name:         "manifest unavailable once, no retry",
 			refusals:     map[string]int{"manifest": 1},
 			opts:         []pull.Option{pull.WithRetry(0)},

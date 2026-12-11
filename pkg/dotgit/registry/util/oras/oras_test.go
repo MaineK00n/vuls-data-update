@@ -71,6 +71,13 @@ func TestNewHTTPClient(t *testing.T) {
 			wantStatus:   http.StatusServiceUnavailable,
 		},
 		{
+			name:         "unavailable twice, a negative wait",
+			opts:         []utilORAS.Option{utilORAS.WithRetryWait(-time.Second)},
+			statuses:     []int{http.StatusServiceUnavailable, http.StatusServiceUnavailable, http.StatusOK},
+			wantRequests: 3,
+			wantStatus:   http.StatusOK,
+		},
+		{
 			name:         "bad gateway once",
 			statuses:     []int{http.StatusBadGateway, http.StatusOK},
 			wantRequests: 2,

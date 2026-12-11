@@ -27,16 +27,10 @@ import (
 )
 
 type options struct {
-	dir      string
-	checkout string
-	restore  bool
-	retry    int
-
-	// retryWait is the wait before the first retry, doubled for each one
-	// after, both of a request that the registry answered with an error a
-	// retry may change and of a layer whose download broke off. It is only
-	// ever changed by WithRetryWait, which lives in export_test.go and is
-	// therefore absent from the production build.
+	dir       string
+	checkout  string
+	restore   bool
+	retry     int
 	retryWait time.Duration
 }
 
@@ -94,11 +88,23 @@ func (r retryOption) apply(opts *options) {
 // WithRetry sets the number of retries, both of a request that the registry,
 // or its token service, answered with an error a retry may change and of a
 // layer whose download broke off, 4 by default. 0, or less, retries nothing.
-// The first retry waits 5 seconds and each one after twice as long, so the 4
-// retries wait 75 seconds in all, which outlasts a while of 503s from ghcr.io
-// that is half a minute long.
+// With the waits of WithRetryWait by default, the 4 retries wait 75 seconds in
+// all, which outlasts a while of 503s from ghcr.io that is half a minute long.
 func WithRetry(retry int) Option {
 	return retryOption(retry)
+}
+
+type retryWaitOption time.Duration
+
+func (w retryWaitOption) apply(opts *options) {
+	opts.retryWait = max(time.Duration(w), 0)
+}
+
+// WithRetryWait sets the wait before the first retry, of what WithRetry
+// retries, 5 seconds by default. Each retry after waits twice as long as the
+// one before. 0, or less, retries at once.
+func WithRetryWait(wait time.Duration) Option {
+	return retryWaitOption(wait)
 }
 
 func Pull(repository string, opts ...Option) error {

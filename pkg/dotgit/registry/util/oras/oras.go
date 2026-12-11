@@ -24,11 +24,12 @@ type Option interface {
 type retryWaitOption time.Duration
 
 func (w retryWaitOption) apply(opts *options) {
-	opts.retryWait = time.Duration(w)
+	opts.retryWait = max(time.Duration(w), 0)
 }
 
 // WithRetryWait sets the wait before the first retry, 5 seconds by default.
-// Each retry after waits twice as long as the one before.
+// Each retry after waits twice as long as the one before. 0, or less, retries
+// at once.
 func WithRetryWait(wait time.Duration) Option {
 	return retryWaitOption(wait)
 }
