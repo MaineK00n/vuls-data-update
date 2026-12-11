@@ -313,12 +313,14 @@ func fullHash(name string) bool {
 // off in the middle of the blob, as the storage behind ghcr.io now and then
 // does with an HTTP/2 stream error or a connection reset, fails the extraction.
 // The HTTP client of oras (utilORAS.NewHTTPClient) retries a request that
-// fails, but not a body it has already handed over, nor a connection that
-// fails for anything but a dial timeout. So a download that breaks off, of the body or of the request, is
-// retried here from an emptied dir. What fails otherwise is not retried, as
-// another download does not change it: an answer of the registry, such as a
-// blob that is not there, and an error of the extraction itself, such as a full
-// disk.
+// fails with a timeout, a connection reset or an unexpected EOF, but not one
+// that fails otherwise, such as with an HTTP/2 stream error or an EOF, nor a
+// body it has already handed over. So a download that breaks off, of the body
+// or of the request, is retried here from an emptied dir. What fails otherwise
+// is not retried, as another download does not change it: an answer of the
+// registry, such as a blob that is not there, which the HTTP client has
+// already retried if a retry may change it, and an error of the extraction
+// itself, such as a full disk.
 func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, wait time.Duration) error {
 	for retry := 0; ; retry++ {
 		retryable, err := func() (bool, error) {
