@@ -24,6 +24,7 @@ import (
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
 	ccTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion"
 	ccRangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion/range"
+	affectedTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected"
 	segmentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment"
 	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
 	referenceTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/reference"
@@ -528,10 +529,65 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 			// Non-PAN-OS products: only the cpes[] enumeration is reliable
 			// enough for detection (versions[] use product-specific version
 			// schemes such as "6.2.8-h2 (6.2.8-c243)"). Same policy as
-			// go-cve-dictionary. Products without cpes[] yield no criterion.
+			// go-cve-dictionary. An affected product without a usable CPE (no
+			// cpes[], or only the tolerated typos validCPEs skips) gets an
+			// unconverted criterion instead, which records it and takes no
+			// part in detection.
 			cpes, err := validCPEs(fetched.CVEMetadata.CVEID, a.Cpes)
 			if err != nil {
 				return nil, errors.Wrapf(err, "valid cpes for %q", *a.Product)
+			}
+			// A product is affected when a version stanza is affected or
+			// changes to affected. defaultStatus is not read: this source
+			// pairs an "affected" default with an "unaffected All" stanza
+			// for products that are not affected (e.g. CVE-2026-0288).
+			affected := false
+			for _, v := range a.Versions {
+				if v.Status == "affected" {
+					affected = true
+				}
+				for _, c := range v.Changes {
+					if c.Status == "affected" {
+						affected = true
+					}
+				}
+			}
+			if len(cpes) == 0 && affected {
+				// The fixed releases: where a version stanza changes to
+				// unaffected. An affected stanza's lessThan is not taken as
+				// a fix: this source's bound can disagree with the release
+				// its changes[] name (PAN-SA-2025-0007: lessThan
+				// 133.16.4.99, fixed in 134.7.4.44).
+				var fixed []string
+				add := func(v string) {
+					if v = strings.TrimSpace(v); v != "" && !slices.Contains(fixed, v) {
+						fixed = append(fixed, v)
+					}
+				}
+				for _, v := range a.Versions {
+					for _, c := range v.Changes {
+						if c.Status == "unaffected" {
+							add(c.At)
+						}
+					}
+				}
+				cns = append(cns, criterionTypes.Criterion{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						// No usable CPE is known for the product, so the
+						// criterion names the vendor only; the product is in
+						// Published.
+						CPE: vendorCPE,
+						Range: &ccRangeTypes.Range{
+							Type: ccRangeTypes.RangeTypeUnconverted,
+							Published: &affectedTypes.Published{
+								Fixed:       strings.Join(fixed, ", "),
+								Description: strings.TrimSpace(*a.Product),
+							},
+						},
+					},
+				})
 			}
 			for _, c := range cpes {
 				cns = append(cns, criterionTypes.Criterion{
@@ -568,6 +624,13 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 		}},
 	}}, nil
 }
+
+// vendorCPE is the CPE of an unconverted criterion for a product that has no
+// CPE of its own: Palo Alto Networks, with every other attribute but the part
+// ANY. A CPE 2.3 part must be a, o or h, so it is "a", which fits most of these
+// products (applications and services); the criterion never matches, so the
+// part decides nothing.
+const vendorCPE = ccTypes.CPE("cpe:2.3:a:paloaltonetworks:*:*:*:*:*:*:*:*:*")
 
 // validCPEs filters cpes down to ones that bind as CPE 2.3 formatted strings;
 // an unbindable CPE would make cpecriterion.Accept error at detect time, so it
