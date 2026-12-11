@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"oras.land/oras-go/v2/registry/remote/auth"
+	"oras.land/oras-go/v2/registry/remote/retry"
 
 	utilOras "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
@@ -88,6 +89,48 @@ func TestNewHTTPClient(t *testing.T) {
 				t.Errorf("status = %d, want %d", resp.StatusCode, tt.wantStatus)
 			}
 		})
+	}
+}
+
+// TestNewHTTPClient_defaultPolicy asks the retry policy of a client made
+// without options how long to wait before each retry of a 503, so that the
+// waits of about a minute in all are checked without sleeping through them:
+// a second before the first retry, twice as long before each one after, give or
+// take the jitter of a tenth and within a second and 32 seconds, and no retry
+// after the sixth. A 404 is not retried at all.
+func TestNewHTTPClient_defaultPolicy(t *testing.T) {
+	tr, ok := utilOras.NewHTTPClient().Transport.(*retry.Transport)
+	if !ok {
+		t.Fatalf("unexpected transport type. expected: %T, actual: %T", &retry.Transport{}, utilOras.NewHTTPClient().Transport)
+	}
+	if tr.Policy == nil {
+		t.Fatal("the transport has no policy of its own")
+	}
+	p := tr.Policy()
+
+	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
+	var total time.Duration
+	for attempt := range 6 {
+		wait, err := p.Retry(attempt, unavailable, nil)
+		if err != nil {
+			t.Fatalf("Retry(%d): %v", attempt, err)
+		}
+		base := time.Second << attempt
+		lo, hi := max(base*9/10, time.Second), min(base*11/10, 32*time.Second)
+		if wait < lo || wait > hi {
+			t.Errorf("Retry(%d) = %v, want between %v and %v", attempt, wait, lo, hi)
+		}
+		total += wait
+	}
+	if total < 56*time.Second || total > 67*time.Second {
+		t.Errorf("total wait = %v, want about a minute", total)
+	}
+
+	if wait, err := p.Retry(6, unavailable, nil); err != nil || wait >= 0 {
+		t.Errorf("Retry(6) = %v, %v, want no retry", wait, err)
+	}
+	if wait, err := p.Retry(0, &http.Response{StatusCode: http.StatusNotFound}, nil); err != nil || wait >= 0 {
+		t.Errorf("Retry(0) of a 404 = %v, %v, want no retry", wait, err)
 	}
 }
 
