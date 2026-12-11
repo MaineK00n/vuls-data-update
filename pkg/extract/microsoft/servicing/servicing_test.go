@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -41,7 +42,9 @@ import (
 // cumulative update of the second Tuesday and the out-of-band and Preview that
 // follow it are one line in the same builds, as they have been since October
 // 2019 -- the July 18th Out-of-band at .8894 supersedes the 14th's cumulative
-// update, and the July 28th Preview at .8973 the Out-of-band.
+// update, and the July 28th Preview at .8973 the Out-of-band. Its January 2025,
+// January 2026 and April 2026 cumulative updates are there as the updates the
+// hotpatch baselines of those dates install.
 //
 // os/windows-server is there for the build number that is not unique: Windows
 // Server 2025 is 26100 as Windows 11 24H2 is, with its own KB at a revision
@@ -67,13 +70,19 @@ import (
 // October and April baselines do name one, and are not recorded under it: the
 // KB is the announcement's own, not an update anything installs. The March
 // out-of-band sits beside March's monthly hotpatch, superseding February's as it
-// does, and the out-of-band ones of November and January are superseded by
-// nothing. The directory is the year alone, and the series has to lose it for
-// December and February to be in one series at all.
+// does, and no hotpatch supersedes an out-of-band one. The next baseline does,
+// as it does the monthly hotpatches of its quarter's last month, through the
+// cumulative update os/windows-11 released that day: KB5074109 supersedes
+// December's and November's out-of-band, and KB5083769 March's two and
+// January's out-of-band, but not February's, which March's has. The directory
+// is the year alone, and the series has to lose it for December and February
+// to be in one series at all.
 //
 // os/hotpatch/windows-server-2025 files November's and December's under the
 // same KBs as Windows 11, which take the edge in both series and name both, and
-// its own February hotpatch after a January baseline of its own. It also holds
+// its own February hotpatch after a January baseline of its own. That
+// baseline's cumulative update, filed in os/windows-server, is not among the
+// fixtures, so this series adds no edge into it and reports that. It also holds
 // a Security Update for Windows Server Update Services filed among the
 // hotpatches, which is neither a hotpatch nor a baseline, and is recorded and
 // left unchained.
@@ -381,6 +390,105 @@ func TestExtractCadence(t *testing.T) {
 			}
 			if diff := cmp.Diff(tt.wantSupersedes, kb.Supersedes); diff != "" {
 				t.Errorf("supersedes. (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// A baseline article names no update, so the update the next baseline
+// supersedes a quarter's hotpatches with is the cumulative update its OS series
+// released that day. Windows Server 2025 and Windows 11 share the build 26100,
+// and it is the hotpatch series' product, not the build, that decides between
+// them. The articles are made up.
+func TestExtractHotpatchBaseline(t *testing.T) {
+	type article struct {
+		path  string
+		title string
+	}
+	quarter := []article{
+		{path: "os/hotpatch/windows-server-2025/2026/january-13-2026-baseline", title: "January 13, 2026—Baseline"},
+		{path: "os/hotpatch/windows-server-2025/2026/february-10-2026-hotpatch-kb5900001", title: "February 10, 2026—Hotpatch KB5900001 (OS Build 26100.32313)"},
+		{path: "os/hotpatch/windows-server-2025/2026/march-10-2026-hotpatch-kb5900002", title: "March 10, 2026—Hotpatch KB5900002 (OS Build 26100.32463)"},
+		{path: "os/hotpatch/windows-server-2025/2026/march-13-2026-hotpatch-kb5900003-out-of-band", title: "March 13, 2026—Hotpatch KB5900003 (OS Build 26100.32466) Out-of-band"},
+		{path: "os/hotpatch/windows-server-2025/2026/april-14-2026-baseline", title: "April 14, 2026—Baseline"},
+		{path: "os/windows-11/2026/04/april-14-2026-kb5900011", title: "April 14, 2026—KB5900011 (OS Builds 26200.8246 and 26100.8246)"},
+	}
+	tests := []struct {
+		name     string
+		articles []article
+		want     map[string][]microsoftkbSupersedesTypes.Supersedes
+		wantLog  bool
+	}{
+		{
+			name: "the server series takes os/windows-server's update of the day",
+			articles: append(slices.Clone(quarter), article{
+				path:  "os/windows-server/2026/04/april-14-2026-kb5900010",
+				title: "April 14, 2026—KB5900010 (OS Build 26100.32690)",
+			}),
+			want: map[string][]microsoftkbSupersedesTypes.Supersedes{
+				"5900002": {{KBID: "5900001"}},
+				"5900003": {{KBID: "5900001"}},
+				"5900010": {{KBID: "5900002"}, {KBID: "5900003"}},
+				"5900011": nil,
+			},
+		},
+		{
+			name:     "with none there, the baseline is left unchained and reported",
+			articles: quarter,
+			want: map[string][]microsoftkbSupersedesTypes.Supersedes{
+				"5900002": {{KBID: "5900001"}},
+				"5900003": {{KBID: "5900001"}},
+				"5900011": nil,
+			},
+			wantLog: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			args := t.TempDir()
+			for _, a := range tt.articles {
+				p := filepath.Join(args, "raw", filepath.FromSlash(fmt.Sprintf("%s.json", a.path)))
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				bs, err := json.Marshal(map[string]string{
+					"url":   fmt.Sprintf("https://support.microsoft.com/en-us/servicing/%s", a.path),
+					"title": a.title,
+				})
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if err := os.WriteFile(p, bs, 0o644); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+			}
+
+			var logs bytes.Buffer
+			prev := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+			t.Cleanup(func() { slog.SetDefault(prev) })
+
+			dir := t.TempDir()
+			if err := servicing.Extract(args, servicing.WithDir(dir)); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			for kbID, want := range tt.want {
+				bs, err := os.ReadFile(filepath.Join(dir, "microsoftkb", fmt.Sprintf("%sxxx", kbID[:4]), fmt.Sprintf("%s.json", kbID)))
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				var kb microsoftkbTypes.KB
+				if err := json.Unmarshal(bs, &kb); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if diff := cmp.Diff(want, kb.Supersedes); diff != "" {
+					t.Errorf("KB%s supersedes. (-expected +got):\n%s", kbID, diff)
+				}
+			}
+
+			if got := strings.Contains(logs.String(), "unexpected cumulative updates for hotpatch baseline"); got != tt.wantLog {
+				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
 			}
 		})
 	}

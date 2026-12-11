@@ -38,16 +38,16 @@ import (
 // other's updates.
 //
 // The Server hotpatch calendar shares KB5094125 with its release history, being
-// the June baseline and the June cumulative update at once. It is chained as the
-// cumulative update: it supersedes May's cumulative update and not May's
-// hotpatch, which nothing supersedes.
+// the June baseline and the June cumulative update at once. It is chained as
+// both: it supersedes April's out-of-band update, the cumulative update below
+// it, on the one line, and May's hotpatch on the other, as the next baseline
+// after it.
 //
 // April's baseline does not supersede May's hotpatch, nor January's February's
 // on Windows 11, nor August 2024's September's on Windows Server 2022. A
-// hotpatch installs on top of its baseline rather than in place of it, and the
-// next baseline restarts the series rather than continuing it, so the
-// quarter's hotpatch line runs from its first hotpatch to its last and touches
-// no baseline.
+// hotpatch installs on top of its baseline rather than in place of it, so the
+// quarter's hotpatch line runs from its first hotpatch to its last and on into
+// the next baseline, which restarts it.
 //
 // Server 2025 also runs an optional line through the same builds, and it is not
 // the hotpatch one. KB5091157 is .32698, between April's baseline at .32690 and
@@ -431,7 +431,7 @@ func TestChain(t *testing.T) {
 			want: map[string][]string{"5000003": {"5000001"}},
 		},
 		{
-			name: "an out-of-band hotpatch takes its month's monthly edge and is superseded by nothing, and a baseline restarts the line",
+			name: "an out-of-band hotpatch takes its month's monthly edge and is superseded by no hotpatch, and the next baseline supersedes both and restarts the line",
 			us: []releaseinfo.Update{
 				{
 					KBID:     "5000001",
@@ -512,7 +512,107 @@ func TestChain(t *testing.T) {
 					Raw:      "windows-11.json",
 				},
 			},
-			want: map[string][]string{"5000003": {"5000002"}, "5000004": {"5000002"}},
+			want: map[string][]string{"5000003": {"5000002"}, "5000004": {"5000002"}, "5000005": {"5000003", "5000004"}},
+		},
+		{
+			// January's out-of-band hotpatch is superseded by no hotpatch, and
+			// February's monthly one by March's: the April baseline takes
+			// March's two and January's, and not February's again.
+			name: "the next baseline supersedes the last month's monthly hotpatches and every out-of-band one of the quarter",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 100,
+					Date:     time.Date(2026, time.January, 13, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: true,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 110,
+					Date:     time.Date(2026, time.January, 17, 0, 0, 0, 0, time.UTC),
+					Letter:   "OOB",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000003",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 200,
+					Date:     time.Date(2026, time.February, 10, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000004",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 300,
+					Date:     time.Date(2026, time.March, 10, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000005",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 310,
+					Date:     time.Date(2026, time.March, 13, 0, 0, 0, 0, time.UTC),
+					Letter:   "OOB",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000006",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 400,
+					Date:     time.Date(2026, time.April, 14, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: true,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000007",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 500,
+					Date:     time.Date(2026, time.May, 12, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+			},
+			want: map[string][]string{"5000004": {"5000003"}, "5000005": {"5000003"}, "5000006": {"5000004", "5000002", "5000005"}},
 		},
 		{
 			name: "an out-of-band hotpatch in its baseline's month supersedes nothing, nor is chained into",
@@ -716,7 +816,7 @@ func TestChain(t *testing.T) {
 					Raw:      "windows-11.json",
 				},
 			},
-			want: map[string][]string{"5000005": {"5000004"}},
+			want: map[string][]string{"5000002": {"5000001"}, "5000005": {"5000004"}},
 		},
 		{
 			// June's baseline is left off the line, but July is built on it, not
@@ -764,6 +864,114 @@ func TestChain(t *testing.T) {
 				},
 			},
 			want: map[string][]string{},
+		},
+		{
+			// June's baseline is left off the line, and May's out-of-band
+			// hotpatch, standing when it came, is its to replace, not
+			// September's.
+			name: "a baseline built below the update before it takes the quarter's out-of-band hotpatches with it",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 310,
+					Date:     time.Date(2026, time.May, 20, 0, 0, 0, 0, time.UTC),
+					Letter:   "OOB",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 250,
+					Date:     time.Date(2026, time.June, 9, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: true,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000003",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 350,
+					Date:     time.Date(2026, time.July, 14, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000004",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 400,
+					Date:     time.Date(2026, time.September, 8, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: true,
+					Raw:      "windows-11.json",
+				},
+			},
+			want: map[string][]string{"5000004": {"5000003"}},
+		},
+		{
+			// A baseline released after its month's hotpatch is the last thing
+			// to supersede that hotpatch.
+			name: "a baseline supersedes the monthly hotpatch of its own month",
+			us: []releaseinfo.Update{
+				{
+					KBID:     "5000001",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 300,
+					Date:     time.Date(2026, time.March, 10, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000002",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 350,
+					Date:     time.Date(2026, time.April, 14, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: false,
+					Raw:      "windows-11.json",
+				},
+				{
+					KBID:     "5000003",
+					URL:      "",
+					Page:     "windows-11",
+					Release:  "Windows 11 Version 24H2",
+					Major:    26100,
+					Revision: 400,
+					Date:     time.Date(2026, time.April, 21, 0, 0, 0, 0, time.UTC),
+					Letter:   "B",
+					Hotpatch: true,
+					Baseline: true,
+					Raw:      "windows-11.json",
+				},
+			},
+			want: map[string][]string{"5000002": {"5000001"}, "5000003": {"5000002"}},
 		},
 		{
 			// KB4073290 is for x64-based systems and KB4073291 for x86-based ones.
