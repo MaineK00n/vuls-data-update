@@ -1535,6 +1535,30 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 			},
 		},
 		{
+			name: "Exchange Server Subscription Edition CU1 (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-118155",
+				productName:   "Microsoft Exchange Server Subscription Edition CU1",
+				rawFixedBuild: "15.02.2956.006",
+			},
+			want: &criterionTypes.Criterion{
+				Type: criterionTypes.CriterionTypeVersion,
+				Version: &vcTypes.Criterion{
+					Vulnerable: true,
+					FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+					Package: packageTypes.Package{
+						Type:   packageTypes.PackageTypeBinary,
+						Binary: &binaryTypes.Package{Name: "Microsoft Exchange Server Subscription Edition CU1"},
+					},
+					Affected: &affectedTypes.Affected{
+						Type:  affectedrangeTypes.RangeTypeMicrosoftExchange,
+						Range: []affectedrangeTypes.Range{{LessThan: "15.02.2956.006"}},
+						Fixed: []string{"15.02.2956.006"},
+					},
+				},
+			},
+		},
+		{
 			name: "Internet Explorer 11 on Windows 10 Version 1903 for x64-based Systems",
 			args: args{
 				cveID:         "CVE-2021-26411",
@@ -1666,6 +1690,18 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 			},
 			want: nil,
 		},
+	}
+	for _, productName := range []string{
+		"Microsoft Teams SDK on @microsoft/teams (NPM)",
+		"Microsoft Teams SDK on Microsoft.Teams.Apps (NuGet)",
+		"Microsoft Teams SDK on microsoft-teams-apps (PyPI)",
+	} {
+		t.Run(productName, func(t *testing.T) {
+			got, err := cvrf.BuildOverriddenFixedBuildCriterion("CVE-2026-139933", productName, "2.2.2")
+			if err != nil || got != nil {
+				t.Fatalf("expected no comparable fixed build, got %v, error %v", got, err)
+			}
+		})
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

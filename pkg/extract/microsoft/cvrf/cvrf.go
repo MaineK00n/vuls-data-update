@@ -1853,6 +1853,7 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 		"Microsoft Exchange Server 2019 Cumulative Update 7",
 		"Microsoft Exchange Server 2019 Cumulative Update 8",
 		"Microsoft Exchange Server 2019 Cumulative Update 9",
+		"Microsoft Exchange Server Subscription Edition CU1",
 		"Microsoft Exchange Server Subscription Edition RTM":
 		return rangeTypes.RangeTypeMicrosoftExchange, nil
 
@@ -2201,7 +2202,10 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 		"Microsoft Office for iOS",
 		"Microsoft Outlook 2016 for Mac",
 		"Microsoft Teams SDK on @microsoft/teams-ai (NPM)",
+		"Microsoft Teams SDK on @microsoft/teams (NPM)",
 		"Microsoft Teams SDK on Microsoft.Teams.AI (NuGet)",
+		"Microsoft Teams SDK on Microsoft.Teams.Apps (NuGet)",
+		"Microsoft Teams SDK on microsoft-teams-apps (PyPI)",
 		"Microsoft Teams SDK on teams-ai (PyPI)",
 		"SQL Server backend for Django",
 		"Teams Panels",
