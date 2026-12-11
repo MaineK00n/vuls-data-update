@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -1631,25 +1632,16 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 			},
 		},
 		{
-			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision left unconverted (CVE-2026-127994)",
+			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision cannot be compared",
 			args: args{
 				cveID:         "CVE-2026-127994",
-				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
-				rawFixedBuild: "10.8451",
-			},
-			want: nil,
-		},
-		{
-			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision fails without an override",
-			args: args{
-				cveID:         "CVE-2099-0001",
 				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
 				rawFixedBuild: "10.8451",
 			},
 			wantErr: true,
 		},
 		{
-			name: "Defender for Endpoint EDR sensor on Windows 11 corrected build is not overridden",
+			name: "Defender for Endpoint EDR sensor on Windows 11 compared as a Windows version",
 			args: args{
 				cveID:         "CVE-2026-127994",
 				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
@@ -2322,11 +2314,6 @@ func TestValidateOverride(t *testing.T) {
 		hasError bool
 	}{
 		{
-			name:     "unconverted fixed build requires a published value",
-			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideUnconvertedFixedBuild, Product: "Windows Server 2012 R2"},
-			hasError: true,
-		},
-		{
 			name: "fixed build",
 			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "1.000", FixedBuild: "6.3.9600.22080"},
 		},
@@ -2429,19 +2416,6 @@ func TestApplyOverrides(t *testing.T) {
 		entry     string
 		want      cvrf.AppliedOverrides
 	}{
-		{
-			name:      "unconverted override splits only the matching product and preserves published builds",
-			overrides: []cvrf.Override{{CVE: "CVE-2026-0001", Kind: cvrf.OverrideUnconvertedFixedBuild, Product: "Windows Server 2012 R2", From: "10.8451"}},
-			entry:     `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Vendor Fix","product_id":["1","2"],"fixed_build":"10.8451"},{"type":"Vendor Fix","product_id":["1"],"fixed_build":"10.8451.22439"}]}}`,
-			want: cvrf.AppliedOverrides{
-				Remediations: []cvrf.AppliedRemediation{
-					{Type: "Vendor Fix", ProductID: []string{"2"}, FixedBuild: "10.8451", ListedFixedBuild: "10.8451"},
-					{Type: "Vendor Fix", ProductID: []string{"1"}, ListedFixedBuild: "10.8451"},
-					{Type: "Vendor Fix", ProductID: []string{"1"}, FixedBuild: "10.8451.22439", ListedFixedBuild: "10.8451.22439"},
-				},
-				Products: products,
-			},
-		},
 		{
 			name:      "rename of a product the entry names",
 			overrides: []cvrf.Override{rename},
@@ -2858,15 +2832,21 @@ func TestKBCumulativeTwins(t *testing.T) {
 
 func TestExtract(t *testing.T) {
 	tests := []struct {
-		name     string
-		args     string
-		golden   string
-		hasError bool
+		name          string
+		args          string
+		golden        string
+		hasError      bool
+		errorContains string
 	}{
 		{
 			name:   "happy",
 			args:   "./testdata/fixtures",
 			golden: "./testdata/golden",
+		},
+		{
+			name:   "unconvertible FixedBuilds do not stop other CVEs",
+			args:   "./testdata/fixtures-unconvertible-fixed-build",
+			golden: "./testdata/golden-unconvertible-fixed-build",
 		},
 		{
 			name:   "overrideAddProduct for an entry that lists no product, with a Mitigation without ProductID",
@@ -2904,9 +2884,10 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
-			name:     "overrideExcludeVendorFix excluding every Vendor Fix of a product",
-			args:     "./testdata/fixtures-hotpatch-all-excluded",
-			hasError: true,
+			name:          "overrideExcludeVendorFix leaving only an unconvertible fix",
+			args:          "./testdata/fixtures-hotpatch-all-excluded",
+			hasError:      true,
+			errorContains: "actual: all excluded",
 		},
 		{
 			name:     "hotpatch product with a Vendor Fix without FixedBuild",
@@ -2954,7 +2935,9 @@ func TestExtract(t *testing.T) {
 			case err == nil && tt.hasError:
 				t.Error("expected error has not occurred")
 			case err != nil && tt.hasError:
-				// error was expected and occurred, test passed
+				if tt.errorContains != "" && !strings.Contains(err.Error(), tt.errorContains) {
+					t.Errorf("Extract() error = %v, want error containing %q", err, tt.errorContains)
+				}
 				return
 			default:
 				if err := utiltest.Diff(tt.golden, dir); err != nil {
@@ -3043,5 +3026,44 @@ func TestExtractSQLServerGDRAliasCoverage(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
+	const filename = "CVE-2026-999996.json"
+	b, err := os.ReadFile(filepath.Join("testdata", "fixtures-hotpatch-missing-fixedbuild", "2026-May", "2026", filename))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw fetchcvrf.CVRF
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	rs := raw.Vulnerability[0].Remediations.Remediation
+	for i, r := range rs {
+		if !cvrf.IsHotpatchSubType(r.SubType) {
+			continue
+		}
+		// An unorderable Hotpatch without a KB must fail rather than losing
+		// the Hotpatch gate and emitting an ungated cumulative build range.
+		rs[i].Description = "Release Notes"
+		rs[i].FixedBuild = "10.0.26100.bad"
+		found = true
+		break
+	}
+	if !found {
+		t.Fatal("fixture does not contain a hotpatch")
+	}
+	b, err = json.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := t.TempDir()
+	if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), "cannot order FixedBuilds for a product offering a hotpatch") {
+		t.Errorf("Extract() error = %v, want a hotpatch FixedBuild ordering error", err)
 	}
 }
