@@ -1,0 +1,54 @@
+{
+	"id": "VU#119952",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#119952",
+				"title": "HP-UX Support Tools Manager vulnerable to denial of service",
+				"description": "There is a vulnerability in the Hewlett-Packard Support Tools Manager that allows a local user to create a denial-of-service condition.\n\nThe Hewlett-Packard Support Tools is a collection of diagnostic tools that allow operators of HP-UX systems to test and diagnose hardware configurations. On January 18, 2001, HP announced a vulnerability in the HP Support Tools Manager product that allows a local user to create a denial-of-service condition. This vulnerability is reported to affect HP9000 Series 700 and 800 systems running HP-UX versions 11.11, 11.00, and 10.20.",
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.securityfocus.com/bid/2239"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/119952"
+					}
+				],
+				"published": "2001-01-31T03:16:13Z",
+				"modified": "2001-03-29T23:44:00Z",
+				"optional": {
+					"vendor_records": [
+						{
+							"vuid": "VU#119952",
+							"idnumber": "119952",
+							"vendorrecordid": "JPLA-4TH449",
+							"vendor": "Hewlett Packard",
+							"status": "Vulnerable",
+							"statement": "To view the HP Security Bulletin, please visit http://itrc.hp.com and search for \"HPSBUX0101-137\". Please note that registration may be required to access this document.",
+							"vendorinformation": "The vendor has not provided us with any further information regarding this vulnerability.",
+							"vendorurls": "None",
+							"addendum": "The CERT/CC has no additional comments at this time.",
+							"datelastupdated": "2001-03-22T00:00:00Z",
+							"revision": 2
+						}
+					]
+				}
+			}
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2001-0219"
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#119952.json"
+		]
+	}
+}

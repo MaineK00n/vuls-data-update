@@ -1,0 +1,328 @@
+{
+	"note": {
+		"vuid": "VU#257161",
+		"idnumber": "257161",
+		"name": "Treck IP stacks contain multiple vulnerabilities",
+		"overview": "### Overview\r\nTreck IP stack implementations for embedded systems are affected by multiple vulnerabilities. This set of vulnerabilities was researched and reported by JSOF, who calls them [Ripple20](https://www.jsof-tech.com/ripple20/).\r\n\r\n### Description\r\nTreck IP network stack software is designed for and used in a variety of embedded systems. The software can be licensed and integrated in various ways, including compiled from source, licensed for modification and reuse and finally as a dynamic or static linked library. Treck IP software contains multiple vulnerabilities, most of which are caused by [memory management bugs](https://wiki.sei.cmu.edu/confluence/pages/viewpage.action?pageId=87152142). For more details on the vulnerabilities introduced by these bugs, see Treck's [ Vulnerability Response Information](https://treck.com/vulnerability-response-information/) and JSOF's  [Ripple20 advisory](https://www.jsof-tech.com/ripple20/).\r\n\r\nHistorically-related KASAGO TCP/IP middleware from Zuken Elmic (formerly Elmic Systems) is also affected by some of these vulnerabilities. \r\n\r\nThese vulnerabilities likely affect industrial control systems and medical devices. Please see ICS-CERT Advisory [ICSA-20-168-01](https://www.us-cert.gov/ics/advisories/icsa-20-168-01) for more information.\r\n\r\n### Impact ###\r\nThe impact of these vulnerabilities will vary due to the combination of build and runtime options used while developing different embedded systems. This diversity of implementations and the lack of supply chain visibility has  exasperated the problem of accurately assessing the impact of these vulnerabilities.  In summary, a remote, unauthenticated attacker may be able to use specially-crafted network packets to cause a denial of service, disclose information, or execute arbitrary code.\r\n\r\n### Solution\r\n#### Apply updates\r\nUpdate to the latest stable version of Treck IP stack software (6.0.1.67 or later). Please contact Treck at <security@treck.com>. Downstream users of embedded systems that incorporate Treck IP stacks should contact their embedded system vendor.\r\n\r\n#### Block anomalous IP traffic\r\nConsider blocking network attacks via deep packet inspection. In some cases, modern switches, routers, and firewalls will drop malformed packets with no additional configuration. It is recommended that such security features are not disabled. Below is a list of possible mitigations that can be applied as appropriate to your network environment.\r\n\r\n* Normalize or reject IP fragmented packets (IP Fragments) if not supported in your environment \r\n* Disable or block IP tunneling, both IPv6-in-IPv4 or IP-in-IP tunneling if not required\r\n* Block IP source routing and any IPv6 deprecated features like routing headers (see also [VU#267289](https://www.kb.cert.org/vuls/id/267289))\r\n* Enforce TCP inspection and reject malformed TCP packets \r\n* Block unused ICMP control messages such MTU Update and Address Mask updates\r\n* Normalize DNS through a secure recursive server or application layer firewall\r\n* Ensure that you are using reliable OSI layer 2 equipment (Ethernet)\r\n* Provide DHCP/DHCPv6 security with feature like DHCP snooping\r\n* Disable or block IPv6 multicast if not used in switching infrastructure\r\n\r\nFurther recommendations are available [here](https://github.com/CERTCC/PoC-Exploits/blob/master/vu-257161/recommendations.md).\r\n\r\n#### Detect anomalous IP traffic\r\nSuricata IDS has built-in decoder-event rules that can be customized to detect attempts to exploit these vulnerabilities. See the rule below for an example. A larger set of selected [vu-257161.rules](https://github.com/CERTCC/PoC-Exploits/blob/master/vu-257161/vu-257161.rules) are available from the CERT/CC Github repository.\r\n\r\n`#IP-in-IP tunnel with fragments`  \r\n`alert ip any any -> any any (msg:\"VU#257161:CVE-2020-11896, CVE-2020-11900 Fragments inside IP-in-IP tunnel https://kb.cert.org/vuls/id/257161\"; ip_proto:4; fragbits:M; sid:1367257161; rev:1;)`\r\n\r\n### Acknowledgements\r\nMoshe Kol and Shlomi Oberman of JSOF https://jsof-tech.com researched and reported these vulnerabilities. Treck worked closely with us and other stakeholders to coordinate the disclosure of these vulnerabilities.\r\n\r\nThis document was written by Vijay Sarvepalli.",
+		"public": [
+			"https://www.jsof-tech.com/ripple20/",
+			"https://treck.com/vulnerability-response-information/",
+			"https://www.us-cert.gov/ics/advisories/icsa-20-168-01",
+			"https://jvn.jp/vu/JVNVU94736763/index.html"
+		],
+		"cveids": [
+			"CVE-2020-11902",
+			"CVE-2020-11913",
+			"CVE-2020-11898",
+			"CVE-2020-11907",
+			"CVE-2020-11901",
+			"CVE-2020-11903",
+			"CVE-2020-11904",
+			"CVE-2020-11906",
+			"CVE-2020-11910",
+			"CVE-2020-11911",
+			"CVE-2020-11912",
+			"CVE-2020-11914",
+			"CVE-2020-11899",
+			"CVE-2020-11896",
+			"CVE-2020-11897",
+			"CVE-2020-11905",
+			"CVE-2020-11908",
+			"CVE-2020-11900",
+			"CVE-2020-11909",
+			"CVE-2020-0597",
+			"CVE-2020-0595",
+			"CVE-2020-8674",
+			"CVE-2020-0594"
+		],
+		"datecreated": "2020-06-16T17:13:53.220714Z",
+		"publicdate": "2020-06-16T00:00:00Z",
+		"datefirstpublished": "2020-06-16T17:13:53.238540Z",
+		"dateupdated": "2022-09-20T01:54:35.485507Z",
+		"revision": 48,
+		"vulnote": 7
+	},
+	"vuls": [
+		{
+			"note": "257161",
+			"cve": "2020-11896",
+			"description": "Improper Handling of Length Parameter Inconsistency (CWE-130) in IPv4/UDP component.  An unauthorized network attacker can send a malicious packet that can be used to inject arbitrary code on the target system.",
+			"uid": "CVE-2020-11896",
+			"case_increment": 1,
+			"date_added": "2020-06-16T17:13:46.853558Z",
+			"dateupdated": "2022-09-20T01:54:35.631576Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11897",
+			"description": "Improper Handling of Length Parameter Inconsistency (CWE-130) in IPv6 component.  An unauthorized network attacker can send a malicious packet that can lead to out of bounds write on the target device.",
+			"uid": "CVE-2020-11897",
+			"case_increment": 2,
+			"date_added": "2020-06-16T17:13:46.856324Z",
+			"dateupdated": "2022-09-20T01:54:35.637101Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11898",
+			"description": "Improper Handling of Length Parameter Inconsistency (CWE-130) in IPv4/ICMPv4 component. An unauthorized network attacker can send a malicious request that can lead to unintended exposure of sensitive information on the target device.",
+			"uid": "CVE-2020-11898",
+			"case_increment": 3,
+			"date_added": "2020-06-16T17:13:46.824005Z",
+			"dateupdated": "2022-09-20T01:54:35.565698Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11899",
+			"description": "Improper Input Validation (CWE-20) in IPv6 component when handling a packet sent by an unauthorized network attacker.  An unauthorized network attacker can send a malicious request that can lead to out of bounds read on the\r\ntarget device.",
+			"uid": "CVE-2020-11899",
+			"case_increment": 4,
+			"date_added": "2020-06-16T17:13:46.851028Z",
+			"dateupdated": "2022-09-20T01:54:35.625335Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11900",
+			"description": "Double Free (CWE-415) in IPv4 tunneling component when handling a packet.  An unauthorized network attacker can use malicious packets that could lead to unexpected behavior of memory access that can be used to write or read values in arbitrary memory spaces.",
+			"uid": "CVE-2020-11900",
+			"case_increment": 5,
+			"date_added": "2020-06-16T17:13:46.864092Z",
+			"dateupdated": "2022-09-20T01:54:35.654297Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11901",
+			"description": "Improper Input Validation (CWE-20) in DNS resolver component when handling a packet sent.  An unauthorized network attacker can inject arbitrary code on the target system using a maliciously crafted packet.",
+			"uid": "CVE-2020-11901",
+			"case_increment": 6,
+			"date_added": "2020-06-16T17:13:46.829681Z",
+			"dateupdated": "2022-09-20T01:54:35.577494Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11902",
+			"description": "Improper Input Validation (CWE-20) in IPv6overIPv4 tunneling component.  An unauthorized network attacker can send a malicious packet that may expose data that is present outside the bounds of allocated memory.",
+			"uid": "CVE-2020-11902",
+			"case_increment": 7,
+			"date_added": "2020-06-16T17:13:46.816753Z",
+			"dateupdated": "2022-09-20T01:54:35.553305Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11903",
+			"description": "Out-of-bounds Read (CWE-125) in DHCP component when handling a packet.  A local network attacker can craft a malicious Layer-2 DHCP request that could lead to access of sensitive information on the destination device.",
+			"uid": "CVE-2020-11903",
+			"case_increment": 8,
+			"date_added": "2020-06-16T17:13:46.832488Z",
+			"dateupdated": "2022-09-20T01:54:35.583316Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11904",
+			"description": "Integer Overflow or Wraparound (CWE-190) in Memory Allocation component.  An unauthorized network attacker can send a malicious packet that may result in corruption of sensitive information, a crash, or code execution on the target device.",
+			"uid": "CVE-2020-11904",
+			"case_increment": 9,
+			"date_added": "2020-06-16T17:13:46.835172Z",
+			"dateupdated": "2022-09-20T01:54:35.588920Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11905",
+			"description": "Out-of-bounds Read (CWE-125) in DHCP component.  A local network attacker can send a malicious Layer-2 DHCP packet that could lead to an unintended exposure of sensitive information on the target device.",
+			"uid": "CVE-2020-11905",
+			"case_increment": 10,
+			"date_added": "2020-06-16T17:13:46.859012Z",
+			"dateupdated": "2022-09-20T01:54:35.642731Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11906",
+			"description": "Improper Input Validation (CWE-20) in Ethernet Link Layer component.  A local network attacker can send a malicious Layer-2 Ethernet packet that can cause trigger an integer underflow event leading to unexpected behavior of a crash or segmentation fault on the target device.",
+			"uid": "CVE-2020-11906",
+			"case_increment": 11,
+			"date_added": "2020-06-16T17:13:46.837815Z",
+			"dateupdated": "2022-09-20T01:54:35.594511Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11907",
+			"description": "Improper Handling of Length Parameter Inconsistency (CWE-130) in TCP component.  A remote attacker can send a malformed TCP packet that can cause trigger an integer underflow event leading to unexpected behavior of a crash or segmentation fault on the target device.",
+			"uid": "CVE-2020-11907",
+			"case_increment": 12,
+			"date_added": "2020-06-16T17:13:46.826755Z",
+			"dateupdated": "2022-09-20T01:54:35.571556Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11908",
+			"description": "Improper Null Termination (CWE-170) in DHCP component. A local network attacker can send a malicious Layer-2 DHCP packet that could lead to an unintended exposure of sensitive information on the target device.",
+			"uid": "CVE-2020-11908",
+			"case_increment": 13,
+			"date_added": "2020-06-16T17:13:46.861541Z",
+			"dateupdated": "2022-09-20T01:54:35.648506Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11909",
+			"description": "Improper Input Validation (CWE-20) in IPv4 component.  A remote attacker can send a malformed IPv4 packet that can cause trigger an integer underflow event leading to unexpected behavior of a crash or segmentation fault on the target\r\ndevice.",
+			"uid": "CVE-2020-11909",
+			"case_increment": 14,
+			"date_added": "2020-06-16T17:13:46.866624Z",
+			"dateupdated": "2022-09-20T01:54:35.660024Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11910",
+			"description": "Improper Input Validation (CWE-20) in ICMPv4 component.  An unauthorized network attacker can send a malicious packet that may expose data that is present outside the bounds of allocated memory.",
+			"uid": "CVE-2020-11910",
+			"case_increment": 15,
+			"date_added": "2020-06-16T17:13:46.840424Z",
+			"dateupdated": "2022-09-20T01:54:35.599942Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11911",
+			"description": "Improper Access Control (CWE-284) in ICMPv4 component.  An unauthorized network attacker can send a malicious packet that can lead to higher privileges in permissions assignment for critical resources on the destination device.",
+			"uid": "CVE-2020-11911",
+			"case_increment": 16,
+			"date_added": "2020-06-16T17:13:46.842916Z",
+			"dateupdated": "2022-09-20T01:54:35.606818Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11912",
+			"description": "Improper Input Validation (CWE-20) in TCP component.  An unauthorized network attacker can send a malicious packet that may expose data that is present outside the bounds of allocated memory.",
+			"uid": "CVE-2020-11912",
+			"case_increment": 17,
+			"date_added": "2020-06-16T17:13:46.845542Z",
+			"dateupdated": "2022-09-20T01:54:35.612468Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11913",
+			"description": "Improper Input Validation (CWE-20) in IPv6 component.  An unauthorized network attacker can send a malicious packet that may expose data that is present outside the bounds of allocated memory.",
+			"uid": "CVE-2020-11913",
+			"case_increment": 18,
+			"date_added": "2020-06-16T17:13:46.821209Z",
+			"dateupdated": "2022-09-20T01:54:35.559904Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-11914",
+			"description": "Improper Input Validation (CWE-20) in ARP component.  A local network attacker can send a malicious Layer-2 ARP packet that could lead to an unintended exposure of sensitive information on the target device.",
+			"uid": "CVE-2020-11914",
+			"case_increment": 19,
+			"date_added": "2020-06-16T17:13:46.848223Z",
+			"dateupdated": "2022-09-20T01:54:35.618014Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-0594",
+			"description": "Improper Input Validation (CWE-20) in IPv6 component when handling a packet sent by an unauthorized network attacker.  An unauthorized network attacker can send a malicious request that can lead to out of bounds read on the\r\ntarget device. Intel obtained this CVE for CVE-2020-11899 , specific to their environment.",
+			"uid": "CVE-2020-0594",
+			"case_increment": 39,
+			"date_added": "2021-03-17T16:15:53.185870Z",
+			"dateupdated": "2022-09-20T01:54:35.684068Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-0597",
+			"description": "Improper Input Validation (CWE-20) in IPv6 component when handling a packet sent by an unauthorized network attacker.  An unauthorized network attacker can send a malicious request that can lead to out of bounds read on the\r\ntarget device.  Intel's specific implementation CVE for CVE-2020-11899",
+			"uid": "CVE-2020-0597",
+			"case_increment": 40,
+			"date_added": "2021-03-17T16:15:53.160131Z",
+			"dateupdated": "2022-09-20T01:54:35.665816Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-0595",
+			"description": "Double Free (CWE-415) in IPv4 tunneling component when handling a packet.  An unauthorized network attacker can use malicious packets that could lead to unexpected behavior of memory access that can be used to write or read values in arbitrary memory spaces.  This is Intel's version of CVE-2020-11900",
+			"uid": "CVE-2020-0595",
+			"case_increment": 41,
+			"date_added": "2021-03-17T16:15:53.172956Z",
+			"dateupdated": "2022-09-20T01:54:35.672651Z"
+		},
+		{
+			"note": "257161",
+			"cve": "2020-8674",
+			"description": "Out-of-bounds Read (CWE-125) in DHCP component.  A local network attacker can send a malicious Layer-2 DHCP packet that could lead to an unintended exposure of sensitive information on the target device. This is Intel's version of CVE-2020-11905",
+			"uid": "CVE-2020-8674",
+			"case_increment": 42,
+			"date_added": "2021-03-17T16:15:53.179382Z",
+			"dateupdated": "2022-09-20T01:54:35.678550Z"
+		}
+	],
+	"vendors": [
+		{
+			"note": "257161",
+			"vendor": "Avaya",
+			"dateupdated": "2020-08-06T21:20:21.807776Z"
+		},
+		{
+			"note": "257161",
+			"contact_date": "2021-07-13T18:08:20.185195Z",
+			"vendor": "Dataprobe, Inc.",
+			"dateupdated": "2022-09-20T01:54:35.929532Z"
+		},
+		{
+			"note": "257161",
+			"contact_date": "2020-06-05T21:45:07.884498Z",
+			"vendor": "Intel",
+			"references": "https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-00295.html",
+			"statement": "Please visit Intel's public security advisory SA-00295 for information.",
+			"dateupdated": "2020-06-25T20:10:49.500182Z",
+			"addendum": "Please check Intel's advisory that provides mapping relevant mapping to Treck's CVE listed in this advisory."
+		},
+		{
+			"note": "257161",
+			"contact_date": "2020-05-07T17:38:22Z",
+			"vendor": "Schneider Electric",
+			"references": "https://www.se.com/ww/en/download/document/SESB-2020-168-01\r\nhttps://www.se.com/ww/en/work/support/cybersecurity/security-notifications.jsp",
+			"statement": "Schneider has provided a security advisory SESB-2020-168-01 addressing this issue.",
+			"dateupdated": "2020-06-25T20:10:49.698867Z"
+		}
+	],
+	"vendor_vuls": [
+		{
+			"vul": "CVE-2020-11896",
+			"vendor": "Avaya",
+			"status": "Unknown",
+			"date_added": "2020-08-06T21:20:21.891406Z",
+			"dateupdated": "2022-09-20T01:54:37.401966Z"
+		},
+		{
+			"vul": "CVE-2020-11896",
+			"vendor": "Intel",
+			"status": "Not Affected",
+			"date_added": "2020-06-16T17:13:47.170708Z",
+			"dateupdated": "2022-09-20T01:54:51.027830Z"
+		},
+		{
+			"vul": "CVE-2020-11896",
+			"vendor": "Schneider Electric",
+			"status": "Affected",
+			"date_added": "2020-06-16T17:13:47.513974Z",
+			"dateupdated": "2022-09-20T01:54:51.409258Z"
+		},
+		{
+			"vul": "CVE-2020-11899",
+			"vendor": "Avaya",
+			"status": "Unknown",
+			"date_added": "2020-08-06T21:20:21.902585Z",
+			"dateupdated": "2022-09-20T01:54:37.410774Z"
+		},
+		{
+			"vul": "CVE-2020-11899",
+			"vendor": "Intel",
+			"status": "Affected",
+			"date_added": "2020-06-16T17:13:47.158407Z",
+			"dateupdated": "2022-09-20T01:54:51.200053Z"
+		},
+		{
+			"vul": "CVE-2020-11899",
+			"vendor": "Schneider Electric",
+			"status": "Affected",
+			"date_added": "2020-06-16T17:13:47.443344Z",
+			"dateupdated": "2022-09-20T01:54:51.280063Z"
+		}
+	]
+}

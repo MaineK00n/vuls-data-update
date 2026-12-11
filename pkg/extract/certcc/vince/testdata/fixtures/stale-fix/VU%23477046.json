@@ -1,0 +1,13 @@
+{
+	"note": {
+		"vuid": "VU#477046",
+		"idnumber": "477046",
+		"name": "A note that CERT/CC corrected, so that its CVE ID fix is no longer needed",
+		"cveids": [
+			"CVE-2011-3328"
+		],
+		"datefirstpublished": "2011-09-28T17:45:56Z",
+		"dateupdated": "2024-01-02T03:04:05Z",
+		"revision": 2
+	}
+}

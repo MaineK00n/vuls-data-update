@@ -1,0 +1,62 @@
+{
+	"id": "VU#477046",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#477046",
+				"title": "libpng malformed cHRM divide-by-zero vulnerability",
+				"description": "libpng crashes when processing malformed cHRM chunks.\n\nWhen libpng encounters a cHRM chunk that is malformed it will perform a divide-by-zero causing libpng to crash. This bug was introduced in libpng version 1.5.4 and has been fixed in libpng version 1.5.5.",
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "ftp://ftp.simplesystems.org/pub/png/src"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://libpng.sf.net/index.html"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/477046"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://sourceforge.net/tracker/index.php?func=detail&aid=3406145&group_id=5624&atid=105624"
+					}
+				],
+				"published": "2011-09-22T19:46:56Z",
+				"modified": "2011-09-23T11:27:06Z",
+				"optional": {
+					"vendor_records": [
+						{
+							"vuid": "VU#477046",
+							"idnumber": "477046",
+							"vendorrecordid": "MORO-8LXNWB",
+							"vendor": "libpng",
+							"status": "Affected",
+							"statement": "No statement is currently available from the vendor regarding this vulnerability.",
+							"vendorinformation": "We are not aware of further vendor information regarding this vulnerability.",
+							"vendorurls": "ftp://ftp.simplesystems.org/pub/png/src\nhttp://libpng.sf.net/index.html",
+							"addendum": "There are no additional comments at this time.",
+							"datelastupdated": "2011-09-22T00:00:00Z",
+							"revision": 1
+						}
+					]
+				}
+			}
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2011-3328"
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#477046.json"
+		]
+	}
+}

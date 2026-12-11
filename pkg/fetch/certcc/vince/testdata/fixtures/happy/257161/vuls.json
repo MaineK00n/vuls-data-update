@@ -1,0 +1,209 @@
+[
+  {
+    "note": "257161",
+    "cve": "2020-11896",
+    "description": "Improper Handling of Length Parameter Inconsistency (CWE-130) in IPv4/UDP component.  An unauthorized network attacker can send a malicious packet that can be used to inject arbitrary code on the target system.",
+    "uid": "CVE-2020-11896",
+    "case_increment": 1,
+    "date_added": "2020-06-16T17:13:46.853558Z",
+    "dateupdated": "2022-09-20T01:54:35.631576Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11897",
+    "description": "Improper Handling of Length Parameter Inconsistency (CWE-130) in IPv6 component.  An unauthorized network attacker can send a malicious packet that can lead to out of bounds write on the target device.",
+    "uid": "CVE-2020-11897",
+    "case_increment": 2,
+    "date_added": "2020-06-16T17:13:46.856324Z",
+    "dateupdated": "2022-09-20T01:54:35.637101Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11898",
+    "description": "Improper Handling of Length Parameter Inconsistency (CWE-130) in IPv4/ICMPv4 component. An unauthorized network attacker can send a malicious request that can lead to unintended exposure of sensitive information on the target device.",
+    "uid": "CVE-2020-11898",
+    "case_increment": 3,
+    "date_added": "2020-06-16T17:13:46.824005Z",
+    "dateupdated": "2022-09-20T01:54:35.565698Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11899",
+    "description": "Improper Input Validation (CWE-20) in IPv6 component when handling a packet sent by an unauthorized network attacker.  An unauthorized network attacker can send a malicious request that can lead to out of bounds read on the\r\ntarget device.",
+    "uid": "CVE-2020-11899",
+    "case_increment": 4,
+    "date_added": "2020-06-16T17:13:46.851028Z",
+    "dateupdated": "2022-09-20T01:54:35.625335Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11900",
+    "description": "Double Free (CWE-415) in IPv4 tunneling component when handling a packet.  An unauthorized network attacker can use malicious packets that could lead to unexpected behavior of memory access that can be used to write or read values in arbitrary memory spaces.",
+    "uid": "CVE-2020-11900",
+    "case_increment": 5,
+    "date_added": "2020-06-16T17:13:46.864092Z",
+    "dateupdated": "2022-09-20T01:54:35.654297Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11901",
+    "description": "Improper Input Validation (CWE-20) in DNS resolver component when handling a packet sent.  An unauthorized network attacker can inject arbitrary code on the target system using a maliciously crafted packet.",
+    "uid": "CVE-2020-11901",
+    "case_increment": 6,
+    "date_added": "2020-06-16T17:13:46.829681Z",
+    "dateupdated": "2022-09-20T01:54:35.577494Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11902",
+    "description": "Improper Input Validation (CWE-20) in IPv6overIPv4 tunneling component.  An unauthorized network attacker can send a malicious packet that may expose data that is present outside the bounds of allocated memory.",
+    "uid": "CVE-2020-11902",
+    "case_increment": 7,
+    "date_added": "2020-06-16T17:13:46.816753Z",
+    "dateupdated": "2022-09-20T01:54:35.553305Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11903",
+    "description": "Out-of-bounds Read (CWE-125) in DHCP component when handling a packet.  A local network attacker can craft a malicious Layer-2 DHCP request that could lead to access of sensitive information on the destination device.",
+    "uid": "CVE-2020-11903",
+    "case_increment": 8,
+    "date_added": "2020-06-16T17:13:46.832488Z",
+    "dateupdated": "2022-09-20T01:54:35.583316Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11904",
+    "description": "Integer Overflow or Wraparound (CWE-190) in Memory Allocation component.  An unauthorized network attacker can send a malicious packet that may result in corruption of sensitive information, a crash, or code execution on the target device.",
+    "uid": "CVE-2020-11904",
+    "case_increment": 9,
+    "date_added": "2020-06-16T17:13:46.835172Z",
+    "dateupdated": "2022-09-20T01:54:35.588920Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11905",
+    "description": "Out-of-bounds Read (CWE-125) in DHCP component.  A local network attacker can send a malicious Layer-2 DHCP packet that could lead to an unintended exposure of sensitive information on the target device.",
+    "uid": "CVE-2020-11905",
+    "case_increment": 10,
+    "date_added": "2020-06-16T17:13:46.859012Z",
+    "dateupdated": "2022-09-20T01:54:35.642731Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11906",
+    "description": "Improper Input Validation (CWE-20) in Ethernet Link Layer component.  A local network attacker can send a malicious Layer-2 Ethernet packet that can cause trigger an integer underflow event leading to unexpected behavior of a crash or segmentation fault on the target device.",
+    "uid": "CVE-2020-11906",
+    "case_increment": 11,
+    "date_added": "2020-06-16T17:13:46.837815Z",
+    "dateupdated": "2022-09-20T01:54:35.594511Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11907",
+    "description": "Improper Handling of Length Parameter Inconsistency (CWE-130) in TCP component.  A remote attacker can send a malformed TCP packet that can cause trigger an integer underflow event leading to unexpected behavior of a crash or segmentation fault on the target device.",
+    "uid": "CVE-2020-11907",
+    "case_increment": 12,
+    "date_added": "2020-06-16T17:13:46.826755Z",
+    "dateupdated": "2022-09-20T01:54:35.571556Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11908",
+    "description": "Improper Null Termination (CWE-170) in DHCP component. A local network attacker can send a malicious Layer-2 DHCP packet that could lead to an unintended exposure of sensitive information on the target device.",
+    "uid": "CVE-2020-11908",
+    "case_increment": 13,
+    "date_added": "2020-06-16T17:13:46.861541Z",
+    "dateupdated": "2022-09-20T01:54:35.648506Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11909",
+    "description": "Improper Input Validation (CWE-20) in IPv4 component.  A remote attacker can send a malformed IPv4 packet that can cause trigger an integer underflow event leading to unexpected behavior of a crash or segmentation fault on the target\r\ndevice.",
+    "uid": "CVE-2020-11909",
+    "case_increment": 14,
+    "date_added": "2020-06-16T17:13:46.866624Z",
+    "dateupdated": "2022-09-20T01:54:35.660024Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11910",
+    "description": "Improper Input Validation (CWE-20) in ICMPv4 component.  An unauthorized network attacker can send a malicious packet that may expose data that is present outside the bounds of allocated memory.",
+    "uid": "CVE-2020-11910",
+    "case_increment": 15,
+    "date_added": "2020-06-16T17:13:46.840424Z",
+    "dateupdated": "2022-09-20T01:54:35.599942Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11911",
+    "description": "Improper Access Control (CWE-284) in ICMPv4 component.  An unauthorized network attacker can send a malicious packet that can lead to higher privileges in permissions assignment for critical resources on the destination device.",
+    "uid": "CVE-2020-11911",
+    "case_increment": 16,
+    "date_added": "2020-06-16T17:13:46.842916Z",
+    "dateupdated": "2022-09-20T01:54:35.606818Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11912",
+    "description": "Improper Input Validation (CWE-20) in TCP component.  An unauthorized network attacker can send a malicious packet that may expose data that is present outside the bounds of allocated memory.",
+    "uid": "CVE-2020-11912",
+    "case_increment": 17,
+    "date_added": "2020-06-16T17:13:46.845542Z",
+    "dateupdated": "2022-09-20T01:54:35.612468Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11913",
+    "description": "Improper Input Validation (CWE-20) in IPv6 component.  An unauthorized network attacker can send a malicious packet that may expose data that is present outside the bounds of allocated memory.",
+    "uid": "CVE-2020-11913",
+    "case_increment": 18,
+    "date_added": "2020-06-16T17:13:46.821209Z",
+    "dateupdated": "2022-09-20T01:54:35.559904Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-11914",
+    "description": "Improper Input Validation (CWE-20) in ARP component.  A local network attacker can send a malicious Layer-2 ARP packet that could lead to an unintended exposure of sensitive information on the target device.",
+    "uid": "CVE-2020-11914",
+    "case_increment": 19,
+    "date_added": "2020-06-16T17:13:46.848223Z",
+    "dateupdated": "2022-09-20T01:54:35.618014Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-0594",
+    "description": "Improper Input Validation (CWE-20) in IPv6 component when handling a packet sent by an unauthorized network attacker.  An unauthorized network attacker can send a malicious request that can lead to out of bounds read on the\r\ntarget device. Intel obtained this CVE for CVE-2020-11899 , specific to their environment.",
+    "uid": "CVE-2020-0594",
+    "case_increment": 39,
+    "date_added": "2021-03-17T16:15:53.185870Z",
+    "dateupdated": "2022-09-20T01:54:35.684068Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-0597",
+    "description": "Improper Input Validation (CWE-20) in IPv6 component when handling a packet sent by an unauthorized network attacker.  An unauthorized network attacker can send a malicious request that can lead to out of bounds read on the\r\ntarget device.  Intel's specific implementation CVE for CVE-2020-11899",
+    "uid": "CVE-2020-0597",
+    "case_increment": 40,
+    "date_added": "2021-03-17T16:15:53.160131Z",
+    "dateupdated": "2022-09-20T01:54:35.665816Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-0595",
+    "description": "Double Free (CWE-415) in IPv4 tunneling component when handling a packet.  An unauthorized network attacker can use malicious packets that could lead to unexpected behavior of memory access that can be used to write or read values in arbitrary memory spaces.  This is Intel's version of CVE-2020-11900",
+    "uid": "CVE-2020-0595",
+    "case_increment": 41,
+    "date_added": "2021-03-17T16:15:53.172956Z",
+    "dateupdated": "2022-09-20T01:54:35.672651Z"
+  },
+  {
+    "note": "257161",
+    "cve": "2020-8674",
+    "description": "Out-of-bounds Read (CWE-125) in DHCP component.  A local network attacker can send a malicious Layer-2 DHCP packet that could lead to an unintended exposure of sensitive information on the target device. This is Intel's version of CVE-2020-11905",
+    "uid": "CVE-2020-8674",
+    "case_increment": 42,
+    "date_added": "2021-03-17T16:15:53.179382Z",
+    "dateupdated": "2022-09-20T01:54:35.678550Z"
+  }
+]
