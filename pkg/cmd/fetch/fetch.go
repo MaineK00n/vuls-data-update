@@ -1535,7 +1535,7 @@ func newCmdENISAEUVDList() *cobra.Command {
 	}{
 		dir:         filepath.Join(util.CacheDir(), "fetch", "enisa", "euvd", "list"),
 		retry:       5,
-		concurrency: 2,
+		concurrency: 1,
 		wait:        1 * time.Second,
 	}
 
@@ -1556,7 +1556,7 @@ func newCmdENISAEUVDList() *cobra.Command {
 
 	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
 	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
-	cmd.Flags().IntVarP(&options.concurrency, "concurrency", "", options.concurrency, "number of concurrent http requests")
+	cmd.Flags().IntVarP(&options.concurrency, "concurrency", "", options.concurrency, "number of concurrent http requests while paging. more than 1 is no faster under the API's rate limit, and can miss entries when the list changes meanwhile")
 	cmd.Flags().DurationVarP(&options.wait, "wait", "", options.wait, "wait duration")
 
 	return cmd
