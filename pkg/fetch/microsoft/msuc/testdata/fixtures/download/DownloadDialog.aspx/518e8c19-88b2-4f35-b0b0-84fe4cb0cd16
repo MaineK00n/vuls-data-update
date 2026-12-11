@@ -1,0 +1,630 @@
+
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" dir="ltr" html lang="en">
+<head id="DialogHeading"><meta charset="utf-8" /><meta http-equiv="X-UA-Compatible" content="IE=7" /><link rel="stylesheet" href="Style/Catalog.css" type="text/css" /><title>
+	Microsoft Update Catalog
+</title><script type="text/javascript">
+	function supressError(message, url, line)
+	{
+	  var re = /^function\s*([^(]*)\s*\(([^)]*)\)/;
+	  var matches = null;
+	  if (arguments.caller != null) {
+	    matches = re.exec(arguments.caller.callee);
+	  }
+	  var argArray = new Array();
+	  var fName = 'unknown';
+	  if(matches)
+	  {
+	    if(matches[1] && matches[1].toString().length > 0)
+	       fName = matches[1].toString();
+	    if(matches[2] && matches[2].toString().length > 0)
+	    {
+	       var cleanMatches = new String(matches[2]).replace(/\s*/g,'');
+	       argArray = cleanMatches.split(',');
+	    }
+	  }
+	  var args = (argArray.length>0)?'':'none';
+	  for(var i=0; i<argArray.length; i++)
+	  {
+	    args += ((args=='')?'':', ') + argArray[i] + '(' + typeof(arguments.caller[i]) + '):';
+	    args += arguments.caller[i];
+	  }
+	  if(typeof(logger) != typeof(undefined) && logger != null)
+	    logger.log(logger.logLevelFatal, 'JavaScript Error: MESSAGE='+ message + '. URL=' + url + '. LINE='+ line + '. FUNCTION_NAME=' + fName +'. ARGUMENTS=' + args);
+	  else if(typeof(console) != typeof(undefined) && console != null)
+	    console.log('JavaScript Error: MESSAGE='+ message + '. URL=' + url + '. LINE='+ line + '. FUNCTION_NAME=' + fName +'. ARGUMENTS=' + args);
+	  var location = window.location.href.toLowerCase();
+	  if(location.indexOf('ErrorInline.aspx'.toLowerCase()) == -1)
+	    window.location.href = 'ErrorInline.aspx'  + '?id=' + Microsoft.UpdateServices.Catalog.Constants.ErrorScriptError;
+	  return true;
+	}
+	window.onerror = supressError;
+</script>
+    <script language="javascript" type="text/javascript">  
+        // Writes the eula and file info arrays
+        var downloadInformation = new Array();
+downloadInformation[0] = new Object();
+downloadInformation[0].updateID ='518e8c19-88b2-4f35-b0b0-84fe4cb0cd16';
+downloadInformation[0].isHotFix =false;
+downloadInformation[0].enTitle ='2026-12 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Microsoft server operating system version 21H2 for x64 (KB5139776)';
+downloadInformation[0].sizeLanguage ='';
+downloadInformation[0].files = new Array();
+downloadInformation[0].files[0] = new Object();
+downloadInformation[0].files[0].url = 'https://catalog.s.download.windowsupdate.com/c/msdownload/update/software/secu/2026/12/windows10.0-kb5137287-x64-ndp48_f158b8233dc919e1e05eee762672afcd5d8b2904.msu';
+downloadInformation[0].files[0].digest = '8Vi4Iz3JGeHgXu52JnKvzV2LKQQ=';
+downloadInformation[0].files[0].sha256 = '';
+downloadInformation[0].files[0].architectures = '';
+downloadInformation[0].files[0].languages = '';
+downloadInformation[0].files[0].longLanguages = '';
+downloadInformation[0].files[0].fileName = 'windows10.0-kb5137287-x64-ndp48_f158b8233dc919e1e05eee762672afcd5d8b2904.msu';
+downloadInformation[0].files[0].defaultFileNameLength = 220;
+downloadInformation[0].files[1] = new Object();
+downloadInformation[0].files[1].url = 'https://catalog.s.download.windowsupdate.com/c/msdownload/update/software/secu/2026/12/windows10.0-kb5137284-x64-ndp481_5c0042077c156198fe75e13ab56d5e8fdb854723.msu';
+downloadInformation[0].files[1].digest = 'XABCB3wVYZj+deE6tW1ej9uFRyM=';
+downloadInformation[0].files[1].sha256 = '';
+downloadInformation[0].files[1].architectures = '';
+downloadInformation[0].files[1].languages = '';
+downloadInformation[0].files[1].longLanguages = '';
+downloadInformation[0].files[1].fileName = 'windows10.0-kb5137284-x64-ndp481_5c0042077c156198fe75e13ab56d5e8fdb854723.msu';
+downloadInformation[0].files[1].defaultFileNameLength = 221;
+downloadInformation[0].allFilesExist = false;
+var minFilePathLength =137;
+var eulaInfo =  new Array();
+var eulaInfo = '';
+   
+
+        // Gets the import, sku, ssl, portnumber info from request
+        var contentImport = '';
+        var sku = '';       
+        var serverName = '';
+        var ssl = '';
+        var portNumber = '';
+        var isScopedView =  '';
+        var WsusVersion = '';
+
+        // Get the information from server including stings that need to be passed to js
+        var hotfixUpdatesPresent = 'False'.toLowerCase();
+        var doneStatus = 'Done';
+        var failedStatus = 'Failed';
+        var canceledStatus = 'Canceled';
+        var locationRequiredText ='Please select a download location';
+
+        var internetExplorer = false;
+        var downloadManager;
+
+        function LoggingSuccessfulWSUSImport(updateid, IsSuccess, additionalinfo) {
+            var wsusinfo = sku + "," + serverName + "," + ssl + "," + portNumber + "," + WsusVersion;
+            if (additionalinfo == "") {
+                PageMethods.LoggingSuccessfulWSUSImport(updateid, IsSuccess,wsusinfo);
+            }
+            else {
+                PageMethods.LoggingSuccessfulWSUSImport(updateid, IsSuccess,wsusinfo + "," +  additionalinfo);
+            }
+        }
+
+        /// <summary>
+        ///   Page load
+        /// </summary>
+        function pageLoad() {
+            if (internetExplorer) {
+                // Any IE specific initialization.
+            } else {
+                // Replace the placeholder <div> with a list of updates and their files (as links) for download.
+                var downloadFilesDiv = $get('downloadFiles');
+                if (downloadInformation != null && downloadInformation.length > 0) {
+                    for (var updateIndex = 0; updateIndex < downloadInformation.length; updateIndex++) {
+                        var updateElement = document.createElement("div");
+                        updateElement.innerText = downloadInformation[updateIndex].enTitle;
+                        updateElement.className = "textTopTitlePadding textBold textSubHeadingColor";
+                        downloadFilesDiv.appendChild(updateElement);
+
+                        var files = downloadInformation[0].files;
+                        if (files != null && files.length > 0) {
+                            var hr = document.createElement("hr");
+                            downloadFilesDiv.appendChild(hr);
+
+                            var hasMultipleLanguages = false;
+                            var language = files[0].longLanguages;
+                            for (var fileIndex = 1; fileIndex < files.length; fileIndex++) {
+                                if (language !== files[fileIndex].longLanguages) {
+                                    hasMultipleLanguages = true;
+                                    break;
+                                }
+                            }
+
+                            var lastDisplayedLanguage = "";
+                            for (var fileIndex = 0; fileIndex < files.length; fileIndex++) {
+                                if (hasMultipleLanguages && files[fileIndex].longLanguages !== lastDisplayedLanguage) {
+                                    var languageDiv = document.createElement("div");
+                                    var languageText = document.createTextNode(files[fileIndex].longLanguages);
+                                    languageDiv.appendChild(languageText)
+                                    if (lastDisplayedLanguage !== "") {
+                                        languageDiv.style.marginTop = "10px";
+                                    }
+                                    downloadFilesDiv.appendChild(languageDiv);
+                                    lastDisplayedLanguage = files[fileIndex].longLanguages;
+                                }
+
+                                var fileLinkDiv = document.createElement("div");
+                                var fileLink = document.createElement("a");
+                                var linkText = document.createTextNode(files[fileIndex].fileName);
+                                fileLink.appendChild(linkText);
+                                fileLink.title = files[fileIndex].fileName;
+                                fileLink.href = files[fileIndex].url;
+                                fileLink.className = "contentTextItemSpacerNoBreakLink";
+                                fileLinkDiv.appendChild(fileLink);
+                                downloadFilesDiv.appendChild(fileLinkDiv);
+
+                                const hashValue = files[fileIndex].digest;
+                                var digestText = document.createTextNode(` (SHA1: ${hashValue})`);
+                                fileLinkDiv.appendChild(digestText);
+
+                                const sha256Value = files[fileIndex].sha256;
+                                if (sha256Value && sha256Value.length > 0) {
+                                    var sha256Text = document.createTextNode(` (SHA256: ${sha256Value})`);
+                                    fileLinkDiv.appendChild(sha256Text);
+                                }
+ 4                           }
+                        }
+                    }
+                }
+            }
+
+            // Get the elements for those events need to be attached
+            var closeButton =  $get('downloadSettingsCloseButton');
+            var continueButton =  $get('downloadSettingsContinueButton');
+            var hotfixContinueButton = $get('hotfixContinueButton');
+            var hotfixCheckBox = $get('hotFixCheckBox');
+            var eulaAcceptButton = $get('eulaAcceptButton');
+            var eulaCancelButton = $get('eulaCancelButton'); 
+            var email = $get('email');
+            
+            if (ssl == Microsoft.UpdateServices.Catalog.Constants.EmptyString) {
+                ssl = Microsoft.UpdateServices.Catalog.Constants.ImportUsingSslDefault;
+            }
+                
+            // If port number is empty then port number is 433 if ssl is true otherwise 80
+            if (portNumber == Microsoft.UpdateServices.Catalog.Constants.EmptyString) {
+                if(ssl == "true") {    
+                    portNumber = Microsoft.UpdateServices.Catalog.Constants.PortNumberSsl;
+                } else {
+                    portNumber = Microsoft.UpdateServices.Catalog.Constants.PortNumber;
+                }
+             }
+                                 
+            var progressElements = null;
+            if (internetExplorer) {
+                // Builds the progess elements array which conatins the progress div, cancel image, progress text elements for the all updates that 
+                // are downloading
+                progressElements = new Array();
+                var progressUpdateID;
+                if (typeof (downloadInformation) != typeof (Microsoft.UpdateServices.Catalog.Constants.UndefinedValue) && downloadInformation.length > 0) {
+
+                    for (i = 0; i < downloadInformation.length; i++) {
+                        progressUpdateID = downloadInformation[i].updateID;
+                        progressElements[progressUpdateID] = new Object();
+                        progressElements[progressUpdateID].progressDiv = $get(progressUpdateID);
+                        progressElements[progressUpdateID].progressText = $get(progressUpdateID + "_Text");
+                        progressElements[progressUpdateID].progressImg = $get(progressUpdateID + "_Img");
+                        progressElements[progressUpdateID].progressImgParent = progressElements[progressUpdateID].progressImg.parentElement;
+                    }
+                }
+                downloadManager = new Microsoft.UpdateServices.Catalog.DownloadManager($get('MUCatalogWebControl'), new Sys.UI.Control($get('downloadSettingsFolderSelectionInput')));
+            } else {
+                downloadManager = new Microsoft.UpdateServices.Catalog.DownloadManager(null, null);
+            }
+
+            var browseButton = $get('downloadSettingsFolderSelectionButton');
+            downloadManager.initialize(
+                closeButton //Close button in the progress dialog
+                ,continueButton //continue button in the Download settings dialog
+                ,hotfixContinueButton //continue button in the hotfix dialog
+                ,hotfixCheckBox //Hotfix check box
+                ,eulaAcceptButton //accept button in the Eula dialog
+                ,eulaCancelButton //cancel button in the Eula dialog
+                ,$get("dialogMainBox")//parent div that contains all the dialog divs
+                ,$get('downloadProgress')//the progess dialog top element
+                ,$get('eulaNotice') //Eula dialog top elemnet
+                ,$get("cancelAll")// cancell all element in the progress dialog
+                ,$get('eulaTitles')//Eula titles div in the eula dialog
+                ,$get('eulaExplain')//Eula explanation div, this is the div that is used to insert the eula frame before
+                ,$get("downloadSuccess")//Download success information div in the progress dialog
+                ,$get("downloadFailed")//Download Failed information div in the progress dialog
+                ,$get("downloadSucessHeaderDetailBox")//Download success header div in the progress dialog
+                ,$get("downloadProgressHeader")//Download progress header div in the progress dialog
+                ,$get('downloadSettings')//download settings dialog top element
+                ,$get('hotFixNotice')//hotfix notice top element
+                ,$get('email')//hotfix email element
+                ,$get('hotFixEmailWarning') //hotfix email warning.
+                ,contentImport
+                ,sku       
+                ,serverName
+                ,ssl
+                ,portNumber
+                ,hotfixUpdatesPresent
+                ,doneStatus
+                ,failedStatus
+                ,canceledStatus
+                ,locationRequiredText
+                ,Microsoft.UpdateServices.Catalog.Constants.PageThanks
+                ,Microsoft.UpdateServices.Catalog.Constants.PageDownloadInformation
+                ,Microsoft.UpdateServices.Catalog.Constants.PageDownloadDialog
+                ,Microsoft.UpdateServices.Catalog.Constants.PageErrorInformation
+                ,Microsoft.UpdateServices.Catalog.Constants.DisabledCancelImage
+                ,Microsoft.UpdateServices.Catalog.Constants.DisabledCancellAllImage
+                , "flatGreenButton buttonPadding" //progress class
+                , "flatRedButton buttonPadding" //failed class
+                , "flatGreenButton buttonPadding" // completed class
+                , "flatOrangeButton buttonPadding" //cancled class
+                , "downloadDialogProgressText progressTextCommon"//Progress text class
+                , "flatGrayButton cancelButtonInactive buttonPadding"//hotfix continue button disabled class
+                , "flatBlueButton cancelButton buttonPadding"//hotfix continue button active class
+                , "cancelTDDisabled"//cancel td disabled class
+                , "cancelHeaderDisabled"//cancel all td Disabled Class
+                , "cancelButtonInactive"//Cancel image inactive class
+                , progressElements // Array of progess elemnts which contains progrees div, cancel image, progress text for all the downloading updates (null for non-IE)
+                ,downloadInformation//array of download information
+                ,eulaInfo//array of eula information
+                ,isScopedView //coming from scoped view page or not
+                ,$get('downloadSettingsFileAlert')
+                ,$get('folderLengthAlert')
+                ,minFilePathLength
+                ,'To retry downloading the canceled or failed updates, you can add them back to your basket by clicking OK.' 
+            );
+
+            $addHandler(closeButton, "click", function () { window.close(); });
+
+            if (internetExplorer) {
+                $addHandler(browseButton, "click", function () {
+                    downloadManager.recordDownloadFolder('Select the folder to which updates will be downloaded.');
+                });
+
+                $addHandler(continueButton, "click", function () { downloadManager.continueButtonClick(); });
+                $addHandler(hotfixCheckBox, "click", function () { downloadManager.hotfixCheckBoxClick(); });
+                $addHandler(hotfixContinueButton, "click", function () { downloadManager.hotfixContinueButtonClick(); });
+                $addHandler(eulaAcceptButton, "click", function () { downloadManager.eulaAcceptButtonClick(); });
+                $addHandler(eulaCancelButton, "click", function () { window.close(); });
+                $addHandler(email, "keyup", function (e) { downloadManager.emailInputChanged(e); });
+
+                // Attach onclick events to all the cancel buttons in the data grid.
+                // The event handler for add cancel all is different from the 
+                // remaining buttons.
+                var updateDiv = $get('tableContainer');
+                var imgElments = updateDiv.getElementsByTagName("img");
+
+                for (i = 0; i < imgElments.length; i++) {
+                    if (imgElments[i].id != "cancelAll") {
+                        attachEventToInput(imgElments[i]);
+                    }
+                    else {
+                        attachEventToCancelAll(imgElments[i]);
+                    }
+                }
+
+                $addHandler(window, "beforeunload", function (e) { if (downloadManager.windowOnBeforeUnload()) { return 'Closing this window will cancel any download or imports in progress.'; } });
+                $addHandler(window, "onunload", function (e) { downloadManager.windowUnload(); });
+            }
+
+            if (!internetExplorer) {
+                closeButton.style.display = "inline";
+                continueButton.style.display = "none";
+            }
+
+            window.focus();
+        }
+
+        /// <summary>
+        ///   helper function that is called to attach events to the cancel all image
+        /// </summary> 
+        function attachEventToCancelAll(cancelAllImgElment) {
+            cancelAllImgElment.attachEvent('onclick', cancelAllEventHelper);
+            cancelAllImgElment.attachEvent('onkeydown',
+                function () {
+                    if (event.keyCode == Microsoft.UpdateServices.Catalog.Constants.EnterButtonKeyCode) {
+                        cancelAllImgElment.click();
+                    }
+                }
+            );
+        }
+
+        /// <summary>
+        ///   helper function that is called to attach events to the cancel images
+        /// </summary>
+        function attachEventToInput(imgElments) {
+            imgElments.attachEvent('onclick', cancelEventHelper);
+            imgElments.attachEvent('onkeydown',
+                function () {
+                    if (event.keyCode == Microsoft.UpdateServices.Catalog.Constants.EnterButtonKeyCode) {
+                        imgElments.click();
+                    }
+                }
+            );
+        }
+
+        
+
+        /// <summary>
+        ///   helper function for progress check
+        /// </summary>
+        function checkProgressHelper() {
+            downloadManager.checkProgress();
+        }
+
+        /// <summary>
+        ///   helper function for Child updates Import
+        /// </summary>  
+        function importChildUpdatesHelper() {
+            downloadManager.importChildUpdates();
+        }
+
+        /// <summary>
+        ///   helper function for parent updates Import
+        /// </summary>         
+        function importUpdatesHelper() {
+            downloadManager.importUpdates();
+        }
+
+        /// <summary>
+        ///   helper function to cancel the events on the image elemets
+        /// </summary>
+        function cancelEventHelper() {
+            downloadManager.cancelDownload(event.srcElement);
+        }
+
+        /// <summary>
+        ///   helper function for cancell all image element
+        /// </summary>
+        function cancelAllEventHelper() {
+            downloadManager.cancelAll();
+        }
+
+        function goToErrorPage(errCode) {
+            var windowName = errCode.toString().replace(/-/g, Microsoft.UpdateServices.Catalog.Constants.EmptyString);
+            var qs = new Microsoft.UpdateServices.Catalog.QueryString(window.location.search);
+            var errorPage = window.open(Microsoft.UpdateServices.Catalog.Constants.PageErrorInformation + qs.appendErrorsQS("?id=" + errCode),
+                windowName, 'height=480,width=600,status=no,toolbar=no,menubar=no,location=no,scrollbars=yes,resizable=1 ');
+            return false;
+        }
+
+        function copyUpdateidToClipboard() {
+            copyTextToClipboard(document.getElementById("downloadSettingsUpdateidValue").innerHTML);
+        }
+
+        
+    </script>
+</head>
+<body class="dialogBody" id="ltr"> 
+    <form id="basketForm" method="post" >
+        <input type="hidden" id="updateIDs" name="updateIDs" />
+        <input type="hidden" id="updateIDsBlockedForImport" name="updateIDsBlockedForImport" />
+        <input type="hidden" id="wsusApiPresent" name="wsusApiPresent" />
+        <input type="hidden" id="contentImport" name="contentImport" />
+        <input type="hidden" id="sku" name="sku" />
+        <input type="hidden" id="serverName" name="serverName" />
+        <input type="hidden" id="ssl" name="ssl" />
+        <input type="hidden" id="portNumber" name="portNumber" />
+        <input type="hidden" id="version" name="version" />
+    </form>
+    <form method="post" action="./DownloadDialog.aspx" id="dialogForm" style="height:100%">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="DGykCvxSZDHdd0/gkSzUbfsrU7q735/+FobVWa86lhxwxwVxBT6jvrC7Po3QzYh/7+lcq5IzoTh0XDCWdH4lsegsVDtYS5koqqdjCoyhKTaL3CDIg5Q5YRrtmk+AswtDrkWDO4H1yxeeMZ9NV5hYXUFADkff1smsh5u9H6hJmNBuT/Hiprut/u2H1htlE0EaFtK8TCuX4aK+ibDPmNhEGSzVs+O46DRavgBg83DG1LlBZJWNwbHK1gEWVUDandWvWi7yDkghsNg1drsEZTkHc5TF/zeKlfelXAXT1zknZEt+DFmak5D9lC6z5D6VgkE8Np5qhrA39kXnAV7HQgI+WBye4Vke8lXG5YRlj1GLLkG6dUz7Fn5JpgUy2qOPoPvUQsb9nv7tfnWnaGfOEeGLGvJOJeL5Rg0NU6a7pzxxC34OukJI+9QBCZVGjCxOM4/bX1ZhH/cSML2fyDMUG0hJg5g7I36hbOEX5s+tLuc6cZaTTSMLuzFvooa6Od+ISnpcm9CSGzsQLzqtU3TMUGai8JvZBf9g4nW3E681jnEfS47xNMyyHsg/DR4w8lWgdwFWtgY3WM9lCC86Z374j31x6JuPpL/I9Sa2jHWSlVEGZF5kwS9fUELGu5i1flAZcjE2ux8UTxTSN+K28Ewh+gD9vTnvKqaYXmX72YTG2ovT2cRWUtmsRfnCWa0Jhsws93XVMwTXsGXZwfJL72h4+bSG+P3pMddOmyfNtilB7ft4OKOo9f6e6wZtZ8UjsQ7vJNl8skFI2+tBpMTQFI0NevKgLcUqHjebaYhuQVnoqFLNv3K8mM2B5Z8mi5CdHzqwfttvcuJVIZ8/KNsDRxi97R8mzQDGiqy2WIATvlBkYxWYFHTvh3mf3+xowGRFvoM6i0EY3dphOROBxDBZGwWKSKIzPEHndolLGmwtK8nneFj5dsW4yDQjSsujNE5+TSOuzVjofMnmPx7d9at/5x37BLe8/ry3TJyuhAe2ZGD82Tz+V88VKnyyn2OhGgRTUSmT2QZaHaOTnQDpfXDYWoCldFkXUaFhX485nGR5JN1Z1H8uLtfcnsV0D2QX+J8F/tJRgyn35yaCgq3B2onhAxld6C7yrEF9iLms1yS6x8hN12ekzAwjsFGU/yMs4lP2Ow3eUoVe85VovS3XOG32aZ0tpD+mN1h2TYZ4sluu8qI7Uc+Oy4T3qIHgjZ8kCZ2FOcrIgeetI8cH3YRUkgB/k8KsdPzEjv/A2EWL1uFuYrpUYhdxz94+eU5kWjkdvQKNDyMwkdAxwcXlH81qynoP6IXeIj4E9zPY8UC/3Iqu/mM1/Svml+N5tNdXHafRLAvic2HIrpaKLP+eawLeztHwx6c4tdipqQtX6PVMs4F84Ls0UPpiFz+1QHo0Taq9BgQOvbMIDnYmJKdVKiec26cku3/7xONgKQVTbP4Kooy1ka1f6wxhXG4c1koTKgv9KD9Ma9PS9KqlKWkARj+EGBhRP5MYfKB8fdIJfXDs0QgpXJjEgbkCwmNYOsDxFo1dlJFKEvLxjEXE2fXHikbPohVDu2a1cNn+1Pq8ozS8J1+fCY1y+1id1fQMxSbrVQUvKuxDdcrgAsDSrxX3vrYQNwuHBWefceGcUdii4hCvBmxvWyk9Jot7a2bjtLGVRiaXeHZF43EUy8GY" />
+
+
+<script src="/ScriptResource.axd?d=uHIkleVeDJf4xS50Krz-yDOInskMqwiq-Mj874Bx4CWsi944gLglLx4zxgBNBmyMBCLXttP2dIU1jJhTOdR9RMd5eyFqpq3UTVBkWLQeuAhu0tItKlY3n8qUromeEceQL67oYXS-rRwQbVOTU5HW5r9cL678i5Yq2-YGV0zCJQM1&amp;t=ffffffffbec1863d" type="text/javascript"></script>
+<script src="SiteConstants.aspx?7" type="text/javascript"></script>
+<script src="Script/CommonTypes.js?7" type="text/javascript"></script>
+<script src="Script/Reporting.js?7" type="text/javascript"></script>
+<script src="Script/DownloadBasket.js?7" type="text/javascript"></script>
+<script src="Script/MasterComponents.js?7" type="text/javascript"></script>
+<script src="Script/DownloadDialog.js?7" type="text/javascript"></script>
+<script src="Script/HelperMethods.js?7" type="text/javascript"></script>
+<script src="ReportingWSProxy.asmx/js" type="text/javascript"></script>
+<script type="text/javascript">
+//<![CDATA[
+var PageMethods = function() {
+PageMethods.initializeBase(this);
+this._timeout = 0;
+this._userContext = null;
+this._succeeded = null;
+this._failed = null;
+}
+PageMethods.prototype = {
+_get_path:function() {
+ var p = this.get_path();
+ if (p) return p;
+ else return PageMethods._staticInstance.get_path();},
+LoggingSuccessfulWSUSImport:function(updateid,IsSuccess,additionalinfo,succeededCallback, failedCallback, userContext) {
+return this._invoke(this._get_path(), 'LoggingSuccessfulWSUSImport',false,{updateid:updateid,IsSuccess:IsSuccess,additionalinfo:additionalinfo},succeededCallback,failedCallback,userContext); }}
+PageMethods.registerClass('PageMethods',Sys.Net.WebServiceProxy);
+PageMethods._staticInstance = new PageMethods();
+PageMethods.set_path = function(value) { PageMethods._staticInstance.set_path(value); }
+PageMethods.get_path = function() { return PageMethods._staticInstance.get_path(); }
+PageMethods.set_timeout = function(value) { PageMethods._staticInstance.set_timeout(value); }
+PageMethods.get_timeout = function() { return PageMethods._staticInstance.get_timeout(); }
+PageMethods.set_defaultUserContext = function(value) { PageMethods._staticInstance.set_defaultUserContext(value); }
+PageMethods.get_defaultUserContext = function() { return PageMethods._staticInstance.get_defaultUserContext(); }
+PageMethods.set_defaultSucceededCallback = function(value) { PageMethods._staticInstance.set_defaultSucceededCallback(value); }
+PageMethods.get_defaultSucceededCallback = function() { return PageMethods._staticInstance.get_defaultSucceededCallback(); }
+PageMethods.set_defaultFailedCallback = function(value) { PageMethods._staticInstance.set_defaultFailedCallback(value); }
+PageMethods.get_defaultFailedCallback = function() { return PageMethods._staticInstance.get_defaultFailedCallback(); }
+PageMethods.set_enableJsonp = function(value) { PageMethods._staticInstance.set_enableJsonp(value); }
+PageMethods.get_enableJsonp = function() { return PageMethods._staticInstance.get_enableJsonp(); }
+PageMethods.set_jsonpCallbackParameter = function(value) { PageMethods._staticInstance.set_jsonpCallbackParameter(value); }
+PageMethods.get_jsonpCallbackParameter = function() { return PageMethods._staticInstance.get_jsonpCallbackParameter(); }
+PageMethods.set_path("DownloadDialog.aspx");
+PageMethods.LoggingSuccessfulWSUSImport= function(updateid,IsSuccess,additionalinfo,onSuccess,onFailed,userContext) {PageMethods._staticInstance.LoggingSuccessfulWSUSImport(updateid,IsSuccess,additionalinfo,onSuccess,onFailed,userContext); }
+//]]>
+</script>
+
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="F6F0C0DF" />
+        
+        <div id="dialogMainBox"  style="display:none;">
+            <table id="layoutTable" cellpadding="0" cellspacing="0" border="0" style="height:100%" role="presentation">
+                <tr style="height:90%" valign="top">
+                    <td >
+                        <div id="innerDialogBox">
+                            <div id="downloadSettings">
+                                <div id="downloadSettingsHeaderTitleBox" class="dialogHeader">Download</div>
+                                <div id="downloadSettingsUpdateidHeaderTitleBox" class="dialogDetail">UpdateID</div>
+                                <table id="downloadSettingsUpdateidValueTable" class="dialogDetail" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                                    <tr>
+                                        <td>
+                                            <span id="downloadSettingsUpdateidValue" class="dialogUpdateID">518e8c19-88b2-4f35-b0b0-84fe4cb0cd16</span>
+                                        </td>
+                                        <td>
+                                            <input id="downloadSettingsUpdateidButton" class="flatBlueButtonDownload focus-only" type="button" value="Copy" onclick="copyUpdateidToClipboard()"/>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div id="downloadSettingsHeaderDetailBox">Download Updates</div>
+                                
+                                    <div id="downloadFiles"></div>
+                                
+
+                                <div id="downloadSettingsFileAlert" class="downloadSettingsWarningPositioning noDisplay">
+                                    <img id="warningImage1" src="Images/decor_Warning.gif" alt="Warning" />
+                                    <span id="downloadSettingsFileAlertResource">One or more updates have already been downloaded to the location that you selected. To download these updates again, you need to select another location on the computer.</span>
+                                </div>
+                                <div id="folderLengthAlert" class="downloadSettingsWarningPositioning noDisplay">
+                                    <img id="warningImage2" src="Images/decor_Warning.gif" alt="Warning" />
+                                    <span id="folderLengthAlertResource">The updates in your basket cannot be downloaded to the path you specified, because the path name is longer than allowed by Windows.  Please select a new download path containing fewer characters.</span>
+                                </div>
+                            </div>
+                            <div id="hotFixNotice" style="display: none;">
+                                <div id="hotFixNoticeHeaderTitleBox" class="dialogHeader">
+                                    <span id="hotFixNoticeHeaderTitleResource">Hotfix Download Notice</span>
+                                </div>
+                                <div id="hotFixUpdates" class="dialogDetail">
+                                    <div id="hotFixupdatesName" class="hotfixTitles" TABINDEX="1">
+                                        
+                                    </div>
+                                </div>
+                                <div id="hotFixPolicy" class="dialogSubHeader">
+                                    <span id="hotFixPolicyResource">Hotfix Download Policy</span>
+                                </div>
+                                <div id="hotFixNoticeHeaderDetailBox" class="dialogDetail hotfixNotice" TABINDEX="1"></div>                                
+                                <div id="hotFixCheck" class="dialogDetail hotfixCheckBox">
+                                    <input type="checkbox" id="hotFixCheckBox" tabindex = "1" /><label for="hotFixCheckBox"><span id="hotFixCheckResource">I have read and understood the policy.</span>
+                                    </label>
+                                </div>
+                                <div id="hotFixEmail" class="dialogDetail hotfixEmail"></div>
+                                <span id="emailResource">Email address (required):</span>&nbsp;
+                                <table role="presentation">
+                                    <tr>
+                                        <td>
+                                            <input type="text" maxlength="200" id="email" class="hotfixEmailInputBox middleAlign" />
+                                        </td>
+                                        <td>
+                                            <div id="hotFixEmailWarning" style="display: none; padding-top:0.5em">
+                                                <img title='Please enter a valid email address (e.g. user@microsoft.com)' id="emailWarningIcon" src="Images/decor_Warning.gif" />
+                                                Please enter a valid email address (e.g. user@microsoft.com)                                                
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div id="eulaNotice" style="display: none;">
+                                <div id="eulaNoticeHeaderTitleBox" class="dialogHeader">
+                                    <span id="eulaNoticeHeaderTitlResource">Microsoft Software License Terms</span>
+                                </div>
+                                <div id="eulaTitles" class="dialogDetail" TABINDEX="1">
+                                </div>
+                                <div id="eulaInfo" class="dialogDetail">
+                                      <span id="eulaNoticeIntro">Please read the following license agreement.</span>
+                                </div>
+                                <div id="eulaExplain" class="dialogDetail">
+                                    <span id="eulaExplainResource">If you choose not to accept the terms, the updates you are preparing to download will be canceled.</span>
+                                </div>
+                            </div>
+                            <div id="downloadProgress" style="display: none;">
+                                <span id="downloadProgressHeader">
+                                    <div id="downloadProgressHeaderTitleBox" class="dialogHeader">Download Progress</div>
+                                    <div id="downloadProgressHeaderDetailBox" class="dialogDetail">Your updates are downloading.</div>
+                                </span>
+                                <span id="downloadSuccess" style="display: none">
+                                    <div id="downloadSucessHeaderTitleBox" class="dialogHeader">Download Completed</div>
+                                     <table border="0" padding="0" margin="0">
+                                        <tr>
+                                            <td valign = "top"><img src="Images/decor_Success.gif" /></td>
+                                            <td valign="middle">
+                                                <span id="downloadSucessHeaderDetailBox" class="dialogDetail">Your updates have been successfully downloaded to: </span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </span>
+                                <span id="downloadFailed" style="display: none">
+                                    <div id="downloadFailedHeaderTitleBox" class="dialogHeader">Download Results</div>
+                                     <table border="0" padding="0" margin="0">
+                                        <tr>
+                                            <td valign = "top"><img src="Images/decor_Error.gif"/></td>
+                                            <td valign="middle">
+                                                <span id="downloadFailedHeaderDetailBox" class="dialogDetail">Some updates could not be downloaded. If you canceled the process, try again to download the updates. If an error occurred, click <span class="contentTextInline">Failed</span> in the progress column next to each update to see how to solve the problem.</span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </span>
+                                <div id="tableContainer" class="dialogTableContainer resultsBackGround">
+                                    <table class="resultsBorder resultsBackGround" cellspacing="0" cellpadding="0" rules="all" id="basketContents" width="100%">
+	<tr class="dataGridFixedHeader1" id="headerRow">
+		<td class="headerText ResultsHeaderTD" id="header_C0">
+                                                    &nbsp;
+                                                </td><td class="headerText resultsHeaderpadding ResultsHeaderTD resultsBorderRight" id="header_C1">
+                                                    <span id="basketContents_ctl01_labelTitle">Title</span>
+                                                    <img id="basketContents_ctl01_TitleSortArrow" class="hideSortArrow sortImagePadding" src="Images/button_SortAscendingArrow.gif" align="right" />
+                                                </td><td class="headerText resultsHeaderpadding ResultsHeaderTD resultsBorderRight" id="header_C2">
+                                                    <span id="basketContents_ctl01_labelProducts">Products</span>
+                                                    <img id="basketContents_ctl01_ProductsSortArrow" class="hideSortArrow sortImagePadding" src="Images/button_SortAscendingArrow.gif" align="right" />
+                                                </td><td class="headerText resultsHeaderpadding ResultsHeaderTD resultsBorderRight" id="header_C3">
+                                                    <span id="basketContents_ctl01_labelProgress">Progress</span>
+                                                </td><td class="headerText cancelHeaderTD resultspadding" id="header_C4">
+                                                    <img src="Images/button_Cancel_hover.gif" id="cancelAll" class="cancelButton buttonPadding" tabindex = '0'/>
+                                                </td>
+	</tr><tr>
+		<td class="resultsbottomBorder resultspadding resultsIconWidth ">
+                                                </td><td class="resultsbottomBorder resultspadding">
+                                                    2026-12 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Microsoft server operating system version 21H2 for x64 (KB5139776)
+                                                </td><td class="resultsbottomBorder resultspadding">
+                                                    Microsoft Server operating system-21H2
+                                                </td><td class="resultsbottomBorder centerAlign progressTD">
+                                                    <div class="progressOuterBox textAlignLeft">
+                                                        <div id="518e8c19-88b2-4f35-b0b0-84fe4cb0cd16" class="flatGreenButton"
+                                                            style="visibility: hidden; padding-top: 3px; padding-bottom: 3px;">
+                                                        </div>
+                                                    </div>
+                                                    <span class="progressTextCommon" id="518e8c19-88b2-4f35-b0b0-84fe4cb0cd16_Text">
+                                                        Waiting</span>
+                                                </td><td class="resultsbottomBorder resultspadding cancelTD">
+                                                    <img id="518e8c19-88b2-4f35-b0b0-84fe4cb0cd16_Img" src="Images/button_Cancel.GIF" class="cancelButton" tabindex = '0'/>
+                                                </td>
+	</tr>
+</table>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                <tr >
+                    <td id="minWidthCell">
+                        <img src="Images/spacer.gif" alt="" class="dialogWidthSpacer" />
+                    </td>
+                </tr>
+                <tr>
+                <td>
+                    <div id="downloadDialogButtonsBox"  class="textAlignRight" >
+                        <div id="innerDownloadDialogButtonsBox">
+                            <input type="button" style="display: none" class="flatBlueButton cancelButton buttonPadding" id="downloadSettingsBackButton" value='Back' />
+                            <input type="button" style="cursor:auto;" class="flatGrayButton cancelButtonInactive buttonPadding" disabled id="downloadSettingsContinueButton" value='Continue' />
+                            <input type="button" style="display: none" class="flatGrayButton cancelButtonInactive buttonPadding" id="hotfixContinueButton" value='Continue' disabled />
+                            <input type="button" style="display: none" class="flatBlueButton cancelButton buttonPadding" id="eulaAcceptButton" value='I Accept' />
+                            <input type="button" style="display: none" class="flatBlueButton cancelButton buttonPadding" id="eulaCancelButton" value='Cancel' />
+                            <input type="button" style="display: none" class="flatBlueButtonDownloadClose focus-only" id="downloadSettingsCloseButton" value='Close' />
+                        </div>
+                     </div>
+                </td>
+                </tr>
+            </table>
+        </div>
+        </form>
+</body>
+</html>
+

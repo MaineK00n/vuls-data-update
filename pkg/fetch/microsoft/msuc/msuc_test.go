@@ -2,11 +2,13 @@ package msuc_test
 
 import (
 	"bytes"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -25,6 +27,9 @@ func TestFetch(t *testing.T) {
 		name string
 		// fixture names the fixture tree, where a case reads another's.
 		fixture string
+		// golden names the golden tree, where a case writes something other
+		// than what the happy case writes.
+		golden string
 		// opts are passed after the test's own, so they override them.
 		opts    []msuc.Option
 		queries []string
@@ -177,6 +182,24 @@ func TestFetch(t *testing.T) {
 			wantErr:  "neither results nor a no-result message",
 			hasError: true,
 		},
+		{
+			// A .NET Framework rollup is written out with the files its
+			// download dialog lists, which are named after the per-version
+			// packages it installs.
+			name:     "download",
+			golden:   "download",
+			queries:  []string{"KB5139776"},
+			wantLogs: []string{`msg="Fetch download files" count=1`},
+		},
+		{
+			// The catalog sends a dialog request it cannot answer to an error
+			// page, served with HTTP 200. Writing the rollup without its files
+			// would leave out the packages it installs, so the fetch fails.
+			name:     "download-error-page",
+			queries:  []string{"KB5139776"},
+			wantErr:  `unexpected url path. expected: "DownloadDialog.aspx", actual: "ErrorInline.aspx"`,
+			hasError: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -184,6 +207,10 @@ func TestFetch(t *testing.T) {
 			fixture := tt.name
 			if tt.fixture != "" {
 				fixture = tt.fixture
+			}
+			golden := "happy"
+			if tt.golden != "" {
+				golden = tt.golden
 			}
 
 			var mu sync.Mutex
@@ -215,6 +242,24 @@ func TestFetch(t *testing.T) {
 					}
 				case "Thanks.aspx":
 					http.ServeFile(w, r, filepath.Join("testdata", "fixtures", fixture, "Thanks.aspx", r.URL.Query().Get("id")))
+				case "DownloadDialog.aspx":
+					var us []struct {
+						UpdateID string `json:"updateID"`
+					}
+					if err := json.Unmarshal([]byte(r.PostFormValue("updateIDs")), &us); err != nil || len(us) != 1 {
+						http.Error(w, fmt.Sprintf("unexpected updateIDs: %q", r.PostFormValue("updateIDs")), http.StatusBadRequest)
+						return
+					}
+					// The catalog answers a dialog request for an update it
+					// does not know with a redirect to its error page.
+					p := filepath.Join("testdata", "fixtures", fixture, "DownloadDialog.aspx", us[0].UpdateID)
+					if _, err := os.Stat(p); err != nil {
+						http.Redirect(w, r, "/ErrorInline.aspx?id=2380070948", http.StatusFound)
+						return
+					}
+					http.ServeFile(w, r, p)
+				case "ErrorInline.aspx":
+					http.ServeFile(w, r, filepath.Join("testdata", "fixtures", fixture, "ErrorInline.aspx", r.URL.Query().Get("id")))
 				default:
 					http.NotFound(w, r)
 				}
@@ -256,8 +301,91 @@ func TestFetch(t *testing.T) {
 				// error was expected and occurred, test passed
 				return
 			default:
-				if err := utiltest.Diff(filepath.Join("testdata", "golden"), dir); err != nil {
+				if err := utiltest.Diff(filepath.Join("testdata", "golden", golden), dir); err != nil {
 					t.Error("unexpected error:", err)
+				}
+			}
+		})
+	}
+}
+
+func TestParseDownloadDialog(t *testing.T) {
+	tests := []struct {
+		name      string
+		body      string
+		wantID    string
+		wantFiles []msuc.DownloadFile
+		wantErr   string
+	}{
+		{
+			// The files come out sorted, whatever order the dialog lists them
+			// in. Fields the parser does not keep are skipped.
+			name: "happy",
+			body: `var downloadInformation;
+downloadInformation = new Array();
+downloadInformation[0] = new Object();
+downloadInformation[0].updateID ='518e8c19-88b2-4f35-b0b0-84fe4cb0cd16';
+downloadInformation[0].files = new Array();
+downloadInformation[0].files[0] = new Object();
+downloadInformation[0].files[0].url = 'https://catalog.s.download.windowsupdate.com/c/msdownload/update/software/secu/2026/12/windows10.0-kb5137287-x64-ndp48_f158b8233dc919e1e05eee762672afcd5d8b2904.msu';
+downloadInformation[0].files[0].digest = '8Vi4Iz3JGeHgXu52JnKvzV2LKQQ=';
+downloadInformation[0].files[0].fileName = 'windows10.0-kb5137287-x64-ndp48_f158b8233dc919e1e05eee762672afcd5d8b2904.msu';
+downloadInformation[0].files[1] = new Object();
+downloadInformation[0].files[1].url = 'https://catalog.s.download.windowsupdate.com/c/msdownload/update/software/secu/2026/12/windows10.0-kb5137284-x64-ndp481_5c0042077c156198fe75e13ab56d5e8fdb854723.msu';
+downloadInformation[0].files[1].fileName = 'windows10.0-kb5137284-x64-ndp481_5c0042077c156198fe75e13ab56d5e8fdb854723.msu';
+`,
+			wantID: "518e8c19-88b2-4f35-b0b0-84fe4cb0cd16",
+			wantFiles: []msuc.DownloadFile{
+				{
+					FileName: "windows10.0-kb5137284-x64-ndp481_5c0042077c156198fe75e13ab56d5e8fdb854723.msu",
+					URL:      "https://catalog.s.download.windowsupdate.com/c/msdownload/update/software/secu/2026/12/windows10.0-kb5137284-x64-ndp481_5c0042077c156198fe75e13ab56d5e8fdb854723.msu",
+				},
+				{
+					FileName: "windows10.0-kb5137287-x64-ndp48_f158b8233dc919e1e05eee762672afcd5d8b2904.msu",
+					URL:      "https://catalog.s.download.windowsupdate.com/c/msdownload/update/software/secu/2026/12/windows10.0-kb5137287-x64-ndp48_f158b8233dc919e1e05eee762672afcd5d8b2904.msu",
+				},
+			},
+		},
+		{
+			// The dialog the catalog serves without an update in it declares
+			// downloadInformation all the same.
+			name:    "no update",
+			body:    "var downloadInformation;\nif (downloadInformation != null && downloadInformation.length > 0) {}\n",
+			wantErr: "download dialog names no update",
+		},
+		{
+			name: "no files",
+			body: `downloadInformation[0] = new Object();
+downloadInformation[0].updateID ='518e8c19-88b2-4f35-b0b0-84fe4cb0cd16';
+downloadInformation[0].files = new Array();
+`,
+			wantErr: "download dialog lists no files for update 518e8c19-88b2-4f35-b0b0-84fe4cb0cd16",
+		},
+		{
+			name: "file without url",
+			body: `downloadInformation[0].updateID ='518e8c19-88b2-4f35-b0b0-84fe4cb0cd16';
+downloadInformation[0].files[0] = new Object();
+downloadInformation[0].files[0].fileName = 'windows10.0-kb5137287-x64-ndp48_f158b8233dc919e1e05eee762672afcd5d8b2904.msu';
+`,
+			wantErr: "without a name or a URL",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			id, files, err := msuc.ParseDownloadDialog(strings.NewReader(tt.body))
+			switch {
+			case tt.wantErr != "":
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("ParseDownloadDialog() error = %v, want it to contain %q", err, tt.wantErr)
+				}
+			case err != nil:
+				t.Error("unexpected error:", err)
+			default:
+				if id != tt.wantID {
+					t.Errorf("ParseDownloadDialog() update ID = %q, want %q", id, tt.wantID)
+				}
+				if diff := cmp.Diff(tt.wantFiles, files); diff != "" {
+					t.Errorf("ParseDownloadDialog() files (-expected +got):\n%s", diff)
 				}
 			}
 		})

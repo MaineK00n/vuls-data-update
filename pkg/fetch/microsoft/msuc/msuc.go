@@ -1,6 +1,8 @@
 package msuc
 
 import (
+	"cmp"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
@@ -8,7 +10,9 @@ import (
 	"net/url"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -155,6 +159,10 @@ func Fetch(queries []string, opts ...Option) error {
 	// a truncated crawl leaves a trace in the log.
 	var unavailable []string
 
+	// The .NET Framework rollups the crawl meets are written out only once
+	// their download files are known.
+	var rollups []*Update
+
 	uidmap := make(map[string]struct{})
 	for len(uids) > 0 {
 		slog.Info("Search Update IDs", slog.Int("count", len(uids)))
@@ -162,11 +170,12 @@ func Fetch(queries []string, opts ...Option) error {
 			uidmap[uid] = struct{}{}
 		}
 
-		next, gone, err := options.crawl(client, uids)
+		next, gone, rs, err := options.crawl(client, uids)
 		if err != nil {
 			return errors.Wrap(err, "crawl")
 		}
 		unavailable = append(unavailable, gone...)
+		rollups = append(rollups, rs...)
 
 		uids = make([]string, 0, len(next))
 		for _, uid := range next {
@@ -176,6 +185,10 @@ func Fetch(queries []string, opts ...Option) error {
 			uids = append(uids, uid)
 		}
 		uids = util.Unique(uids)
+	}
+
+	if err := options.download(client, rollups); err != nil {
+		return errors.Wrap(err, "download")
 	}
 
 	// Name all of them. Whether a run meets the same updates every time, which
@@ -201,9 +214,10 @@ func Fetch(queries []string, opts ...Option) error {
 	return nil
 }
 
-// crawl fetches one round of update pages, writing each out and returning both
-// the updates they say supersede them and the ones the catalog would not serve.
-func (opts options) crawl(client *utilhttp.Client, uids []string) ([]string, []string, error) {
+// crawl fetches one round of update pages, writing each out and returning the
+// updates they say supersede them, the ones the catalog would not serve, and
+// the .NET Framework rollups, which are left for download to write out.
+func (opts options) crawl(client *utilhttp.Client, uids []string) ([]string, []string, []*Update, error) {
 	us := make([]string, 0, len(uids))
 	for _, uid := range uids {
 		us = append(us, fmt.Sprintf("%s/ScopedViewInline.aspx?updateid=%s", opts.msucURL, uid))
@@ -211,6 +225,7 @@ func (opts options) crawl(client *utilhttp.Client, uids []string) ([]string, []s
 
 	nextChan := make(chan []string, len(us))
 	unavailableChan := make(chan string, len(us))
+	rollupChan := make(chan *Update, len(us))
 	if err := client.PipelineGet(us, opts.concurrency, opts.wait, false, func(resp *http.Response) error {
 		defer resp.Body.Close()
 
@@ -226,6 +241,17 @@ func (opts options) crawl(client *utilhttp.Client, uids []string) ([]string, []s
 				return errors.Wrap(err, "parse view")
 			}
 
+			var next []string
+			for _, s := range v.Supersededby {
+				next = append(next, s.UpdateID)
+			}
+			nextChan <- next
+
+			if dotNETRollupTitleRE.MatchString(v.Title) {
+				rollupChan <- v
+				return nil
+			}
+
 			p, err := utilfilepath.Join(opts.dir, fmt.Sprintf("%s.json", v.UpdateID))
 			if err != nil {
 				return errors.Wrap(err, "join")
@@ -234,12 +260,6 @@ func (opts options) crawl(client *utilhttp.Client, uids []string) ([]string, []s
 			if err := util.Write(p, v); err != nil {
 				return errors.Wrapf(err, "write %s", p)
 			}
-
-			var next []string
-			for _, s := range v.Supersededby {
-				next = append(next, s.UpdateID)
-			}
-			nextChan <- next
 
 			return nil
 		case "Thanks.aspx":
@@ -260,12 +280,180 @@ func (opts options) crawl(client *utilhttp.Client, uids []string) ([]string, []s
 			return errors.Errorf("unexpected url path. expected: %q, actual: %q", []string{"ScopedViewInline.aspx", "Thanks.aspx"}, path.Base(resp.Request.URL.Path))
 		}
 	}); err != nil {
-		return nil, nil, errors.Wrap(err, "pipeline get")
+		return nil, nil, nil, errors.Wrap(err, "pipeline get")
 	}
 	close(nextChan)
 	close(unavailableChan)
+	close(rollupChan)
 
-	return slices.Concat(drain(nextChan)...), drain(unavailableChan), nil
+	return slices.Concat(drain(nextChan)...), drain(unavailableChan), drain(rollupChan), nil
+}
+
+// dotNETRollupTitleRE matches the titles of the monthly .NET Framework
+// rollups, from "May, 2017 Security and Quality Rollup for .NET Framework ..."
+// to "2026-12 Cumulative Update for .NET Framework 3.5, 4.7.2 and 4.8 for
+// Windows Server 2019 for x64 (KB5139772)".
+//
+// Such a rollup installs one package per .NET Framework version, and each
+// package has a KB number of its own: KB5139772 installs KB5137289 (.NET
+// Framework 3.5 and 4.8) and KB5137290 (3.5 and 4.7.2). CVRF gives the
+// packages' KB numbers as the fixes (CVE-2026-142748 names KB5137289 for
+// Windows Server 2019), while a machine's update history lists the rollup only.
+// Neither the update page nor its supersedence lists name the packages; the
+// names of the files the rollup downloads do
+// (windows10.0-kb5137289-x64-ndp48_<sha1>.msu).
+//
+// The download dialog answers for one update per request, so it is asked about
+// these updates only: about 2,400 of the 25,000 updates the crawl met in
+// December 2026, each of which already costs a page request.
+var dotNETRollupTitleRE = regexp.MustCompile(`^(?:\d{4}-\d{2}|[A-Z][a-z]+, \d{4}) (?:Cumulative Update(?: Preview)?|Security and Quality Rollup|Security Only Update) for \.NET Framework `)
+
+// download asks the catalog's download dialog for the files of each update,
+// and writes the update out with them.
+func (opts options) download(client *utilhttp.Client, us []*Update) error {
+	if len(us) == 0 {
+		return nil
+	}
+
+	slog.Info("Fetch download files", slog.Int("count", len(us)))
+
+	header := make(http.Header)
+	header.Add("Content-Type", "application/x-www-form-urlencoded")
+
+	um := make(map[string]*Update, len(us))
+	reqs := make([]*retryablehttp.Request, 0, len(us))
+	for _, u := range us {
+		bs, err := json.Marshal([]dialogUpdate{{UIDInfo: u.UpdateID, UpdateID: u.UpdateID}})
+		if err != nil {
+			return errors.Wrap(err, "marshal update ids")
+		}
+
+		req, err := utilhttp.NewRequest(http.MethodPost, fmt.Sprintf("%s/DownloadDialog.aspx", opts.msucURL), utilhttp.WithRequestHeader(header), utilhttp.WithRequestBody([]byte(url.Values{"updateIDs": []string{string(bs)}}.Encode())))
+		if err != nil {
+			return errors.Wrap(err, "new request")
+		}
+		reqs = append(reqs, req)
+		um[u.UpdateID] = u
+	}
+
+	if err := client.PipelineDo(reqs, opts.concurrency, opts.wait, false, func(resp *http.Response) error {
+		defer resp.Body.Close()
+
+		if resp.StatusCode != http.StatusOK {
+			_, _ = io.Copy(io.Discard, resp.Body)
+			return errors.Errorf("error response with status code %d", resp.StatusCode)
+		}
+
+		// The catalog redirects a request it cannot answer to an error page,
+		// which it serves with HTTP 200.
+		if base := path.Base(resp.Request.URL.Path); base != "DownloadDialog.aspx" {
+			_, _ = io.Copy(io.Discard, resp.Body)
+			return errors.Errorf("unexpected url path. expected: %q, actual: %q", "DownloadDialog.aspx", base)
+		}
+
+		uid, fs, err := parseDownloadDialog(resp.Body)
+		if err != nil {
+			return errors.Wrap(err, "parse download dialog")
+		}
+
+		// Each update is asked about once, so each one is set by one
+		// continuation only, as long as the dialog answers for the update it
+		// was asked about.
+		if asked := requestDialogUpdateID(resp.Request); uid != asked {
+			return errors.Errorf("unexpected update in download dialog. expected: %q, actual: %q", asked, uid)
+		}
+		u, ok := um[uid]
+		if !ok {
+			return errors.Errorf("download dialog answered for update %q, which was not asked about", uid)
+		}
+		u.DownloadFiles = fs
+
+		p, err := utilfilepath.Join(opts.dir, fmt.Sprintf("%s.json", u.UpdateID))
+		if err != nil {
+			return errors.Wrap(err, "join")
+		}
+
+		if err := util.Write(p, u); err != nil {
+			return errors.Wrapf(err, "write %s", p)
+		}
+
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "pipeline do")
+	}
+
+	return nil
+}
+
+// dialogUpdate is how the catalog's own pages name an update to the download
+// dialog.
+type dialogUpdate struct {
+	Size      int    `json:"size"`
+	Languages string `json:"languages"`
+	UIDInfo   string `json:"uidInfo"`
+	UpdateID  string `json:"updateID"`
+}
+
+var (
+	dialogUpdateIDRE = regexp.MustCompile(`downloadInformation\[0\]\.updateID\s*=\s*'([^']*)'`)
+	dialogFileRE     = regexp.MustCompile(`downloadInformation\[0\]\.files\[(\d+)\]\.(url|fileName)\s*=\s*'([^']*)'`)
+)
+
+// parseDownloadDialog reads the update a download dialog answers for and the
+// files it lists. The dialog hands them to its script as assignments to
+// downloadInformation[0], one statement per field.
+func parseDownloadDialog(rd io.Reader) (string, []DownloadFile, error) {
+	bs, err := io.ReadAll(rd)
+	if err != nil {
+		return "", nil, errors.Wrap(err, "read all")
+	}
+
+	// The page declares downloadInformation whether or not it was handed an
+	// update, so an update ID assigned to it is what says the dialog answered.
+	m := dialogUpdateIDRE.FindSubmatch(bs)
+	if m == nil {
+		return "", nil, errors.New("download dialog names no update; this is not the page the parser expects")
+	}
+	uid := string(m[1])
+
+	fm := make(map[int]*DownloadFile)
+	for _, m := range dialogFileRE.FindAllSubmatch(bs, -1) {
+		i, err := strconv.Atoi(string(m[1]))
+		if err != nil {
+			return "", nil, errors.Wrapf(err, "parse file index %q", m[1])
+		}
+		if fm[i] == nil {
+			fm[i] = &DownloadFile{}
+		}
+		switch string(m[2]) {
+		case "url":
+			fm[i].URL = string(m[3])
+		case "fileName":
+			fm[i].FileName = string(m[3])
+		}
+	}
+
+	// Every update the dialog is asked about here downloads something. An
+	// update recorded without its files would read as one that installs only
+	// itself, which is the gap the files are fetched to close.
+	if len(fm) == 0 {
+		return "", nil, errors.Errorf("download dialog lists no files for update %s", uid)
+	}
+
+	fs := make([]DownloadFile, 0, len(fm))
+	for i, f := range fm {
+		if f.FileName == "" || f.URL == "" {
+			return "", nil, errors.Errorf("download dialog lists file %d of update %s without a name or a URL. file name: %q, url: %q", i, uid, f.FileName, f.URL)
+		}
+		fs = append(fs, *f)
+	}
+	// The dialog's order is not a property of the files; sort so that a run
+	// that meets the same files writes the same record.
+	slices.SortFunc(fs, func(a, b DownloadFile) int {
+		return cmp.Or(cmp.Compare(a.FileName, b.FileName), cmp.Compare(a.URL, b.URL))
+	})
+
+	return uid, fs, nil
 }
 
 // search asks the catalog for the update IDs of the queries.
@@ -480,32 +668,47 @@ func afterColon(doc *goquery.Document, selector string) string {
 	return v
 }
 
-// requestQuery reads back the search term a request was built with. It travels
-// in the body rather than the URL, and the body a client hands to a response is
-// spent, so take it from GetBody, which http.NewRequest leaves behind for a
-// buffered body and retryablehttp reuses to rewind between attempts.
+// requestQuery reads back the search term a request was built with.
 func requestQuery(req *http.Request) string {
-	if req == nil || req.GetBody == nil {
+	return requestForm(req).Get("q")
+}
+
+// requestDialogUpdateID reads back the update a download dialog request asked
+// about.
+func requestDialogUpdateID(req *http.Request) string {
+	var us []dialogUpdate
+	if err := json.Unmarshal([]byte(requestForm(req).Get("updateIDs")), &us); err != nil || len(us) != 1 {
 		return ""
+	}
+	return us[0].UpdateID
+}
+
+// requestForm reads back the form a request was posted with. It travels in the
+// body rather than the URL, and the body a client hands to a response is spent,
+// so take it from GetBody, which http.NewRequest leaves behind for a buffered
+// body and retryablehttp reuses to rewind between attempts.
+func requestForm(req *http.Request) url.Values {
+	if req == nil || req.GetBody == nil {
+		return nil
 	}
 
 	rc, err := req.GetBody()
 	if err != nil {
-		return ""
+		return nil
 	}
 	defer rc.Close()
 
 	bs, err := io.ReadAll(rc)
 	if err != nil {
-		return ""
+		return nil
 	}
 
 	vs, err := url.ParseQuery(string(bs))
 	if err != nil {
-		return ""
+		return nil
 	}
 
-	return vs.Get("q")
+	return vs
 }
 
 // requestUpdateID recovers the update a crawl request set out for. The catalog

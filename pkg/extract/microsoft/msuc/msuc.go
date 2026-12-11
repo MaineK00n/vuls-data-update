@@ -463,6 +463,7 @@ func (e extractor) extract(path string, updateIDMap map[string]string) (microsof
 			MoreInfoURL:        u.MoreInfo,
 			SupportURL:         u.SupportURL,
 			SupersededBy:       ss,
+			Supersedes:         packageSupersedes(kbid, u.DownloadFiles),
 			RebootBehavior:     normalizeNA(u.RebootBehavior),
 			UserInput:          normalizeNA(u.UserInput),
 			InstallationImpact: u.InstallationImpact,
@@ -484,6 +485,39 @@ func normalizeNA(s string) string {
 		return ""
 	}
 	return s
+}
+
+// fileKBRE finds the KB number a download file is named after, as in
+// windows10.0-kb5137289-x64-ndp48_<sha1>.msu or ndp48-kb5066725-x64_<sha1>.exe.
+// The SHA-1 the names end with is hexadecimal, so it holds no "kb".
+var fileKBRE = regexp.MustCompile(`(?i)(?:^|[-_])kb(\d+)`)
+
+// packageSupersedes records, as Supersedes of the update, the KB numbers other
+// than kbid that the update's download files are named after.
+//
+// A .NET Framework rollup installs one package per .NET Framework version, and
+// each package has a KB number of its own: KB5139772 installs KB5137289 and
+// KB5137290. CVRF gives the packages' KB numbers as the fixes, while a
+// machine's update history lists the rollup only. Nothing else in the catalog
+// links the two: the packages have no supersedence of their own, and the
+// rollup's lists other rollups only. A machine that installed the rollup has
+// the packages and whatever they fix, and that is what Supersedes tells
+// detection.
+//
+// Only the KB number is known: a file name does not say which of a package's
+// catalog entries, if any, the file belongs to. So the edge carries no update
+// ID, and no SupersededBy is recorded the other way.
+func packageSupersedes(kbid string, fs []msuc.DownloadFile) []microsoftkbSupersedesTypes.Supersedes {
+	var ss []microsoftkbSupersedesTypes.Supersedes
+	for _, f := range fs {
+		for _, m := range fileKBRE.FindAllStringSubmatch(f.FileName, -1) {
+			if m[1] == kbid || slices.ContainsFunc(ss, func(s microsoftkbSupersedesTypes.Supersedes) bool { return s.KBID == m[1] }) {
+				continue
+			}
+			ss = append(ss, microsoftkbSupersedesTypes.Supersedes{KBID: m[1]})
+		}
+	}
+	return ss
 }
 
 // monthlyTrackTitleRE matches the modern title of a monthly Quality Update /
