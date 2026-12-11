@@ -29,3 +29,19 @@ type retryWaitOption time.Duration
 func (w retryWaitOption) apply(opts *options) {
 	opts.retryWait = time.Duration(w)
 }
+
+// WithRequestRetryWait replaces the wait before the first retry of a request
+// that the registry answered with an error a retry may change, so that a test
+// of the retry does not sleep for a minute.
+//
+// This file is only compiled into the test binary, so the knob is not part of
+// the production API.
+func WithRequestRetryWait(wait time.Duration) Option {
+	return requestRetryWaitOption(wait)
+}
+
+type requestRetryWaitOption time.Duration
+
+func (w requestRetryWaitOption) apply(opts *options) {
+	opts.requestRetryWait = time.Duration(w)
+}

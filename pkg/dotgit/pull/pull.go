@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,7 +21,9 @@ import (
 	"oras.land/oras-go/v2"
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote"
+	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/errcode"
+	"oras.land/oras-go/v2/registry/remote/retry"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/contains"
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/util"
@@ -35,10 +39,21 @@ type options struct {
 	// WithRetryWait, which lives in export_test.go and is therefore absent from
 	// the production build.
 	retryWait time.Duration
+
+	// requestRetryWait is the wait before the first retry of a request that
+	// the registry answered with an error a retry may change, doubled for
+	// each one after. It is only ever changed by WithRequestRetryWait, which
+	// lives in export_test.go and is therefore absent from the production
+	// build.
+	requestRetryWait time.Duration
 }
 
 // layerRetryMax is the number of retries of a layer whose download broke off.
 const layerRetryMax = 3
+
+// requestRetryMax is the number of retries of a request that the registry, or
+// its token service, answered with an error a retry may change.
+const requestRetryMax = 6
 
 type Option interface {
 	apply(*options)
@@ -87,10 +102,11 @@ func WithRestore(restore bool) Option {
 
 func Pull(repository string, opts ...Option) error {
 	options := &options{
-		dir:       filepath.Join(util.CacheDir(), "dotgit"),
-		checkout:  "main",
-		restore:   false,
-		retryWait: 5 * time.Second,
+		dir:              filepath.Join(util.CacheDir(), "dotgit"),
+		checkout:         "main",
+		restore:          false,
+		retryWait:        5 * time.Second,
+		requestRetryWait: time.Second,
 	}
 
 	for _, opt := range opts {
@@ -108,6 +124,7 @@ func Pull(repository string, opts ...Option) error {
 	if repo.Reference.Reference == "" {
 		return errors.Errorf("unexpected repository format. expected: %q, actual: %q", []string{"<repository>@<digest>", "<repository>:<tag>", "<repository>:<tag>@<digest>"}, repository)
 	}
+	repo.Client = newClient(options.requestRetryWait)
 
 	if err := os.RemoveAll(filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference)); err != nil {
 		return errors.Wrapf(err, "remove %s", filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference))
@@ -297,13 +314,75 @@ func fullHash(name string) bool {
 	return (len(name) == 40 || len(name) == 64) && strings.Trim(name, "0123456789abcdefABCDEF") == ""
 }
 
+// newClient returns a client for the registry that is auth.DefaultClient but
+// for how long it keeps retrying.
+//
+// ghcr.io, and its token service as well, at times answer 503 for a while. The
+// retry policy of oras retries a request answered with a 5xx, a 408 or a 429,
+// or that timed out, and the request for a token goes through it too, but it
+// gives up after 5 retries that wait about 7 seconds in all, which such a while
+// can outlast. Here the first retry waits wait, doubled for each one after up
+// to requestRetryMax: about a minute in all for a wait of a second. A 429 that
+// says how long to wait is waited for as long, up to the longest of those
+// waits.
+func newClient(wait time.Duration) *auth.Client {
+	return &auth.Client{
+		Client: &http.Client{
+			Transport: &retry.Transport{
+				Policy: func() retry.Policy {
+					return &loggingPolicy{
+						GenericPolicy: retry.GenericPolicy{
+							Retryable: retry.DefaultPredicate,
+							Backoff:   retry.ExponentialBackoff(wait, 2, 0.1),
+							MinWait:   wait,
+							MaxWait:   wait << (requestRetryMax - 1),
+							MaxRetry:  requestRetryMax,
+						},
+					}
+				},
+			},
+		},
+		Header: auth.DefaultClient.Header.Clone(),
+		Cache:  auth.DefaultCache,
+	}
+}
+
+// loggingPolicy is GenericPolicy, but logs each retry it asks for, as
+// pullLayer does, so that the log of a pull says what it went through.
+type loggingPolicy struct {
+	retry.GenericPolicy
+}
+
+func (p *loggingPolicy) Retry(attempt int, resp *http.Response, err error) (time.Duration, error) {
+	wait, perr := p.GenericPolicy.Retry(attempt, resp, err)
+	if perr != nil || wait < 0 {
+		return wait, perr
+	}
+
+	attrs := []any{slog.Int("retry", attempt+1), slog.Duration("wait", wait)}
+	if resp != nil {
+		attrs = append(attrs, slog.Int("status", resp.StatusCode))
+		if resp.Request != nil && resp.Request.URL != nil {
+			// The query is left out: a redirect to the storage behind the
+			// registry carries a signature that grants access for a while.
+			attrs = append(attrs, slog.String("url", (&url.URL{Scheme: resp.Request.URL.Scheme, Host: resp.Request.URL.Host, Path: resp.Request.URL.Path}).String()))
+		}
+	}
+	if err != nil {
+		attrs = append(attrs, slog.String("err", err.Error()))
+	}
+	slog.Warn("Retry a request to the registry", attrs...)
+
+	return wait, nil
+}
+
 // pullLayer fetches the layer and extracts it into dir.
 //
 // The layer is read straight into the extraction, so a connection that breaks
 // off in the middle of the blob, as the storage behind ghcr.io now and then
 // does with an HTTP/2 stream error or a connection reset, fails the extraction.
-// The HTTP client of oras retries a request that fails, but not a body it has
-// already handed over, nor a connection that fails for anything but a dial
+// The HTTP client of newClient retries a request that fails, but not a body it
+// has already handed over, nor a connection that fails for anything but a dial
 // timeout. So a download that breaks off, of the body or of the request, is
 // retried here from an emptied dir. What fails otherwise is not retried, as
 // another download does not change it: an answer of the registry, such as a

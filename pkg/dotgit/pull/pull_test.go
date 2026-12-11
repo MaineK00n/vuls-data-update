@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bufio"
 	"context"
+	"crypto/rand"
 	"encoding/json/v2"
 	"fmt"
 	"io"
@@ -1126,6 +1127,166 @@ func TestPull_retry(t *testing.T) {
 				want, err := archiveEntries(tt.archive)
 				if err != nil {
 					t.Fatalf("read %s: %v", tt.archive, err)
+				}
+				if diff := cmp.Diff(want, got); diff != "" {
+					t.Errorf("Pull(). (-expected +got):\n%s", diff)
+				}
+			}
+		})
+	}
+}
+
+// TestPull_retryRequest puts the registry behind a token service, as ghcr.io
+// is, answers requests with an error, as ghcr.io and its token service at
+// times answer a 503 for a while, and checks that Pull asks again for what a
+// retry may change, up to 6 retries, and only once for what it does not.
+func TestPull_retryRequest(t *testing.T) {
+	tests := []struct {
+		name string
+		// refusals is how many requests of each kind, "token", "manifest" and
+		// "blob", are answered with status before one goes through.
+		refusals map[string]int
+		// status is what the refused requests are answered with.
+		status       int
+		wantRequests map[string]int
+		hasError     bool
+		// wantErr is a part of the error.
+		wantErr string
+	}{
+		{
+			name:         "token unavailable twice",
+			refusals:     map[string]int{"token": 2},
+			status:       http.StatusServiceUnavailable,
+			wantRequests: map[string]int{"token": 3, "manifest": 1, "blob": 1},
+		},
+		{
+			name:         "token unavailable every time",
+			refusals:     map[string]int{"token": 100},
+			status:       http.StatusServiceUnavailable,
+			wantRequests: map[string]int{"token": 7},
+			hasError:     true,
+			wantErr:      "response status code 503: unavailable: service unavailable",
+		},
+		{
+			name:         "manifest unavailable once",
+			refusals:     map[string]int{"manifest": 1},
+			status:       http.StatusServiceUnavailable,
+			wantRequests: map[string]int{"token": 1, "manifest": 2, "blob": 1},
+		},
+		{
+			name:         "blob unavailable once",
+			refusals:     map[string]int{"blob": 1},
+			status:       http.StatusServiceUnavailable,
+			wantRequests: map[string]int{"token": 1, "manifest": 1, "blob": 2},
+		},
+		{
+			name:         "manifest not found, which a retry does not change",
+			refusals:     map[string]int{"manifest": 100},
+			status:       http.StatusNotFound,
+			wantRequests: map[string]int{"token": 1, "manifest": 1},
+			hasError:     true,
+			wantErr:      "fetch manifest: ghcr.io/vulsio/vuls-data-db:vuls-data-raw-test: not found",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// A token of its own, as the client caches tokens across pulls:
+			// one cached by another test is refused, which has the client
+			// ask the token service for a new one.
+			token := rand.Text()
+
+			reg := registry.New()
+			armed := false
+			requests := make(map[string]int)
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if !armed {
+					reg.ServeHTTP(w, r)
+					return
+				}
+
+				kind := func() string {
+					switch {
+					case r.URL.Path == "/token":
+						return "token"
+					case strings.Contains(r.URL.Path, "/manifests/"):
+						return "manifest"
+					case strings.Contains(r.URL.Path, "/blobs/"):
+						return "blob"
+					default:
+						return ""
+					}
+				}()
+
+				if kind != "token" && r.Header.Get("Authorization") != fmt.Sprintf("Bearer %s", token) {
+					w.Header().Set("WWW-Authenticate", `Bearer realm="https://ghcr.io/token",service="ghcr.io",scope="repository:vulsio/vuls-data-db:pull"`)
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
+
+				if kind != "" {
+					requests[kind]++
+					if requests[kind] <= tt.refusals[kind] {
+						w.Header().Set("Content-Type", "application/json")
+						w.WriteHeader(tt.status)
+						code, message := "UNAVAILABLE", "service unavailable"
+						if tt.status == http.StatusNotFound {
+							code, message = "MANIFEST_UNKNOWN", "manifest unknown"
+						}
+						if _, err := fmt.Fprintf(w, `{"errors":[{"code":%q,"message":%q}]}`, code, message); err != nil {
+							t.Errorf("write body: %v", err)
+						}
+						return
+					}
+				}
+
+				if kind == "token" {
+					w.Header().Set("Content-Type", "application/json")
+					if _, err := fmt.Fprintf(w, `{"token":%q}`, token); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+					return
+				}
+				reg.ServeHTTP(w, r)
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = ts.Client().Transport
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			repo, err := remote.NewRepository("ghcr.io/vulsio/vuls-data-db:vuls-data-raw-test")
+			if err != nil {
+				t.Fatalf("new repository: %v", err)
+			}
+
+			if err := setup(fmt.Sprintf("%s/%s", repo.Reference.Registry, repo.Reference.Repository)); err != nil {
+				t.Fatalf("setup: %v", err)
+			}
+			armed = true
+
+			dir := t.TempDir()
+			err = pull.Pull(repo.Reference.String(), pull.WithDir(dir), pull.WithCheckout(""), pull.WithRequestRetryWait(time.Millisecond))
+			if diff := cmp.Diff(tt.wantRequests, requests); diff != "" {
+				t.Errorf("Pull() requests. (-expected +got):\n%s", diff)
+			}
+			switch {
+			case err != nil && !tt.hasError:
+				t.Errorf("unexpected err: %v", err)
+			case err == nil && tt.hasError:
+				t.Error("expected error has not occurred")
+			case err != nil && tt.hasError:
+				if !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("Pull() error = %q, want it to contain %q", err, tt.wantErr)
+				}
+			default:
+				got, err := treeEntries(filepath.Join(dir, "ghcr.io", "vulsio", "vuls-data-db"))
+				if err != nil {
+					t.Fatalf("read %s: %v", dir, err)
+				}
+				want, err := archiveEntries("testdata/fixtures/vuls-data-raw-test.tar.zst")
+				if err != nil {
+					t.Fatalf("read %s: %v", "testdata/fixtures/vuls-data-raw-test.tar.zst", err)
 				}
 				if diff := cmp.Diff(want, got); diff != "" {
 					t.Errorf("Pull(). (-expected +got):\n%s", diff)
