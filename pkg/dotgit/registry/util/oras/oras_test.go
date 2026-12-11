@@ -174,6 +174,42 @@ func TestNewHTTPClient_defaultPolicy(t *testing.T) {
 	}
 }
 
+// TestNewHTTPClient_manyRetries asks the retry policy of a client with many
+// retries how long to wait, as TestNewHTTPClient_defaultPolicy does. The cap
+// of the waits, the wait before the last retry, overflows a Duration from 32
+// retries of 5 seconds on: a cap that wrapped to a negative wait, as at 32 or
+// 55, would retry nothing, and one that wrapped to zero, as from 56 on, would
+// not wait at all.
+func TestNewHTTPClient_manyRetries(t *testing.T) {
+	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
+	for _, retries := range []int{31, 32, 33, 55, 56, 64, 1000} {
+		t.Run(fmt.Sprintf("%d retries", retries), func(t *testing.T) {
+			tr, ok := utilORAS.NewHTTPClient(utilORAS.WithRetry(retries)).Transport.(*retry.Transport)
+			if !ok {
+				t.Fatalf("unexpected transport type. expected: %T, actual: %T", &retry.Transport{}, utilORAS.NewHTTPClient().Transport)
+			}
+			p := tr.Policy()
+
+			for _, attempt := range []int{0, 10} {
+				wait, err := p.Retry(attempt, unavailable, nil)
+				if err != nil {
+					t.Fatalf("Retry(%d): %v", attempt, err)
+				}
+				base := 5 * time.Second << attempt
+				if lo, hi := max(base*9/10, 5*time.Second), base*11/10; wait < lo || wait > hi {
+					t.Errorf("Retry(%d) = %v, want between %v and %v", attempt, wait, lo, hi)
+				}
+			}
+			if wait, err := p.Retry(retries-1, unavailable, nil); err != nil || wait < 5*time.Second {
+				t.Errorf("Retry(%d) = %v, %v, want a retry after 5 seconds or more", retries-1, wait, err)
+			}
+			if wait, err := p.Retry(retries, unavailable, nil); err != nil || wait >= 0 {
+				t.Errorf("Retry(%d) = %v, %v, want no retry", retries, wait, err)
+			}
+		})
+	}
+}
+
 // TestNewHTTPClient_log checks that a retry is logged with the URL of the
 // request but not its query, which may carry a signature.
 func TestNewHTTPClient_log(t *testing.T) {

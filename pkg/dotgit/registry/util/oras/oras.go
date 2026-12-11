@@ -4,6 +4,7 @@ package oras
 
 import (
 	"log/slog"
+	"math"
 	"net/http"
 	"net/url"
 	"time"
@@ -80,15 +81,28 @@ func NewHTTPClient(opts ...Option) *http.Client {
 						Retryable: retry.DefaultPredicate,
 						Backoff:   retry.ExponentialBackoff(options.retryWait, 2, 0.1),
 						MinWait:   options.retryWait,
-						// The wait before the last retry. A shift by a
-						// negative count panics, hence the max for no retry.
-						MaxWait:  options.retryWait << max(options.retry-1, 0),
-						MaxRetry: options.retry,
+						MaxWait:   maxWait(options.retryWait, options.retry),
+						MaxRetry:  options.retry,
 					},
 				}
 			},
 		},
 	}
+}
+
+// maxWait is the wait before the last of retry retries: wait, doubled for each
+// retry after the first. Where doubling that many times overflows a Duration,
+// from 32 retries of 5 seconds on, it is the longest Duration instead. A cap
+// that wrapped would be negative for some counts, such as 32, which oras reads
+// as no retry, and zero for others, such as 56 and more, which waits not at
+// all.
+func maxWait(wait time.Duration, retry int) time.Duration {
+	// A shift by a negative count panics, hence the max for no retry.
+	shift := max(retry-1, 0)
+	if shift >= 63 || wait > time.Duration(math.MaxInt64)>>shift {
+		return time.Duration(math.MaxInt64)
+	}
+	return wait << shift
 }
 
 // NewClient returns auth.DefaultClient, with its header and its token cache,
