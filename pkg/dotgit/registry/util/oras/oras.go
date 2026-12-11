@@ -14,7 +14,7 @@ import (
 
 type options struct {
 	retryWait time.Duration
-	retryMax  int
+	retry     int
 }
 
 type Option interface {
@@ -34,17 +34,17 @@ func WithRetryWait(wait time.Duration) Option {
 	return retryWaitOption(wait)
 }
 
-type retryMaxOption int
+type retryOption int
 
-func (m retryMaxOption) apply(opts *options) {
-	opts.retryMax = max(int(m), 0)
+func (r retryOption) apply(opts *options) {
+	opts.retry = max(int(r), 0)
 }
 
-// WithRetryMax sets the number of retries of a request that the registry, or
-// its token service, answered with an error a retry may change, 4 by default.
-// 0, or less, retries nothing.
-func WithRetryMax(retryMax int) Option {
-	return retryMaxOption(retryMax)
+// WithRetry sets the number of retries of a request that the registry, or its
+// token service, answered with an error a retry may change, 4 by default. 0,
+// or less, retries nothing.
+func WithRetry(retry int) Option {
+	return retryOption(retry)
 }
 
 // NewHTTPClient returns an HTTP client for an oras client, such as the Client
@@ -56,7 +56,7 @@ func WithRetryMax(retryMax int) Option {
 // or an unexpected EOF, and the request for a token goes through it too, but
 // it gives up after 5 retries that wait about 7 seconds in all. Here the first
 // retry waits 5 seconds, or what WithRetryWait sets, and each one after twice
-// as long, for 4 retries, or what WithRetryMax sets: 75 seconds in all by
+// as long, for 4 retries, or what WithRetry sets: 75 seconds in all by
 // default. The commands that use it run mostly in CI, where waiting longer
 // costs little. A 429 that says how long to wait is waited for as long, up to
 // the longest of those waits. What else oras retries, and what it does not, is
@@ -66,7 +66,7 @@ func WithRetryMax(retryMax int) Option {
 func NewHTTPClient(opts ...Option) *http.Client {
 	options := &options{
 		retryWait: 5 * time.Second,
-		retryMax:  4,
+		retry:     4,
 	}
 	for _, opt := range opts {
 		opt.apply(options)
@@ -82,8 +82,8 @@ func NewHTTPClient(opts ...Option) *http.Client {
 						MinWait:   options.retryWait,
 						// The wait before the last retry. A shift by a
 						// negative count panics, hence the max for no retry.
-						MaxWait:  options.retryWait << max(options.retryMax-1, 0),
-						MaxRetry: options.retryMax,
+						MaxWait:  options.retryWait << max(options.retry-1, 0),
+						MaxRetry: options.retry,
 					},
 				}
 			},

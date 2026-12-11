@@ -79,7 +79,7 @@ func Copy(from, to, token string, opts ...Option) error {
 	if fr.Reference.Reference == "" {
 		return errors.Errorf("unexpected repository format. expected: %q, actual: %q", []string{"<repository>@<digest>", "<repository>:<tag>", "<repository>:<tag>@<digest>"}, from)
 	}
-	fr.Client = utilORAS.NewClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetryMax(options.retry))
+	fr.Client = utilORAS.NewClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetry(options.retry))
 
 	tr, err := remote.NewRepository(to)
 	if err != nil {
@@ -94,7 +94,7 @@ func Copy(from, to, token string, opts ...Option) error {
 	}
 
 	tr.Client = &auth.Client{
-		Client: utilORAS.NewHTTPClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetryMax(options.retry)),
+		Client: utilORAS.NewHTTPClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetry(options.retry)),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(tr.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty

@@ -140,7 +140,7 @@ func (o options) moveTagToDummy(ctx context.Context, owner, pack, tag, token str
 	}
 
 	dst.Client = &auth.Client{
-		Client: utilORAS.NewHTTPClient(utilORAS.WithRetryWait(o.retryWait), utilORAS.WithRetryMax(o.retry)),
+		Client: utilORAS.NewHTTPClient(utilORAS.WithRetryWait(o.retryWait), utilORAS.WithRetry(o.retry)),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(dst.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty

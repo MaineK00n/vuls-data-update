@@ -69,7 +69,7 @@ func Tag(imageRef, newTag, token string, opts ...Option) error {
 	}
 
 	repo.Client = &auth.Client{
-		Client: utilORAS.NewHTTPClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetryMax(options.retry)),
+		Client: utilORAS.NewHTTPClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetry(options.retry)),
 		Cache:  auth.NewCache(),
 		Credential: auth.StaticCredential(repo.Reference.Host(), auth.Credential{
 			Username: "user", // Any string but empty
