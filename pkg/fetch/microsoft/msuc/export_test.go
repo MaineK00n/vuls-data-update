@@ -17,3 +17,5 @@ type httpClientOption struct {
 func (c httpClientOption) apply(opts *options) {
 	opts.httpClient = c.client
 }
+
+var ParseDownloadDialog = parseDownloadDialog
