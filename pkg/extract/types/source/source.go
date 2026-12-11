@@ -121,6 +121,7 @@ const (
 	NVDFeedCPEv2               SourceID = "nvd-feed-cpe-v2"
 	NVDFeedCPEMATCHv2          SourceID = "nvd-feed-cpematch-v2"
 	NVDFeedCVEv2               SourceID = "nvd-feed-cve-v2"
+	OpenBSDErrata              SourceID = "openbsd-errata"
 	OpenEulerCSAF              SourceID = "openeuler-csaf"
 	OpenEulerCVRF              SourceID = "openeuler-cvrf"
 	OpenSSHSecurity            SourceID = "openssh-security"

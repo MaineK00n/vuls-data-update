@@ -132,6 +132,7 @@ import (
 	nvdFeedCVEv1 "github.com/MaineK00n/vuls-data-update/pkg/fetch/nvd/feed/cve/v1"
 	nvdFeedCVEv2 "github.com/MaineK00n/vuls-data-update/pkg/fetch/nvd/feed/cve/v2"
 	ocamlOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/ocaml/osv"
+	openbsdErrata "github.com/MaineK00n/vuls-data-update/pkg/fetch/openbsd/errata"
 	openeulerCSAF "github.com/MaineK00n/vuls-data-update/pkg/fetch/openeuler/csaf"
 	openeulerCVRF "github.com/MaineK00n/vuls-data-update/pkg/fetch/openeuler/cvrf"
 	openeulerOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/openeuler/osv"
@@ -274,6 +275,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdNugetGHSA(), newCmdNugetGLSA(), newCmdNugetOSV(),
 		newCmdNVDAPICVE(), newCmdNVDAPICVEHistory(), newCmdNVDAPICPE(), newCmdNVDAPICPEMatch(), newCmdNVDFeedCVEv1(), newCmdNVDFeedCPEv1(), newCmdNVDFeedCPEMATCHv1(), newCmdNVDFeedCVEv2(), newCmdNVDFeedCPEv2(), newCmdNVDFeedCPEMATCHv2(),
 		newCmdOcamlOSV(),
+		newCmdOpenBSDErrata(),
 		newCmdOpenEulerCVRF(), newCmdOpenEulerCSAF(), newCmdOpenEulerOSV(),
 		newCmdOpenSSHSecurity(),
 		newCmdOpenSSLSecJSON(),
@@ -4158,6 +4160,33 @@ func newCmdOcamlOSV() *cobra.Command {
 		RunE: func(_ *cobra.Command, _ []string) error {
 			if err := ocamlOSV.Fetch(ocamlOSV.WithDir(options.dir), ocamlOSV.WithRetry(options.retry)); err != nil {
 				return errors.Wrap(err, "failed to fetch ocaml osv")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+
+	return cmd
+}
+
+func newCmdOpenBSDErrata() *cobra.Command {
+	options := &base{
+		dir:   filepath.Join(util.CacheDir(), "fetch", "openbsd", "errata"),
+		retry: 3,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "openbsd-errata",
+		Short: "Fetch OpenBSD Errata data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch openbsd-errata
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := openbsdErrata.Fetch(openbsdErrata.WithDir(options.dir), openbsdErrata.WithRetry(options.retry)); err != nil {
+				return errors.Wrap(err, "failed to fetch openbsd errata")
 			}
 			return nil
 		},
