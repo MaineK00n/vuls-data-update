@@ -1,4 +1,9 @@
 {
 	"id": "freexian-elts-tracker-api",
-	"name": "Freexian ELTS Tracker API"
+	"name": "Freexian ELTS Tracker API",
+	"extracted": {
+		"builds": [
+			"vuls-data-update (devel)"
+		]
+	}
 }
