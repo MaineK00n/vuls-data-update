@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -49,6 +50,108 @@ func TestNewClient_WithClientHTTPClient(t *testing.T) {
 				t.Errorf("HTTPClient = %p, want the supplied client %p", got, tt.client)
 			}
 		})
+	}
+}
+
+func TestNewClient_WithClientUserAgent(t *testing.T) {
+	tests := []struct {
+		name string
+		// header is the header the request is made with.
+		header http.Header
+		// status is the status of the first response, 200 if it is 0. The
+		// request after it is answered with 200.
+		status int
+		// want is the User-Agent of each request the server got, "" for
+		// none.
+		want []string
+	}{
+		{
+			name: "set",
+			want: []string{"vuls-data-update/v0.0.0-20261126020019-9f06544f77cb (+https://github.com/MaineK00n/vuls-data-update)"},
+		},
+		{
+			name:   "set on a retry",
+			status: http.StatusServiceUnavailable,
+			want: []string{
+				"vuls-data-update/v0.0.0-20261126020019-9f06544f77cb (+https://github.com/MaineK00n/vuls-data-update)",
+				"vuls-data-update/v0.0.0-20261126020019-9f06544f77cb (+https://github.com/MaineK00n/vuls-data-update)",
+			},
+		},
+		{
+			name:   "set on a redirect",
+			status: http.StatusFound,
+			want: []string{
+				"vuls-data-update/v0.0.0-20261126020019-9f06544f77cb (+https://github.com/MaineK00n/vuls-data-update)",
+				"vuls-data-update/v0.0.0-20261126020019-9f06544f77cb (+https://github.com/MaineK00n/vuls-data-update)",
+			},
+		},
+		{
+			name:   "the request's own kept",
+			header: http.Header{"User-Agent": []string{"curl/8.17.0"}},
+			want:   []string{"curl/8.17.0"},
+		},
+		{
+			// http.Transport sends none for an empty one.
+			name:   "the request's empty one kept",
+			header: http.Header{"User-Agent": []string{""}},
+			want:   []string{""},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var (
+				mu  sync.Mutex
+				got []string
+			)
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				got = append(got, r.Header.Get("User-Agent"))
+				n := len(got)
+				mu.Unlock()
+
+				if n == 1 && tt.status != 0 {
+					if tt.status == http.StatusFound {
+						w.Header().Set("Location", "/moved")
+					}
+					w.WriteHeader(tt.status)
+					return
+				}
+				_, _ = io.WriteString(w, "whole")
+			}))
+
+			hc := ts.Client()
+			transport := hc.Transport
+			// The User-Agent is given first, to show that the client given
+			// after it still gets it.
+			client := utilhttp.NewClient(utilhttp.WithClientUserAgent("vuls-data-update/v0.0.0-20261126020019-9f06544f77cb (+https://github.com/MaineK00n/vuls-data-update)"), utilhttp.WithClientHTTPClient(hc), utilhttp.WithClientRetryMax(1), utilhttp.WithClientRetryWaitMin(time.Millisecond), utilhttp.WithClientRetryWaitMax(time.Millisecond))
+			if hc.Transport != transport {
+				t.Error("NewClient() changed the Transport of the client passed in")
+			}
+
+			resp, err := client.Get("https://example.com/sightings", utilhttp.WithRequestHeader(tt.header))
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			defer resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusOK)
+			}
+
+			mu.Lock()
+			defer mu.Unlock()
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("User-Agent (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestNewClient_WithClientUserAgent_CloseIdleConnections(t *testing.T) {
+	inner := &closeIdleCounter{RoundTripper: http.DefaultTransport}
+	client := utilhttp.NewClient(utilhttp.WithClientHTTPClient(&http.Client{Transport: inner}), utilhttp.WithClientUserAgent("vuls-data-update/devel (+https://github.com/MaineK00n/vuls-data-update)"))
+	client.HTTPClient.CloseIdleConnections()
+	if inner.calls != 1 {
+		t.Errorf("CloseIdleConnections calls on the inner transport = %d, want 1", inner.calls)
 	}
 }
 
