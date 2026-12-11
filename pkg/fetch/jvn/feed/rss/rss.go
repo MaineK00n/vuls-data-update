@@ -140,11 +140,24 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "fetch")
 		}
 
+		// Feeds are read newest first, so an item already held comes from a
+		// newer feed. It is replaced only by an item modified strictly later;
+		// modified is optional in JVNRSS, and without it on either side the
+		// newer feed's item stays.
 		for _, i := range items {
 			if ii, ok := advisories[i.Identifier]; ok {
-				a, _ := time.Parse("2006-01-02T15:04-07:00", ii.Modified)
-				b, _ := time.Parse("2006-01-02T15:04-07:00", i.Modified)
-				if a.After(b) {
+				if ii.Modified == "" || i.Modified == "" {
+					continue
+				}
+				held, err := parseModified(ii.Modified)
+				if err != nil {
+					return errors.Wrapf(err, "parse modified of %s", ii.Identifier)
+				}
+				t, err := parseModified(i.Modified)
+				if err != nil {
+					return errors.Wrapf(err, "parse modified of %s", i.Identifier)
+				}
+				if !t.After(held) {
 					continue
 				}
 			}
@@ -204,4 +217,16 @@ func Fetch(opts ...Option) error {
 	}
 
 	return nil
+}
+
+// parseModified parses dcterms:modified, a W3CDTF date and time. JVNDB writes
+// it to the minute (2021-12-17T18:29+09:00); W3CDTF also allows seconds.
+func parseModified(s string) (time.Time, error) {
+	layouts := []string{"2006-01-02T15:04Z07:00", time.RFC3339}
+	for _, layout := range layouts {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t, nil
+		}
+	}
+	return time.Time{}, errors.Errorf("unexpected modified format. expected: %q, actual: %q", layouts, s)
 }
