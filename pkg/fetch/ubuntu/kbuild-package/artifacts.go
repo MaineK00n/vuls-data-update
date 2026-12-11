@@ -175,7 +175,8 @@ func readEvidence(r io.Reader, size int64) ([]byte, error) {
 
 func writeTree(src, dest, version string) (string, error) {
 	hash := sha256.New()
-	fmt.Fprintln(hash, version)
+	// hash.Hash.Write never returns an error.
+	_, _ = fmt.Fprintln(hash, version)
 	files := []string{}
 	err := filepath.WalkDir(src, func(full string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -193,7 +194,7 @@ func writeTree(src, dest, version string) (string, error) {
 			return nil
 		}
 		files = append(files, name)
-		fmt.Fprintf(hash, "file %q\n", name)
+		_, _ = fmt.Fprintf(hash, "file %q\n", name)
 		if !d.Type().IsRegular() || !util.IsLinuxKbuild(name) {
 			return nil
 		}
@@ -201,7 +202,7 @@ func writeTree(src, dest, version string) (string, error) {
 		if err != nil {
 			return errors.Wrapf(err, "read %s", name)
 		}
-		fmt.Fprintf(hash, "kbuild %x\n", sha256.Sum256(data))
+		_, _ = fmt.Fprintf(hash, "kbuild %x\n", sha256.Sum256(data))
 		target := filepath.Join(dest, "origin", name)
 		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 			return errors.Wrapf(err, "create directory for %s", name)

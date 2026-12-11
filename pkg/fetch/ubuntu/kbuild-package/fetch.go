@@ -191,9 +191,9 @@ func (t target) validate() error {
 		}
 	}
 	for n := range t.Packages {
+		isModulePackage := packageToken.MatchString(n) && strings.HasPrefix(n, "linux-modules-") && strings.HasSuffix(n, t.Release)
 		if n != "linux-image-"+t.Release && n != "linux-image-unsigned-"+t.Release &&
-			n != "linux-buildinfo-"+t.Release && n != "linux-headers-"+t.Release &&
-			!(packageToken.MatchString(n) && strings.HasPrefix(n, "linux-modules-") && strings.HasSuffix(n, t.Release)) {
+			n != "linux-buildinfo-"+t.Release && n != "linux-headers-"+t.Release && !isModulePackage {
 			return errors.Errorf("package %q does not belong to target release %q", n, t.Release)
 		}
 	}
