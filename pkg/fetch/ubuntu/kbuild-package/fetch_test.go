@@ -3,13 +3,53 @@ package kbuildpackage
 import (
 	"archive/tar"
 	"bytes"
+	"context"
 	"encoding/json/v2"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 )
+
+func TestFetchRejectsIncompatibleIndexBeforeCollection(t *testing.T) {
+	dir := t.TempDir()
+	index := []byte(`{"schema":99,"distribution":"ubuntu"}`)
+	if err := os.WriteFile(filepath.Join(dir, "index.json"), index, 0644); err != nil {
+		t.Fatal(err)
+	}
+	manifest := filepath.Join(t.TempDir(), "manifest.json")
+	target := target{
+		Suite: "jammy", OSVersion: "22.04", Release: "5.15.0-135-generic",
+		Architecture: "amd64", Version: "5.15.0-135.146",
+		Packages: map[string]artifact{
+			"linux-image-5.15.0-135-generic":          {},
+			"linux-image-unsigned-5.15.0-135-generic": {},
+			"linux-modules-5.15.0-135-generic":        {},
+		},
+	}
+	if err := util.Write(manifest, target); err != nil {
+		t.Fatal(err)
+	}
+	if err := Fetch(context.Background(), manifest, WithDir(dir)); err == nil || !strings.Contains(err.Error(), "incompatible dataset index") {
+		t.Fatalf("expected index rejection before collection, got %v", err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "index.json" {
+		t.Fatalf("unexpected output entries: %v", entries)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "index.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, index) {
+		t.Fatalf("index changed: %s", got)
+	}
+}
 
 func TestPackageEvidenceGolden(t *testing.T) {
 	var archive bytes.Buffer

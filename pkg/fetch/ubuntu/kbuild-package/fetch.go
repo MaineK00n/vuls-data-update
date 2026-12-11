@@ -112,6 +112,9 @@ func Fetch(ctx context.Context, manifest string, opts ...Option) error {
 	if err := t.validate(); err != nil {
 		return err
 	}
+	if _, err := checkDatasetIndex(o.dir); err != nil {
+		return err
+	}
 
 	if err := os.MkdirAll(o.dir, 0755); err != nil {
 		return errors.Wrap(err, "create output directory")
@@ -141,12 +144,18 @@ func Fetch(ctx context.Context, manifest string, opts ...Option) error {
 	id := fmt.Sprintf("%x", sha256.Sum256(manifestKey))
 	buildDir := filepath.Join(o.dir, "builds", id)
 	if _, err := os.Stat(filepath.Join(buildDir, "build.json")); err == nil {
-		return finish(o.dir, stage)
+		if err := ensureDatasetIndex(o.dir, stage); err != nil {
+			return err
+		}
+		return checkWritten(o.dir)
 	} else if !os.IsNotExist(err) {
 		return errors.Wrap(err, "check existing build")
 	}
 	b, err := collect(ctx, d, stage, t)
 	if err != nil {
+		return err
+	}
+	if err := ensureDatasetIndex(o.dir, stage); err != nil {
 		return err
 	}
 	if err := publish(filepath.Join(stage, "tree"), filepath.Join(o.dir, "trees", b.Tree)); err != nil {
@@ -155,29 +164,51 @@ func Fetch(ctx context.Context, manifest string, opts ...Option) error {
 	if err := publish(filepath.Join(stage, "build"), buildDir); err != nil {
 		return err
 	}
-	return finish(o.dir, stage)
+	return checkWritten(o.dir)
 }
 
-func finish(dir, stage string) error {
-	index := filepath.Join(dir, "index.json")
+func checkWritten(dir string) error {
+	return util.EnsureWritten(dir, util.WithRequire("index.json", "builds", "trees"))
+}
+
+func checkDatasetIndex(dir string) (bool, error) {
+	data, err := os.ReadFile(filepath.Join(dir, "index.json"))
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, errors.Wrap(err, "read dataset index")
+	}
+	var have dataset
 	want := dataset{Schema: schemaVersion, Distribution: "ubuntu"}
-	if data, err := os.ReadFile(index); err == nil {
-		var have dataset
-		if err := json.Unmarshal(data, &have); err != nil || have != want {
-			return errors.Errorf("incompatible dataset index in %s", dir)
-		}
-	} else if !os.IsNotExist(err) {
-		return errors.Wrap(err, "read dataset index")
-	} else {
-		temp := filepath.Join(stage, "index.json")
-		if err := util.Write(temp, want); err != nil {
-			return errors.Wrap(err, "write dataset index")
-		}
-		if err := os.Rename(temp, index); err != nil {
+	if err := json.Unmarshal(data, &have); err != nil || have != want {
+		return false, errors.Errorf("incompatible dataset index in %s", dir)
+	}
+	return true, nil
+}
+
+func ensureDatasetIndex(dir, stage string) error {
+	if exists, err := checkDatasetIndex(dir); err != nil || exists {
+		return err
+	}
+	temp := filepath.Join(stage, "index.json")
+	if err := util.Write(temp, dataset{Schema: schemaVersion, Distribution: "ubuntu"}); err != nil {
+		return errors.Wrap(err, "write dataset index")
+	}
+	// Install a missing index without replacing one published by another fetch.
+	if err := os.Link(temp, filepath.Join(dir, "index.json")); err != nil {
+		if !os.IsExist(err) {
 			return errors.Wrap(err, "publish dataset index")
 		}
+		exists, err := checkDatasetIndex(dir)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			return errors.Errorf("dataset index disappeared in %s", dir)
+		}
 	}
-	return util.EnsureWritten(dir, util.WithRequire("index.json", "builds", "trees"))
+	return nil
 }
 
 func (t target) validate() error {
