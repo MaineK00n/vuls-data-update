@@ -210,6 +210,30 @@ func TestNewHTTPClient_manyRetries(t *testing.T) {
 	}
 }
 
+// TestNewHTTPClient_noWait asks the retry policy of a client with no wait how
+// long to wait, for a 503 and for a 429 that says to wait 30 seconds: no wait
+// is no wait whatever the server says and however many the retries, as the
+// cap of the waits saturates only a wait that doubles.
+func TestNewHTTPClient_noWait(t *testing.T) {
+	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
+	tooMany := &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": []string{"30"}}, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
+	for _, retries := range []int{4, 63, 64, 1000} {
+		t.Run(fmt.Sprintf("%d retries", retries), func(t *testing.T) {
+			tr, ok := utilORAS.NewHTTPClient(utilORAS.WithRetryWait(0), utilORAS.WithRetry(retries)).Transport.(*retry.Transport)
+			if !ok {
+				t.Fatalf("unexpected transport type. expected: %T, actual: %T", &retry.Transport{}, utilORAS.NewHTTPClient().Transport)
+			}
+			p := tr.Policy()
+
+			for _, resp := range []*http.Response{unavailable, tooMany} {
+				if wait, err := p.Retry(0, resp, nil); err != nil || wait != 0 {
+					t.Errorf("Retry(0) of a %d = %v, %v, want a retry at once", resp.StatusCode, wait, err)
+				}
+			}
+		})
+	}
+}
+
 // TestNewHTTPClient_log checks that a retry is logged with the URL of the
 // request but not its query, which may carry a signature.
 func TestNewHTTPClient_log(t *testing.T) {

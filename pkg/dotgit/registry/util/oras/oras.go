@@ -95,8 +95,12 @@ func NewHTTPClient(opts ...Option) *http.Client {
 // from 32 retries of 5 seconds on, it is the longest Duration instead. A cap
 // that wrapped would be negative for some counts, such as 32, which oras reads
 // as no retry, and zero for others, such as 56 and more, which waits not at
-// all.
+// all. No wait stays no wait however many the retries, so that the cap holds
+// a 429 that says how long to wait to no wait as well.
 func maxWait(wait time.Duration, retry int) time.Duration {
+	if wait <= 0 {
+		return 0
+	}
 	// A shift by a negative count panics, hence the max for no retry.
 	shift := max(retry-1, 0)
 	if shift >= 63 || wait > time.Duration(math.MaxInt64)>>shift {
