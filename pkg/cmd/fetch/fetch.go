@@ -185,6 +185,7 @@ import (
 	swiftGHSA "github.com/MaineK00n/vuls-data-update/pkg/fetch/swift/ghsa"
 	swiftOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/swift/osv"
 	ubuntuCVE "github.com/MaineK00n/vuls-data-update/pkg/fetch/ubuntu/cve"
+	ubuntuKbuildPackage "github.com/MaineK00n/vuls-data-update/pkg/fetch/ubuntu/kbuild-package"
 	ubuntuNotice "github.com/MaineK00n/vuls-data-update/pkg/fetch/ubuntu/notice"
 	ubuntuOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/ubuntu/osv"
 	ubuntuOVAL "github.com/MaineK00n/vuls-data-update/pkg/fetch/ubuntu/oval"
@@ -296,7 +297,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdSnort(),
 		newCmdSUSEOVAL(), newCmdSUSECVRF(), newCmdSUSECVRFCVE(), newCmdSUSECSAF(), newCmdSUSECSAFVEX(), newCmdSUSEOSV(),
 		newCmdSwiftGHSA(), newCmdSwiftOSV(),
-		newCmdUbuntuOVAL(), newCmdUbuntuCVETracker(), newCmdUbuntuUSNDB(), newCmdUbuntuOSV(), newCmdUbuntuVEX(), newCmdUbuntuCVE(), newCmdUbuntuNotice(),
+		newCmdUbuntuOVAL(), newCmdUbuntuCVETracker(), newCmdUbuntuUSNDB(), newCmdUbuntuOSV(), newCmdUbuntuVEX(), newCmdUbuntuCVE(), newCmdUbuntuKbuildPackage(), newCmdUbuntuNotice(),
 		newCmdVARIoTExploits(), newCmdVARIoTVulns(),
 		newCmdVSCodeOSV(),
 		newCmdVulnCheckKEV(), newCmdVulnCheckNISTNVD(), newCmdVulnCheckNISTNVD2(),
@@ -6020,6 +6021,26 @@ func newCmdUbuntuCVE() *cobra.Command {
 	cmd.Flags().IntVarP(&options.concurrency, "concurrency", "", options.concurrency, "number of concurrent http requests")
 	cmd.Flags().DurationVarP(&options.wait, "wait", "", options.wait, "wait duration")
 
+	return cmd
+}
+
+func newCmdUbuntuKbuildPackage() *cobra.Command {
+	options := &base{
+		dir:   filepath.Join(util.CacheDir(), "fetch", "ubuntu", "kbuild-package"),
+		retry: 3,
+	}
+	cmd := &cobra.Command{
+		Use:   "ubuntu-kbuild-package MANIFEST",
+		Short: "Fetch Kbuild and module evidence for an Ubuntu kernel package build",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return errors.Wrap(ubuntuKbuildPackage.Fetch(cmd.Context(), args[0],
+				ubuntuKbuildPackage.WithDir(options.dir), ubuntuKbuildPackage.WithRetry(options.retry)),
+				"failed to fetch Ubuntu kernel package Kbuild")
+		},
+	}
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVar(&options.retry, "retry", options.retry, "number of retry http request")
 	return cmd
 }
 

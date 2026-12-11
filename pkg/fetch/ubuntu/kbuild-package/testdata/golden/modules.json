@@ -1,0 +1,14 @@
+{
+	"kernel/fs/cifs/cifs.ko": [
+		{
+			"package": "linux-image-unsigned-5.15.0-test",
+			"path": "lib/modules/5.15.0-test/kernel/fs/cifs/cifs.ko.zst"
+		}
+	],
+	"ubuntu/iwlwifi/iwlwifi.ko": [
+		{
+			"package": "linux-image-unsigned-5.15.0-test",
+			"path": "lib/modules/5.15.0-test/ubuntu/iwlwifi/iwlwifi.ko"
+		}
+	]
+}
