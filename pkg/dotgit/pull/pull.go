@@ -30,6 +30,7 @@ type options struct {
 	dir      string
 	checkout string
 	restore  bool
+	retry    int
 
 	// retryWait is the wait before the first retry, doubled for each one
 	// after, both of a request that the registry answered with an error a
@@ -38,13 +39,6 @@ type options struct {
 	// therefore absent from the production build.
 	retryWait time.Duration
 }
-
-// retryMax is the number of retries, both of a request that the registry
-// answered with an error a retry may change and of a layer whose download
-// broke off. With the wait of 5 seconds to begin with, the retries wait 75
-// seconds in all, which outlasts a while of 503s from ghcr.io that is half a
-// minute long.
-const retryMax = 4
 
 type Option interface {
 	apply(*options)
@@ -91,11 +85,28 @@ func WithRestore(restore bool) Option {
 	return restoreOption(restore)
 }
 
+type retryOption int
+
+func (r retryOption) apply(opts *options) {
+	opts.retry = int(r)
+}
+
+// WithRetry sets the number of retries, both of a request that the registry,
+// or its token service, answered with an error a retry may change and of a
+// layer whose download broke off, 4 by default. 0, or less, retries nothing.
+// The first retry waits 5 seconds and each one after twice as long, so the 4
+// retries wait 75 seconds in all, which outlasts a while of 503s from ghcr.io
+// that is half a minute long.
+func WithRetry(retry int) Option {
+	return retryOption(retry)
+}
+
 func Pull(repository string, opts ...Option) error {
 	options := &options{
 		dir:       filepath.Join(util.CacheDir(), "dotgit"),
 		checkout:  "main",
 		restore:   false,
+		retry:     4,
 		retryWait: 5 * time.Second,
 	}
 
@@ -114,7 +125,7 @@ func Pull(repository string, opts ...Option) error {
 	if repo.Reference.Reference == "" {
 		return errors.Errorf("unexpected repository format. expected: %q, actual: %q", []string{"<repository>@<digest>", "<repository>:<tag>", "<repository>:<tag>@<digest>"}, repository)
 	}
-	repo.Client = utilORAS.NewClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetryMax(retryMax))
+	repo.Client = utilORAS.NewClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetryMax(options.retry))
 
 	if err := os.RemoveAll(filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference)); err != nil {
 		return errors.Wrapf(err, "remove %s", filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference))
@@ -143,7 +154,7 @@ func Pull(repository string, opts ...Option) error {
 		return errors.Errorf("not found digest and filename from layers, actual layers: %#v", manifest.Layers)
 	}
 
-	if err := pullLayer(ctx, repo, *l, filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference), options.retryWait); err != nil {
+	if err := pullLayer(ctx, repo, *l, filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference), options.retry, options.retryWait); err != nil {
 		return errors.Wrap(err, "pull layer")
 	}
 
@@ -318,7 +329,7 @@ func fullHash(name string) bool {
 // registry, such as a blob that is not there, which the HTTP client has
 // already retried if a retry may change it, and an error of the extraction
 // itself, such as a full disk.
-func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, wait time.Duration) error {
+func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, retryMax int, wait time.Duration) error {
 	for retry := 0; ; retry++ {
 		retryable, err := func() (bool, error) {
 			rc, err := repo.Fetch(ctx, desc)

@@ -16,10 +16,12 @@ func newCmdPull() *cobra.Command {
 		dir      string
 		checkout string
 		restore  bool
+		retry    int
 	}{
 		dir:      filepath.Join(util.CacheDir(), "dotgit"),
 		checkout: "main",
 		restore:  false,
+		retry:    4,
 	}
 
 	cmd := &cobra.Command{
@@ -30,7 +32,7 @@ func newCmdPull() *cobra.Command {
 		`),
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			if err := pull.Pull(args[0], pull.WithDir(options.dir), pull.WithCheckout(options.checkout), pull.WithRestore(options.restore)); err != nil {
+			if err := pull.Pull(args[0], pull.WithDir(options.dir), pull.WithCheckout(options.checkout), pull.WithRestore(options.restore), pull.WithRetry(options.retry)); err != nil {
 				return errors.Wrap(err, "failed to dotgit pull")
 			}
 			return nil
@@ -40,6 +42,7 @@ func newCmdPull() *cobra.Command {
 	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "pull repository dotgit under the specified directory")
 	cmd.Flags().StringVarP(&options.checkout, "checkout", "", options.checkout, "checkout to the specified branch or tag or commit")
 	cmd.Flags().BoolVarP(&options.restore, "restore", "", options.restore, "do restore")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retries of a request to the registry and of a layer download that broke off")
 
 	return cmd
 }

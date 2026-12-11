@@ -997,7 +997,9 @@ func TestPull_retry(t *testing.T) {
 		beforeAnswer bool
 		// corrupt answers the whole layer, but with zeros for its bytes, which
 		// fails the extraction with no download breaking off.
-		corrupt       bool
+		corrupt bool
+		// opts are given after WithDir, WithCheckout and WithRetryWait.
+		opts          []pull.Option
 		wantDownloads int
 		// archive is what the pulled tree has to equal, entry for entry and
 		// byte for byte: the layer that was pushed. Nothing is checked out,
@@ -1015,6 +1017,20 @@ func TestPull_retry(t *testing.T) {
 			name:          "broken off every time",
 			breaks:        100,
 			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "broken off every time, 2 retries",
+			breaks:        100,
+			opts:          []pull.Option{pull.WithRetry(2)},
+			wantDownloads: 3,
+			hasError:      true,
+		},
+		{
+			name:          "broken off once, no retry",
+			breaks:        1,
+			opts:          []pull.Option{pull.WithRetry(0)},
+			wantDownloads: 1,
 			hasError:      true,
 		},
 		{
@@ -1107,7 +1123,7 @@ func TestPull_retry(t *testing.T) {
 			armed = true
 
 			dir := t.TempDir()
-			err = pull.Pull(repo.Reference.String(), pull.WithDir(dir), pull.WithCheckout(""), pull.WithRetryWait(time.Millisecond))
+			err = pull.Pull(repo.Reference.String(), append([]pull.Option{pull.WithDir(dir), pull.WithCheckout(""), pull.WithRetryWait(time.Millisecond)}, tt.opts...)...)
 			if downloads != tt.wantDownloads {
 				t.Errorf("Pull() downloaded the layer %d times, want %d", downloads, tt.wantDownloads)
 			}
@@ -1139,7 +1155,8 @@ func TestPull_retry(t *testing.T) {
 // TestPull_retryRequest puts the registry behind a token service, as ghcr.io
 // is, answers requests with an error, as ghcr.io and its token service at
 // times answer a 503 for a while, and checks that Pull asks again for what a
-// retry may change, up to 4 retries, and only once for what it does not.
+// retry may change, up to 4 retries by default or as many as WithRetry sets,
+// and only once for what it does not.
 func TestPull_retryRequest(t *testing.T) {
 	tests := []struct {
 		name string
@@ -1147,7 +1164,9 @@ func TestPull_retryRequest(t *testing.T) {
 		// "blob", are answered with status before one goes through.
 		refusals map[string]int
 		// status is what the refused requests are answered with.
-		status       int
+		status int
+		// opts are given after WithDir, WithCheckout and WithRetryWait.
+		opts         []pull.Option
 		wantRequests map[string]int
 		hasError     bool
 		// wantErr is a part of the error.
@@ -1164,6 +1183,24 @@ func TestPull_retryRequest(t *testing.T) {
 			refusals:     map[string]int{"token": 100},
 			status:       http.StatusServiceUnavailable,
 			wantRequests: map[string]int{"token": 5},
+			hasError:     true,
+			wantErr:      "response status code 503: unavailable: service unavailable",
+		},
+		{
+			name:         "token unavailable every time, 2 retries",
+			refusals:     map[string]int{"token": 100},
+			status:       http.StatusServiceUnavailable,
+			opts:         []pull.Option{pull.WithRetry(2)},
+			wantRequests: map[string]int{"token": 3},
+			hasError:     true,
+			wantErr:      "response status code 503: unavailable: service unavailable",
+		},
+		{
+			name:         "manifest unavailable once, no retry",
+			refusals:     map[string]int{"manifest": 1},
+			status:       http.StatusServiceUnavailable,
+			opts:         []pull.Option{pull.WithRetry(0)},
+			wantRequests: map[string]int{"token": 1, "manifest": 1},
 			hasError:     true,
 			wantErr:      "response status code 503: unavailable: service unavailable",
 		},
@@ -1266,7 +1303,7 @@ func TestPull_retryRequest(t *testing.T) {
 			armed = true
 
 			dir := t.TempDir()
-			err = pull.Pull(repo.Reference.String(), pull.WithDir(dir), pull.WithCheckout(""), pull.WithRetryWait(time.Millisecond))
+			err = pull.Pull(repo.Reference.String(), append([]pull.Option{pull.WithDir(dir), pull.WithCheckout(""), pull.WithRetryWait(time.Millisecond)}, tt.opts...)...)
 			if diff := cmp.Diff(tt.wantRequests, requests); diff != "" {
 				t.Errorf("Pull() requests. (-expected +got):\n%s", diff)
 			}
