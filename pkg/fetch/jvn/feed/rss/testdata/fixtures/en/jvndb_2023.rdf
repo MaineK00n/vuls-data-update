@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:sec="http://jvn.jp/rss/mod_sec/" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xsi:schemaLocation="http://purl.org/rss/1.0/ https://jvndb.jvn.jp/schema/jvnrss_2.0.xsd" xml:lang="ja">
+  <channel rdf:about="https://jvndb.jvn.jp/en/rss/years/jvndb_2023.rdf">
+    <title>JVNDB RSS Feed - 2023 Years Entry</title>
+    <link>https://jvndb.jvn.jp/en/</link>
+    <description>JVN iPedia Yearly Entry</description>
+    <dc:creator></dc:creator>
+    <dc:date>2026-12-06T09:17:07+09:00</dc:date>
+    <dcterms:modified>2026-12-06T09:17:07+09:00</dcterms:modified>
+    <items>
+      <rdf:Seq>
+        <rdf:li rdf:resource="https://jvndb.jvn.jp/en/contents/2023/JVNDB-2023-000078.html"/>
+      </rdf:Seq>
+    </items>
+  </channel>
+  <item rdf:about="https://jvndb.jvn.jp/en/contents/2023/JVNDB-2023-000078.html">
+    <title>Multiple vulnerabilities in Proself</title>
+    <link>https://jvndb.jvn.jp/en/contents/2023/JVNDB-2023-000078.html</link>
+    <description>Proself provided by North Grid Corporation is an online storage server software. Proself contains multiple vulnerabilities listed below.&#13;
+&#13;
+&lt;ul&gt;&lt;li&gt;Improper authentication (CWE-287) - CVE-2023-39415&#13;
+&lt;li&gt;OS command injection (CWE-78) - CVE-2023-39416&lt;/li&gt;&lt;/ul&gt;&#13;
+The developer states that attacks exploiting these vulnerabilities have been observed.&#13;
+&#13;
+North Grid Corporation reported these vulnerabilities to JPCERT/CC to notify users of the solutions through JVN. JPCERT/CC and North Grid Corporation coordinated under the Information Security Early Warning Partnership.</description>
+    <sec:identifier>JVNDB-2023-000078</sec:identifier>
+    <sec:references source="JVN" id="JVN#19661362">http://jvn.jp/en/jp/JVN19661362/index.html</sec:references>
+    <sec:references source="CVE" id="CVE-2023-39415">https://www.cve.org/CVERecord?id=CVE-2023-39415</sec:references>
+    <sec:references source="CVE" id="CVE-2023-39416">https://www.cve.org/CVERecord?id=CVE-2023-39416</sec:references>
+    <sec:references source="NVD" id="CVE-2023-39415">https://nvd.nist.gov/vuln/detail/CVE-2023-39415</sec:references>
+    <sec:references source="NVD" id="CVE-2023-39416">https://nvd.nist.gov/vuln/detail/CVE-2023-39416</sec:references>
+    <sec:references source="IPA SECURITY ALERTS" id="Security Alert for Vulnerability in Proself (JVN#19661362)">https://www.ipa.go.jp/security/security-alert/2023/alert20230803.html</sec:references>
+    <sec:references source="JPCERT-WR" id="Alert Regarding Authentication Bypass and Remote Code Execution vulnerabilities in Proself">https://www.jpcert.or.jp/at/2023/at230014.html</sec:references>
+    <sec:references title="Improper Authentication(CWE-287)" id="CWE-287">https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html</sec:references>
+    <sec:references title="OS Command Injection(CWE-78)" id="CWE-78">https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html</sec:references>
+    <sec:cpe version="2.2" vendor="North Grid Corporation" product="Proself">cpe:/a:northgrid:proself</sec:cpe>
+    <sec:cvss version="2.0" score="6.5" type="Base" severity="Medium" vector="AV:N/AC:L/Au:S/C:P/I:P/A:P"/>
+    <sec:cvss version="3.0" score="7.2" type="Base" severity="High" vector="CVSS:3.0/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H"/>
+    <dc:date>2024-03-28T17:43+09:00</dc:date>
+    <dcterms:issued>2023-08-18T13:47+09:00</dcterms:issued>
+    <dcterms:modified>2024-03-28T17:43+09:00</dcterms:modified>
+  </item>
+</rdf:RDF>

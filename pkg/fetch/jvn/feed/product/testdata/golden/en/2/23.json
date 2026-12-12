@@ -1,0 +1,8 @@
+{
+	"vid": "2",
+	"vname": "Microsoft Corporation",
+	"vcpe": "cpe:/:microsoft",
+	"pid": "23",
+	"pname": "Microsoft Access",
+	"pcpe": "cpe:/a:microsoft:access"
+}

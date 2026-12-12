@@ -1,0 +1,56 @@
+{
+	"about": "https://jvndb.jvn.jp/en/contents/2024/JVNDB-2024-000001.html",
+	"title": "Improper input validation vulnerability in WordPress Plugin \"WordPress Quiz Maker Plugin\"",
+	"link": "https://jvndb.jvn.jp/en/contents/2024/JVNDB-2024-000001.html",
+	"description": "WordPress Plugin \"WordPress Quiz Maker Plugin\" provided by AYS Pro Plugins contains an improper input validation vulnerability (CWE-20).\r\n\r\nShogo Kumamaru of LAC CyberLink Co., Ltd. reported this vulnerability to IPA.\r\nJPCERT/CC coordinated with the developer under Information Security Early Warning Partnership.",
+	"identifier": "JVNDB-2024-000001",
+	"references": [
+		{
+			"text": "https://jvn.jp/en/jp/JVN37326856/index.html",
+			"source": "JVN",
+			"id": "JVN#37326856"
+		},
+		{
+			"text": "https://www.cve.org/CVERecord?id=CVE-2024-22027",
+			"source": "CVE",
+			"id": "CVE-2024-22027"
+		},
+		{
+			"text": "https://nvd.nist.gov/vuln/detail/CVE-2024-22027",
+			"source": "NVD",
+			"id": "CVE-2024-22027"
+		},
+		{
+			"text": "https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html",
+			"id": "CWE-20",
+			"title": "Improper Input Validation(CWE-20)"
+		}
+	],
+	"cpe": [
+		{
+			"text": "cpe:/a:ays-pro_plugins:quiz_maker",
+			"version": "2.2",
+			"vendor": "AYS Pro Plugins",
+			"product": "WordPress Quiz Maker"
+		}
+	],
+	"cvss": [
+		{
+			"version": "2.0",
+			"score": "4.0",
+			"type": "Base",
+			"severity": "Medium",
+			"vector": "AV:N/AC:L/Au:S/C:N/I:P/A:N"
+		},
+		{
+			"version": "3.0",
+			"score": "5.0",
+			"type": "Base",
+			"severity": "Medium",
+			"vector": "CVSS:3.0/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:L/A:N"
+		}
+	],
+	"date": "2024-03-14T12:28+09:00",
+	"issued": "2024-01-12T13:51+09:00",
+	"modified": "2024-03-14T12:28+09:00"
+}
