@@ -33,7 +33,9 @@ type Affected struct {
 	//     limited to the hosts it applies to (redhat-cve update streams, besides
 	//     the epoch case above).
 	// It records what the vendor published, for a reader of the data; detection
-	// does not evaluate it (see Accept).
+	// does not evaluate it (see Accept). It may be absent when the vendor
+	// publishes nothing to keep; the Type alone then marks the record, as for
+	// cpecriterion's range.Range.Published.
 	Published *Published `json:"published,omitempty"`
 }
 

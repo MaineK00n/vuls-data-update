@@ -33,8 +33,10 @@ type CPE string
 //     version of * is every version of the product unless a Range or an
 //     enumeration narrows it.
 //   - Range: optional version range (comparator selected by Range.Type —
-//     semver / loose version / etc.). When present it IS the criterion's
-//     version: the CPE version is not consulted, whatever it says (NVD
+//     semver / loose version / etc.). A Range of Type RangeTypeUnconverted
+//     is not a range but a record (see rangeTypes.Range.Published), and the
+//     criterion then matches nothing. Any other Range IS the criterion's
+//     version when present: the CPE version is not consulted, whatever it says (NVD
 //     writes * there; a concrete, pattern or NA version is at best a
 //     coarser restatement of the Range). It is evaluated for a concrete
 //     query version only. A Range is expressed in the same version scheme
@@ -281,8 +283,9 @@ func stronger(a, b MatchQuality) MatchQuality {
 // encoding). It is nil when there is none.
 //
 // A criterion whose Range is of Type RangeTypeUnconverted matches nothing
-// (MatchQualityNone) and is not evaluated further: it records a product the
-// vendor lists but whose versions or fix the extractor could not convert.
+// (MatchQualityNone) and is not evaluated beyond checking that the query and
+// its CPE bind: it records a product the vendor lists but whose versions or
+// fix the extractor could not convert.
 //
 // # Name matching (CPE Name Matching, NISTIR 7696)
 //
@@ -396,13 +399,6 @@ func stronger(a, b MatchQuality) MatchQuality {
 //     ignores narrowing; an NA query is VU by rule 2. The entries are tried
 //     in every case.
 func (c Criterion) Accept(query Query) (MatchQuality, []warningTypes.Warning, error) {
-	// An unconverted Range is a record of what the vendor published (see
-	// rangeTypes.Range.Published), not a detection rule: the criterion accepts
-	// no query, and neither its CPE nor its CPEMatches is read.
-	if c.Range != nil && c.Range.Type == rangeTypes.RangeTypeUnconverted {
-		return MatchQualityNone, nil, nil
-	}
-
 	qWFN, err := unbindFS(query.CPE)
 	if err != nil {
 		return MatchQualityUnknown, nil, errors.Wrapf(err, "unbind %q to WFN", query.CPE)
@@ -411,6 +407,14 @@ func (c Criterion) Accept(query Query) (MatchQuality, []warningTypes.Warning, er
 	cWFN, err := unbindFS(string(c.CPE))
 	if err != nil {
 		return MatchQualityUnknown, nil, errors.Wrapf(err, "unbind %q to WFN", string(c.CPE))
+	}
+
+	// An unconverted Range is a record of what the vendor published (see
+	// rangeTypes.Range.Published), not a detection rule: the criterion accepts
+	// no query. The query and the CPE are still checked to bind, as for any
+	// criterion, but neither the CPE nor CPEMatches is matched.
+	if c.Range != nil && c.Range.Type == rangeTypes.RangeTypeUnconverted {
+		return MatchQualityNone, nil, nil
 	}
 
 	// Exact is the strongest quality: once the main CPE or an entry reaches
