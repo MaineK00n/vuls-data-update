@@ -78,13 +78,11 @@ func NewHTTPClient(opts ...Option) *http.Client {
 		Transport: &transport{
 			policy: func() retry.Policy {
 				return &loggingPolicy{
-					GenericPolicy: retry.GenericPolicy{
-						Retryable: retry.DefaultPredicate,
-						Backoff:   retry.ExponentialBackoff(options.retryWait, 2, 0.1),
-						MinWait:   options.retryWait,
-						MaxWait:   maxWait(options.retryWait, options.retry),
-						MaxRetry:  options.retry,
-					},
+					Retryable: retry.DefaultPredicate,
+					Backoff:   retry.ExponentialBackoff(options.retryWait, 2, 0.1),
+					MinWait:   options.retryWait,
+					MaxWait:   maxWait(options.retryWait, options.retry),
+					MaxRetry:  options.retry,
 				}
 			},
 		},
