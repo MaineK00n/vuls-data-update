@@ -331,6 +331,12 @@ func fullHash(name string) bool {
 // returned as it is: a request that failed has had its retries, and another
 // download does not change an error of the extraction itself, such as a full
 // disk or a corrupt layer.
+//
+// So a failure that keeps happening is tried retryMax+1 times, by one or the
+// other. A mix of the two can add up, as each download started over has the
+// retries of the client of its own: a body that keeps breaking off, with
+// requests that fail before the answer in between, is asked for up to
+// (retryMax+1)^2 times.
 func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, retryMax int, wait time.Duration) error {
 	for retry := 0; ; retry++ {
 		brokeOff, err := func() (bool, error) {

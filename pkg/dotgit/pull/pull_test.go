@@ -985,7 +985,8 @@ func push(ctx context.Context, repo *remote.Repository, path string, tags ...str
 
 // TestPull_retryLayer fails the download of the layer, as ghcr.io and the
 // storage behind it now and then do, and checks that Pull downloads it again,
-// as many times as WithRetry sets, 4 by default, and never more: a body that
+// as many times as WithRetry sets, 4 by default, and no more for a failure
+// that keeps happening, which one of the two retries alone handles: a body that
 // broke off after the answer is started over by the layer retry, and a request
 // that failed before an answer, or that the registry answered with a 503, is
 // sent again by the HTTP client, and not by the layer retry on top. What else
