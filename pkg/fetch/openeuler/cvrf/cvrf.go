@@ -22,8 +22,10 @@ const baseURL = "https://repo.openeuler.org/security/data/"
 
 // missingFiles lists the files that upstream's index.txt names but that are
 // answered 404 Not Found. Each is skipped. It is a stopgap until upstream
-// publishes the file or drops it from the index: a listed file that is served
-// fails the fetch, so the entry is removed rather than left behind.
+// publishes the file or drops it from the index. A listed file that is served
+// fails the fetch, so its entry is removed rather than left behind. A file the
+// index drops is not checked, since the index has not named these on every
+// run; its entry is removed by hand.
 //
 // hotpatch_cvrf/index.txt has named these two since 2026-12-04, but neither is
 // in the listing of hotpatch_cvrf/2025/, last changed on 2026-11-28. Every
@@ -174,6 +176,7 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 			switch resp.StatusCode {
 			case http.StatusNotFound:
 				_, _ = io.Copy(io.Discard, resp.Body)
+				slog.Warn("not found", slog.String("url", resp.Request.URL.String()))
 				return nil
 			case http.StatusOK:
 				_, _ = io.Copy(io.Discard, resp.Body)
