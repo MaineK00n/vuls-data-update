@@ -1,0 +1,2 @@
+2025/cvrf-openEuler-HotPatchSA-2025-1012.xml
+2025/cvrf-openEuler-HotPatchSA-2025-1013.xml

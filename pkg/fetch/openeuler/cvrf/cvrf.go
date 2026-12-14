@@ -27,6 +27,9 @@ const baseURL = "https://repo.openeuler.org/security/data/"
 // index drops is not checked, since the index has not named these on every
 // run; its entry is removed by hand.
 //
+// A response is looked up by the URL index.txt names, from before any
+// redirect, so that a redirect changes nothing about which files are skipped.
+//
 // hotpatch_cvrf/index.txt has named these two since 2026-12-04, but neither is
 // in the listing of hotpatch_cvrf/2025/, last changed on 2026-11-28. Every
 // fetch since then but one has stopped at their 404.
@@ -123,7 +126,11 @@ func Fetch(opts ...Option) error {
 		}
 	}
 
-	if err := util.EnsureWritten(options.dir); err != nil {
+	// Each kind writes a section of its own, named by the IDs of its
+	// advisories: SA from cvrf and HotPatchSA from hotpatch_cvrf. Either can
+	// come to nothing while the other fills the tree, as when its index names
+	// nothing, or nothing but files of missingFiles.
+	if err := util.EnsureWritten(options.dir, util.WithRequire("SA", "HotPatchSA")); err != nil {
 		return errors.Wrapf(err, "ensure written %s", options.dir)
 	}
 
@@ -172,15 +179,16 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 	if err := client.PipelineGet(us, o.concurrency, o.wait, false, func(resp *http.Response) error {
 		defer resp.Body.Close()
 
-		if _, ok := missingFiles[resp.Request.URL.String()]; ok {
+		u := originalURL(resp).String()
+		if _, ok := missingFiles[u]; ok {
 			switch resp.StatusCode {
 			case http.StatusNotFound:
 				_, _ = io.Copy(io.Discard, resp.Body)
-				slog.Warn("not found", slog.String("url", resp.Request.URL.String()))
+				slog.Warn("not found", slog.String("url", u))
 				return nil
 			case http.StatusOK:
 				_, _ = io.Copy(io.Discard, resp.Body)
-				return errors.Errorf("%s is served now; remove it from missingFiles", resp.Request.URL)
+				return errors.Errorf("%s is served now; remove it from missingFiles", u)
 			}
 		}
 
@@ -214,4 +222,14 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 	}
 
 	return nil
+}
+
+// originalURL returns the URL the request chain started from, walking back
+// through redirects.
+func originalURL(resp *http.Response) *url.URL {
+	req := resp.Request
+	for req.Response != nil && req.Response.Request != nil {
+		req = req.Response.Request
+	}
+	return req.URL
 }
