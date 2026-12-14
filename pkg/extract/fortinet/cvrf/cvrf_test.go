@@ -150,6 +150,29 @@ func TestKnownAffectedCriteria(t *testing.T) {
 			},
 		},
 		{
+			// Listed alone, the Mature-track release still bakes the milestone:
+			// it is read, not dropped.
+			name:       "FortiSASE Mature-track milestone listed alone baked as the milestone",
+			productIDs: []string{"FortiSASE-25.4.b_mature"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiSASE-25.4.b_mature": cvrf.NewProductVersion("FortiSASE", "25.4.b_mature"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:a:fortinet:fortisase:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{
+							"cpe:2.3:a:fortinet:fortisase:25.4.b:*:*:*:*:*:*:*",
+						},
+					},
+				}},
+			},
+		},
+		{
 			// Respelled, a misspelled release is the release listed beside it.
 			name:       "release listed in both spellings baked once",
 			productIDs: []string{"FortiSASE-26.3.1_a", "FortiSASE-26.3.1.a"},
