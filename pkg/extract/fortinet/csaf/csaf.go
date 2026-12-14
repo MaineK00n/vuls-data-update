@@ -401,15 +401,6 @@ func extract(fetched csafTypes.CSAF, raws []string) (dataTypes.Data, error) {
 				return dataTypes.Data{}, errors.Wrapf(err, "resolve product %q (advisory %s, %s)", pid, id, key)
 			}
 			if !ps.affected {
-				// A release of one track ("25.4.b_mature") is read as its
-				// milestone, which every track releases (see
-				// product.TrackQualified). Listed as not affected, it would
-				// clear the other track's release of that milestone too, and
-				// contradict the milestone listed as affected beside it. No
-				// advisory lists one so, so that hard-errors.
-				if product.TrackQualified(refMap[pid].versionExp) {
-					return dataTypes.Data{}, errors.Errorf("known_not_affected %q names the release of one track, which is not told apart from the other track's (advisory %s, %s)", pid, id, key)
-				}
 				for _, cn := range cns {
 					cn.CPE.Vulnerable = false
 					cn.CPE.FixStatus = &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassNotAffected}
@@ -929,7 +920,15 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		return &r, "", nil
 	default:
 		// Concrete version → bake into the CPE, spelled as the release notes
-		// spell it.
+		// spell it. Except the release of one track ("25.4.b_mature"), which
+		// that spelling folds into its milestone (product.TrackQualified):
+		// here a listed product is affected or not affected, and the
+		// milestone would take the status of one track's release for every
+		// track's, or both statuses at once. No CSAF document lists one, so
+		// it is returned as written, for the caller's validation to reject.
+		if product.TrackQualified(exp) {
+			return nil, exp, nil
+		}
 		return nil, product.NormalizeVersion(rt, exp), nil
 	}
 }

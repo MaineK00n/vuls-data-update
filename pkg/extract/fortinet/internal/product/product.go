@@ -144,9 +144,11 @@ var matureTrackPattern = regexp.MustCompile(`^(\d+\.\d+\.[a-z])_mature$`)
 
 // TrackQualified reports whether ver, as an advisory spells it, names the
 // release of one track ("25.4.b_mature"). NormalizeVersion reads such a
-// release as its milestone, which every track releases. For an affected
-// release that reaches the other track's as well; for a not-affected one it
-// would clear the other track's, so the CSAF extractor rejects it there.
+// release as its milestone, which every track releases. That suits the CVRF
+// extractor, which lists affected releases only: the milestone reaches the
+// other track's release as well. The CSAF extractor also lists not-affected
+// ones, where the milestone would clear the other track's release or carry
+// both statuses, so it does not read such a release (see its resolveVersion).
 func TrackQualified(ver string) bool {
 	return matureTrackPattern.MatchString(ver)
 }
