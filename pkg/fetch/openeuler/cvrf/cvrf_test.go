@@ -27,6 +27,9 @@ func TestFetch(t *testing.T) {
 		// redirect has a request for each path it holds answered with a
 		// redirect to the path it maps to.
 		redirect map[string]string
+		// An error case serves an advisory of each kind beside the fault it
+		// is named for, unless that fault is a kind left empty, so that
+		// EnsureWritten finding a section empty cannot pass for it.
 		hasError bool
 	}{
 		{

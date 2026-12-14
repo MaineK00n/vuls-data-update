@@ -183,6 +183,9 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 		if _, ok := missingFiles[u]; ok {
 			switch resp.StatusCode {
 			case http.StatusNotFound:
+				// The skip goes by the status alone. The body is drained only
+				// so that the connection can be reused, and a drain that fails
+				// costs no more than that.
 				_, _ = io.Copy(io.Discard, resp.Body)
 				slog.Warn("not found", slog.String("url", u))
 				return nil
