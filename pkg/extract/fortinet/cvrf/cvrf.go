@@ -369,8 +369,20 @@ func knownAffectedCriteria(productIDs []string, prodMap map[string]productVersio
 			p.cpes = cpes
 			order = append(order, pv.productName)
 		}
-		if !slices.Contains(p.versions, ver) {
-			p.versions = append(p.versions, ver)
+		// Since 2026-12 the CVRF zero-pads some releases: FortiDDoS
+		// "05.01.00" for the 5.1.0 it listed before and the advisory's page
+		// scopes as "5.1 all versions". A baked version is matched by CPE
+		// name, so the release is also baked unpadded
+		// (productpkg.UnpaddedVersion) beside the spelling the advisory
+		// gives, and a release listed in both spellings is baked once each.
+		unpadded, err := productpkg.UnpaddedVersion(rt, ver)
+		if err != nil {
+			return criteriaTypes.Criteria{}, errors.Wrapf(err, "unpad concrete version %q of known affected %q", ver, pid)
+		}
+		for _, v := range []string{ver, unpadded} {
+			if !slices.Contains(p.versions, v) {
+				p.versions = append(p.versions, v)
+			}
 		}
 		products[pv.productName] = p
 	}

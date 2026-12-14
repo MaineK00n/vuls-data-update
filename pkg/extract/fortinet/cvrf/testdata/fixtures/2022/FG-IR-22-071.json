@@ -1,0 +1,198 @@
+{
+	"document_title": "Use of hardcoded key for the JWT token",
+	"document_type": "Fortinet PSIRT Advisories",
+	"documentpublisher": {
+		"type": "Vendor",
+		"contact_details": "\n            Fortinet PSIRT Contact:\n            Website: https://fortiguard.fortinet.com/faq/psirt-contact\n        "
+	},
+	"documenttracking": {
+		"identification": {
+			"id": "FG-IR-22-071"
+		},
+		"status": "Final",
+		"version": "1",
+		"revisionhistory": {
+			"revision": {
+				"number": "1",
+				"date": "2022-06-07T00:00:00",
+				"description": "Initial publication"
+			}
+		},
+		"initial_release_date": "2022-06-07T00:00:00",
+		"current_release_date": "2022-06-07T00:00:00"
+	},
+	"documentnotes": {
+		"note": [
+			{
+				"text": "\n            A use of hard-coded cryptographic key vulnerability [CWE-321] in FortiDDoS API may allow an attacker who managed to retrieve the key from one device to sign JWT tokens for any device.\n        ",
+				"title": "Summary",
+				"type": "Summary",
+				"ordinal": "1"
+			},
+			{
+				"text": "\n            None\n        ",
+				"title": "Description",
+				"type": "General",
+				"ordinal": "2"
+			},
+			{
+				"text": "\n            Improper access control\n        ",
+				"title": "Impact",
+				"type": "General",
+				"ordinal": "3"
+			},
+			{
+				"text": "\n            FortiDDoS 5.6 all versions are not affectedFortiDDoS 5.5 all versionsFortiDDoS version 5.4.0 through 5.4.2FortiDDoS version 5.3.0 through 5.3.1FortiDDoS 5.2 all versionsFortiDDoS 5.1 all versionsFortiDDoS 5.0 all versions are not affectedFortiDDoS 4.7 all versions are not affectedFortiDDoS 4.6 all versions are not affectedFortiDDoS 4.5 all versions are not affected\n        ",
+				"title": "Affected Products",
+				"type": "General",
+				"ordinal": "4"
+			},
+			{
+				"text": "\n            Please upgrade to upcoming FortoDDoS 5.6.0 or above.\n        ",
+				"title": "Solutions",
+				"type": "General",
+				"ordinal": "5"
+			}
+		]
+	},
+	"acknowledgments": {
+		"acknowledgment": [
+			{
+				"description": "Fortinet is pleased to thank Victor Pasman for bringing this issue to our attention under responsible disclosure."
+			}
+		]
+	},
+	"vulnerability": {
+		"ordinal": "1",
+		"title": "Use of hardcoded key for the JWT token",
+		"references": {
+			"type": "Self",
+			"reference": [
+				{
+					"url": "https://fortiguard.fortinet.com/psirt/FG-IR-22-071",
+					"description": "Use of hardcoded key for the JWT token"
+				}
+			]
+		},
+		"cve": [
+			"CVE-2022-29060"
+		],
+		"product_statuses": {
+			"status": {
+				"type": "Known Affected",
+				"product_id": [
+					"FortiDDoS-5.5.2",
+					"FortiDDoS-5.5.1",
+					"FortiDDoS-5.5.0",
+					"FortiDDoS-5.4.2",
+					"FortiDDoS-5.4.1",
+					"FortiDDoS-5.4.0",
+					"FortiDDoS-5.3.1",
+					"FortiDDoS-5.3.0",
+					"FortiDDoS-05.02.00",
+					"FortiDDoS-05.01.00"
+				]
+			}
+		},
+		"cvss_scoresets": {
+			"scoreset_v3": {
+				"base_score_v3": "8.1",
+				"vector_v3": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H/E:U/RL:U/RC:R"
+			}
+		}
+	},
+	"product_tree": {
+		"branch": {
+			"name": "Fortinet",
+			"type": "Vendor",
+			"branch": [
+				{
+					"name": "FortiDDoS",
+					"type": "Product Name",
+					"branch": [
+						{
+							"name": "5.5.2",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 5.5.2",
+								"product_id": "FortiDDoS-5.5.2"
+							}
+						},
+						{
+							"name": "5.5.1",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 5.5.1",
+								"product_id": "FortiDDoS-5.5.1"
+							}
+						},
+						{
+							"name": "5.5.0",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 5.5.0",
+								"product_id": "FortiDDoS-5.5.0"
+							}
+						},
+						{
+							"name": "5.4.2",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 5.4.2",
+								"product_id": "FortiDDoS-5.4.2"
+							}
+						},
+						{
+							"name": "5.4.1",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 5.4.1",
+								"product_id": "FortiDDoS-5.4.1"
+							}
+						},
+						{
+							"name": "5.4.0",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 5.4.0",
+								"product_id": "FortiDDoS-5.4.0"
+							}
+						},
+						{
+							"name": "5.3.1",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 5.3.1",
+								"product_id": "FortiDDoS-5.3.1"
+							}
+						},
+						{
+							"name": "5.3.0",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 5.3.0",
+								"product_id": "FortiDDoS-5.3.0"
+							}
+						},
+						{
+							"name": "05.02.00",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 05.02.00",
+								"product_id": "FortiDDoS-05.02.00"
+							}
+						},
+						{
+							"name": "05.01.00",
+							"type": "Product Version",
+							"full_product_name": {
+								"text": "FortiDDoS 05.01.00",
+								"product_id": "FortiDDoS-05.01.00"
+							}
+						}
+					]
+				}
+			]
+		}
+	}
+}
