@@ -17,6 +17,7 @@ import (
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/pkg/errors"
 	"oras.land/oras-go/v2"
+	"oras.land/oras-go/v2/content"
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/errcode"
@@ -297,7 +298,8 @@ func fullHash(name string) bool {
 	return (len(name) == 40 || len(name) == 64) && strings.Trim(name, "0123456789abcdefABCDEF") == ""
 }
 
-// pullLayer fetches the layer and extracts it into dir.
+// pullLayer fetches the layer, extracts it into dir and verifies it against
+// the size and the digest of desc.
 //
 // The layer is read straight into the extraction, so a connection that breaks
 // off in the middle of the blob, as the storage behind ghcr.io now and then
@@ -306,37 +308,79 @@ func fullHash(name string) bool {
 // already handed over, nor a connection that fails for anything but a dial
 // timeout. So a download that breaks off, of the body or of the request, is
 // retried here from an emptied dir. What fails otherwise is not retried, as
-// another download does not change it: an answer of the registry, such as a
-// blob that is not there, and an error of the extraction itself, such as a full
-// disk.
+// another download does not change it: an error that the registry answers
+// with, such as for a blob that is not there, and an error of the extraction
+// itself, such as a full disk. Nothing is retried once ctx is done.
+//
+// oras checks the Content-Length of the answer, and its Docker-Content-Digest
+// header if there is one, but not the blob itself. So the blob is hashed as
+// the extraction reads it, and what the extraction may leave unread after the
+// end of the tar archive, such as the padding of its last record or the rest of
+// the zstd stream, is read before the blob is verified. A blob that the
+// verification finds going on past the size, or not matching the digest, is
+// not retried either. A mismatch that oras finds in the headers is retried,
+// though, as its error cannot be told from that of a request that breaks off.
+//
+// Whatever fails, what was extracted is removed from dir, as it is not
+// verified: once the extraction has gone through, it would pass for the
+// dotgit.
 func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, wait time.Duration) error {
+	// The verification cannot hold the blob to desc otherwise: it fails every
+	// read for a digest that go-digest does not take, which would look like a
+	// download that broke off, and for a negative size, it reads none of the
+	// blob.
+	if err := desc.Digest.Validate(); err != nil {
+		return errors.Wrapf(err, "validate digest %q", desc.Digest)
+	}
+	if desc.Size < 0 {
+		return errors.Errorf("unexpected layer size. expected: %q, actual: %d", ">= 0", desc.Size)
+	}
+
 	for retry := 0; ; retry++ {
+		fetched := false
 		retryable, err := func() (bool, error) {
 			rc, err := repo.Fetch(ctx, desc)
 			if err != nil {
 				var errResp *errcode.ErrorResponse
-				return !errors.As(err, &errResp) && !errors.Is(err, errdef.ErrNotFound) && ctx.Err() == nil, errors.Wrap(err, "fetch content")
+				return !errors.As(err, &errResp) && !errors.Is(err, errdef.ErrNotFound), errors.Wrap(err, "fetch content")
 			}
 			defer rc.Close()
+			fetched = true
 
-			r := &recordingReader{r: rc}
+			vr := content.NewVerifyReader(rc, desc)
+			r := &recordingReader{r: vr}
 			if err := util.ExtractDotgitTarZst(r, dir); err != nil {
 				return r.err() != nil, errors.Wrapf(err, "extract to %s", dir)
+			}
+
+			// Every error of reading the rest is one of the download, as the
+			// extraction is over.
+			if _, err := io.Copy(io.Discard, r); err != nil {
+				return true, errors.Wrap(err, "read to the end")
+			}
+			// Verify reads once more, to make sure that the blob ends there,
+			// and that read may break off as well.
+			if err := vr.Verify(); err != nil {
+				return !errors.Is(err, content.ErrMismatchedDigest) && !errors.Is(err, content.ErrTrailingData), errors.Wrapf(err, "verify %s", desc.Digest)
 			}
 			return false, nil
 		}()
 		if err == nil {
 			return nil
 		}
-		if !retryable || retry >= layerRetryMax {
+
+		// A download that fails before the blob comes has extracted nothing.
+		if fetched {
+			if err2 := os.RemoveAll(dir); err2 != nil {
+				return stderrors.Join(err, errors.Wrapf(err2, "remove %s", dir))
+			}
+		}
+
+		if !retryable || retry >= layerRetryMax || ctx.Err() != nil {
 			return err
 		}
 
 		slog.Warn("Retry pulling the dotgit layer whose download broke off", slog.String("repository", repo.Reference.String()), slog.String("digest", desc.Digest.String()), slog.Int("retry", retry+1), slog.Duration("wait", wait), slog.String("err", err.Error()))
-
-		if err := os.RemoveAll(dir); err != nil {
-			return errors.Wrapf(err, "remove %s", dir)
-		}
 
 		select {
 		case <-ctx.Done():

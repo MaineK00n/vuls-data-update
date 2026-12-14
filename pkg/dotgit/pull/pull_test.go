@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bufio"
 	"context"
+	"encoding/binary"
 	"encoding/json/v2"
 	"fmt"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -25,6 +27,7 @@ import (
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/pkg/errors"
 	"oras.land/oras-go/v2"
+	"oras.land/oras-go/v2/content"
 	"oras.land/oras-go/v2/registry/remote"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/compress"
@@ -982,9 +985,74 @@ func push(ctx context.Context, repo *remote.Repository, path string, tags ...str
 	return nil
 }
 
-// TestPull_retry breaks the download of the layer off after half of the blob,
-// as the storage behind ghcr.io now and then does, and checks that Pull starts
-// the download over.
+// TestPull_invalidLayer checks that Pull fails on a layer that the
+// verification cannot hold the blob to, before it downloads anything.
+func TestPull_invalidLayer(t *testing.T) {
+	tests := []struct {
+		name  string
+		layer ocispec.Descriptor
+	}{
+		{
+			// The verification reads none of the blob, so an empty one would
+			// pass for a layer with the digest of no bytes.
+			name: "negative size",
+			layer: ocispec.Descriptor{
+				MediaType: "application/vnd.vulsio.vuls-data-db.dotgit.layer.v1.tar+zstd",
+				Digest:    "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+				Size:      -1,
+			},
+		},
+		{
+			name: "digest of an algorithm go-digest does not know",
+			layer: ocispec.Descriptor{
+				MediaType: "application/vnd.vulsio.vuls-data-db.dotgit.layer.v1.tar+zstd",
+				Digest:    "sha999:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+				Size:      0,
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reg := registry.New()
+			downloads := 0
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/blobs/") {
+					downloads++
+				}
+				reg.ServeHTTP(w, r)
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = ts.Client().Transport
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			repo, err := remote.NewRepository("ghcr.io/vulsio/vuls-data-db:vuls-data-raw-test")
+			if err != nil {
+				t.Fatalf("new repository: %v", err)
+			}
+			desc, err := oras.PackManifest(t.Context(), repo, oras.PackManifestVersion1_1, "application/vnd.vulsio.vuls-data-db.dotgit+type", oras.PackManifestOptions{Layers: []ocispec.Descriptor{tt.layer}})
+			if err != nil {
+				t.Fatalf("pack manifest: %v", err)
+			}
+			if err := repo.Tag(t.Context(), desc, repo.Reference.Reference); err != nil {
+				t.Fatalf("tag %q: %v", repo.Reference.Reference, err)
+			}
+
+			if err := pull.Pull(repo.Reference.String(), pull.WithDir(t.TempDir()), pull.WithCheckout("")); err == nil {
+				t.Error("expected error has not occurred")
+			}
+			if downloads != 0 {
+				t.Errorf("Pull() downloaded the layer %d times, want 0", downloads)
+			}
+		})
+	}
+}
+
+// TestPull_retry breaks the download of the layer off, as the storage behind
+// ghcr.io now and then does, and checks that Pull starts the download over, and
+// that it does not for an answer that another download does not change.
 func TestPull_retry(t *testing.T) {
 	tests := []struct {
 		name string
@@ -994,15 +1062,31 @@ func TestPull_retry(t *testing.T) {
 		// beforeAnswer breaks the downloads off before the registry answers,
 		// which fails the request rather than the body.
 		beforeAnswer bool
+		// tail is how many bytes of a skippable frame of zstd, which the
+		// decoder passes over, follow the archive in the layer.
+		tail int
+		// short is how many bytes short of the end of the blob a download that
+		// breaks off stops, half of the blob for 0.
+		short int
 		// corrupt answers the whole layer, but with zeros for its bytes, which
 		// fails the extraction with no download breaking off.
-		corrupt       bool
+		corrupt bool
+		// extra answers the layer with that many zeros after it, and with no
+		// Content-Length, against which oras would check the answer.
+		extra int
+		// other answers, in place of the layer, a blob that is not the layer
+		// but differs from it only in the last byte of the skippable frame of
+		// tail, which the decoder passes over: the extraction goes through,
+		// and only the digest tells the blob from the layer.
+		other         bool
 		wantDownloads int
 		// archive is what the pulled tree has to equal, entry for entry and
 		// byte for byte: the layer that was pushed. Nothing is checked out,
 		// so that nothing but the extraction writes the tree.
 		archive  string
 		hasError bool
+		// wantErr is what errors.Is has to find in the error, if not nil.
+		wantErr error
 	}{
 		{
 			name:          "broken off once",
@@ -1031,10 +1115,46 @@ func TestPull_retry(t *testing.T) {
 			hasError:      true,
 		},
 		{
+			// The download breaks off in what follows the archive in the blob,
+			// which the extraction does not read, so only reading the blob to
+			// its end finds that it broke off.
+			name:          "broken off after the archive",
+			breaks:        1,
+			tail:          64,
+			short:         32,
+			wantDownloads: 2,
+			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
+		},
+		{
+			// Every download extracts the whole archive before it breaks off,
+			// so the last one leaves a tree that passes for the dotgit.
+			name:          "broken off after the archive every time",
+			breaks:        100,
+			tail:          64,
+			short:         32,
+			wantDownloads: 4,
+			hasError:      true,
+		},
+		{
 			name:          "corrupt, which a retry does not change",
 			corrupt:       true,
 			wantDownloads: 1,
 			hasError:      true,
+		},
+		{
+			name:          "going on past the layer, which a retry does not change",
+			extra:         64,
+			wantDownloads: 1,
+			hasError:      true,
+			wantErr:       content.ErrTrailingData,
+		},
+		{
+			name:          "not the layer, which a retry does not change",
+			tail:          64,
+			other:         true,
+			wantDownloads: 1,
+			hasError:      true,
+			wantErr:       content.ErrMismatchedDigest,
 		},
 	}
 	for _, tt := range tests {
@@ -1049,7 +1169,7 @@ func TestPull_retry(t *testing.T) {
 				}
 
 				downloads++
-				if !tt.corrupt && downloads > tt.breaks {
+				if !tt.corrupt && !tt.other && tt.extra == 0 && downloads > tt.breaks {
 					reg.ServeHTTP(w, r)
 					return
 				}
@@ -1061,7 +1181,22 @@ func TestPull_retry(t *testing.T) {
 				rec := httptest.NewRecorder()
 				reg.ServeHTTP(rec, r)
 				maps.Copy(w.Header(), rec.Header())
+				if tt.extra > 0 {
+					w.Header().Del("Content-Length")
+				}
 				w.WriteHeader(rec.Code)
+				if tt.extra > 0 {
+					// Flushed before the body, the answer goes out with no
+					// Content-Length. The client may hang up as soon as it
+					// reads past the layer.
+					if err := http.NewResponseController(w).Flush(); err != nil {
+						t.Errorf("flush: %v", err)
+					}
+					if _, err := w.Write(append(rec.Body.Bytes(), make([]byte, tt.extra)...)); err != nil {
+						t.Logf("write body: %v", err)
+					}
+					return
+				}
 				if tt.corrupt {
 					// The client may hang up partway, as soon as the
 					// decoder sees that the zeros are no archive.
@@ -1070,7 +1205,19 @@ func TestPull_retry(t *testing.T) {
 					}
 					return
 				}
-				if _, err := w.Write(rec.Body.Bytes()[:rec.Body.Len()/2]); err != nil {
+				if tt.other {
+					bs := rec.Body.Bytes()
+					bs[len(bs)-1] ^= 0xff
+					if _, err := w.Write(bs); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+					return
+				}
+				n := rec.Body.Len() / 2
+				if tt.short > 0 {
+					n = rec.Body.Len() - tt.short
+				}
+				if _, err := w.Write(rec.Body.Bytes()[:n]); err != nil {
 					t.Errorf("write body: %v", err)
 				}
 				if err := http.NewResponseController(w).Flush(); err != nil {
@@ -1103,6 +1250,26 @@ func TestPull_retry(t *testing.T) {
 			if err := setup(fmt.Sprintf("%s/%s", repo.Reference.Registry, repo.Reference.Repository)); err != nil {
 				t.Fatalf("setup: %v", err)
 			}
+			if tt.tail > 0 {
+				bs, err := os.ReadFile(filepath.Join("testdata", "fixtures", "vuls-data-raw-test.tar.zst"))
+				if err != nil {
+					t.Fatalf("read fixture: %v", err)
+				}
+				p := filepath.Join(t.TempDir(), "vuls-data-raw-test.tar.zst")
+				if err := os.WriteFile(p, append(bs, skippableFrame(tt.tail)...), 0644); err != nil {
+					t.Fatalf("write %s: %v", p, err)
+				}
+				if err := push(t.Context(), repo, p, repo.Reference.Reference); err != nil {
+					t.Fatalf("push %s: %v", p, err)
+				}
+
+				// With more than one P, the decoder reads ahead, and may read
+				// the frame, and come on the break in it, before the
+				// extraction is over. With one, it reads only what the
+				// extraction asks for, and leaves the frame to the read to the
+				// end of the blob, which these cases are there to check.
+				defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+			}
 			armed = true
 
 			dir := t.TempDir()
@@ -1116,7 +1283,13 @@ func TestPull_retry(t *testing.T) {
 			case err == nil && tt.hasError:
 				t.Error("expected error has not occurred")
 			case err != nil && tt.hasError:
-				// error was expected and occurred, test passed
+				if tt.wantErr != nil && !errors.Is(err, tt.wantErr) {
+					t.Errorf("errors.Is(Pull() error, %v). expected: true, actual: false, error: %v", tt.wantErr, err)
+				}
+				// Nothing is left that would pass for the dotgit.
+				if _, err := os.Stat(filepath.Join(dir, "ghcr.io", "vulsio", "vuls-data-db", "vuls-data-raw-test")); !errors.Is(err, os.ErrNotExist) {
+					t.Errorf("Pull() left what it extracted. expected: %v, actual: %v", os.ErrNotExist, err)
+				}
 				return
 			default:
 				got, err := treeEntries(filepath.Join(dir, "ghcr.io", "vulsio", "vuls-data-db"))
@@ -1133,6 +1306,15 @@ func TestPull_retry(t *testing.T) {
 			}
 		})
 	}
+}
+
+// skippableFrame returns a skippable frame of zstd, n bytes long, which a
+// decoder passes over.
+func skippableFrame(n int) []byte {
+	bs := make([]byte, n)
+	binary.LittleEndian.PutUint32(bs, 0x184D2A50)
+	binary.LittleEndian.PutUint32(bs[4:], uint32(n-8))
+	return bs
 }
 
 // entry is a directory, or a regular file and its content.
