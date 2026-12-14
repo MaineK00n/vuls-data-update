@@ -265,6 +265,12 @@ func TestBuilds(t *testing.T) {
 			},
 		},
 		{
+			name: "key with a space among the trailers",
+			args: args{
+				message: "update\n\nGitHub Actions: https://github.com/vulsio/vuls-data-db/actions/runs/1/job/2\nVuls-Data-Update: v0.0.0-20261126020019-9f06544f77cb\n",
+			},
+		},
+		{
 			name: "trailers in an earlier paragraph only",
 			args: args{
 				message: "update\n\nVuls-Data-Update: v0.0.0-20261126020019-9f06544f77cb\n\nGitHub Actions: https://github.com/vulsio/vuls-data-db/actions/runs/1/job/2\n",
@@ -289,9 +295,21 @@ func TestBuilds(t *testing.T) {
 			},
 		},
 		{
+			name: "empty key among the trailers",
+			args: args{
+				message: "update\n\n: v\nVuls-Data-Update: v0.0.0-20261126020019-9f06544f77cb\n",
+			},
+		},
+		{
 			name: "paragraph opening with a continuation",
 			args: args{
 				message: "update\n\n Vuls-Data-Update: v0.0.0-20261126020019-9f06544f77cb\n",
+			},
+		},
+		{
+			name: "continuation before the first trailer",
+			args: args{
+				message: "update\n\n continuation\nVuls-Data-Update: v0.0.0-20261126020019-9f06544f77cb\n",
 			},
 		},
 		{
