@@ -300,6 +300,11 @@ type Range struct {
 	LessEqual    string    `json:"le,omitempty"`
 	LessThan     string    `json:"lt,omitempty"`
 	// Published may be set only with Type RangeTypeUnconverted and no bounds.
+	// A criterion with such a Range carries no Fixed, CPEMatches or
+	// CPEMatchesPacked either, as versioncriterion's unconverted Affected
+	// carries no Range or Fixed: its CPE may name the vendor only, to which a
+	// fixed release or an enumeration cannot be scoped, so the fixed releases
+	// the vendor names go in Published.Fixed.
 	// Such a criterion records a product the vendor lists for the
 	// vulnerability that the extractor cannot turn into a criterion that
 	// compares correctly, e.g. a product with no CPE of its own (the CPE then

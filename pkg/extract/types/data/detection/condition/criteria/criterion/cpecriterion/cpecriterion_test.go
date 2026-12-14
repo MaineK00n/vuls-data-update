@@ -54,6 +54,8 @@ func TestCriterion_Accept(t *testing.T) {
 			want: ccTypes.MatchQualityNone,
 		},
 		{
+			// CPEMatches does not belong beside an unconverted Range (see
+			// Range.Published); if it is there anyway, it is not read.
 			name: "unconverted range -> None for a version=NA query, CPEMatches not read",
 			fields: fields{
 				Vulnerable: true,
@@ -63,6 +65,48 @@ func TestCriterion_Accept(t *testing.T) {
 			},
 			args: args{query: ccTypes.Query{CPE: "cpe:2.3:a:vendor:product:-:*:*:*:*:*:*:*"}},
 			want: ccTypes.MatchQualityNone,
+		},
+		{
+			name: "unconverted range -> None for a version=ANY query",
+			fields: fields{
+				Vulnerable: true,
+				CPE:        "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+				Range:      &ccRangeTypes.Range{Type: ccRangeTypes.RangeTypeUnconverted},
+			},
+			args: args{query: ccTypes.Query{CPE: "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*"}},
+			want: ccTypes.MatchQualityNone,
+		},
+		{
+			name: "unconverted range -> None, with no warning, for a pattern query",
+			fields: fields{
+				Vulnerable: true,
+				CPE:        "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+				Range:      &ccRangeTypes.Range{Type: ccRangeTypes.RangeTypeUnconverted},
+			},
+			args: args{query: ccTypes.Query{CPE: "cpe:2.3:a:vendor:product:6.*:*:*:*:*:*:*:*"}},
+			want: ccTypes.MatchQualityNone,
+		},
+		{
+			name: "unconverted range, malformed query -> error",
+			fields: fields{
+				Vulnerable: true,
+				CPE:        "cpe:2.3:a:vendor:product:*:*:*:*:*:*:*:*",
+				Range:      &ccRangeTypes.Range{Type: ccRangeTypes.RangeTypeUnconverted},
+			},
+			args:    args{query: ccTypes.Query{CPE: "not a cpe"}},
+			want:    ccTypes.MatchQualityUnknown,
+			wantErr: true,
+		},
+		{
+			name: "unconverted range, criterion CPE that does not bind -> error",
+			fields: fields{
+				Vulnerable: true,
+				CPE:        "cpe:2.3:*:vendor:*:*:*:*:*:*:*:*:*",
+				Range:      &ccRangeTypes.Range{Type: ccRangeTypes.RangeTypeUnconverted},
+			},
+			args:    args{query: ccTypes.Query{CPE: "cpe:2.3:a:vendor:product:1.0:*:*:*:*:*:*:*"}},
+			want:    ccTypes.MatchQualityUnknown,
+			wantErr: true,
 		},
 		{
 			name: "accept with target_sw in pattern, wildcard in query -> Exact",
