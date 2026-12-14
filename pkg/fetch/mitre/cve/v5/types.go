@@ -11,11 +11,15 @@ import (
 
 // CVE is a CVE record as the CVE List holds it. It and the types below hold
 // the CVE Record Format's types, which the fetchers of CVE records share, and
-// replace the members that lead to what CNAs write against the format. The
-// embedded CVE's own Containers is shadowed by the one below and stays empty.
+// replace the members that lead to what CNAs write against the format. It is
+// written out rather than embedding the format's CVE, whose own containers
+// would be shadowed by the ones below, stay empty, and still take up room in
+// each of the records Fetch holds before it writes them.
 type CVE struct {
-	cveTypes.CVE
-	Containers Containers `json:"containers"`
+	DataType    string      `json:"dataType"`
+	DataVersion string      `json:"dataVersion"`
+	CVEMetadata CVEMetadata `json:"cveMetadata"`
+	Containers  Containers  `json:"containers"`
 }
 
 type Containers struct {

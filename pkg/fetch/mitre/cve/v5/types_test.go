@@ -4,6 +4,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -110,25 +111,49 @@ func TestCVE(t *testing.T) {
 	}
 }
 
-// TestCNA shows that CNA, written out rather than embedded, has the fields of
-// the format's container in its order, so that it reads what that one reads
-// and writes it in the same order. Only the types of affected and
-// cpeApplicability differ, to hold what CNAs write in them.
-func TestCNA(t *testing.T) {
-	fields := func(typ reflect.Type) []string {
+// TestFields shows that CVE and CNA, written out rather than embedded, have
+// the fields of the format's record and container in their order, so that they
+// read what those read and write it in the same order. Only the types of the
+// members that lead to what CNAs write differ: containers in the record, and
+// affected and cpeApplicability in the container.
+func TestFields(t *testing.T) {
+	fields := func(typ reflect.Type, replaced []string) []string {
 		fs := make([]string, 0, typ.NumField())
 		for i := range typ.NumField() {
 			f := typ.Field(i)
 			ft := f.Type.String()
-			switch f.Name {
-			case "Affected", "CPEApplicability":
+			if slices.Contains(replaced, f.Name) {
 				ft = "replaced"
 			}
 			fs = append(fs, fmt.Sprintf("%s %s `%s`", f.Name, ft, f.Tag))
 		}
 		return fs
 	}
-	if diff := cmp.Diff(fields(reflect.TypeFor[cveTypes.CNA]()), fields(reflect.TypeFor[v5.CNA]())); diff != "" {
-		t.Errorf("(-expected +got):\n%s", diff)
+
+	tests := []struct {
+		name     string
+		format   reflect.Type
+		fetcher  reflect.Type
+		replaced []string
+	}{
+		{
+			name:     "CVE",
+			format:   reflect.TypeFor[cveTypes.CVE](),
+			fetcher:  reflect.TypeFor[v5.CVE](),
+			replaced: []string{"Containers"},
+		},
+		{
+			name:     "CNA",
+			format:   reflect.TypeFor[cveTypes.CNA](),
+			fetcher:  reflect.TypeFor[v5.CNA](),
+			replaced: []string{"Affected", "CPEApplicability"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if diff := cmp.Diff(fields(tt.format, tt.replaced), fields(tt.fetcher, tt.replaced)); diff != "" {
+				t.Errorf("(-expected +got):\n%s", diff)
+			}
+		})
 	}
 }
