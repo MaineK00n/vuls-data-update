@@ -24,23 +24,24 @@ func (o cvrfOverride) Validate() error {
 	return o.validate()
 }
 
-// FixedBuildKey returns the (cve, product, from) an overrideFixedBuild or
-// overrideNoFixedBuild reads, and false for the other kinds.
+// FixedBuildKey returns the (cve, product, from) a fixed build override reads,
+// and false for the other kinds.
 func (o cvrfOverride) FixedBuildKey() ([3]string, bool) {
-	if o.kind != overrideFixedBuild && o.kind != overrideNoFixedBuild {
+	if o.kind != overrideFixedBuild && o.kind != overrideNoFixedBuild && o.kind != overrideUnconvertedFixedBuild {
 		return [3]string{}, false
 	}
 	return [3]string{o.cve, o.product, o.from}, true
 }
 
 var (
-	OverrideExcludeVulnerability = overrideExcludeVulnerability
-	OverrideRenameProduct        = overrideRenameProduct
-	OverrideAddProduct           = overrideAddProduct
-	OverrideFixedBuild           = overrideFixedBuild
-	OverrideNoFixedBuild         = overrideNoFixedBuild
-	OverrideExcludeVendorFix     = overrideExcludeVendorFix
-	OverrideAddVendorFix         = overrideAddVendorFix
+	OverrideExcludeVulnerability  = overrideExcludeVulnerability
+	OverrideRenameProduct         = overrideRenameProduct
+	OverrideAddProduct            = overrideAddProduct
+	OverrideFixedBuild            = overrideFixedBuild
+	OverrideNoFixedBuild          = overrideNoFixedBuild
+	OverrideUnconvertedFixedBuild = overrideUnconvertedFixedBuild
+	OverrideExcludeVendorFix      = overrideExcludeVendorFix
+	OverrideAddVendorFix          = overrideAddVendorFix
 )
 
 // Override is a cvrfOverride that a test builds.
@@ -110,11 +111,12 @@ func ApplyOverrides(os []Override, v cvrf.Vulnerability, products map[string]str
 }
 
 // FixedBuildOverride returns the fixed build that an overrideFixedBuild (or ""
-// for an overrideNoFixedBuild) gives the FixedBuild from of product, the name
-// the criteria take (see vendorFixProductName), in cve.
+// for an overrideNoFixedBuild or overrideUnconvertedFixedBuild) gives the
+// FixedBuild from of product, the name the criteria take (see
+// vendorFixProductName), in cve.
 func FixedBuildOverride(cve, product, from string) (string, bool) {
 	for _, o := range cvrfOverrides {
-		if o.cve == cve && vendorFixProductName(o.product, o.from) == product && o.from == from && (o.kind == overrideFixedBuild || o.kind == overrideNoFixedBuild) {
+		if o.cve == cve && vendorFixProductName(o.product, o.from) == product && o.from == from && (o.kind == overrideFixedBuild || o.kind == overrideNoFixedBuild || o.kind == overrideUnconvertedFixedBuild) {
 			return o.fixedBuild, true
 		}
 	}
@@ -137,8 +139,10 @@ func BuildOverriddenFixedBuildCriterion(cve, product, rawFixedBuild string) (*cr
 func BuildUnconvertedCriterion(cve, product, rawFixedBuild, description, url string) (*criterionTypes.Criterion, error) {
 	fixedBuild := rawFixedBuild
 	if fb, ok := FixedBuildOverride(cve, product, cleanFixedBuild(rawFixedBuild)); ok {
-		if fb == "" {
-			return nil, nil
+		for _, o := range cvrfOverrides {
+			if o.cve == cve && vendorFixProductName(o.product, o.from) == product && o.from == cleanFixedBuild(rawFixedBuild) && o.kind == overrideNoFixedBuild {
+				return nil, nil
+			}
 		}
 		fixedBuild = fb
 	}

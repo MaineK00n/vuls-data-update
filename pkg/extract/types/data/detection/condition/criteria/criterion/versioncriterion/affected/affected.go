@@ -18,23 +18,45 @@ type Affected struct {
 	Fixed []string             `json:"fixed,omitempty"`
 	// Published is set, with Type RangeTypeUnconverted and no Range or Fixed,
 	// when the vendor lists the package for the vulnerability but the extractor
-	// could not convert its fix into a range: the vendor names the fix only as a
-	// link, a release tag, a version without a comparator, or not at all. It
-	// records what the vendor published, for a reader of the data; detection does
-	// not evaluate it (see Accept).
+	// cannot turn what it publishes into a criterion that compares correctly, or
+	// there is nothing on a host to compare:
+	//   - the fix gives no version to build a range from: a link, a release
+	//     tag, a version without a comparator, or none (microsoft-cvrf);
+	//   - the vendor states that no customer action is required, so a host has
+	//     no fix to lack; Description holds that note (microsoft-cvrf);
+	//   - the package is not identified as a host sees it: a module package
+	//     without its module:stream (rocky-errata), a source RPM listed without
+	//     a binary RPM of the same name and version (redhat-csaf, redhat-vex), a
+	//     source RPM whose binary RPMs may carry another epoch, or a module build
+	//     whose RPMs the vendor does not list (redhat-cve);
+	//   - the fix is for a repository the data does not name, so it cannot be
+	//     limited to the hosts it applies to (redhat-cve update streams, besides
+	//     the epoch case above).
+	// It records what the vendor published, for a reader of the data; detection
+	// does not evaluate it (see Accept).
 	Published *Published `json:"published,omitempty"`
 }
 
-// Published is the vendor's statement of the fix, as published. None of its
-// fields is a version that can be compared.
+// Published is the vendor's statement of the fix, or that none is needed, as
+// published, at most re-rendered (a note's title and text joined, an advisory
+// ID written as its errata page); it never holds a reason or other text of the
+// extractor's own. A field may hold a comparable version, e.g. an RPM EVR when
+// the package rather than the fix could not be converted, but detection never
+// compares it.
 type Published struct {
 	// Fixed is the fixed release as the vendor names it, e.g.
-	// "https://aka.ms/OfficeSecurityReleases", "11.0 RC1", "17.10.5.1".
+	// "https://aka.ms/OfficeSecurityReleases", "11.0 RC1", "17.10.5.1",
+	// "0:8.0.0-2.module+el8.8.0+16781+9f4724c2", or a module build,
+	// "redis:7-9050020250115104757.9".
 	Fixed string `json:"fixed,omitempty"`
-	// Description is the vendor's description of the fix, e.g. "Click to Run",
-	// "Release Notes".
+	// Description is the vendor's own text about the fix, or about there being
+	// none to apply, e.g. "Click to Run", "Release Notes", "Customer Action
+	// Required: No", or the product the fix is for ("Red Hat Enterprise Linux
+	// 9.4 Extended Update Support"). A reason the extractor could not convert
+	// the fix goes in the extractor's code comment, not here.
 	Description string `json:"description,omitempty"`
-	// URL is the vendor's link for the fix.
+	// URL is the link for the fix, as the vendor gives it or written from the
+	// vendor's identifier, e.g. an advisory page.
 	URL string `json:"url,omitempty"`
 }
 

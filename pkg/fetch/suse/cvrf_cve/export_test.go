@@ -17,3 +17,7 @@ type httpClientOption struct {
 func (c httpClientOption) apply(opts *options) {
 	opts.httpClient = c.client
 }
+
+// CheckRetry is checkRetry, for a test to call with what retryablehttp would
+// pass it.
+var CheckRetry = checkRetry

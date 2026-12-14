@@ -712,6 +712,9 @@ func itemReleases(li *goquery.Selection, pageURL *url.URL) ([]Release, error) {
 		if err != nil {
 			return nil, errors.Wrapf(err, "parse link %s", href)
 		}
+		// the article ID alone decides, whatever the host, so a link elsewhere
+		// ending in the list's ID fails too; that errs on the loud side, and
+		// no link on the real pages has that shape
 		if articleID(u) == articleID(pageURL) {
 			return nil, errors.Errorf("unexpected link to the list page itself. URL: %s", u)
 		}

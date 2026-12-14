@@ -92,7 +92,12 @@ func Fetch(opts ...Option) error {
 	}
 
 	slog.Info("Fetch openEuler Security Advisories (OSV)")
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient))
+	// repo.openeuler.org now and then cuts a response off partway through its
+	// body, with an HTTP/2 stream error, a GOAWAY or a connection reset. Every
+	// body here is the list or one of the documents, small enough to be read
+	// whole first, which has such a cut retried like a request that got no
+	// response.
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(options.httpClient)))
 	ids, err := options.fetchList(client)
 	if err != nil {
 		return errors.Wrap(err, "fetch list")

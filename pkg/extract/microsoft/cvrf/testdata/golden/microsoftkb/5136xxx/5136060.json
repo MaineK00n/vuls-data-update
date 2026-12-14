@@ -1,0 +1,18 @@
+{
+	"kb_id": "5136060",
+	"url": "https://support.microsoft.com/help/5136060",
+	"products": [
+		"Microsoft SQL Server 2019 for x64-based Systems (CU 32)"
+	],
+	"supersedes": [
+		{
+			"kb_id": "5132745"
+		}
+	],
+	"data_source": {
+		"id": "microsoft-cvrf",
+		"raws": [
+			"fixtures/2026-Dec/2026/CVE-2026-134095.json"
+		]
+	}
+}

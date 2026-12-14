@@ -1,7 +1,6 @@
 package csaf_test
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/redhat/csaf"
@@ -16,6 +15,7 @@ func TestExtract(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     args
+		golden   string
 		hasError bool
 	}{
 		{
@@ -24,6 +24,29 @@ func TestExtract(t *testing.T) {
 				csaf:           "./testdata/fixtures/csaf",
 				repository2cpe: "./testdata/fixtures/repository2cpe",
 			},
+			golden: "./testdata/golden",
+		},
+		{
+			// cpe:/a:redhat:enterprise_linux:9 is not in repository-to-cpe and
+			// the RPM releases carry no .el<N> tag (both edited from
+			// RHSA-2023:7207), so only the CPE-prefix switch can place the
+			// product: in RHEL 9.
+			name: "RHEL /a CPE resolved by its prefix",
+			args: args{
+				csaf:           "./testdata/fixtures/csaf_rhel_a_cpe",
+				repository2cpe: "./testdata/fixtures/repository2cpe",
+			},
+			golden: "./testdata/golden_rhel_a_cpe",
+		},
+		{
+			// A RHEL CPE (cpe:/{o,a}:redhat:enterprise_linux:...) that maps to
+			// no major fails the extraction instead of dropping the product.
+			name: "RHEL CPE without a known major errors",
+			args: args{
+				csaf:           "./testdata/fixtures/csaf_rhel_cpe_no_major_error",
+				repository2cpe: "./testdata/fixtures/repository2cpe",
+			},
+			hasError: true,
 		},
 	}
 	for _, tt := range tests {
@@ -45,7 +68,7 @@ func TestExtract(t *testing.T) {
 				// error was expected and occurred, test passed
 				return
 			default:
-				if err := utiltest.Diff(filepath.Join("testdata", "golden"), dir); err != nil {
+				if err := utiltest.Diff(tt.golden, dir); err != nil {
 					t.Error("unexpected error:", err)
 				}
 			}

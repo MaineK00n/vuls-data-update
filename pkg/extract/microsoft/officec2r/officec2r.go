@@ -120,6 +120,15 @@ var channels = map[string]line{
 	"Semi-Annual Enterprise Channel (Preview)": {family: familyM365},
 	"Semi-Annual Enterprise Channel (receives Monthly Enterprise Channel builds)": {family: familyM365},
 	"Microsoft 365 Apps on Windows 7":                                             {family: familyM365},
+	// Microsoft 365 Apps kept on one version for Windows Server, first listed
+	// 2026-12-08: "Windows Server 2019/2022" on 2608 (20326.x, the branch
+	// Monthly Enterprise Channel 2608 had up to 2026-11-10) and
+	// "Windows Server 2016" on 2602 (19725.x, Monthly Enterprise Channel 2602
+	// up to 2026-05-12). Like "Microsoft 365 Apps on Windows 7" (2002, 12527.x
+	// in every entry), each stays on the branch of its version, so it is not
+	// volume licensed: its build bounds that branch.
+	"Windows Server 2016":      {family: familyM365},
+	"Windows Server 2019/2022": {family: familyM365},
 
 	"Office 2016 Retail": {family: family2016},
 

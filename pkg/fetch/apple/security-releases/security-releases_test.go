@@ -22,18 +22,22 @@ func TestFetch(t *testing.T) {
 			name: "happy",
 		},
 		{
+			// a release page that responds 404 but is not a legacy HT or TA article
 			name:     "unexpected_notfound",
 			hasError: true,
 		},
 		{
+			// a release link to a host that is neither support.apple.com nor a retired one
 			name:     "unexpected_host",
 			hasError: true,
 		},
 		{
+			// an index page that lists no releases
 			name:     "unexpected_empty_list",
 			hasError: true,
 		},
 		{
+			// an advisory page that holds a table
 			name:     "unexpected_table",
 			hasError: true,
 		},
