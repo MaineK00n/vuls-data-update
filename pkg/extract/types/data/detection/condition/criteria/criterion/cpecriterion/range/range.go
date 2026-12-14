@@ -323,7 +323,22 @@ func Compare(x, y Range) int {
 		cmp.Compare(x.GreaterThan, y.GreaterThan),
 		cmp.Compare(x.LessEqual, y.LessEqual),
 		cmp.Compare(x.LessThan, y.LessThan),
-		affectedTypes.ComparePublished(x.Published, y.Published),
+		func() int {
+			switch {
+			case x.Published == nil && y.Published == nil:
+				return 0
+			case x.Published == nil && y.Published != nil:
+				return -1
+			case x.Published != nil && y.Published == nil:
+				return +1
+			default:
+				return cmp.Or(
+					cmp.Compare(x.Published.Fixed, y.Published.Fixed),
+					cmp.Compare(x.Published.Description, y.Published.Description),
+					cmp.Compare(x.Published.URL, y.Published.URL),
+				)
+			}
+		}(),
 	)
 }
 
