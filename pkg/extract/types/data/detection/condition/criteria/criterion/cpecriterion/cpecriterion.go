@@ -397,7 +397,7 @@ func stronger(a, b MatchQuality) MatchQuality {
 //     evaluate a set of names, and the warning records that the Range was
 //     skipped unless an entry made the result Exact anyway; an ANY query
 //     ignores narrowing; an NA query is VU by rule 2. The entries are tried
-//     in every case.
+//     in every case except an unconverted Range.
 func (c Criterion) Accept(query Query) (MatchQuality, []warningTypes.Warning, error) {
 	qWFN, err := unbindFS(query.CPE)
 	if err != nil {
@@ -412,7 +412,8 @@ func (c Criterion) Accept(query Query) (MatchQuality, []warningTypes.Warning, er
 	// An unconverted Range is a record of what the vendor published (see
 	// rangeTypes.Range.Published), not a detection rule: the criterion accepts
 	// no query. The query and the CPE are still checked to bind, as for any
-	// criterion, but neither the CPE nor CPEMatches is matched.
+	// criterion, but neither the CPE, CPEMatches nor CPEMatchesPacked is
+	// matched.
 	if c.Range != nil && c.Range.Type == rangeTypes.RangeTypeUnconverted {
 		return MatchQualityNone, nil, nil
 	}

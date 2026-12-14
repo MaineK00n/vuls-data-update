@@ -16,10 +16,10 @@ type Affected struct {
 	Type  rangeTypes.RangeType `json:"type,omitempty"`
 	Range []rangeTypes.Range   `json:"range,omitempty"`
 	Fixed []string             `json:"fixed,omitempty"`
-	// Published is set, with Type RangeTypeUnconverted and no Range or Fixed,
-	// when the vendor lists the package for the vulnerability but the extractor
-	// cannot turn what it publishes into a criterion that compares correctly, or
-	// there is nothing on a host to compare:
+	// Published is set only with Type RangeTypeUnconverted and no Range or
+	// Fixed, when the vendor lists the package for the vulnerability but the
+	// extractor cannot turn what it publishes into a criterion that compares
+	// correctly, or there is nothing on a host to compare:
 	//   - the fix gives no version to build a range from: a link, a release
 	//     tag, a version without a comparator, or none (microsoft-cvrf);
 	//   - the vendor states that no customer action is required, so a host has
