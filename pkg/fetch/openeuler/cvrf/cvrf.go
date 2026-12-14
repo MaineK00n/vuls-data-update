@@ -179,7 +179,7 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 	if err := client.PipelineGet(us, o.concurrency, o.wait, false, func(resp *http.Response) error {
 		defer resp.Body.Close()
 
-		u := originalURL(resp).String()
+		u := utilhttp.OriginalURL(resp).String()
 		if _, ok := missingFiles[u]; ok {
 			switch resp.StatusCode {
 			case http.StatusNotFound:
@@ -225,14 +225,4 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 	}
 
 	return nil
-}
-
-// originalURL returns the URL the request chain started from, walking back
-// through redirects.
-func originalURL(resp *http.Response) *url.URL {
-	req := resp.Request
-	for req.Response != nil && req.Response.Request != nil {
-		req = req.Response.Request
-	}
-	return req.URL
 }

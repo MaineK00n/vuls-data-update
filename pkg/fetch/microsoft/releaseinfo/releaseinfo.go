@@ -210,9 +210,9 @@ func (opts options) fetch() error {
 		// one it landed on: learn.microsoft.com appends a ?view= to some paths
 		// on redirect, and a page stored under a name that moves with it would
 		// double the tree the first time it does.
-		name, ok := names[originalURL(resp).String()]
+		name, ok := names[utilhttp.OriginalURL(resp).String()]
 		if !ok {
-			return errors.Errorf("unexpected url. expected: one of %q, actual: %q", us, originalURL(resp))
+			return errors.Errorf("unexpected url. expected: one of %q, actual: %q", us, utilhttp.OriginalURL(resp))
 		}
 
 		if err := writeOrigin(opts.dir, fmt.Sprintf("%s.html", name), bs); err != nil {
@@ -225,16 +225,6 @@ func (opts options) fetch() error {
 	}
 
 	return nil
-}
-
-// originalURL returns the URL the request chain started from, walking back
-// through redirects.
-func originalURL(resp *http.Response) *url.URL {
-	req := resp.Request
-	for req.Response != nil && req.Response.Request != nil {
-		req = req.Response.Request
-	}
-	return req.URL
 }
 
 // convert reads origin/ back and writes raw/, one file per stored page so that
