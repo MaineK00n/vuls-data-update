@@ -1,4 +1,9 @@
 {
 	"id": "debian-security-tracker-api",
-	"name": "Debian Security Tracker API"
+	"name": "Debian Security Tracker API",
+	"extracted": {
+		"builds": [
+			"vuls-data-update (devel)"
+		]
+	}
 }
