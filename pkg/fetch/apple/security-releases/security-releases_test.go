@@ -15,7 +15,9 @@ import (
 
 func TestFetch(t *testing.T) {
 	tests := []struct {
-		name     string
+		name string
+		// status serves the named page of the fixture whole, with a status
+		// code instead of 200.
 		status   map[string]int
 		hasError bool
 	}{
