@@ -1,6 +1,7 @@
 package vulns
 
 import (
+	"cmp"
 	"encoding/json/jsontext"
 
 	cveTypes "github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/cve"
@@ -51,9 +52,15 @@ type Record struct {
 // CVEMetadata is the format's cveMetadata, with the two members the kernel CNA
 // writes against the format in its CVE JSON 5.0 records.
 type CVEMetadata struct {
-	// Linux kernel CNA: cveId is spelled cveID in the CVE JSON 5.0 records of
-	// some CVEs rejected in 2024, so it is matched case-insensitively.
-	CVEID             string  `json:"cveId,case:ignore"`
+	// cveId is left out when empty, so that a record that spells it cveID is
+	// written with that member alone.
+	CVEID string `json:"cveId,omitempty"`
+
+	// Linux kernel CNA: cveId, spelled cveID in the CVE JSON 5.0 records of
+	// some CVEs rejected in 2024. ID gives the CVE ID whichever spelling a
+	// record has.
+	CveID string `json:"cveID,omitempty"`
+
 	AssignerOrgID     string  `json:"assignerOrgId"`
 	AssignerShortName *string `json:"assignerShortName,omitempty"`
 	RequesterUserID   *string `json:"requesterUserId,omitempty"`
@@ -67,6 +74,12 @@ type CVEMetadata struct {
 	DateUpdated   *string `json:"dateUpdated,omitempty"`
 	DateReserved  *string `json:"dateReserved,omitempty"`
 	DateRejected  *string `json:"dateRejected,omitempty"`
+}
+
+// ID returns the CVE ID of the record, from cveId or, in a record that spells
+// it so, from cveID.
+func (m CVEMetadata) ID() string {
+	return cmp.Or(m.CVEID, m.CveID)
 }
 
 // The rest are the CVE Record Format's types. In the kernel CNA's products,

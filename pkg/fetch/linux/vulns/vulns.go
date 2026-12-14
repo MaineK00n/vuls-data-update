@@ -136,8 +136,8 @@ func read(base string) (CVE, error) {
 		return CVE{}, errors.Wrap(err, "decode json")
 	}
 
-	if r.CVEMetadata.CVEID != filepath.Base(base) {
-		return CVE{}, errors.Errorf("unexpected CVE ID. expected: %q, actual: %q", filepath.Base(base), r.CVEMetadata.CVEID)
+	if r.CVEMetadata.ID() != filepath.Base(base) {
+		return CVE{}, errors.Errorf("unexpected CVE ID. expected: %q, actual: %q", filepath.Base(base), r.CVEMetadata.ID())
 	}
 
 	sha1, err := readCommits(fmt.Sprintf("%s.sha1", base))
@@ -156,7 +156,7 @@ func read(base string) (CVE, error) {
 	}
 
 	return CVE{
-		ID:         r.CVEMetadata.CVEID,
+		ID:         r.CVEMetadata.ID(),
 		Record:     r,
 		SHA1:       sha1,
 		Vulnerable: vulnerable,
