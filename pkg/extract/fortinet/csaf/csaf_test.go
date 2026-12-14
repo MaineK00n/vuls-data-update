@@ -588,6 +588,26 @@ func TestToCriterions(t *testing.T) {
 				},
 			}},
 		},
+		{
+			// The CVRF of FG-IR-26-267 and 268 lists "25.4.b_mature", the
+			// Mature-track release of the milestone: baked as the milestone,
+			// 25.4.b.
+			name: "non-numeric product Mature-track milestone respelled",
+			args: args{
+				productID: "FortiSASE 25.4.b_mature",
+				refMap: map[string]csaf.ProductRef{
+					"FortiSASE 25.4.b_mature": csaf.NewProductRef("FortiSASE", "25.4.b_mature"),
+				},
+			},
+			want: []criterionTypes.Criterion{{
+				Type: criterionTypes.CriterionTypeCPE,
+				CPE: &ccTypes.Criterion{
+					Vulnerable: true,
+					FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+					CPE:        ccTypes.CPE("cpe:2.3:a:fortinet:fortisase:25.4.b:*:*:*:*:*:*:*"),
+				},
+			}},
+		},
 		// FortiSASE-Sovereign versions with FortiSASE's milestone-letter scheme
 		// (FG-IR-26-227 lists 25.2, 25.3.a, 25.4.a and 26.2.c): its concrete
 		// releases parse as milestones and its trains range like FortiSASE's.
