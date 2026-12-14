@@ -56,6 +56,36 @@ func TestFetch(t *testing.T) {
 			name:     "unexpected_self_link",
 			hasError: true,
 		},
+		{
+			// an index page with a second release table that has no rows
+			name:     "unexpected_table_no_rows",
+			hasError: true,
+		},
+		{
+			// an index page with a second release table whose columns are not the known three
+			name:     "unexpected_table_headers",
+			hasError: true,
+		},
+		{
+			// a row of the index page's release table with a cell missing
+			name:     "unexpected_table_cells",
+			hasError: true,
+		},
+		{
+			// an archive link to a host that is neither support.apple.com nor a retired one
+			name:     "unexpected_archive_host",
+			hasError: true,
+		},
+		{
+			// an advisory page whose content is not under div#sections
+			name:     "unexpected_no_content_root",
+			hasError: true,
+		},
+		{
+			// an advisory page that holds a title and no sections
+			name:     "unexpected_no_sections",
+			hasError: true,
+		},
 	}
 
 	for _, tt := range tests {
