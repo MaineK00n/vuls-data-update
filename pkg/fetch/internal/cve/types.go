@@ -7,9 +7,9 @@
 // read whole. The CVSS members follow the schemas the format imports.
 //
 // The types hold the format alone. What a source writes against it is kept by
-// the fetcher of that source, in types of its own that embed these, in fields
-// commented with the source's name, so that the raw data still holds what
-// upstream wrote.
+// the fetcher of that source, in types of its own that embed these or are
+// written out with their fields, in fields commented with the source's name,
+// so that the raw data still holds what upstream wrote.
 package cve
 
 import (
