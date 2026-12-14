@@ -1,0 +1,57 @@
+{
+	"id": 90013,
+	"created_at": "2026-11-20T06:00:00.000000+00:00",
+	"updated_at": "2026-11-20T06:00:00.000000+00:00",
+	"published_at": "2026-11-20T06:00:00.000000+00:00",
+	"name": "RXSA-2026:90013",
+	"synopsis": "Important: kernel security update",
+	"description": "Synthetic advisory for the kernel own-minor golden case.\n\nSecurity Fix(es):\n\n* kernel: synthetic issue (CVE-2026-0001)\n* kernel: synthetic issue (CVE-2026-0004)",
+	"kind": "Security",
+	"severity": "Important",
+	"topic": "An update is available for kernel.\nThis update affects Rocky Linux 9.",
+	"red_hat_advisory_id": 90013,
+	"affected_products": [
+		{
+			"id": 1079,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 9 SIG Cloud x86_64",
+			"major_version": 9,
+			"arch": "x86_64"
+		}
+	],
+	"cves": [
+		{
+			"id": 1080,
+			"cve": "CVE-2026-0001",
+			"cvss3_scoring_vector": "UNKNOWN",
+			"cvss3_base_score": "UNKNOWN",
+			"cwe": "UNKNOWN"
+		},
+		{
+			"id": 1081,
+			"cve": "CVE-2026-0004",
+			"cvss3_scoring_vector": "UNKNOWN",
+			"cvss3_base_score": "UNKNOWN",
+			"cwe": "UNKNOWN"
+		}
+	],
+	"fixes": [],
+	"packages": [
+		{
+			"id": 1077,
+			"nevra": "kernel-0:5.14.0-741.22.1.el9_9.cloud.1.0.src.rpm",
+			"checksum": "eac3e8c73a7bac2f145edcd35d7ac7d1da0059f29dbff32e45e69910ff9ed4b5",
+			"checksum_type": "sha256",
+			"repo_name": "cloud-kernel",
+			"product_name": "Rocky Linux 9 SIG Cloud x86_64"
+		},
+		{
+			"id": 1078,
+			"nevra": "kernel-0:5.14.0-741.22.1.el9_9.cloud.1.0.x86_64.rpm",
+			"checksum": "3acff5e0a10b4cc19e036e18250b5e46d39248232d51102f5b6b0767951c8b1a",
+			"checksum_type": "sha256",
+			"repo_name": "cloud-kernel",
+			"product_name": "Rocky Linux 9 SIG Cloud x86_64"
+		}
+	]
+}

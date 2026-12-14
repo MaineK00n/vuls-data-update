@@ -1,0 +1,65 @@
+{
+	"id": 80010,
+	"created_at": "2026-07-10T06:00:00.000000+00:00",
+	"updated_at": "2026-07-10T06:00:00.000000+00:00",
+	"published_at": "2026-07-10T06:00:00.000000+00:00",
+	"name": "RLSA-2026:80010",
+	"synopsis": "Important: kernel-rt security update",
+	"description": "Synthetic advisory for the kernel own-minor golden case.\n\nSecurity Fix(es):\n\n* kernel-rt: synthetic issue (CVE-2026-0008)\n* kernel-rt: synthetic issue (CVE-2026-0009)",
+	"kind": "Security",
+	"severity": "Important",
+	"topic": "An update is available for kernel-rt.\nThis update affects Rocky Linux 8.",
+	"red_hat_advisory_id": 80010,
+	"affected_products": [
+		{
+			"id": 1090,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 8 x86_64",
+			"major_version": 8,
+			"arch": "x86_64"
+		}
+	],
+	"cves": [
+		{
+			"id": 1091,
+			"cve": "CVE-2026-0008",
+			"cvss3_scoring_vector": "UNKNOWN",
+			"cvss3_base_score": "UNKNOWN",
+			"cwe": "UNKNOWN"
+		},
+		{
+			"id": 1092,
+			"cve": "CVE-2026-0009",
+			"cvss3_scoring_vector": "UNKNOWN",
+			"cvss3_base_score": "UNKNOWN",
+			"cwe": "UNKNOWN"
+		}
+	],
+	"fixes": [],
+	"packages": [
+		{
+			"id": 1087,
+			"nevra": "kernel-rt-0:4.18.0-553.5.1.rt7.346.el8_10.src.rpm",
+			"checksum": "0232ce5ba33bc985d7c1976077c81335452f969f0d23cddaa76e2fdd3dfd1671",
+			"checksum_type": "sha256",
+			"repo_name": "RT",
+			"product_name": "Rocky Linux 8 x86_64"
+		},
+		{
+			"id": 1088,
+			"nevra": "kernel-rt-0:4.18.0-553.5.1.rt7.346.el8_10.x86_64.rpm",
+			"checksum": "40dba66ea0e8eb793747cd063f7c0359ce19c9f7da5e7ddee9a1e6072b2c0ad1",
+			"checksum_type": "sha256",
+			"repo_name": "RT",
+			"product_name": "Rocky Linux 8 x86_64"
+		},
+		{
+			"id": 1089,
+			"nevra": "kernel-rt-core-0:4.18.0-553.5.1.rt7.346.el8_10.x86_64.rpm",
+			"checksum": "ca9fecfcf9ada79763f8f49e9026e053c2477e6e2a81f6170c5a2833bf72c5ac",
+			"checksum_type": "sha256",
+			"repo_name": "RT",
+			"product_name": "Rocky Linux 8 x86_64"
+		}
+	]
+}

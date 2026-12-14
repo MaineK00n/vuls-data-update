@@ -1,0 +1,129 @@
+{
+	"id": 90020,
+	"created_at": "2026-10-12T04:27:33.000000+00:00",
+	"updated_at": "2026-10-12T04:27:33.000000+00:00",
+	"published_at": "2026-10-12T04:27:33.000000+00:00",
+	"name": "RLSA-2026:90020",
+	"synopsis": "Moderate: curl, nghttp2, expat and grub2 security update",
+	"description": "Synthetic advisory for the own-minor golden case of updates.\n\nSecurity Fix(es):\n\n* curl: synthetic issue (CVE-2026-0101)\n* curl: synthetic issue (CVE-2026-0102)",
+	"kind": "Security",
+	"severity": "Moderate",
+	"topic": "An update is available.\nThis update affects Rocky Linux 9.",
+	"red_hat_advisory_id": 90020,
+	"affected_products": [
+		{
+			"id": 2001,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 9 x86_64",
+			"major_version": 9,
+			"arch": "x86_64"
+		}
+	],
+	"cves": [
+		{
+			"id": 2002,
+			"cve": "CVE-2026-0101",
+			"cvss3_scoring_vector": "UNKNOWN",
+			"cvss3_base_score": "UNKNOWN",
+			"cwe": "UNKNOWN"
+		},
+		{
+			"id": 2003,
+			"cve": "CVE-2026-0102",
+			"cvss3_scoring_vector": "UNKNOWN",
+			"cvss3_base_score": "UNKNOWN",
+			"cwe": "UNKNOWN"
+		}
+	],
+	"fixes": [],
+	"packages": [
+		{
+			"id": 2004,
+			"nevra": "curl-0:7.76.1-40.el9_8.8.src.rpm",
+			"checksum": "60adfcb8812de1fc3de65545c0a7152478aa3c1eefcd1ff2b591d12899f807b9",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2005,
+			"nevra": "curl-0:7.76.1-40.el9_8.8.x86_64.rpm",
+			"checksum": "b0d174eef5759e654fc76bd732491d8317d81cda892d6a02929b3deae8cdba39",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2006,
+			"nevra": "libcurl-0:7.76.1-40.el9_8.8.x86_64.rpm",
+			"checksum": "44a0210b417e6aea89f975c518032945d5473fd134272ee78e47f1ccdc828c53",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2007,
+			"nevra": "nghttp2-0:1.43.0-5.el9_8.3.src.rpm",
+			"checksum": "5f7dd468aa7782fae6294066c4a24c607ede0b3f8aac001975630d3988b72728",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2008,
+			"nevra": "libnghttp2-0:1.43.0-5.el9_8.3.x86_64.rpm",
+			"checksum": "529bb9b969b3922d8c4bc7fe1a6a078f714345d491a4c88933a11247347eb722",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2009,
+			"nevra": "expat-0:2.5.0-5.el9_8.2.src.rpm",
+			"checksum": "0ceb8e80e641db381e0fd6e23822cb7a920c522c6a027eb499c181d7868dfea1",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2010,
+			"nevra": "expat-0:2.5.0-5.el9_8.2.x86_64.rpm",
+			"checksum": "622fa2ceb1c4cede4cabefec3bbe600f87090821a1b3bbdd884d2287eb47e362",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2011,
+			"nevra": "grub2-1:2.06-104.el9_8.1.rocky.0.1.src.rpm",
+			"checksum": "ef701f50fac9ccec07057e2ea3f89c8398b15bbc6ee74ea5c0687013263de826",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 2012,
+			"nevra": "grub2-tools-1:2.06-104.el9_8.1.rocky.0.1.x86_64.rpm",
+			"checksum": "700506bc9d08be16ceb4168e6f6794cc4c12af1468b83bda6018ff7ce56cdefa",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 3013,
+			"nevra": "sqlite-0:3.34.1-7.el9.src.rpm",
+			"checksum": "312a0c42910ef7da90a73afadb927e76149234265da89d2f22c1e3cf7b7e7da5",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 3014,
+			"nevra": "sqlite-libs-0:3.34.1-7.el9.x86_64.rpm",
+			"checksum": "17452094f18e2d9ede15620eef7de0ac712e0e562af17b726ee79853d53082bd",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		}
+	]
+}

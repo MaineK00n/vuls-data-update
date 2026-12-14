@@ -1,0 +1,80 @@
+{
+	"id": 90002,
+	"created_at": "2026-02-10T06:00:00.000000+00:00",
+	"updated_at": "2026-02-10T06:00:00.000000+00:00",
+	"published_at": "2026-02-10T06:00:00.000000+00:00",
+	"name": "RLSA-2026:90002",
+	"synopsis": "Important: kernel security update",
+	"description": "Synthetic advisory for the kernel own-minor golden case.\n\nSecurity Fix(es):\n\n* kernel: synthetic issue (CVE-2026-0010)\n* kernel: synthetic issue (CVE-2026-0011)",
+	"kind": "Security",
+	"severity": "Important",
+	"topic": "An update is available for kernel.\nThis update affects Rocky Linux 9.",
+	"red_hat_advisory_id": 90002,
+	"affected_products": [
+		{
+			"id": 1014,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 9 x86_64",
+			"major_version": 9,
+			"arch": "x86_64"
+		},
+		{
+			"id": 1015,
+			"variant": "Rocky Linux",
+			"name": "Rocky Linux 9 aarch64",
+			"major_version": 9,
+			"arch": "aarch64"
+		}
+	],
+	"cves": [
+		{
+			"id": 1016,
+			"cve": "CVE-2026-0010",
+			"cvss3_scoring_vector": "UNKNOWN",
+			"cvss3_base_score": "UNKNOWN",
+			"cwe": "UNKNOWN"
+		},
+		{
+			"id": 1017,
+			"cve": "CVE-2026-0011",
+			"cvss3_scoring_vector": "UNKNOWN",
+			"cvss3_base_score": "UNKNOWN",
+			"cwe": "UNKNOWN"
+		}
+	],
+	"fixes": [],
+	"packages": [
+		{
+			"id": 1008,
+			"nevra": "kernel-0:5.14.0-162.12.1.el9_1.src.rpm",
+			"checksum": "6ff2874f2447dfc406840b3062f2811d03c5f4fba3922d4f1498cd357ad65dc0",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 1009,
+			"nevra": "kernel-0:5.14.0-162.12.1.el9_1.src.rpm",
+			"checksum": "6ff2874f2447dfc406840b3062f2811d03c5f4fba3922d4f1498cd357ad65dc0",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 aarch64"
+		},
+		{
+			"id": 1011,
+			"nevra": "kernel-0:5.14.0-162.12.1.el9_1.x86_64.rpm",
+			"checksum": "6241f126a176ad66f13f05207adaa644e1cfc504bd77e7953ac1945c15384b2c",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 x86_64"
+		},
+		{
+			"id": 1013,
+			"nevra": "kernel-0:5.14.0-162.12.1.el9_1.aarch64.rpm",
+			"checksum": "cca553aee96434dc9e9177bf4bda32f777d9420b597458e7308318fda0c9e38e",
+			"checksum_type": "sha256",
+			"repo_name": "BaseOS",
+			"product_name": "Rocky Linux 9 aarch64"
+		}
+	]
+}
