@@ -86,6 +86,12 @@ func TestCVEMetadata(t *testing.T) {
 			wantID: "CVE-2024-26848",
 		},
 		{
+			name:   "both spellings, ID from cveId",
+			in:     `{"cveId":"CVE-2024-26848","cveID":"CVE-2024-26849","assignerOrgId":"416baaa9-dc9f-4396-8d5f-8c081fb06d67","state":"REJECTED"}`,
+			want:   `{"cveId":"CVE-2024-26848","cveID":"CVE-2024-26849","assignerOrgId":"416baaa9-dc9f-4396-8d5f-8c081fb06d67","state":"REJECTED"}`,
+			wantID: "CVE-2024-26848",
+		},
+		{
 			name:   "no serial",
 			in:     `{"cveId":"CVE-2023-52441","assignerOrgId":"416baaa9-dc9f-4396-8d5f-8c081fb06d67","state":"PUBLISHED"}`,
 			want:   `{"cveId":"CVE-2023-52441","assignerOrgId":"416baaa9-dc9f-4396-8d5f-8c081fb06d67","state":"PUBLISHED"}`,
