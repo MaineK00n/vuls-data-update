@@ -388,6 +388,7 @@ func extract(fetched tracker.Advisory, paths []string) (dataTypes.Data, error) {
 				"questing": "25.10",
 				"resolute": "26.04",
 				"stonking": "26.10",
+				"tenacious": "27.04",
 			}
 
 			for s := range strings.SplitSeq(release, "/") {
@@ -399,7 +400,7 @@ func extract(fetched tracker.Advisory, paths []string) (dataTypes.Data, error) {
 			return "", errors.Errorf("unexpected release name. expected: %q, actual: %q", slices.Collect(maps.Keys(rtov)), release)
 		}(rn)
 		if err != nil {
-			// A release missing from rtov (e.g. the next one after stonking)
+			// A release missing from rtov (e.g. the next one after tenacious)
 			// would otherwise lose every package of that release in silence.
 			return dataTypes.Data{}, errors.Wrap(err, "find version from release")
 		}
