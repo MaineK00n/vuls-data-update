@@ -71,8 +71,36 @@ func (c *CNA) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// Product is the format's product, written out rather than embedded: an
+// embedded Product would itself be the field named Product, and the product's
+// name would then be Product.Product. The fields that hold what CNAs write
+// come last, so the members are written in the format's order.
 type Product struct {
-	cveTypes.Product
+	Vendor          *string  `json:"vendor,omitempty"`
+	Product         *string  `json:"product,omitempty"`
+	CollectionURL   *string  `json:"collectionURL,omitempty"`
+	PackageName     *string  `json:"packageName,omitempty"`
+	Cpes            []string `json:"cpes,omitempty"`
+	Modules         []string `json:"modules,omitempty"`
+	ProgramFiles    []string `json:"programFiles,omitempty"`
+	ProgramRoutines []struct {
+		Name string `json:"name"`
+	} `json:"programRoutines,omitempty"`
+	Platforms     []string `json:"platforms,omitempty"`
+	Repo          *string  `json:"repo,omitempty"`
+	DefaultStatus *string  `json:"defaultStatus,omitempty"`
+	Versions      []struct {
+		Status          string  `json:"status"`
+		VersionType     *string `json:"versionType,omitempty"`
+		Version         string  `json:"version"`
+		LessThan        *string `json:"lessThan,omitempty"`
+		LessThanOrEqual *string `json:"lessThanOrEqual,omitempty"`
+		Changes         []struct {
+			At     string `json:"at"`
+			Status string `json:"status"`
+		} `json:"changes,omitempty"`
+	} `json:"versions,omitempty"`
+	PackageURL *string `json:"packageURL,omitempty"`
 
 	// Autodesk: cpes, named cpe.
 	CPE []string `json:"cpe,omitempty"`

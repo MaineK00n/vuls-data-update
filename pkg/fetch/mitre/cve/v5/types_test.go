@@ -111,18 +111,24 @@ func TestCVE(t *testing.T) {
 	}
 }
 
-// TestFields shows that CVE and CNA, written out rather than embedded, have
-// the fields of the format's record and container in their order, so that they
-// read what those read and write it in the same order. Only the types of the
-// members that lead to what CNAs write differ: containers in the record, and
-// affected and cpeApplicability in the container.
+// TestFields shows that CVE, CNA and Product, written out rather than
+// embedded, have the fields of the format's record, container and product in
+// their order, so that they read what those read and write it in the same
+// order. Only the types of the members that lead to what CNAs write differ:
+// containers in the record, and affected and cpeApplicability in the
+// container. The fields added to hold what CNAs write in a product come after
+// the format's.
 func TestFields(t *testing.T) {
-	fields := func(typ reflect.Type, replaced []string) []string {
+	fields := func(typ reflect.Type, replaced, added []string) []string {
 		fs := make([]string, 0, typ.NumField())
 		for i := range typ.NumField() {
 			f := typ.Field(i)
 			ft := f.Type.String()
-			if slices.Contains(replaced, f.Name) {
+			switch {
+			case slices.Contains(added, f.Name):
+				fs = append(fs, fmt.Sprintf("%s added", f.Name))
+				continue
+			case slices.Contains(replaced, f.Name):
 				ft = "replaced"
 			}
 			fs = append(fs, fmt.Sprintf("%s %s `%s`", f.Name, ft, f.Tag))
@@ -135,6 +141,7 @@ func TestFields(t *testing.T) {
 		format   reflect.Type
 		fetcher  reflect.Type
 		replaced []string
+		added    []string
 	}{
 		{
 			name:     "CVE",
@@ -148,10 +155,20 @@ func TestFields(t *testing.T) {
 			fetcher:  reflect.TypeFor[v5.CNA](),
 			replaced: []string{"Affected", "CPEApplicability"},
 		},
+		{
+			name:    "Product",
+			format:  reflect.TypeFor[cveTypes.Product](),
+			fetcher: reflect.TypeFor[v5.Product](),
+			added:   []string{"CPE", "XEdition", "XSWEdition"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if diff := cmp.Diff(fields(tt.format, tt.replaced), fields(tt.fetcher, tt.replaced)); diff != "" {
+			want := fields(tt.format, tt.replaced, nil)
+			for _, name := range tt.added {
+				want = append(want, fmt.Sprintf("%s added", name))
+			}
+			if diff := cmp.Diff(want, fields(tt.fetcher, tt.replaced, tt.added)); diff != "" {
 				t.Errorf("(-expected +got):\n%s", diff)
 			}
 		})
