@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/pkg/errors"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/retry"
 )
@@ -74,20 +75,66 @@ func NewHTTPClient(opts ...Option) *http.Client {
 	}
 
 	return &http.Client{
-		Transport: &retry.Transport{
-			Policy: func() retry.Policy {
-				return &loggingPolicy{
-					GenericPolicy: retry.GenericPolicy{
-						Retryable: retry.DefaultPredicate,
-						Backoff:   retry.ExponentialBackoff(options.retryWait, 2, 0.1),
-						MinWait:   options.retryWait,
-						MaxWait:   maxWait(options.retryWait, options.retry),
-						MaxRetry:  options.retry,
-					},
-				}
+		Transport: &transport{
+			retry: &retry.Transport{
+				Policy: func() retry.Policy {
+					return &loggingPolicy{
+						GenericPolicy: retry.GenericPolicy{
+							Retryable: retry.DefaultPredicate,
+							Backoff:   retry.ExponentialBackoff(options.retryWait, 2, 0.1),
+							MinWait:   options.retryWait,
+							MaxWait:   maxWait(options.retryWait, options.retry),
+							MaxRetry:  options.retry,
+						},
+					}
+				},
 			},
 		},
 	}
+}
+
+// transport is retry.Transport, but marks the error of a request that it
+// retried and gave up on, so that Retries can tell it, whatever wraps it on
+// the way to the caller, from an error that only looks the same.
+type transport struct {
+	retry *retry.Transport
+}
+
+func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := t.retry.RoundTrip(req)
+	if err != nil && rewindable(req) {
+		// The error that the predicate returns is err itself.
+		if retried, _ := retry.DefaultPredicate(nil, err); retried {
+			return nil, &retriedError{err: err}
+		}
+	}
+	return resp, err
+}
+
+// rewindable reports whether retry.Transport can send req again: it has no
+// body, or one it can get again. http.NoBody is no body to rewind.
+func rewindable(req *http.Request) bool {
+	return req.Body == nil || req.Body == http.NoBody || req.GetBody != nil
+}
+
+// retriedError is the error of a request that the client retried and gave up
+// on. It reads as the error it holds, and is a timeout if that one is, as
+// url.Error asks the error it wraps.
+type retriedError struct {
+	err error
+}
+
+func (e *retriedError) Error() string {
+	return e.err.Error()
+}
+
+func (e *retriedError) Unwrap() error {
+	return e.err
+}
+
+func (e *retriedError) Timeout() bool {
+	t, ok := e.err.(interface{ Timeout() bool })
+	return ok && t.Timeout()
 }
 
 // maxWait is the wait before the last of retry retries: wait, doubled for each
@@ -109,17 +156,18 @@ func maxWait(wait time.Duration, retry int) time.Duration {
 	return wait << shift
 }
 
-// Retries reports whether a request that failed with err, before any answer,
-// is one that the client of NewHTTPClient retries: a timeout, a connection
-// reset or an unexpected EOF. Its caller has then had the retries already, and
-// retrying it again would multiply them.
-func Retries(err error) bool {
-	if err == nil {
-		return false
-	}
-	// The error that the predicate returns is err itself.
-	retries, _ := retry.DefaultPredicate(nil, err)
-	return retries
+// Retried reports whether err is, or wraps, the error of a request that the
+// client of NewHTTPClient retried and gave up on: one that failed, before any
+// answer, with a timeout, a connection reset or an unexpected EOF. Its caller
+// has then had the retries already, and retrying it again would multiply them.
+//
+// It goes by a mark that the client leaves on such an error, not by the kind
+// of the error: oras wraps the error of a request for a token, which hides a
+// timeout from the predicate of oras, and an unexpected EOF may as well come
+// from decoding an answer, which the client does not retry.
+func Retried(err error) bool {
+	var e *retriedError
+	return errors.As(err, &e)
 }
 
 // NewClient returns auth.DefaultClient, with its header and its token cache,
@@ -143,8 +191,8 @@ func (p *loggingPolicy) Retry(attempt int, resp *http.Response, err error) (time
 	// cannot send again a body it cannot rewind, such as the layer that push
 	// and cp stream, and returns the answer as it is. Saying no retry here
 	// changes nothing but the log, which would otherwise tell of a retry that
-	// is not made. http.NoBody is no body to rewind.
-	if resp != nil && resp.Request != nil && resp.Request.Body != nil && resp.Request.Body != http.NoBody && resp.Request.GetBody == nil {
+	// is not made.
+	if resp != nil && resp.Request != nil && !rewindable(resp.Request) {
 		return -1, nil
 	}
 

@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"strings"
 	"syscall"
@@ -19,12 +18,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-containerregistry/pkg/registry"
+	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/pkg/errors"
 	"oras.land/oras-go/v2"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
-	"oras.land/oras-go/v2/registry/remote/retry"
 
 	utilORAS "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 )
@@ -143,14 +142,10 @@ func TestNewHTTPClient(t *testing.T) {
 // take the jitter of a tenth and within 5 and 40 seconds, and no retry after
 // the fourth. A 404 is not retried at all.
 func TestNewHTTPClient_defaultPolicy(t *testing.T) {
-	tr, ok := utilORAS.NewHTTPClient().Transport.(*retry.Transport)
-	if !ok {
-		t.Fatalf("unexpected transport type. expected: %T, actual: %T", &retry.Transport{}, utilORAS.NewHTTPClient().Transport)
+	p, err := utilORAS.Policy(utilORAS.NewHTTPClient())
+	if err != nil {
+		t.Fatalf("policy: %v", err)
 	}
-	if tr.Policy == nil {
-		t.Fatal("the transport has no policy of its own")
-	}
-	p := tr.Policy()
 
 	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
 	var total time.Duration
@@ -188,11 +183,10 @@ func TestNewHTTPClient_manyRetries(t *testing.T) {
 	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
 	for _, retries := range []int{31, 32, 33, 55, 56, 64, 1000} {
 		t.Run(fmt.Sprintf("%d retries", retries), func(t *testing.T) {
-			tr, ok := utilORAS.NewHTTPClient(utilORAS.WithRetry(retries)).Transport.(*retry.Transport)
-			if !ok {
-				t.Fatalf("unexpected transport type. expected: %T, actual: %T", &retry.Transport{}, utilORAS.NewHTTPClient().Transport)
+			p, err := utilORAS.Policy(utilORAS.NewHTTPClient(utilORAS.WithRetry(retries)))
+			if err != nil {
+				t.Fatalf("policy: %v", err)
 			}
-			p := tr.Policy()
 
 			for _, attempt := range []int{0, 10} {
 				wait, err := p.Retry(attempt, unavailable, nil)
@@ -223,11 +217,10 @@ func TestNewHTTPClient_noWait(t *testing.T) {
 	tooMany := &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": []string{"30"}}, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
 	for _, retries := range []int{4, 63, 64, 1000} {
 		t.Run(fmt.Sprintf("%d retries", retries), func(t *testing.T) {
-			tr, ok := utilORAS.NewHTTPClient(utilORAS.WithRetryWait(0), utilORAS.WithRetry(retries)).Transport.(*retry.Transport)
-			if !ok {
-				t.Fatalf("unexpected transport type. expected: %T, actual: %T", &retry.Transport{}, utilORAS.NewHTTPClient().Transport)
+			p, err := utilORAS.Policy(utilORAS.NewHTTPClient(utilORAS.WithRetryWait(0), utilORAS.WithRetry(retries)))
+			if err != nil {
+				t.Fatalf("policy: %v", err)
 			}
-			p := tr.Policy()
 
 			for _, resp := range []*http.Response{unavailable, tooMany} {
 				if wait, err := p.Retry(0, resp, nil); err != nil || wait != 0 {
@@ -352,57 +345,188 @@ func TestNewHTTPClient_body(t *testing.T) {
 	}
 }
 
-// TestRetries checks which request failures Retries takes the client to have
-// retried already: those of the predicate of oras, through what wraps them.
-func TestRetries(t *testing.T) {
+// TestRetried fails every request with an error, as a transport that could not
+// send it or got no answer does, and checks how many times the client sends it
+// and whether Retried takes the error for one that the client retried and gave
+// up on, also through what oras wraps it in. The same error is not one when it
+// does not come from the client.
+func TestRetried(t *testing.T) {
 	tests := []struct {
 		name string
-		err  error
-		want bool
+		// err is what the transport under the client fails every request
+		// with.
+		err error
+		// body makes the body of the request, if not nil.
+		body         func() io.Reader
+		wantRequests int
+		want         bool
 	}{
 		{
-			name: "no error",
-			err:  nil,
-			want: false,
+			name:         "connection reset",
+			err:          &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)},
+			wantRequests: 3,
+			want:         true,
 		},
 		{
-			name: "connection reset",
-			err:  syscall.ECONNRESET,
-			want: true,
+			name:         "unexpected EOF",
+			err:          io.ErrUnexpectedEOF,
+			wantRequests: 3,
+			want:         true,
 		},
 		{
-			name: "connection reset, as the HTTP client returns it",
-			err:  &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)}},
-			want: true,
+			name:         "timeout",
+			err:          os.ErrDeadlineExceeded,
+			wantRequests: 3,
+			want:         true,
 		},
 		{
-			name: "unexpected EOF",
-			err:  &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: io.ErrUnexpectedEOF},
-			want: true,
+			name:         "EOF, which the client does not retry",
+			err:          io.EOF,
+			wantRequests: 1,
+			want:         false,
 		},
 		{
-			name: "timeout",
-			err:  &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: os.ErrDeadlineExceeded},
-			want: true,
-		},
-		{
-			name: "EOF",
-			err:  &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: io.EOF},
-			want: false,
-		},
-		{
-			name: "another error",
-			err:  errors.New("stream error: stream ID 1; INTERNAL_ERROR"),
-			want: false,
+			name:         "connection reset, with a body that cannot be rewound",
+			err:          &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)},
+			body:         func() io.Reader { return io.NopCloser(strings.NewReader("layer")) },
+			wantRequests: 1,
+			want:         false,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := utilORAS.Retries(tt.err); got != tt.want {
-				t.Errorf("Retries() = %t, want %t", got, tt.want)
+			requests := 0
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = roundTripperFunc(func(*http.Request) (*http.Response, error) {
+				requests++
+				return nil, tt.err
+			})
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			req, err := func() (*http.Request, error) {
+				if tt.body != nil {
+					return http.NewRequestWithContext(t.Context(), http.MethodPut, "https://ghcr.io/v2/vulsio/vuls-data-db/blobs/uploads/00", tt.body())
+				}
+				return http.NewRequestWithContext(t.Context(), http.MethodGet, "https://ghcr.io/v2/vulsio/vuls-data-db/blobs/sha256:00", nil)
+			}()
+			if err != nil {
+				t.Fatalf("new request: %v", err)
+			}
+			resp, err := utilORAS.NewHTTPClient(utilORAS.WithRetryWait(time.Millisecond), utilORAS.WithRetry(2)).Do(req)
+			if err == nil {
+				resp.Body.Close()
+				t.Fatal("expected error has not occurred")
+			}
+
+			if requests != tt.wantRequests {
+				t.Errorf("requests = %d, want %d", requests, tt.wantRequests)
+			}
+			if got := utilORAS.Retried(err); got != tt.want {
+				t.Errorf("Retried() = %t, want %t. err: %v", got, tt.want, err)
+			}
+			// As oras wraps the error of a request for a token.
+			if got := utilORAS.Retried(fmt.Errorf("GET %q: %w", "https://ghcr.io/token", err)); got != tt.want {
+				t.Errorf("Retried() of the error wrapped = %t, want %t", got, tt.want)
+			}
+			if utilORAS.Retried(tt.err) {
+				t.Errorf("Retried() takes %v, which the client did not return, for retried", tt.err)
 			}
 		})
 	}
+
+	if utilORAS.Retried(nil) {
+		t.Error("Retried() takes no error for retried")
+	}
+}
+
+// TestRetried_token fetches a blob through NewClient from a registry that asks
+// for a token, as pull fetches the layer, and fails the request for the token.
+// oras wraps that error, which hides a timeout from the predicate of oras, and
+// an answer of the token service that is cut off fails with an unexpected EOF
+// that the client has not retried: Retried has to tell both rightly.
+func TestRetried_token(t *testing.T) {
+	tests := []struct {
+		name string
+		// timeout fails the request for a token with a timeout, before any
+		// answer. Otherwise the token service answers, but cuts its answer
+		// off.
+		timeout    bool
+		wantTokens int
+		want       bool
+	}{
+		{
+			name:       "the request for a token times out",
+			timeout:    true,
+			wantTokens: 3,
+			want:       true,
+		},
+		{
+			name:       "the answer of the token service is cut off",
+			wantTokens: 1,
+			want:       false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tokens := 0
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/token" {
+					w.Header().Set("WWW-Authenticate", `Bearer realm="https://ghcr.io/token",service="ghcr.io",scope="repository:vulsio/vuls-data-db:pull"`)
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
+
+				tokens++
+				w.Header().Set("Content-Type", "application/json")
+				if _, err := fmt.Fprint(w, `{"token":"cut o`); err != nil {
+					t.Errorf("write body: %v", err)
+				}
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+				if tt.timeout && r.URL.Path == "/token" {
+					tokens++
+					return nil, os.ErrDeadlineExceeded
+				}
+				return ts.Client().Transport.RoundTrip(r)
+			})
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			repo, err := remote.NewRepository("ghcr.io/vulsio/vuls-data-db:test")
+			if err != nil {
+				t.Fatalf("new repository: %v", err)
+			}
+			repo.Client = utilORAS.NewClient(utilORAS.WithRetryWait(time.Millisecond), utilORAS.WithRetry(2))
+
+			rc, err := repo.Fetch(t.Context(), ocispec.Descriptor{MediaType: "application/octet-stream", Digest: digest.FromString("layer"), Size: 5})
+			if err == nil {
+				rc.Close()
+				t.Fatal("expected error has not occurred")
+			}
+
+			if tokens != tt.wantTokens {
+				t.Errorf("requests for a token = %d, want %d", tokens, tt.wantTokens)
+			}
+			if !tt.timeout && !errors.Is(err, io.ErrUnexpectedEOF) {
+				t.Errorf("error = %v, want an unexpected EOF", err)
+			}
+			if got := utilORAS.Retried(err); got != tt.want {
+				t.Errorf("Retried() = %t, want %t. err: %v", got, tt.want, err)
+			}
+		})
+	}
+}
+
+// roundTripperFunc is a function as an http.RoundTripper.
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
 }
 
 // TestNewClient checks that the client is auth.DefaultClient but for its HTTP
