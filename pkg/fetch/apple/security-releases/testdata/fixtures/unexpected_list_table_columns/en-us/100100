@@ -38,7 +38,7 @@
                 </table>
             </div>
         </div>
-        <!-- a table with a fourth column after the known three. Were the count of columns not checked, its row would be read as a release with nothing to fetch, its fourth cell left unread, and were the table skipped instead, the table above would still give the index a release -->
+        <!-- a table with a fourth column after the known three, and no row under its header row. Were the count of columns not checked, or the fourth column ignored, the table would add no release, and were it skipped, the table above would still give the index one, so nothing else would fail the fetch -->
         <div class="alignment">
             <div class="table-wrapper gb-table">
                 <table class="gb-table">
@@ -56,20 +56,6 @@
                             <th class="gb-table-header-cell" colspan="1" rowspan="1">
                                 <p class="gb-paragraph">CVE&nbsp;entries</p>
                             </th>
-                        </tr>
-                        <tr>
-                            <td class="gb-table-cell" colspan="1" rowspan="1">
-                                <p class="gb-paragraph">visionOS 26.7</p>
-                            </td>
-                            <td class="gb-table-cell" colspan="1" rowspan="1">
-                                <p class="gb-paragraph">Apple Vision Pro</p>
-                            </td>
-                            <td class="gb-table-cell" colspan="1" rowspan="1">
-                                <p class="gb-paragraph">01 Sep 2026</p>
-                            </td>
-                            <td class="gb-table-cell" colspan="1" rowspan="1">
-                                <p class="gb-paragraph">3</p>
-                            </td>
                         </tr>
                     </tbody>
                 </table>

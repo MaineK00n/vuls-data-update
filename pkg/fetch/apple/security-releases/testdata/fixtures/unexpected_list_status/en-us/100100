@@ -38,7 +38,7 @@
                 </table>
             </div>
         </div>
-        <!-- an archive page with no fixture, so that it responds 404. The index passes its check that the navigation lists an archive page, and the fetch of the archive page as a list page fails. Were the 404 skipped instead, the index would still give a release, so nothing else would fail the fetch -->
+        <!-- an archive page that responds 404 with a page that is otherwise valid. Were the status not checked, it would be read as the archive page it holds, and were the 404 skipped, the index would still give a release, so nothing else would fail the fetch -->
         <div class="alignment">
             <p class="gb-paragraph">For information about older updates, see <a href="/en-us/104188" class="gb-anchor">Apple security updates (2010)</a>.</p>
         </div>

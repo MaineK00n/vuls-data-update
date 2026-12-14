@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head><title>About the security content of Mac OS X v10.6.5 and Security Update 2010-007 - Apple Support</title></head>
+<body>
+<div class="main section viewport-content" role="main" id="content">
+    <!-- a complete advisory, which responds 403. Were the status not checked, it would be read as the advisory it holds, and were the page skipped, or its status taken for a 404, which its legacy ID form allows, nothing else would fail the fetch -->
+    <div id="sections">
+        <div class="alignment">
+            <h1 class="gb-header">About the security content of Mac OS X v10.6.5 and Security Update 2010-007</h1>
+        </div>
+        <div class="alignment">
+            <h2 class="gb-header">Mac OS X v10.6.5 and Security Update 2010-007</h2>
+        </div>
+        <div class="alignment">
+            <h3 class="gb-header">AFP Server</h3>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Available for: Mac OS X v10.5.8, Mac OS X v10.6 - v10.6.4</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Impact: A remote attacker may be able to access an AFP share without knowing the password</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Description: The issue was addressed with improved password validation.</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">CVE-2010-99999: an anonymous researcher</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>
