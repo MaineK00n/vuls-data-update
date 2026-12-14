@@ -7,9 +7,13 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -272,6 +276,132 @@ func TestNewHTTPClient_log(t *testing.T) {
 	}
 	if strings.Contains(log, "secret") {
 		t.Errorf("log %q contains the query", log)
+	}
+}
+
+// TestNewHTTPClient_body sends a body to a registry that answers 503, as push
+// and cp send the layer, and checks that one the client cannot rewind is sent
+// once and not logged as retried, while one it can rewind is retried and
+// logged.
+func TestNewHTTPClient_body(t *testing.T) {
+	tests := []struct {
+		name string
+		// body makes the body of the request. http.NewRequest gives a
+		// GetBody, with which the client rewinds the body, to a
+		// *strings.Reader, but not to one that is wrapped.
+		body         func() io.Reader
+		wantRequests int
+		wantLogged   bool
+	}{
+		{
+			name:         "a body that cannot be rewound",
+			body:         func() io.Reader { return io.NopCloser(strings.NewReader("layer")) },
+			wantRequests: 1,
+		},
+		{
+			name:         "a body that can be rewound",
+			body:         func() io.Reader { return strings.NewReader("layer") },
+			wantRequests: 3,
+			wantLogged:   true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			requests := 0
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests++
+				if _, err := io.Copy(io.Discard, r.Body); err != nil {
+					t.Errorf("read body: %v", err)
+				}
+				w.WriteHeader(http.StatusServiceUnavailable)
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = ts.Client().Transport
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			var buf bytes.Buffer
+			originalLogger := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+			t.Cleanup(func() {
+				slog.SetDefault(originalLogger)
+			})
+
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, "https://ghcr.io/v2/vulsio/vuls-data-db/blobs/uploads/00", tt.body())
+			if err != nil {
+				t.Fatalf("new request: %v", err)
+			}
+			resp, err := utilORAS.NewHTTPClient(utilORAS.WithRetryWait(time.Millisecond), utilORAS.WithRetry(2)).Do(req)
+			if err != nil {
+				t.Fatalf("put: %v", err)
+			}
+			defer resp.Body.Close()
+
+			if requests != tt.wantRequests {
+				t.Errorf("requests = %d, want %d", requests, tt.wantRequests)
+			}
+			if resp.StatusCode != http.StatusServiceUnavailable {
+				t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusServiceUnavailable)
+			}
+			if logged := strings.Contains(buf.String(), "Retry a request to the registry"); logged != tt.wantLogged {
+				t.Errorf("a retry logged = %t, want %t. log: %q", logged, tt.wantLogged, buf.String())
+			}
+		})
+	}
+}
+
+// TestRetries checks which request failures Retries takes the client to have
+// retried already: those of the predicate of oras, through what wraps them.
+func TestRetries(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{
+			name: "no error",
+			err:  nil,
+			want: false,
+		},
+		{
+			name: "connection reset",
+			err:  syscall.ECONNRESET,
+			want: true,
+		},
+		{
+			name: "connection reset, as the HTTP client returns it",
+			err:  &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)}},
+			want: true,
+		},
+		{
+			name: "unexpected EOF",
+			err:  &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: io.ErrUnexpectedEOF},
+			want: true,
+		},
+		{
+			name: "timeout",
+			err:  &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: os.ErrDeadlineExceeded},
+			want: true,
+		},
+		{
+			name: "EOF",
+			err:  &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: io.EOF},
+			want: false,
+		},
+		{
+			name: "another error",
+			err:  errors.New("stream error: stream ID 1; INTERNAL_ERROR"),
+			want: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := utilORAS.Retries(tt.err); got != tt.want {
+				t.Errorf("Retries() = %t, want %t", got, tt.want)
+			}
+		})
 	}
 }
 

@@ -109,6 +109,19 @@ func maxWait(wait time.Duration, retry int) time.Duration {
 	return wait << shift
 }
 
+// Retries reports whether a request that failed with err, before any answer,
+// is one that the client of NewHTTPClient retries: a timeout, a connection
+// reset or an unexpected EOF. Its caller has then had the retries already, and
+// retrying it again would multiply them.
+func Retries(err error) bool {
+	if err == nil {
+		return false
+	}
+	// The error that the predicate returns is err itself.
+	retries, _ := retry.DefaultPredicate(nil, err)
+	return retries
+}
+
 // NewClient returns auth.DefaultClient, with its header and its token cache,
 // but on NewHTTPClient. It is for a repository read without a credential.
 func NewClient(opts ...Option) *auth.Client {
@@ -126,6 +139,15 @@ type loggingPolicy struct {
 }
 
 func (p *loggingPolicy) Retry(attempt int, resp *http.Response, err error) (time.Duration, error) {
+	// retry.Transport asks the policy first, and only then finds that it
+	// cannot send again a body it cannot rewind, such as the layer that push
+	// and cp stream, and returns the answer as it is. Saying no retry here
+	// changes nothing but the log, which would otherwise tell of a retry that
+	// is not made. http.NoBody is no body to rewind.
+	if resp != nil && resp.Request != nil && resp.Request.Body != nil && resp.Request.Body != http.NoBody && resp.Request.GetBody == nil {
+		return -1, nil
+	}
+
 	wait, perr := p.GenericPolicy.Retry(attempt, resp, err)
 	if perr != nil || wait < 0 {
 		return wait, perr

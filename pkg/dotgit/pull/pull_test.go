@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -1002,6 +1003,10 @@ func TestPull_retryLayer(t *testing.T) {
 		// unavailable answers the downloads with a 503 instead of breaking
 		// them off.
 		unavailable bool
+		// requestErr fails the downloads with this error instead, before they
+		// reach the registry, as the transport fails a request it could not
+		// send or got no answer to.
+		requestErr error
 		// corrupt answers the whole layer, but with zeros for its bytes, which
 		// fails the extraction with no download breaking off.
 		corrupt bool
@@ -1093,6 +1098,42 @@ func TestPull_retryLayer(t *testing.T) {
 			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
 		},
 		{
+			name:          "connection reset once",
+			fails:         1,
+			requestErr:    syscall.ECONNRESET,
+			wantDownloads: 2,
+			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
+		},
+		{
+			name:          "connection reset every time",
+			fails:         100,
+			requestErr:    syscall.ECONNRESET,
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "connection reset every time, 2 retries",
+			fails:         100,
+			requestErr:    syscall.ECONNRESET,
+			opts:          []pull.Option{pull.WithRetry(2)},
+			wantDownloads: 3,
+			hasError:      true,
+		},
+		{
+			name:          "unexpected EOF every time",
+			fails:         100,
+			requestErr:    io.ErrUnexpectedEOF,
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "timeout every time",
+			fails:         100,
+			requestErr:    os.ErrDeadlineExceeded,
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
 			name:          "corrupt, which a retry does not change",
 			corrupt:       true,
 			wantDownloads: 1,
@@ -1161,7 +1202,13 @@ func TestPull_retryLayer(t *testing.T) {
 			tr.DisableKeepAlives = true
 
 			originalTransport := http.DefaultTransport
-			http.DefaultTransport = tr
+			http.DefaultTransport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+				if tt.requestErr != nil && armed && r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/blobs/") && downloads < tt.fails {
+					downloads++
+					return nil, tt.requestErr
+				}
+				return tr.RoundTrip(r)
+			})
 			t.Cleanup(func() {
 				http.DefaultTransport = originalTransport
 			})
@@ -1209,6 +1256,13 @@ func TestPull_retryLayer(t *testing.T) {
 			}
 		})
 	}
+}
+
+// roundTripperFunc is a function as an http.RoundTripper.
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
 }
 
 // entry is a directory, or a regular file and its content.

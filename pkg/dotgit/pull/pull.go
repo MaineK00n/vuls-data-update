@@ -330,18 +330,20 @@ func fullHash(name string) bool {
 // fails with a timeout, a connection reset or an unexpected EOF, but not one
 // that fails otherwise, such as with an HTTP/2 stream error or an EOF, nor a
 // body it has already handed over. So a download that breaks off, of the body
-// or of the request, is retried here from an emptied dir. What fails otherwise
-// is not retried, as another download does not change it: an answer of the
-// registry, such as a blob that is not there, which the HTTP client has
-// already retried if a retry may change it, and an error of the extraction
-// itself, such as a full disk.
+// or of a request that the client does not retry, is retried here from an
+// emptied dir. What the client has already retried is not retried again, as
+// that would multiply the retries: a request that failed the way the client
+// retries (utilORAS.Retries), and an answer of the registry that a retry may
+// change. Neither is what another download does not change: an answer such as
+// a blob that is not there, and an error of the extraction itself, such as a
+// full disk.
 func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, retryMax int, wait time.Duration) error {
 	for retry := 0; ; retry++ {
 		retryable, err := func() (bool, error) {
 			rc, err := repo.Fetch(ctx, desc)
 			if err != nil {
 				var errResp *errcode.ErrorResponse
-				return !errors.As(err, &errResp) && !errors.Is(err, errdef.ErrNotFound) && ctx.Err() == nil, errors.Wrap(err, "fetch content")
+				return !errors.As(err, &errResp) && !errors.Is(err, errdef.ErrNotFound) && !utilORAS.Retries(err) && ctx.Err() == nil, errors.Wrap(err, "fetch content")
 			}
 			defer rc.Close()
 
