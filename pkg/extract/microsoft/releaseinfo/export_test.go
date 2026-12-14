@@ -13,21 +13,22 @@ var (
 
 // Update is an update that a test builds.
 type Update struct {
-	KBID     string
-	URL      string
-	Page     string
-	Release  string
-	Major    int
-	Revision int
-	Date     time.Time
-	Letter   string
-	Hotpatch bool
-	Baseline bool
-	Raw      string
+	KBID        string
+	URL         string
+	Page        string
+	Release     string
+	Major       int
+	Revision    int
+	Date        time.Time
+	Letter      string
+	Hotpatch    bool
+	Baseline    bool
+	UnknownType bool
+	Raw         string
 }
 
 func (u Update) update() update {
-	return update{kbID: u.KBID, url: u.URL, page: u.Page, release: u.Release, major: u.Major, revision: u.Revision, date: u.Date, letter: u.Letter, hotpatch: u.Hotpatch, baseline: u.Baseline, raw: u.Raw}
+	return update{kbID: u.KBID, url: u.URL, page: u.Page, release: u.Release, major: u.Major, revision: u.Revision, date: u.Date, letter: u.Letter, hotpatch: u.Hotpatch, baseline: u.Baseline, unknownType: u.UnknownType, raw: u.Raw}
 }
 
 // Chain is chain of us.
