@@ -156,11 +156,9 @@ type HotpatchFix struct {
 	FixedBuild string
 }
 
-// HotpatchEntry is the Vendor Fixes that the entry CVE, released in Month
-// ("2006-01"), lists for Product.
+// HotpatchEntry is the Vendor Fixes that the entry CVE lists for Product.
 type HotpatchEntry struct {
 	CVE     string
-	Month   string
 	Product string
 	Fixes   []HotpatchFix
 }
@@ -184,7 +182,7 @@ func CheckHotpatchBaselines(entries []HotpatchEntry, reviewed map[[2]string]stru
 			}
 			fixes = append(fixes, vf)
 		}
-		if err := l.add(e.CVE, e.Month, segmentTypes.DetectionTag(e.Product), fixes); err != nil {
+		if err := l.add(e.CVE, segmentTypes.DetectionTag(e.Product), fixes); err != nil {
 			return nil, errors.Wrapf(err, "add %s (%s)", e.CVE, e.Product)
 		}
 	}
