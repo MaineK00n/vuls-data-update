@@ -91,6 +91,12 @@ func NewHTTPClient(opts ...Option) *http.Client {
 // connection reset and an unexpected EOF: not an EOF, which a server that
 // closes the connection before it answers leaves, nor an HTTP/2 stream error.
 // What the caller canceled is not retried either way (see loggingPolicy).
+//
+// The cost is that a failure a retry does not fix, such as a refused
+// connection, a name that does not resolve or a certificate that is not
+// trusted, takes all the retries, 75 seconds by default, before it is
+// returned. The commands that use the client run mostly in CI against
+// ghcr.io, where such a failure is rare and a transient one is not.
 func retryable(resp *http.Response, err error) (bool, error) {
 	if err != nil {
 		return true, nil
