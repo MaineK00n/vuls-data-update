@@ -99,9 +99,19 @@ type transport struct {
 }
 
 func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
+	// retry.Transport asks its policy first, and only then finds that it
+	// cannot send again a body it cannot get again, such as the layer that
+	// push and cp stream, and returns what it got. Such a request is sent
+	// straight, which is the same but for the log: the policy would log a
+	// retry that is not made, whether the request was answered or not.
+	if !rewindable(req) {
+		return http.DefaultTransport.RoundTrip(req)
+	}
+
 	// How many times the request is sent is counted, not worked out, as
-	// retry.Transport does not retry all that its policy asks it to: not a
-	// body it cannot get again, for one.
+	// retry.Transport still does not retry all that its policy asks it to: not
+	// a body that fails to be got again, which is the one case left in which
+	// a retry is logged and not made.
 	sent := 0
 	resp, err := (&retry.Transport{
 		Base: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
@@ -129,8 +139,7 @@ func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
 
 // rewindable reports whether retry.Transport sends req again: it has no body,
 // or one it can get again. It is the very check of retry.Transport, to which
-// http.NoBody is a body as any other, so that the log does not tell of a retry
-// that is not made.
+// http.NoBody is a body as any other.
 func rewindable(req *http.Request) bool {
 	return req.Body == nil || req.GetBody != nil
 }
@@ -206,16 +215,6 @@ type loggingPolicy struct {
 }
 
 func (p *loggingPolicy) Retry(attempt int, resp *http.Response, err error) (time.Duration, error) {
-	// retry.Transport asks the policy first, and only then finds that it
-	// cannot send again a body it cannot rewind, such as the layer that push
-	// and cp stream, and returns the answer as it is. Saying no retry here
-	// changes nothing but the log, which would otherwise tell of a retry that
-	// is not made. A body that fails to be got again is the one case left in
-	// which it does.
-	if resp != nil && resp.Request != nil && !rewindable(resp.Request) {
-		return -1, nil
-	}
-
 	wait, perr := p.GenericPolicy.Retry(attempt, resp, err)
 	if perr != nil || wait < 0 {
 		return wait, perr

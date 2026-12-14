@@ -357,10 +357,10 @@ func TestNewHTTPClient_body(t *testing.T) {
 }
 
 // TestRetried fails every request with an error, as a transport that could not
-// send it or got no answer does, and checks how many times the client sends it
-// and whether Retried takes the error for one that the client retried and gave
-// up on, also through what oras wraps it in. The same error is not one when it
-// does not come from the client.
+// send it or got no answer does, and checks how many times the client sends
+// it, whether it logs a retry, and whether Retried takes the error for one
+// that the client retried and gave up on, also through what oras wraps it in.
+// The same error is not one when it does not come from the client.
 func TestRetried(t *testing.T) {
 	tests := []struct {
 		name string
@@ -374,24 +374,31 @@ func TestRetried(t *testing.T) {
 		// opts are given after WithRetryWait and WithRetry(2).
 		opts         []utilORAS.Option
 		wantRequests int
-		want         bool
+		// wantLogged is whether a retry is logged: when one is made, but for
+		// a body that fails to be got again, which oras finds out only after
+		// it has asked the policy.
+		wantLogged bool
+		want       bool
 	}{
 		{
 			name:         "connection reset",
 			err:          &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)},
 			wantRequests: 3,
+			wantLogged:   true,
 			want:         true,
 		},
 		{
 			name:         "unexpected EOF",
 			err:          io.ErrUnexpectedEOF,
 			wantRequests: 3,
+			wantLogged:   true,
 			want:         true,
 		},
 		{
 			name:         "timeout",
 			err:          os.ErrDeadlineExceeded,
 			wantRequests: 3,
+			wantLogged:   true,
 			want:         true,
 		},
 		{
@@ -413,6 +420,7 @@ func TestRetried(t *testing.T) {
 			body:         func() io.Reader { return strings.NewReader("layer") },
 			getBodyErr:   true,
 			wantRequests: 1,
+			wantLogged:   true,
 			want:         false,
 		},
 		{
@@ -433,6 +441,13 @@ func TestRetried(t *testing.T) {
 			})
 			t.Cleanup(func() {
 				http.DefaultTransport = originalTransport
+			})
+
+			var buf bytes.Buffer
+			originalLogger := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+			t.Cleanup(func() {
+				slog.SetDefault(originalLogger)
 			})
 
 			req, err := func() (*http.Request, error) {
@@ -457,6 +472,9 @@ func TestRetried(t *testing.T) {
 
 			if requests != tt.wantRequests {
 				t.Errorf("requests = %d, want %d", requests, tt.wantRequests)
+			}
+			if logged := strings.Contains(buf.String(), "Retry a request to the registry"); logged != tt.wantLogged {
+				t.Errorf("a retry logged = %t, want %t. log: %q", logged, tt.wantLogged, buf.String())
 			}
 			if got := utilORAS.Retried(err); got != tt.want {
 				t.Errorf("Retried() = %t, want %t. err: %v", got, tt.want, err)
