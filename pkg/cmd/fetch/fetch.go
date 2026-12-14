@@ -247,7 +247,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdEPSS(),
 		newCmdErlangGHSA(), newCmdErlangOSV(),
 		newCmdExploitExploitDB(), newCmdExploitGitHub(), newCmdExploitInTheWild(), newCmdExploitExploitTrickest(),
-		newCmdFedoraAPI(), newCmdFedoraUpdateinfo(),
+		newCmdFedoraAPI(), newCmdFedoraKbuildPackage(), newCmdFedoraUpdateinfo(),
 		newCmdFortinetCSAF(), newCmdFortinetCVRF(),
 		newCmdFreeBSD(),
 		newCmdFreexianELTSTrackerAPI(),

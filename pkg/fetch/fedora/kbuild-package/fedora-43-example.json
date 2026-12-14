@@ -1,0 +1,55 @@
+{
+  "osVersion": 43,
+  "epoch": 0,
+  "version": "7.2.15",
+  "release": "100.fc43",
+  "architecture": "x86_64",
+  "source": {
+    "url": "https://kojipkgs.fedoraproject.org/packages/kernel/7.2.15/100.fc43/src/kernel-7.2.15-100.fc43.src.rpm",
+    "sha256": "3993bcf0e45344379e15f75cb4630f201b2a820183ceb8a8c527ab41f46cf111"
+  },
+  "sourcePreparation": {
+    "specSha256": "fc43d1f5649cd9c8e89721d6157a44952857624a8499a577c176dc6abc97603a",
+    "tarball": "linux-7.2.15.tar.xz",
+    "patches": [
+      "patch-7.2-redhat.patch"
+    ],
+    "copy": [
+      "Makefile.rhelver"
+    ]
+  },
+  "packages": {
+    "kernel": {
+      "url": "https://kojipkgs.fedoraproject.org/packages/kernel/7.2.15/100.fc43/x86_64/kernel-7.2.15-100.fc43.x86_64.rpm",
+      "sha256": "40b896216b4c74f131fc0c799de920cdbd36c156039ddb3f3e01cba92f0a8cba"
+    },
+    "kernel-core": {
+      "url": "https://kojipkgs.fedoraproject.org/packages/kernel/7.2.15/100.fc43/x86_64/kernel-core-7.2.15-100.fc43.x86_64.rpm",
+      "sha256": "e3e056639e7183484148aeb06323316c78d15b6c7d028451a9351b7a3d20318e"
+    },
+    "kernel-devel": {
+      "url": "https://kojipkgs.fedoraproject.org/packages/kernel/7.2.15/100.fc43/x86_64/kernel-devel-7.2.15-100.fc43.x86_64.rpm",
+      "sha256": "c5cbb3d879971470e94286ea8ead4b3a337666adcbf5181158040fadb15de1d8"
+    },
+    "kernel-modules": {
+      "url": "https://kojipkgs.fedoraproject.org/packages/kernel/7.2.15/100.fc43/x86_64/kernel-modules-7.2.15-100.fc43.x86_64.rpm",
+      "sha256": "14ee8805e45e6c6d5ad101293d5739cab6dff41c52292d340d2e671260da050f"
+    },
+    "kernel-modules-core": {
+      "url": "https://kojipkgs.fedoraproject.org/packages/kernel/7.2.15/100.fc43/x86_64/kernel-modules-core-7.2.15-100.fc43.x86_64.rpm",
+      "sha256": "e91173e29a723f2c5f60129ab3f2b90f9cd85ab219d2cf1047bc094116fa44fc"
+    },
+    "kernel-modules-extra": {
+      "url": "https://kojipkgs.fedoraproject.org/packages/kernel/7.2.15/100.fc43/x86_64/kernel-modules-extra-7.2.15-100.fc43.x86_64.rpm",
+      "sha256": "d0178e750c2ac879cd60afc9f818550a1e0355255356fdf034ce366cefabe215"
+    },
+    "kernel-modules-extra-matched": {
+      "url": "https://kojipkgs.fedoraproject.org/packages/kernel/7.2.15/100.fc43/x86_64/kernel-modules-extra-matched-7.2.15-100.fc43.x86_64.rpm",
+      "sha256": "fd0d2fde6dbddbc64df57f329d2cbdcb8a74b52d369db058dec7cb975f320a9c"
+    },
+    "kernel-modules-internal": {
+      "url": "https://kojipkgs.fedoraproject.org/packages/kernel/7.2.15/100.fc43/x86_64/kernel-modules-internal-7.2.15-100.fc43.x86_64.rpm",
+      "sha256": "c56a2a60877fb3135b338c208bb06ecaaf9e644220ec5255dc37f223f74df9a8"
+    }
+  }
+}

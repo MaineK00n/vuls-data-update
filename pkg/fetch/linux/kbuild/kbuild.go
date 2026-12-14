@@ -13,7 +13,6 @@ import (
 	"maps"
 	"net/http"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -411,7 +410,7 @@ func fetchSource(client *utilhttp.Client, r Release, dir string) error {
 		}
 		files = append(files, name)
 
-		if hdr.Typeflag != tar.TypeReg || !isKbuild(name) {
+		if hdr.Typeflag != tar.TypeReg || !util.IsLinuxKbuild(name) {
 			continue
 		}
 
@@ -485,25 +484,6 @@ func (t *tailReader) Read(p []byte) (int, error) {
 		t.zeros = n - (i + 1)
 	}
 	return n, err
-}
-
-// isKbuild reports whether the file at name, a path in the tree, is one Kbuild
-// or Kconfig reads: Makefile and Kbuild, Kconfig, and the files they include,
-// which are named after them (Makefile.lib, Kbuild.include, Kconfig.debug and
-// the like). The one exception is scripts/subarch.include, which the top
-// Makefile includes to map `uname -m` to the directory under arch/.
-func isKbuild(name string) bool {
-	if name == "scripts/subarch.include" {
-		return true
-	}
-
-	base := path.Base(name)
-	for _, p := range []string{"Makefile", "Kbuild", "Kconfig"} {
-		if strings.HasPrefix(base, p) {
-			return true
-		}
-	}
-	return false
 }
 
 // write stores what r holds at path as it is.
