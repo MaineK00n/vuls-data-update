@@ -97,9 +97,10 @@ func WithDir(dir string) Option {
 }
 
 type extractor struct {
-	inputDir  string
-	r         *utiljson.JSONReader
-	overrides *overrideUsage
+	inputDir   string
+	r          *utiljson.JSONReader
+	overrides  *overrideUsage
+	hotpatches *hotpatchListings
 }
 
 func Extract(args string, opts ...Option) error {
@@ -118,6 +119,7 @@ func Extract(args string, opts ...Option) error {
 	slog.Info("Extract Microsoft CVRF")
 	var missingFixedBuilds []string
 	usage := newOverrideUsage()
+	hotpatches := newHotpatchListings()
 	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -135,9 +137,10 @@ func Extract(args string, opts ...Option) error {
 		}
 
 		e := extractor{
-			inputDir:  args,
-			r:         utiljson.NewJSONReader(),
-			overrides: usage,
+			inputDir:   args,
+			r:          utiljson.NewJSONReader(),
+			overrides:  usage,
+			hotpatches: hotpatches,
 		}
 
 		var c cvrf.CVRF
@@ -241,6 +244,10 @@ func Extract(args string, opts ...Option) error {
 		return errors.Errorf("no usable FixedBuild for %q, please add an overrideFixedBuild to cvrfOverrides (or an overrideNoFixedBuild to intentionally skip a Vendor Fix, or to register a product listed without one as unfixed)", slices.Compact(missingFixedBuilds))
 	}
 
+	if across := checkHotpatchBaselines(*hotpatches, hotpatchBaselinesReviewed); len(across) > 0 {
+		return errors.Errorf("unexpected hotpatch listed across a baseline for %q. expected: the hotpatch of the cumulative update's month, actual: an earlier hotpatch, with a baseline (an update listed in a month without a hotpatch for the product) built between the two, please check the CVE FAQ and the KB articles and replace the hotpatch by an overrideExcludeVendorFix and an overrideAddVendorFix, or add the update to hotpatchBaselinesReviewed if it is not a baseline", across)
+	}
+
 	if unused := usage.unused(); len(unused) > 0 {
 		return errUnusedOverrides(unused)
 	}
@@ -273,6 +280,12 @@ func Extract(args string, opts ...Option) error {
 func (e extractor) extract(c cvrf.CVRF) ([]dataTypes.Data, []microsoftkbTypes.KB, []string, error) {
 	var missingFixedBuilds []string
 	docProducts := collectProducts(c.ProductTree)
+
+	// The month the entries were released in, for checkHotpatchBaselines.
+	var month string
+	if t := utiltime.Parse([]string{"2006-01-02T15:04:05Z", "2006-01-02T15:04:05"}, c.DocumentTracking.InitialReleaseDate); t != nil {
+		month = t.Format("2006-01")
+	}
 
 	var datas []dataTypes.Data
 	kbm := make(map[string]microsoftkbTypes.KB)
@@ -314,7 +327,7 @@ func (e extractor) extract(c cvrf.CVRF) ([]dataTypes.Data, []microsoftkbTypes.KB
 			return nil, nil, nil, errors.Errorf("unexpected ID prefix. expected: %q, actual: %q", []string{"CVE-", "ADV"}, v.CVE)
 		}
 
-		conditionsByEcosystem, missing, err := buildDetections(o)
+		conditionsByEcosystem, missing, err := buildDetections(o, month, e.hotpatches)
 		if err != nil {
 			return nil, nil, nil, errors.Wrapf(err, "build detections for %s", v.CVE)
 		}
@@ -729,7 +742,7 @@ func appendOrMergeSegment[T any](
 	return append(items, newItem)
 }
 
-func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, []string, error) {
+func buildDetections(o overriddenVulnerability, month string, hotpatches *hotpatchListings) (map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, []string, error) {
 	v, products := o.v, o.products
 	conditionsByEcosystem := make(map[ecosystemTypes.Ecosystem][]conditionTypes.Condition)
 	var missingFixedBuilds []string
@@ -915,6 +928,9 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 		}
 		if err := appendVendorFixConditions(conditionsByEcosystem, tag, fixesByTag[tag]); err != nil {
 			return nil, nil, errors.Wrapf(err, "append vendor fix conditions for %s (%s)", v.CVE, tag)
+		}
+		if err := hotpatches.add(v.CVE, month, tag, fixesByTag[tag]); err != nil {
+			return nil, nil, errors.Wrapf(err, "add the hotpatch listings of %s (%s)", v.CVE, tag)
 		}
 	}
 
@@ -1366,6 +1382,201 @@ func appendGatedCondition(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]c
 
 	conditionsByEcosystem[ecosystemTypes.EcosystemTypeMicrosoft] = conditions
 }
+
+// hotpatchListings gathers, over every entry, what checkHotpatchBaselines
+// reads, per product name after microsoftutil.NormalizeProductName.
+type hotpatchListings struct {
+	// pairs holds each hotpatch listed beside a fix other than a hotpatch.
+	pairs []hotpatchPair
+	// hotpatchMonths holds, per product, the months of the entries that list
+	// a hotpatch for it.
+	hotpatchMonths map[string]map[string]struct{}
+	// updates holds, per product, each KB listed as a fix other than a
+	// hotpatch at its fixed build by an entry of a month, keyed by
+	// [3]string{KB ID, fixed build, month}.
+	updates map[string]map[[3]string]cumulativeUpdate
+}
+
+func newHotpatchListings() *hotpatchListings {
+	return &hotpatchListings{
+		hotpatchMonths: make(map[string]map[string]struct{}),
+		updates:        make(map[string]map[[3]string]cumulativeUpdate),
+	}
+}
+
+// hotpatchPair is a hotpatch and a fix other than a hotpatch that one entry
+// lists for one product, named after microsoftutil.NormalizeProductName.
+type hotpatchPair struct {
+	cve           string
+	product       string
+	hotpatchKBIDs []string
+	hotpatchBuild windowsversion.Version
+	updateKBIDs   []string
+	updateBuild   windowsversion.Version
+}
+
+// cumulativeUpdate is a KB listed as a fix other than a hotpatch, at the
+// fixed build listed with it, by an entry released in month ("2006-01").
+type cumulativeUpdate struct {
+	kbID  string
+	build windowsversion.Version
+	month string
+}
+
+// add records the fixes of the detection tag tag of the entry cve, released
+// in month ("2006-01"): month as one with a hotpatch if the tag lists one, each
+// KB of a fix other than a hotpatch at its fixed build, and each hotpatch with
+// each other fix. A fix without a KB or a Windows fixed build gates nothing
+// and is left out; appendVendorFixConditions has already rejected one of a tag
+// offering a hotpatch. An entry without a release date (month "") records its
+// pairs only, as nothing tells which month its updates are of.
+func (l *hotpatchListings) add(cve, month string, tag segmentTypes.DetectionTag, fixes []vendorFix) error {
+	product := microsoftutil.NormalizeProductName(string(tag))
+
+	type listedFix struct {
+		hotpatch bool
+		kbIDs    []string
+		build    windowsversion.Version
+	}
+	lfs := make([]listedFix, 0, len(fixes))
+	for _, f := range fixes {
+		if len(f.kbs) == 0 || f.version == nil || f.version.Version == nil || f.version.Version.Affected == nil {
+			continue
+		}
+		a := f.version.Version.Affected
+		if a.Type != rangeTypes.RangeTypeMicrosoftWindows || len(a.Range) != 1 || a.Range[0].LessThan == "" {
+			continue
+		}
+		b, err := windowsversion.NewVersion(a.Range[0].LessThan)
+		if err != nil {
+			return errors.Wrapf(err, "parse fixed build %q", a.Range[0].LessThan)
+		}
+		kbIDs := make([]string, 0, len(f.kbs))
+		for _, kb := range f.kbs {
+			kbIDs = append(kbIDs, kb.KB.KBID)
+		}
+		lfs = append(lfs, listedFix{hotpatch: f.hotpatch, kbIDs: kbIDs, build: b})
+	}
+
+	if month != "" {
+		for _, f := range lfs {
+			if f.hotpatch {
+				if _, ok := l.hotpatchMonths[product]; !ok {
+					l.hotpatchMonths[product] = make(map[string]struct{})
+				}
+				l.hotpatchMonths[product][month] = struct{}{}
+				continue
+			}
+			if _, ok := l.updates[product]; !ok {
+				l.updates[product] = make(map[[3]string]cumulativeUpdate)
+			}
+			for _, kbID := range f.kbIDs {
+				l.updates[product][[3]string{kbID, f.build.String(), month}] = cumulativeUpdate{kbID: kbID, build: f.build, month: month}
+			}
+		}
+	}
+
+	for _, h := range lfs {
+		if !h.hotpatch {
+			continue
+		}
+		for _, u := range lfs {
+			if u.hotpatch {
+				continue
+			}
+			l.pairs = append(l.pairs, hotpatchPair{
+				cve:           cve,
+				product:       product,
+				hotpatchKBIDs: h.kbIDs,
+				hotpatchBuild: h.build,
+				updateKBIDs:   u.kbIDs,
+				updateBuild:   u.build,
+			})
+		}
+	}
+
+	return nil
+}
+
+// checkHotpatchBaselines returns, sorted, the entries of l that list a
+// hotpatch beside a cumulative update released after a baseline that followed
+// the hotpatch.
+//
+// A product offering a hotpatch gates the cumulative update's fixed build on
+// the hotpatch's KB (see appendVendorFixConditions), and a host counts a KB as
+// applied once it has applied one that supersedes it. A baseline includes all
+// the updates of the cumulative update of its month and supersedes the
+// hotpatches before it (microsoft-releaseinfo and microsoft-servicing record
+// that supersedence). The baseline after a hotpatch listed beside the
+// cumulative update of its own month is built above that update's fix. One
+// listed beside a cumulative update released after that baseline clears a
+// host on the baseline although it is below the fix: the two 2026-May Windows
+// Server 2022 entries corrected in cvrfOverrides listed the March 2026
+// hotpatch KB5078737 beside the May cumulative update KB5087545, across the
+// April 2026 baseline KB5082142.
+//
+// CVRF names no baseline. Microsoft releases no hotpatch in a baseline month,
+// so an update listed for a product by an entry of a month in which no entry
+// lists a hotpatch for the product is taken for one, unless reviewed holds it,
+// keyed by [2]string{product name after microsoftutil.NormalizeProductName,
+// KB ID}. An entry is reported when such an update is built above its hotpatch
+// and below its cumulative update. Neither the distance between the builds
+// nor the months of the two fixes decide: an entry may list a hotpatch beside
+// the cumulative update of a later month of the same quarter, or beside the
+// next baseline itself (CVE-2024-49120, the December 2024 hotpatch beside the
+// January 2025 baseline), and neither clears a host below the fix. Nor is an
+// update of a month with a hotpatch one, whatever its build: the four 2026-Dec
+// PowerShell entries list KB5141820 (10.0.26100.10229) beside the cumulative
+// update KB5135566 (10.0.26100.10248), above the December hotpatch KB5135659
+// (10.0.26100.10185).
+//
+// The months are those of the whole input, so an extraction of a subset of
+// the documents may take a month for one without a hotpatch because it lacks
+// the entries that list it.
+func checkHotpatchBaselines(l hotpatchListings, reviewed map[[2]string]struct{}) []string {
+	var across []string
+	for _, p := range l.pairs {
+		baselines := make(map[[2]string]cumulativeUpdate)
+		for _, u := range l.updates[p.product] {
+			if p.hotpatchBuild.Compare(u.build) >= 0 || u.build.Compare(p.updateBuild) >= 0 {
+				continue
+			}
+			if _, ok := l.hotpatchMonths[p.product][u.month]; ok {
+				continue
+			}
+			if _, ok := reviewed[[2]string{p.product, u.kbID}]; ok {
+				continue
+			}
+			if b, ok := baselines[[2]string{u.kbID, u.build.String()}]; !ok || u.month < b.month {
+				baselines[[2]string{u.kbID, u.build.String()}] = u
+			}
+		}
+		if len(baselines) == 0 {
+			continue
+		}
+
+		bs := make([]string, 0, len(baselines))
+		for _, b := range slices.SortedFunc(maps.Values(baselines), func(a, b cumulativeUpdate) int {
+			if c := a.build.Compare(b.build); c != 0 {
+				return c
+			}
+			return strings.Compare(a.kbID, b.kbID)
+		}) {
+			bs = append(bs, fmt.Sprintf("KB%s (%s, listed in %s)", b.kbID, b.build, b.month))
+		}
+		across = append(across, fmt.Sprintf("%s (%s): hotpatch KB%s (%s) beside KB%s (%s), across %s", p.cve, p.product, strings.Join(p.hotpatchKBIDs, "/KB"), p.hotpatchBuild, strings.Join(p.updateKBIDs, "/KB"), p.updateBuild, strings.Join(bs, ", ")))
+	}
+	slices.Sort(across)
+	return slices.Compact(across)
+}
+
+// hotpatchBaselinesReviewed acknowledges updates, keyed by [2]string{product
+// name after microsoftutil.NormalizeProductName, KB ID}, that
+// checkHotpatchBaselines takes for a baseline, as an entry of a month without
+// a hotpatch for the product lists them, but were checked against the KB
+// articles and are not one (e.g. a later update that a revision of an older
+// entry added).
+var hotpatchBaselinesReviewed = map[[2]string]struct{}{}
 
 // cleanFixedBuild applies the generic cleanup to a raw CVRF FixedBuild value.
 // It is shared between buildFixedBuildCriterion and applyOverrides so that
