@@ -111,10 +111,12 @@ func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return resp, err
 }
 
-// rewindable reports whether retry.Transport can send req again: it has no
-// body, or one it can get again. http.NoBody is no body to rewind.
+// rewindable reports whether retry.Transport sends req again: it has no body,
+// or one it can get again. It is the very check of retry.Transport, to which
+// http.NoBody is a body as any other, so that neither the log nor Retried
+// tells of a retry that is not made.
 func rewindable(req *http.Request) bool {
-	return req.Body == nil || req.Body == http.NoBody || req.GetBody != nil
+	return req.Body == nil || req.GetBody != nil
 }
 
 // retriedError is the error of a request that the client retried and gave up

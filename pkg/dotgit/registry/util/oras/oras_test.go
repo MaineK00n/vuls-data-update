@@ -147,7 +147,7 @@ func TestNewHTTPClient_defaultPolicy(t *testing.T) {
 		t.Fatalf("policy: %v", err)
 	}
 
-	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
+	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: tokenRequest(t)}
 	var total time.Duration
 	for attempt := range 4 {
 		wait, err := p.Retry(attempt, unavailable, nil)
@@ -180,7 +180,7 @@ func TestNewHTTPClient_defaultPolicy(t *testing.T) {
 // 55, would retry nothing, and one that wrapped to zero, as from 56 on, would
 // not wait at all.
 func TestNewHTTPClient_manyRetries(t *testing.T) {
-	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
+	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: tokenRequest(t)}
 	for _, retries := range []int{31, 32, 33, 55, 56, 64, 1000} {
 		t.Run(fmt.Sprintf("%d retries", retries), func(t *testing.T) {
 			p, err := utilORAS.Policy(utilORAS.NewHTTPClient(utilORAS.WithRetry(retries)))
@@ -213,8 +213,8 @@ func TestNewHTTPClient_manyRetries(t *testing.T) {
 // is no wait whatever the server says and however many the retries, as the
 // cap of the waits saturates only a wait that doubles.
 func TestNewHTTPClient_noWait(t *testing.T) {
-	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
-	tooMany := &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": []string{"30"}}, Request: httptest.NewRequest(http.MethodGet, "https://ghcr.io/token", nil)}
+	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: tokenRequest(t)}
+	tooMany := &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": []string{"30"}}, Request: tokenRequest(t)}
 	for _, retries := range []int{4, 63, 64, 1000} {
 		t.Run(fmt.Sprintf("%d retries", retries), func(t *testing.T) {
 			p, err := utilORAS.Policy(utilORAS.NewHTTPClient(utilORAS.WithRetryWait(0), utilORAS.WithRetry(retries)))
@@ -290,6 +290,17 @@ func TestNewHTTPClient_body(t *testing.T) {
 			name:         "a body that cannot be rewound",
 			body:         func() io.Reader { return io.NopCloser(strings.NewReader("layer")) },
 			wantRequests: 1,
+		},
+		{
+			name:         "http.NoBody, which http.NewRequest gives no GetBody and oras takes for a body",
+			body:         func() io.Reader { return http.NoBody },
+			wantRequests: 1,
+		},
+		{
+			name:         "an empty body that can be rewound",
+			body:         func() io.Reader { return strings.NewReader("") },
+			wantRequests: 3,
+			wantLogged:   true,
 		},
 		{
 			name:         "a body that can be rewound",
@@ -520,6 +531,17 @@ func TestRetried_token(t *testing.T) {
 			}
 		})
 	}
+}
+
+// tokenRequest is a request for a token as a client sends one, with no body.
+func tokenRequest(t *testing.T) *http.Request {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "https://ghcr.io/token", nil)
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	return req
 }
 
 // roundTripperFunc is a function as an http.RoundTripper.
