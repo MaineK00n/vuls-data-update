@@ -1,0 +1,49 @@
+{
+  "suite": "jammy",
+  "release": "5.15.0-160-generic",
+  "architecture": "amd64",
+  "version": "5.15.0-160.170",
+  "source": {
+    "url": "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/linux/5.15.0-160.170/linux_5.15.0-160.170.dsc",
+    "sha256": "64ba1b1346bd87e57cb5b1b7567dfeac094e6642e1672358483fadd0b93525c9"
+  },
+  "signedSource": {
+    "url": "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/linux-signed/5.15.0-160.170/linux-signed_5.15.0-160.170.dsc",
+    "sha256": "af24d92e8c4b39ddfd4ce195195960b8430ba95bded24588b2a3ea676ccbfc09"
+  },
+  "sourceFiles": {
+    "linux_5.15.0.orig.tar.gz": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux_5.15.0.orig.tar.gz",
+    "linux_5.15.0-160.170.diff.gz": "https://snapshot.ubuntu.com/ubuntu/20251201T000000Z/pool/main/l/linux/linux_5.15.0-160.170.diff.gz"
+  },
+  "packages": {
+    "linux-buildinfo-5.15.0-160-generic": {
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-buildinfo-5.15.0-160-generic_5.15.0-160.170_amd64.deb",
+      "sha256": "08442621ba3ba4dd11ff0c1b42c8f149baad715f260a95cc093884c7b63384aa"
+    },
+    "linux-headers-5.15.0-160-generic": {
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-headers-5.15.0-160-generic_5.15.0-160.170_amd64.deb",
+      "sha256": "fac6ae00fd5bcdf93ab26c8ac27bc56352574a63a9940587815ea57f0caf7874"
+    },
+    "linux-image-5.15.0-160-generic": {
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux-signed/linux-image-5.15.0-160-generic_5.15.0-160.170_amd64.deb",
+      "sha256": "17d0162629a42f5ec7d680691931aa0023d920d937a265ccc02067234f2d8e5d"
+    },
+    "linux-image-unsigned-5.15.0-160-generic": {
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-image-unsigned-5.15.0-160-generic_5.15.0-160.170_amd64.deb",
+      "sha256": "305cc6ab7722b681643c00648c1b60fa9bb6a62c3677ebeaef3a77520cbc7e1b"
+    },
+    "linux-modules-5.15.0-160-generic": {
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-modules-5.15.0-160-generic_5.15.0-160.170_amd64.deb",
+      "sha256": "87e53f10485aa63304af56d33a01c6791e6eae1c1a927995f295c09b32698456"
+    },
+    "linux-modules-extra-5.15.0-160-generic": {
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-modules-extra-5.15.0-160-generic_5.15.0-160.170_amd64.deb",
+      "sha256": "2fa1e936f900a190027dcc53af051a78f7aa4f4b24ecd604a846e1669a821adc"
+    },
+    "linux-modules-iwlwifi-5.15.0-160-generic": {
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-modules-iwlwifi-5.15.0-160-generic_5.15.0-160.170_amd64.deb",
+      "sha256": "f6c085fb6095ff88e8fb6f79b9e4cf34eb70723a202f84866c169aa5a1a41828"
+    }
+  },
+  "osVersion": "22.04"
+}
