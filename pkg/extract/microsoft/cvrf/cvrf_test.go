@@ -2880,6 +2880,303 @@ func TestKBCumulativeTwins(t *testing.T) {
 	}
 }
 
+func TestCheckHotpatchBaselines(t *testing.T) {
+	type args struct {
+		entries  []cvrf.HotpatchEntry
+		reviewed map[[2]string]struct{}
+	}
+	tests := []struct {
+		name string
+		args args
+		want []string
+	}{
+		{
+			name: "a hotpatch beside the cumulative update of its own month",
+			args: args{
+				entries: []cvrf.HotpatchEntry{
+					{
+						CVE:     "CVE-2026-23668",
+						Month:   "2026-03",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5078737"}, FixedBuild: "10.0.20348.4830"},
+							{Hotpatch: false, KBIDs: []string{"5078766"}, FixedBuild: "10.0.20348.4893"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-20806",
+						Month:   "2026-04",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: false, KBIDs: []string{"5082142"}, FixedBuild: "10.0.20348.5020"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-21530",
+						Month:   "2026-05",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5087424"}, FixedBuild: "10.0.20348.5074"},
+							{Hotpatch: false, KBIDs: []string{"5087545"}, FixedBuild: "10.0.20348.5139"},
+						},
+					},
+				},
+				reviewed: nil,
+			},
+			want: nil,
+		},
+		{
+			name: "a hotpatch beside a cumulative update released after the next baseline",
+			args: args{
+				entries: []cvrf.HotpatchEntry{
+					{
+						CVE:     "CVE-2026-23668",
+						Month:   "2026-03",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5078737"}, FixedBuild: "10.0.20348.4830"},
+							{Hotpatch: false, KBIDs: []string{"5078766"}, FixedBuild: "10.0.20348.4893"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-20806",
+						Month:   "2026-04",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: false, KBIDs: []string{"5082142"}, FixedBuild: "10.0.20348.5020"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-21530",
+						Month:   "2026-05",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5087424"}, FixedBuild: "10.0.20348.5074"},
+							{Hotpatch: false, KBIDs: []string{"5087545"}, FixedBuild: "10.0.20348.5139"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-42825",
+						Month:   "2026-05",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5078737"}, FixedBuild: "10.0.20348.4830"},
+							{Hotpatch: false, KBIDs: []string{"5087545"}, FixedBuild: "10.0.20348.5139"},
+						},
+					},
+				},
+				reviewed: nil,
+			},
+			want: []string{"CVE-2026-42825 (Windows Server 2022): hotpatch KB5078737 (10.0.20348.4830) beside KB5087545 (10.0.20348.5139), across KB5082142 (10.0.20348.5020, listed in 2026-04)"},
+		},
+		{
+			name: "a hotpatch beside the next baseline itself",
+			args: args{
+				entries: []cvrf.HotpatchEntry{
+					{
+						CVE:     "CVE-2024-49072",
+						Month:   "2024-12",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5048800"}, FixedBuild: "10.0.20348.2908"},
+							{Hotpatch: false, KBIDs: []string{"5048654"}, FixedBuild: "10.0.20348.2966"},
+						},
+					},
+					{
+						CVE:     "CVE-2024-49120",
+						Month:   "2024-12",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5048800"}, FixedBuild: "10.0.20348.2908"},
+							{Hotpatch: false, KBIDs: []string{"5049983"}, FixedBuild: "10.0.20348.3091"},
+						},
+					},
+					{
+						CVE:     "CVE-2025-21298",
+						Month:   "2025-01",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: false, KBIDs: []string{"5049983"}, FixedBuild: "10.0.20348.3091"},
+						},
+					},
+				},
+				reviewed: nil,
+			},
+			want: nil,
+		},
+		{
+			name: "a hotpatch beside the cumulative update of a later month, across one of a month with a hotpatch",
+			args: args{
+				entries: []cvrf.HotpatchEntry{
+					{
+						CVE:     "CVE-2024-43511",
+						Month:   "2024-10",
+						Product: "Windows 11 Version 24H2 for x64-based Systems",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5046696"}, FixedBuild: "10.0.26100.2240"},
+							{Hotpatch: false, KBIDs: []string{"5047621"}, FixedBuild: "10.0.26100.2303"},
+						},
+					},
+					{
+						CVE:     "CVE-2024-43449",
+						Month:   "2024-11",
+						Product: "Windows 11 Version 24H2 for x64-based Systems",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5046696"}, FixedBuild: "10.0.26100.2240"},
+							{Hotpatch: false, KBIDs: []string{"5046617"}, FixedBuild: "10.0.26100.2314"},
+						},
+					},
+				},
+				reviewed: nil,
+			},
+			want: nil,
+		},
+		{
+			name: "an update listed beside the cumulative update of a month with a hotpatch, built above the hotpatch",
+			args: args{
+				entries: []cvrf.HotpatchEntry{
+					{
+						CVE:     "CVE-2026-103566",
+						Month:   "2026-12",
+						Product: "Windows 11 Version 24H2 for x64-based Systems",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5135659"}, FixedBuild: "10.0.26100.10185"},
+							{Hotpatch: false, KBIDs: []string{"5135566"}, FixedBuild: "10.0.26100.10248"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-134145",
+						Month:   "2026-12",
+						Product: "Windows 11 Version 24H2 for x64-based Systems",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: false, KBIDs: []string{"5135566"}, FixedBuild: "10.0.26100.10248"},
+							{Hotpatch: false, KBIDs: []string{"5141820"}, FixedBuild: "10.0.26100.10229"},
+						},
+					},
+				},
+				reviewed: nil,
+			},
+			want: nil,
+		},
+		{
+			name: "an update reviewed as no baseline",
+			args: args{
+				entries: []cvrf.HotpatchEntry{
+					{
+						CVE:     "CVE-2026-23668",
+						Month:   "2026-03",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5078737"}, FixedBuild: "10.0.20348.4830"},
+							{Hotpatch: false, KBIDs: []string{"5078766"}, FixedBuild: "10.0.20348.4893"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-20806",
+						Month:   "2026-04",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: false, KBIDs: []string{"5082142"}, FixedBuild: "10.0.20348.5020"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-21530",
+						Month:   "2026-05",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5087424"}, FixedBuild: "10.0.20348.5074"},
+							{Hotpatch: false, KBIDs: []string{"5087545"}, FixedBuild: "10.0.20348.5139"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-42825",
+						Month:   "2026-05",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5078737"}, FixedBuild: "10.0.20348.4830"},
+							{Hotpatch: false, KBIDs: []string{"5087545"}, FixedBuild: "10.0.20348.5139"},
+						},
+					},
+				},
+				reviewed: map[[2]string]struct{}{{"Windows Server 2022", "5082142"}: {}},
+			},
+			want: nil,
+		},
+		{
+			name: "an update of another product built between the two",
+			args: args{
+				entries: []cvrf.HotpatchEntry{
+					{
+						CVE:     "CVE-2026-42825",
+						Month:   "2026-05",
+						Product: "Windows Server 2025",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5087423"}, FixedBuild: "10.0.26100.32772"},
+							{Hotpatch: false, KBIDs: []string{"5087539"}, FixedBuild: "10.0.26100.32860"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-999999",
+						Month:   "2026-04",
+						Product: "Windows 11 Version 24H2 for x64-based Systems",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: false, KBIDs: []string{"5999999"}, FixedBuild: "10.0.26100.32800"},
+						},
+					},
+				},
+				reviewed: nil,
+			},
+			want: nil,
+		},
+		{
+			name: "an update listed only by an entry without a release date",
+			args: args{
+				entries: []cvrf.HotpatchEntry{
+					{
+						CVE:     "CVE-2026-20806",
+						Month:   "",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: false, KBIDs: []string{"5082142"}, FixedBuild: "10.0.20348.5020"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-21530",
+						Month:   "2026-05",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5087424"}, FixedBuild: "10.0.20348.5074"},
+							{Hotpatch: false, KBIDs: []string{"5087545"}, FixedBuild: "10.0.20348.5139"},
+						},
+					},
+					{
+						CVE:     "CVE-2026-42825",
+						Month:   "2026-05",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5078737"}, FixedBuild: "10.0.20348.4830"},
+							{Hotpatch: false, KBIDs: []string{"5087545"}, FixedBuild: "10.0.20348.5139"},
+						},
+					},
+				},
+				reviewed: nil,
+			},
+			want: nil,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := cvrf.CheckHotpatchBaselines(tt.args.entries, tt.args.reviewed)
+			if err != nil {
+				t.Fatalf("CheckHotpatchBaselines() error = %v", err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("CheckHotpatchBaselines() (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestExtract(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -2945,6 +3242,11 @@ func TestExtract(t *testing.T) {
 		{
 			name:     "hotpatch as the only fix, without an overrideAddVendorFix",
 			args:     "./testdata/fixtures-hotpatch-only-fix",
+			hasError: true,
+		},
+		{
+			name:     "hotpatch listed beside a cumulative update released after the next baseline",
+			args:     "./testdata/fixtures-hotpatch-across-baseline",
 			hasError: true,
 		},
 		{
