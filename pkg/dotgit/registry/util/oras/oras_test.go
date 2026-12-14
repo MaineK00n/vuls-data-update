@@ -2,6 +2,7 @@ package oras_test
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/json/v2"
 	"fmt"
@@ -18,7 +19,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-containerregistry/pkg/registry"
-	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/pkg/errors"
 	"oras.land/oras-go/v2"
@@ -142,12 +142,13 @@ func TestNewHTTPClient(t *testing.T) {
 // take the jitter of a tenth and within 5 and 40 seconds, and no retry after
 // the fourth. A 404 is not retried at all.
 func TestNewHTTPClient_defaultPolicy(t *testing.T) {
-	p, err := utilORAS.Policy(utilORAS.NewHTTPClient())
+	req := tokenRequest(t)
+	p, err := utilORAS.Policy(utilORAS.NewHTTPClient(), req)
 	if err != nil {
 		t.Fatalf("policy: %v", err)
 	}
 
-	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: tokenRequest(t)}
+	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: req}
 	var total time.Duration
 	for attempt := range 4 {
 		wait, err := p.Retry(attempt, unavailable, nil)
@@ -180,10 +181,11 @@ func TestNewHTTPClient_defaultPolicy(t *testing.T) {
 // 55, would retry nothing, and one that wrapped to zero, as from 56 on, would
 // not wait at all.
 func TestNewHTTPClient_manyRetries(t *testing.T) {
-	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: tokenRequest(t)}
+	req := tokenRequest(t)
+	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: req}
 	for _, retries := range []int{31, 32, 33, 55, 56, 64, 1000} {
 		t.Run(fmt.Sprintf("%d retries", retries), func(t *testing.T) {
-			p, err := utilORAS.Policy(utilORAS.NewHTTPClient(utilORAS.WithRetry(retries)))
+			p, err := utilORAS.Policy(utilORAS.NewHTTPClient(utilORAS.WithRetry(retries)), req)
 			if err != nil {
 				t.Fatalf("policy: %v", err)
 			}
@@ -213,11 +215,12 @@ func TestNewHTTPClient_manyRetries(t *testing.T) {
 // is no wait whatever the server says and however many the retries, as the
 // cap of the waits saturates only a wait that doubles.
 func TestNewHTTPClient_noWait(t *testing.T) {
-	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: tokenRequest(t)}
-	tooMany := &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": []string{"30"}}, Request: tokenRequest(t)}
+	req := tokenRequest(t)
+	unavailable := &http.Response{StatusCode: http.StatusServiceUnavailable, Request: req}
+	tooMany := &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": []string{"30"}}, Request: req}
 	for _, retries := range []int{4, 63, 64, 1000} {
 		t.Run(fmt.Sprintf("%d retries", retries), func(t *testing.T) {
-			p, err := utilORAS.Policy(utilORAS.NewHTTPClient(utilORAS.WithRetryWait(0), utilORAS.WithRetry(retries)))
+			p, err := utilORAS.Policy(utilORAS.NewHTTPClient(utilORAS.WithRetryWait(0), utilORAS.WithRetry(retries)), req)
 			if err != nil {
 				t.Fatalf("policy: %v", err)
 			}
@@ -356,12 +359,13 @@ func TestNewHTTPClient_body(t *testing.T) {
 	}
 }
 
-// TestRetried fails every request with an error, as a transport that could not
-// send it or got no answer does, and checks how many times the client sends
-// it, whether it logs a retry, and whether Retried takes the error for one
-// that the client retried and gave up on, also through what oras wraps it in.
-// The same error is not one when it does not come from the client.
-func TestRetried(t *testing.T) {
+// TestNewHTTPClient_requestErr fails every request with an error before an
+// answer, as a transport that could not send it or got no answer does, and
+// checks how many times the client sends it and whether it logs a retry, with
+// the URL. Every such failure is retried, where oras retries only some, but not
+// a request that its caller canceled, nor one whose body cannot be sent again.
+func TestNewHTTPClient_requestErr(t *testing.T) {
+	reset := &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)}
 	tests := []struct {
 		name string
 		// err is what the transport under the client fails every request
@@ -371,64 +375,60 @@ func TestRetried(t *testing.T) {
 		body func() io.Reader
 		// getBodyErr has the body fail to be got again.
 		getBodyErr bool
-		// opts are given after WithRetryWait and WithRetry(2).
-		opts         []utilORAS.Option
+		// canceled cancels the context of the request before it is sent.
+		canceled     bool
 		wantRequests int
-		// wantLogged is whether a retry is logged: when one is made, but for
-		// a body that fails to be got again, which oras finds out only after
-		// it has asked the policy.
-		wantLogged bool
-		want       bool
+		wantLogged   bool
 	}{
 		{
 			name:         "connection reset",
-			err:          &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)},
+			err:          reset,
 			wantRequests: 3,
 			wantLogged:   true,
-			want:         true,
 		},
 		{
 			name:         "unexpected EOF",
 			err:          io.ErrUnexpectedEOF,
 			wantRequests: 3,
 			wantLogged:   true,
-			want:         true,
 		},
 		{
 			name:         "timeout",
 			err:          os.ErrDeadlineExceeded,
 			wantRequests: 3,
 			wantLogged:   true,
-			want:         true,
 		},
 		{
-			name:         "EOF, which the client does not retry",
+			name:         "EOF, as a server that closes the connection before it answers leaves, which oras does not retry",
 			err:          io.EOF,
-			wantRequests: 1,
-			want:         false,
+			wantRequests: 3,
+			wantLogged:   true,
 		},
 		{
-			name:         "connection reset, with a body that cannot be rewound",
-			err:          &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)},
+			name:         "an HTTP/2 stream error, which oras does not retry",
+			err:          errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer"),
+			wantRequests: 3,
+			wantLogged:   true,
+		},
+		{
+			name:         "canceled by the caller",
+			err:          io.EOF,
+			canceled:     true,
+			wantRequests: 1,
+		},
+		{
+			name:         "a body that cannot be rewound",
+			err:          reset,
 			body:         func() io.Reader { return io.NopCloser(strings.NewReader("layer")) },
 			wantRequests: 1,
-			want:         false,
 		},
 		{
-			name:         "connection reset, with a body that fails to be got again",
-			err:          &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)},
+			name:         "a body that fails to be got again, which oras finds out only after it has asked the policy",
+			err:          reset,
 			body:         func() io.Reader { return strings.NewReader("layer") },
 			getBodyErr:   true,
 			wantRequests: 1,
 			wantLogged:   true,
-			want:         false,
-		},
-		{
-			name:         "connection reset, no retry",
-			err:          &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)},
-			opts:         []utilORAS.Option{utilORAS.WithRetry(0)},
-			wantRequests: 1,
-			want:         false,
 		},
 	}
 	for _, tt := range tests {
@@ -450,11 +450,17 @@ func TestRetried(t *testing.T) {
 				slog.SetDefault(originalLogger)
 			})
 
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			if tt.canceled {
+				cancel()
+			}
+
 			req, err := func() (*http.Request, error) {
 				if tt.body != nil {
-					return http.NewRequestWithContext(t.Context(), http.MethodPut, "https://ghcr.io/v2/vulsio/vuls-data-db/blobs/uploads/00", tt.body())
+					return http.NewRequestWithContext(ctx, http.MethodPut, "https://ghcr.io/v2/vulsio/vuls-data-db/blobs/uploads/00?sig=secret", tt.body())
 				}
-				return http.NewRequestWithContext(t.Context(), http.MethodGet, "https://ghcr.io/v2/vulsio/vuls-data-db/blobs/sha256:00", nil)
+				return http.NewRequestWithContext(ctx, http.MethodGet, "https://ghcr.io/v2/vulsio/vuls-data-db/blobs/sha256:00?sig=secret", nil)
 			}()
 			if err != nil {
 				t.Fatalf("new request: %v", err)
@@ -464,7 +470,7 @@ func TestRetried(t *testing.T) {
 					return nil, errors.New("get body")
 				}
 			}
-			resp, err := utilORAS.NewHTTPClient(append([]utilORAS.Option{utilORAS.WithRetryWait(time.Millisecond), utilORAS.WithRetry(2)}, tt.opts...)...).Do(req)
+			resp, err := utilORAS.NewHTTPClient(utilORAS.WithRetryWait(time.Millisecond), utilORAS.WithRetry(2)).Do(req)
 			if err == nil {
 				resp.Body.Close()
 				t.Fatal("expected error has not occurred")
@@ -473,103 +479,17 @@ func TestRetried(t *testing.T) {
 			if requests != tt.wantRequests {
 				t.Errorf("requests = %d, want %d", requests, tt.wantRequests)
 			}
-			if logged := strings.Contains(buf.String(), "Retry a request to the registry"); logged != tt.wantLogged {
-				t.Errorf("a retry logged = %t, want %t. log: %q", logged, tt.wantLogged, buf.String())
+			log := buf.String()
+			if logged := strings.Contains(log, "Retry a request to the registry"); logged != tt.wantLogged {
+				t.Errorf("a retry logged = %t, want %t. log: %q", logged, tt.wantLogged, log)
 			}
-			if got := utilORAS.Retried(err); got != tt.want {
-				t.Errorf("Retried() = %t, want %t. err: %v", got, tt.want, err)
-			}
-			// As oras wraps the error of a request for a token.
-			if got := utilORAS.Retried(fmt.Errorf("GET %q: %w", "https://ghcr.io/token", err)); got != tt.want {
-				t.Errorf("Retried() of the error wrapped = %t, want %t", got, tt.want)
-			}
-			if utilORAS.Retried(tt.err) {
-				t.Errorf("Retried() takes %v, which the client did not return, for retried", tt.err)
-			}
-		})
-	}
-
-	if utilORAS.Retried(nil) {
-		t.Error("Retried() takes no error for retried")
-	}
-}
-
-// TestRetried_token fetches a blob through NewClient from a registry that asks
-// for a token, as pull fetches the layer, and fails the request for the token.
-// oras wraps that error, which hides a timeout from the predicate of oras, and
-// an answer of the token service that is cut off fails with an unexpected EOF
-// that the client has not retried: Retried has to tell both rightly.
-func TestRetried_token(t *testing.T) {
-	tests := []struct {
-		name string
-		// timeout fails the request for a token with a timeout, before any
-		// answer. Otherwise the token service answers, but cuts its answer
-		// off.
-		timeout    bool
-		wantTokens int
-		want       bool
-	}{
-		{
-			name:       "the request for a token times out",
-			timeout:    true,
-			wantTokens: 3,
-			want:       true,
-		},
-		{
-			name:       "the answer of the token service is cut off",
-			wantTokens: 1,
-			want:       false,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tokens := 0
-			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.URL.Path != "/token" {
-					w.Header().Set("WWW-Authenticate", `Bearer realm="https://ghcr.io/token",service="ghcr.io",scope="repository:vulsio/vuls-data-db:pull"`)
-					w.WriteHeader(http.StatusUnauthorized)
-					return
+			if tt.wantLogged {
+				if want := fmt.Sprintf("url=%s://%s%s", req.URL.Scheme, req.URL.Host, req.URL.Path); !strings.Contains(log, want) {
+					t.Errorf("log %q does not contain %q", log, want)
 				}
-
-				tokens++
-				w.Header().Set("Content-Type", "application/json")
-				if _, err := fmt.Fprint(w, `{"token":"cut o`); err != nil {
-					t.Errorf("write body: %v", err)
+				if strings.Contains(log, "secret") {
+					t.Errorf("log %q contains the query", log)
 				}
-			}))
-
-			originalTransport := http.DefaultTransport
-			http.DefaultTransport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
-				if tt.timeout && r.URL.Path == "/token" {
-					tokens++
-					return nil, os.ErrDeadlineExceeded
-				}
-				return ts.Client().Transport.RoundTrip(r)
-			})
-			t.Cleanup(func() {
-				http.DefaultTransport = originalTransport
-			})
-
-			repo, err := remote.NewRepository("ghcr.io/vulsio/vuls-data-db:test")
-			if err != nil {
-				t.Fatalf("new repository: %v", err)
-			}
-			repo.Client = utilORAS.NewClient(utilORAS.WithRetryWait(time.Millisecond), utilORAS.WithRetry(2))
-
-			rc, err := repo.Fetch(t.Context(), ocispec.Descriptor{MediaType: "application/octet-stream", Digest: digest.FromString("layer"), Size: 5})
-			if err == nil {
-				rc.Close()
-				t.Fatal("expected error has not occurred")
-			}
-
-			if tokens != tt.wantTokens {
-				t.Errorf("requests for a token = %d, want %d", tokens, tt.wantTokens)
-			}
-			if !tt.timeout && !errors.Is(err, io.ErrUnexpectedEOF) {
-				t.Errorf("error = %v, want an unexpected EOF", err)
-			}
-			if got := utilORAS.Retried(err); got != tt.want {
-				t.Errorf("Retried() = %t, want %t. err: %v", got, tt.want, err)
 			}
 		})
 	}

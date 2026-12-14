@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/pkg/errors"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/retry"
 )
@@ -42,27 +41,31 @@ func (r retryOption) apply(opts *options) {
 	opts.retry = max(int(r), 0)
 }
 
-// WithRetry sets the number of retries of a request that the registry, or its
-// token service, answered with an error a retry may change, 4 by default. 0,
-// or less, retries nothing.
+// WithRetry sets the number of retries of a request to the registry, or its
+// token service, that failed before an answer or was answered with an error a
+// retry may change, 4 by default. 0, or less, retries nothing.
 func WithRetry(retry int) Option {
 	return retryOption(retry)
 }
 
 // NewHTTPClient returns an HTTP client for an oras client, such as the Client
-// of an auth.Client, that keeps retrying for longer than the one of oras.
+// of an auth.Client, that keeps retrying for longer than the one of oras, and
+// retries every request that fails before an answer.
 //
 // ghcr.io, and its token service as well, at times answer 503 for a while, of
 // half a minute and more. The retry policy of oras retries a request answered
-// with a 5xx, a 408 or a 429, or that failed with a timeout, a connection reset
-// or an unexpected EOF, and the request for a token goes through it too, but
-// it gives up after 5 retries that wait about 7 seconds in all. Here the first
-// retry waits 5 seconds, or what WithRetryWait sets, and each one after twice
-// as long, for 4 retries, or what WithRetry sets: 75 seconds in all by
+// with a 5xx, a 408 or a 429, and the request for a token goes through it too,
+// but it gives up after 5 retries that wait about 7 seconds in all. Here the
+// first retry waits 5 seconds, or what WithRetryWait sets, and each one after
+// twice as long, for 4 retries, or what WithRetry sets: 75 seconds in all by
 // default. The commands that use it run mostly in CI, where waiting longer
 // costs little. A 429 that says how long to wait is waited for as long, up to
-// the longest of those waits. What else oras retries, and what it does not, is
-// as it is: a request with a body that cannot be sent again is not retried.
+// the longest of those waits.
+//
+// A request that fails before an answer is retried whatever the failure (see
+// retryable), so the caller of a request that fails has had its retries. What
+// the client cannot retry is a body that breaks off after the answer, which
+// the caller reads, and a request whose body cannot be sent again.
 //
 // Each retry is logged at Warn.
 func NewHTTPClient(opts ...Option) *http.Client {
@@ -76,24 +79,30 @@ func NewHTTPClient(opts ...Option) *http.Client {
 
 	return &http.Client{
 		Transport: &transport{
-			policy: func() retry.Policy {
-				return &loggingPolicy{
-					Retryable: retry.DefaultPredicate,
-					Backoff:   retry.ExponentialBackoff(options.retryWait, 2, 0.1),
-					MinWait:   options.retryWait,
-					MaxWait:   maxWait(options.retryWait, options.retry),
-					MaxRetry:  options.retry,
-				}
-			},
+			retryWait: options.retryWait,
+			retry:     options.retry,
 		},
 	}
 }
 
-// transport is retry.Transport with policy, but marks the error of a request
-// that it retried and gave up on, so that Retried can tell it, whatever wraps
-// it on the way to the caller, from an error that only looks the same.
+// retryable is the retry predicate of the client. An answer is retried as oras
+// retries it: a 5xx, a 408 or a 429. A request that fails before an answer is
+// retried whatever the failure, where oras retries only a timeout, a
+// connection reset and an unexpected EOF: not an EOF, which a server that
+// closes the connection before it answers leaves, nor an HTTP/2 stream error.
+// What the caller canceled is not retried either way (see loggingPolicy).
+func retryable(resp *http.Response, err error) (bool, error) {
+	if err != nil {
+		return true, nil
+	}
+	return retry.DefaultPredicate(resp, nil)
+}
+
+// transport is retry.Transport with the policy of the client, but sends a
+// request whose body cannot be sent again straight.
 type transport struct {
-	policy func() retry.Policy
+	retryWait time.Duration
+	retry     int
 }
 
 func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -101,65 +110,38 @@ func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	// cannot send again a body it cannot get again, such as the layer that
 	// push and cp stream, and returns what it got. Such a request is sent
 	// straight, which is the same but for the log: the policy would log a
-	// retry that is not made, whether the request was answered or not.
+	// retry that is not made.
 	if !rewindable(req) {
 		return http.DefaultTransport.RoundTrip(req)
 	}
 
-	// How many times the request is sent is counted, not worked out, as
-	// retry.Transport still does not retry all that its policy asks it to: not
-	// a body that fails to be got again, which is the one case left in which
-	// a retry is logged and not made.
-	sent := 0
-	resp, err := (&retry.Transport{
-		Base: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
-			sent++
-			return http.DefaultTransport.RoundTrip(r)
-		}),
-		Policy: t.policy,
+	return (&retry.Transport{
+		Policy: func() retry.Policy {
+			return t.policy(req)
+		},
 	}).RoundTrip(req)
-	if err != nil && sent > 1 {
-		// The last answer may as well be a failure that is not retried. The
-		// error that the predicate returns is err itself.
-		if retried, _ := retry.DefaultPredicate(nil, err); retried {
-			return nil, &retriedError{err: err}
-		}
-	}
-	return resp, err
 }
 
-// roundTripperFunc is a function as an http.RoundTripper.
-type roundTripperFunc func(*http.Request) (*http.Response, error)
-
-func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
-	return f(r)
+// policy returns the retry policy of req. It is one of req, so that it can log
+// the URL of a request that failed before an answer, and see whether the
+// caller canceled it.
+func (t *transport) policy(req *http.Request) retry.Policy {
+	return &loggingPolicy{
+		Retryable: retryable,
+		Backoff:   retry.ExponentialBackoff(t.retryWait, 2, 0.1),
+		MinWait:   t.retryWait,
+		MaxWait:   maxWait(t.retryWait, t.retry),
+		MaxRetry:  t.retry,
+		req:       req,
+	}
 }
 
 // rewindable reports whether retry.Transport sends req again: it has no body,
 // or one it can get again. It is the very check of retry.Transport, to which
-// http.NoBody is a body as any other.
+// http.NoBody is a body as any other. A body that fails to be got again is the
+// one case left in which a retry is logged and not made.
 func rewindable(req *http.Request) bool {
 	return req.Body == nil || req.GetBody != nil
-}
-
-// retriedError is the error of a request that the client retried and gave up
-// on. It reads as the error it holds, and is a timeout if that one is, as
-// url.Error asks the error it wraps.
-type retriedError struct {
-	err error
-}
-
-func (e *retriedError) Error() string {
-	return e.err.Error()
-}
-
-func (e *retriedError) Unwrap() error {
-	return e.err
-}
-
-func (e *retriedError) Timeout() bool {
-	t, ok := e.err.(interface{ Timeout() bool })
-	return ok && t.Timeout()
 }
 
 // maxWait is the wait before the last of retry retries: wait, doubled for each
@@ -181,21 +163,6 @@ func maxWait(wait time.Duration, retry int) time.Duration {
 	return wait << shift
 }
 
-// Retried reports whether err is, or wraps, the error of a request that the
-// client of NewHTTPClient retried and gave up on: one that it sent more than
-// once, and that failed in the end, before any answer, with a timeout, a
-// connection reset or an unexpected EOF. Its caller has then had the retries
-// already, and retrying it again would multiply them.
-//
-// It goes by a mark that the client leaves on such an error, not by the kind
-// of the error: oras wraps the error of a request for a token, which hides a
-// timeout from the predicate of oras, and an unexpected EOF may as well come
-// from decoding an answer, which the client does not retry.
-func Retried(err error) bool {
-	var e *retriedError
-	return errors.As(err, &e)
-}
-
 // NewClient returns auth.DefaultClient, with its header and its token cache,
 // but on NewHTTPClient. It is for a repository read without a credential.
 func NewClient(opts ...Option) *auth.Client {
@@ -206,26 +173,30 @@ func NewClient(opts ...Option) *auth.Client {
 	}
 }
 
-// loggingPolicy is GenericPolicy, but logs each retry it asks for, so that the
-// log of a command says what it went through.
+// loggingPolicy is GenericPolicy for req, but does not retry what the caller
+// of req canceled, or let run past its deadline, and logs each retry it asks
+// for, so that the log of a command says what it went through.
 type loggingPolicy struct {
 	retry.GenericPolicy
+
+	req *http.Request
 }
 
 func (p *loggingPolicy) Retry(attempt int, resp *http.Response, err error) (time.Duration, error) {
+	if p.req.Context().Err() != nil {
+		return -1, nil
+	}
+
 	wait, perr := p.GenericPolicy.Retry(attempt, resp, err)
 	if perr != nil || wait < 0 {
 		return wait, perr
 	}
 
-	attrs := []any{slog.Int("retry", attempt+1), slog.Duration("wait", wait)}
+	// The query is left out: a redirect to the storage behind the registry
+	// carries a signature that grants access for a while.
+	attrs := []any{slog.Int("retry", attempt+1), slog.Duration("wait", wait), slog.String("url", (&url.URL{Scheme: p.req.URL.Scheme, Host: p.req.URL.Host, Path: p.req.URL.Path}).String())}
 	if resp != nil {
 		attrs = append(attrs, slog.Int("status", resp.StatusCode))
-		if resp.Request != nil && resp.Request.URL != nil {
-			// The query is left out: a redirect to the storage behind the
-			// registry carries a signature that grants access for a while.
-			attrs = append(attrs, slog.String("url", (&url.URL{Scheme: resp.Request.URL.Scheme, Host: resp.Request.URL.Host, Path: resp.Request.URL.Path}).String()))
-		}
 	}
 	if err != nil {
 		attrs = append(attrs, slog.String("err", err.Error()))

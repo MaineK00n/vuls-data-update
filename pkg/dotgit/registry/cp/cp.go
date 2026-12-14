@@ -39,9 +39,10 @@ func (r retryOption) apply(opts *options) {
 	opts.retry = int(r)
 }
 
-// WithRetry sets the number of retries of a request that the registry, or its
-// token service, answered with an error a retry may change, 4 by default, of
-// the source and of the destination alike. 0, or less, retries nothing.
+// WithRetry sets the number of retries of a request to the registry, or its
+// token service, that failed before an answer or was answered with an error a
+// retry may change, 4 by default, of the source and of the destination alike.
+// 0, or less, retries nothing.
 func WithRetry(retry int) Option {
 	return retryOption(retry)
 }

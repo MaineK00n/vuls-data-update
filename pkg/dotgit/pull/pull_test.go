@@ -985,12 +985,12 @@ func push(ctx context.Context, repo *remote.Repository, path string, tags ...str
 
 // TestPull_retryLayer fails the download of the layer, as ghcr.io and the
 // storage behind it now and then do, and checks that Pull downloads it again,
-// as many times as WithRetry sets, 4 by default: a download that broke off,
-// after half of the blob or before the registry answered, is started over by
-// the layer retry, and one that the registry answered with a 503 is asked for
-// again by the HTTP client, and not by the layer retry on top. What else the
-// client asks for again, such as a token, and what it does not, is checked in
-// utilORAS (TestNewClient_retry).
+// as many times as WithRetry sets, 4 by default, and never more: a body that
+// broke off after the answer is started over by the layer retry, and a request
+// that failed before an answer, or that the registry answered with a 503, is
+// sent again by the HTTP client, and not by the layer retry on top. What else
+// the client sends again, such as a request for a token, and what it does not,
+// is checked in utilORAS (TestNewHTTPClient_requestErr, TestNewClient_retry).
 func TestPull_retryLayer(t *testing.T) {
 	tests := []struct {
 		name string
@@ -998,7 +998,7 @@ func TestPull_retryLayer(t *testing.T) {
 		// through. By default each breaks off after half of the blob.
 		fails int
 		// beforeAnswer breaks the downloads off before the registry answers,
-		// which fails the request rather than the body.
+		// which fails the request, with an EOF, rather than the body.
 		beforeAnswer bool
 		// unavailable answers the downloads with a 503 instead of breaking
 		// them off.
@@ -1131,6 +1131,21 @@ func TestPull_retryLayer(t *testing.T) {
 			fails:         100,
 			requestErr:    os.ErrDeadlineExceeded,
 			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "an HTTP/2 stream error every time",
+			fails:         100,
+			requestErr:    errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer"),
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "an HTTP/2 stream error every time, 2 retries",
+			fails:         100,
+			requestErr:    errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer"),
+			opts:          []pull.Option{pull.WithRetry(2)},
+			wantDownloads: 3,
 			hasError:      true,
 		},
 		{
