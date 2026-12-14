@@ -57,18 +57,28 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
-			// an index page with a second release table that has no rows
-			name:     "unexpected_table_no_rows",
+			// an archive page that the index links to and that responds 404
+			name:     "unexpected_list_status",
 			hasError: true,
 		},
 		{
-			// an index page with a second release table whose columns are not the known three
-			name:     "unexpected_table_headers",
+			// an index page with a second release table that has no rows
+			name:     "unexpected_list_table_no_rows",
+			hasError: true,
+		},
+		{
+			// an index page with a second release table whose second column is named for something else
+			name:     "unexpected_list_table_headers",
+			hasError: true,
+		},
+		{
+			// an index page with a second release table that has a fourth column
+			name:     "unexpected_list_table_columns",
 			hasError: true,
 		},
 		{
 			// a row of the index page's release table with a cell missing
-			name:     "unexpected_table_cells",
+			name:     "unexpected_list_table_cells",
 			hasError: true,
 		},
 		{
