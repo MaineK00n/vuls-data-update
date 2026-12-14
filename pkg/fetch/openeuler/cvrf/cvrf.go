@@ -167,12 +167,12 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 			return errors.Wrap(err, "decode xml")
 		}
 
-		splitted, err := util.Split(cvrf.DocumentTracking.Identification.ID, "-", "-", "-")
+		splitted, err := util.Split(cvrf.DocumentTracking.Identification.ID.Text, "-", "-", "-")
 		if err != nil {
-			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "openEuler-(SA|HotPatchSA)-yyyy-\\d+", cvrf.DocumentTracking.Identification.ID)
+			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "openEuler-(SA|HotPatchSA)-yyyy-\\d+", cvrf.DocumentTracking.Identification.ID.Text)
 		}
 
-		p, err := utilfilepath.Join(o.dir, splitted[1], splitted[2], fmt.Sprintf("%s.json", cvrf.DocumentTracking.Identification.ID))
+		p, err := utilfilepath.Join(o.dir, splitted[1], splitted[2], fmt.Sprintf("%s.json", cvrf.DocumentTracking.Identification.ID.Text))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
