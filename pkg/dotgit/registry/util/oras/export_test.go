@@ -17,8 +17,8 @@ func Policy(c *http.Client) (retry.Policy, error) {
 	if !ok {
 		return nil, errors.Errorf("unexpected transport type. expected: %T, actual: %T", &transport{}, c.Transport)
 	}
-	if t.retry.Policy == nil {
+	if t.policy == nil {
 		return nil, errors.New("the transport has no policy of its own")
 	}
-	return t.retry.Policy(), nil
+	return t.policy(), nil
 }

@@ -368,7 +368,11 @@ func TestRetried(t *testing.T) {
 		// with.
 		err error
 		// body makes the body of the request, if not nil.
-		body         func() io.Reader
+		body func() io.Reader
+		// getBodyErr has the body fail to be got again.
+		getBodyErr bool
+		// opts are given after WithRetryWait and WithRetry(2).
+		opts         []utilORAS.Option
 		wantRequests int
 		want         bool
 	}{
@@ -403,6 +407,21 @@ func TestRetried(t *testing.T) {
 			wantRequests: 1,
 			want:         false,
 		},
+		{
+			name:         "connection reset, with a body that fails to be got again",
+			err:          &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)},
+			body:         func() io.Reader { return strings.NewReader("layer") },
+			getBodyErr:   true,
+			wantRequests: 1,
+			want:         false,
+		},
+		{
+			name:         "connection reset, no retry",
+			err:          &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)},
+			opts:         []utilORAS.Option{utilORAS.WithRetry(0)},
+			wantRequests: 1,
+			want:         false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -425,7 +444,12 @@ func TestRetried(t *testing.T) {
 			if err != nil {
 				t.Fatalf("new request: %v", err)
 			}
-			resp, err := utilORAS.NewHTTPClient(utilORAS.WithRetryWait(time.Millisecond), utilORAS.WithRetry(2)).Do(req)
+			if tt.getBodyErr {
+				req.GetBody = func() (io.ReadCloser, error) {
+					return nil, errors.New("get body")
+				}
+			}
+			resp, err := utilORAS.NewHTTPClient(append([]utilORAS.Option{utilORAS.WithRetryWait(time.Millisecond), utilORAS.WithRetry(2)}, tt.opts...)...).Do(req)
 			if err == nil {
 				resp.Body.Close()
 				t.Fatal("expected error has not occurred")
