@@ -961,9 +961,14 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // draws the same edge from the hotpatch calendars, which name the baseline's
 // KB; the two agree on every one both have.
 //
-// A baseline article names no update (see read), so the update is the
-// cumulative one the hotpatch series' OS series released that day for a build
-// the hotpatch series ships to; see baselineSeries.
+// A baseline article names no update (see read), so the update is, for each
+// hotpatch, the cumulative one the hotpatch series' OS series released that
+// day for a build the hotpatch names; see baselineSeries. A series ships to
+// more than one build, and its OS series may file a separate update for each
+// on the same day, so the builds of the series as a whole could find two. An
+// update built below the hotpatch on a build both name cannot be what replaces
+// it, and is left unchained, as the release-information extractor leaves a
+// baseline built below the update before it.
 func chainHotpatch(as []article, baselines map[string][]time.Time) [][2]string {
 	var hs []article
 	for _, a := range as {
@@ -1023,14 +1028,6 @@ func chainHotpatch(as []article, baselines map[string][]time.Time) [][2]string {
 
 	// Forward to the next baseline, from the monthly hotpatches of its
 	// quarter's last month and every out-of-band one.
-	majors := make(map[string][]int)
-	for _, a := range hs {
-		for _, b := range a.builds {
-			if !slices.Contains(majors[a.line], b.major) {
-				majors[a.line] = append(majors[a.line], b.major)
-			}
-		}
-	}
 	type quarterEnd struct {
 		line string
 		date time.Time
@@ -1056,10 +1053,6 @@ func chainHotpatch(as []article, baselines map[string][]time.Time) [][2]string {
 	})
 	for _, e := range keys {
 		group := ends[e]
-		kbID, ok := baselineKB(as, e.line, e.date, majors[e.line])
-		if !ok {
-			continue
-		}
 		last := 0
 		for _, a := range group {
 			if a.hotpatch == hotpatchMonthly {
@@ -1068,6 +1061,10 @@ func chainHotpatch(as []article, baselines map[string][]time.Time) [][2]string {
 		}
 		for _, a := range group {
 			if a.hotpatch == hotpatchMonthly && months(a.date) != last {
+				continue
+			}
+			kbID, ok := baselineKB(as, e.line, e.date, a)
+			if !ok {
 				continue
 			}
 			links = append(links, [2]string{a.kbID, kbID})
@@ -1091,10 +1088,11 @@ var baselineSeries = map[string]string{
 	"azure-automanage-windows-server": "",
 }
 
-// baselineKB is the KB of the cumulative update a hotpatch series took as its
-// baseline on date: the one its OS series released that day for a build the
-// hotpatch series ships to.
-func baselineKB(as []article, line string, date time.Time, majors []int) (string, bool) {
+// baselineKB is the KB of the cumulative update that replaces hotpatch h at
+// the baseline its series took on date: the one the series' OS series
+// released that day for a build h names, built at or above h on each build
+// both name.
+func baselineKB(as []article, line string, date time.Time, h article) (string, bool) {
 	product := line[strings.LastIndex(line, "/")+1:]
 	target, ok := baselineSeries[product]
 	if !ok {
@@ -1106,18 +1104,35 @@ func baselineKB(as []article, line string, date time.Time, majors []int) (string
 		return "", false
 	}
 
-	var kbIDs []string
+	named := func(b build) bool {
+		return slices.ContainsFunc(h.builds, func(hb build) bool { return hb.major == b.major })
+	}
+	var found []article
 	for _, a := range as {
-		if a.hotpatch != "" || a.line != target || !a.date.Equal(date) || slices.Contains(kbIDs, a.kbID) {
+		if a.hotpatch != "" || a.line != target || !a.date.Equal(date) || slices.ContainsFunc(found, func(f article) bool { return f.kbID == a.kbID }) {
 			continue
 		}
-		if slices.ContainsFunc(a.builds, func(b build) bool { return slices.Contains(majors, b.major) }) {
-			kbIDs = append(kbIDs, a.kbID)
+		if slices.ContainsFunc(a.builds, named) {
+			found = append(found, a)
 		}
 	}
-	if len(kbIDs) != 1 {
-		slog.Warn("unexpected cumulative updates for hotpatch baseline, baseline left unchained", slog.String("series", line), slog.String("date", date.Format(time.DateOnly)), slog.String("os_series", target), slog.Any("majors", majors), slog.Any("kbs", kbIDs))
+	if len(found) != 1 {
+		slog.Warn("unexpected cumulative updates for hotpatch baseline, baseline left unchained", slog.String("series", line), slog.String("date", date.Format(time.DateOnly)), slog.String("os_series", target), slog.String("hotpatch", h.kbID), slog.Any("kbs", func() []string {
+			kbIDs := make([]string, 0, len(found))
+			for _, f := range found {
+				kbIDs = append(kbIDs, f.kbID)
+			}
+			return kbIDs
+		}()))
 		return "", false
 	}
-	return kbIDs[0], true
+	for _, b := range found[0].builds {
+		for _, hb := range h.builds {
+			if hb.major == b.major && b.revision < hb.revision {
+				slog.Warn("hotpatch baseline built below the hotpatch, baseline left unchained", slog.String("series", line), slog.String("date", date.Format(time.DateOnly)), slog.String("hotpatch", h.kbID), slog.String("baseline", found[0].kbID), slog.String("hotpatch_build", fmt.Sprintf("%d.%d", hb.major, hb.revision)), slog.String("baseline_build", fmt.Sprintf("%d.%d", b.major, b.revision)))
+				return "", false
+			}
+		}
+	}
+	return found[0].kbID, true
 }

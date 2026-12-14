@@ -417,7 +417,7 @@ func TestExtractHotpatchBaseline(t *testing.T) {
 		name     string
 		articles []article
 		want     map[string][]microsoftkbSupersedesTypes.Supersedes
-		wantLog  bool
+		wantLog  string
 	}{
 		{
 			name: "the server series takes os/windows-server's update of the day",
@@ -440,7 +440,63 @@ func TestExtractHotpatchBaseline(t *testing.T) {
 				"5900003": {{KBID: "5900001"}},
 				"5900011": nil,
 			},
-			wantLog: true,
+			wantLog: "unexpected cumulative updates for hotpatch baseline",
+		},
+		{
+			name: "an update of the day for a build no hotpatch names is not taken",
+			articles: append(slices.Clone(quarter),
+				article{path: "os/windows-server/2026/04/april-14-2026-kb5900010", title: "April 14, 2026—KB5900010 (OS Build 26100.32690)"},
+				article{path: "os/windows-server/2026/04/april-14-2026-kb5900012", title: "April 14, 2026—KB5900012 (OS Build 20348.5100)"},
+			),
+			want: map[string][]microsoftkbSupersedesTypes.Supersedes{
+				"5900010": {{KBID: "5900002"}, {KBID: "5900003"}},
+				"5900012": nil,
+			},
+		},
+		{
+			name: "each hotpatch takes the update for the builds it names",
+			articles: append(slices.Clone(quarter),
+				article{path: "os/hotpatch/windows-server-2025/2026/march-12-2026-hotpatch-kb5900004-out-of-band", title: "March 12, 2026—Hotpatch KB5900004 (OS Build 20348.5000) Out-of-band"},
+				article{path: "os/windows-server/2026/04/april-14-2026-kb5900010", title: "April 14, 2026—KB5900010 (OS Build 26100.32690)"},
+				article{path: "os/windows-server/2026/04/april-14-2026-kb5900012", title: "April 14, 2026—KB5900012 (OS Build 20348.5100)"},
+			),
+			want: map[string][]microsoftkbSupersedesTypes.Supersedes{
+				"5900010": {{KBID: "5900002"}, {KBID: "5900003"}},
+				"5900012": {{KBID: "5900004"}},
+			},
+		},
+		{
+			name: "a hotpatch with no update of the day for its builds is left unchained and reported",
+			articles: append(slices.Clone(quarter),
+				article{path: "os/hotpatch/windows-server-2025/2026/march-12-2026-hotpatch-kb5900004-out-of-band", title: "March 12, 2026—Hotpatch KB5900004 (OS Build 20348.5000) Out-of-band"},
+				article{path: "os/windows-server/2026/04/april-14-2026-kb5900010", title: "April 14, 2026—KB5900010 (OS Build 26100.32690)"},
+			),
+			want: map[string][]microsoftkbSupersedesTypes.Supersedes{
+				"5900010": {{KBID: "5900002"}, {KBID: "5900003"}},
+			},
+			wantLog: "unexpected cumulative updates for hotpatch baseline",
+		},
+		{
+			name: "two updates of the day for a hotpatch's build leave the baseline unchained and reported",
+			articles: append(slices.Clone(quarter),
+				article{path: "os/windows-server/2026/04/april-14-2026-kb5900010", title: "April 14, 2026—KB5900010 (OS Build 26100.32690)"},
+				article{path: "os/windows-server/2026/04/april-14-2026-kb5900013", title: "April 14, 2026—KB5900013 (OS Build 26100.32691)"},
+			),
+			want: map[string][]microsoftkbSupersedesTypes.Supersedes{
+				"5900010": nil,
+			},
+			wantLog: "unexpected cumulative updates for hotpatch baseline",
+		},
+		{
+			name: "an update built below a hotpatch does not replace it",
+			articles: append(slices.Clone(quarter), article{
+				path:  "os/windows-server/2026/04/april-14-2026-kb5900010",
+				title: "April 14, 2026—KB5900010 (OS Build 26100.32465)",
+			}),
+			want: map[string][]microsoftkbSupersedesTypes.Supersedes{
+				"5900010": {{KBID: "5900002"}},
+			},
+			wantLog: "hotpatch baseline built below the hotpatch",
 		},
 	}
 	for _, tt := range tests {
@@ -487,8 +543,11 @@ func TestExtractHotpatchBaseline(t *testing.T) {
 				}
 			}
 
-			if got := strings.Contains(logs.String(), "unexpected cumulative updates for hotpatch baseline"); got != tt.wantLog {
-				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
+			switch {
+			case tt.wantLog == "" && strings.Contains(logs.String(), "baseline left unchained"):
+				t.Errorf("unexpected warning, log:\n%s", logs.String())
+			case tt.wantLog != "" && !strings.Contains(logs.String(), tt.wantLog):
+				t.Errorf("warning %q not logged, log:\n%s", tt.wantLog, logs.String())
 			}
 		})
 	}
