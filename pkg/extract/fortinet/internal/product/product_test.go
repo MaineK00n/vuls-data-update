@@ -203,6 +203,27 @@ func TestNormalizeVersion(t *testing.T) {
 	}
 }
 
+func TestTrackQualified(t *testing.T) {
+	tests := []struct {
+		name string
+		ver  string
+		want bool
+	}{
+		{name: "Mature-track milestone", ver: "25.4.b_mature", want: true},
+		{name: "milestone", ver: "25.4.b", want: false},
+		{name: "underscore-joined hotfix", ver: "26.3.1_a", want: false},
+		{name: "track joined to a numeric release", ver: "26.2.1_mature", want: false},
+		{name: "another track joined to a milestone", ver: "25.4.b_feature", want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := product.TrackQualified(tt.ver); got != tt.want {
+				t.Errorf("TrackQualified(%q) = %v, want %v", tt.ver, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestTrainRange(t *testing.T) {
 	type args struct {
 		name  string

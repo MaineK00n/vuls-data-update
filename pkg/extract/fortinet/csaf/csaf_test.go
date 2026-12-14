@@ -53,6 +53,11 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
+			name:     "known_not_affected release of one track",
+			args:     "./testdata/fixtures-track-not-affected",
+			hasError: true,
+		},
+		{
 			name:     "product listed both affected and not affected",
 			args:     "./testdata/fixtures-contradicting-status",
 			hasError: true,

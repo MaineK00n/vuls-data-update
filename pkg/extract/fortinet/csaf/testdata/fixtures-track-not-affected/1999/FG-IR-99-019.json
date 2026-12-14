@@ -1,0 +1,97 @@
+{
+	"document": {
+		"category": "csaf_security_advisory",
+		"csaf_version": "2.0",
+		"title": "Synthetic advisory: a release of one track listed as not affected",
+		"publisher": {
+			"category": "vendor",
+			"name": "Fortinet PSIRT",
+			"namespace": "https://www.fortiguard.com/"
+		},
+		"tracking": {
+			"id": "FG-IR-99-019",
+			"initial_release_date": "2099-01-01T00:00:00",
+			"current_release_date": "2099-01-01T00:00:00",
+			"status": "final",
+			"version": "1",
+			"revision_history": [
+				{
+					"date": "2099-01-01T00:00:00",
+					"number": "1",
+					"summary": "Initial Publication"
+				}
+			]
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"category": "vendor",
+				"name": "Fortinet PSIRT",
+				"branches": [
+					{
+						"category": "product",
+						"name": "FortiSASE",
+						"branches": [
+							{
+								"category": "product_version",
+								"name": "FortiSASE/25.4.a",
+								"product": {
+									"name": "FortiSASE",
+									"product_id": "FortiSASE 25.4.a"
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "FortiSASE/25.4.b_mature",
+								"product": {
+									"name": "FortiSASE",
+									"product_id": "FortiSASE 25.4.b_mature"
+								}
+							}
+						]
+					}
+				]
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2099-0001",
+			"notes": [
+				{
+					"category": "summary",
+					"title": "Summary",
+					"text": "a release of one track listed as not affected"
+				}
+			],
+			"product_status": {
+				"known_affected": [
+					"FortiSASE 25.4.a"
+				],
+				"known_not_affected": [
+					"FortiSASE 25.4.b_mature"
+				]
+			},
+			"scores": [
+				{
+					"cvss_v3": {
+						"baseScore": 0,
+						"baseSeverity": "",
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+						"version": "3.1"
+					},
+					"products": [
+						"FortiSASE"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Execute unauthorized code or commands"
+				}
+			]
+		}
+	]
+}
