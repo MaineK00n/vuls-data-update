@@ -64,10 +64,7 @@
 											"fixed": "9.9p2",
 											"description": "OpenSSH"
 										}
-									},
-									"fixed": [
-										"9.9p2"
-									]
+									}
 								}
 							}
 						]
