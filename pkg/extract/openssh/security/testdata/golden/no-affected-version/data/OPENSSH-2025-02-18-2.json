@@ -57,11 +57,13 @@
 										"class": "fixed",
 										"vendor": "openssh.com"
 									},
-									"cpe": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*",
+									"cpe": "cpe:2.3:a:openbsd:*:*:*:*:*:*:*:*:*",
 									"range": {
-										"type": "openssh",
-										"ge": "6.8p1",
-										"le": "9.9p1"
+										"type": "unconverted",
+										"published": {
+											"fixed": "9.9p2",
+											"description": "OpenSSH"
+										}
 									},
 									"fixed": [
 										"9.9p2"
@@ -78,10 +80,9 @@
 									},
 									"cpe": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*",
 									"range": {
-										"type": "unconverted",
-										"published": {
-											"fixed": "9.9p2"
-										}
+										"type": "openssh",
+										"ge": "6.8p1",
+										"le": "9.9p1"
 									},
 									"fixed": [
 										"9.9p2"

@@ -57,11 +57,12 @@
 										"class": "fixed",
 										"vendor": "openssh.com"
 									},
-									"cpe": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*",
+									"cpe": "cpe:2.3:a:openbsd:*:*:*:*:*:*:*:*:*",
 									"range": {
 										"type": "unconverted",
 										"published": {
-											"fixed": "9.9p2"
+											"fixed": "9.9p2",
+											"description": "OpenSSH"
 										}
 									},
 									"fixed": [

@@ -85,6 +85,11 @@ const source = "openssh.com"
 // would still bind, and nothing would say so.
 const cpeFormat = "cpe:2.3:a:openbsd:openssh:%s:%s:*:*:*:*:*:*"
 
+// vendorCPE is the CPE of an unconverted criterion: OpenBSD, the vendor of
+// cpeFormat, with every other attribute but the part ANY (see
+// unconvertedCriterion).
+var vendorCPE = ccTypes.CPE("cpe:2.3:a:openbsd:*:*:*:*:*:*:*:*:*")
+
 // productCPE fixes the product and leaves the version to the criterion's range.
 var productCPE = ccTypes.CPE(fmt.Sprintf(cpeFormat, "*", "*"))
 
@@ -433,7 +438,7 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 	// An affected entry with no element (an empty Affected) gets the same
 	// record as an element that names no version.
 	if len(cs) == 0 {
-		cs = append(cs, unconvertedCriterion(fixed))
+		cs = append(cs, unconvertedCriterion("", fixed))
 	}
 
 	return []detectionTypes.Detection{{
@@ -449,22 +454,32 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 
 // unconvertedCriterion is the criterion of an affected element that names no
 // version: a range would cover every OpenSSH release, so it is unconverted.
-// Published holds the fixed releases as the entry names them; the reason stays
-// here, since Published carries only what the vendor publishes.
-func unconvertedCriterion(fixed []string) criterionTypes.Criterion {
+//
+// Its CPE names the vendor only (vendorCPE), not OpenSSH: vuls collects the
+// part:vendor:product of every CPE criterion of a verified source as products
+// the source has judged, and drops other sources' matches on them for the same
+// CVE, so a:openbsd:openssh here would suppress those matches while this
+// criterion matches nothing. Description holds the product as the entry names
+// it ("OpenSSH" or "Portable OpenSSH"; empty for an entry with no element) and
+// Fixed the fixed releases. The reason stays here, since Published carries
+// only what the vendor publishes.
+func unconvertedCriterion(product string, fixed []string) criterionTypes.Criterion {
 	return criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeCPE,
 		CPE: &ccTypes.Criterion{
 			Vulnerable: true,
 			FixStatus:  fixStatus(fixed),
-			CPE:        productCPE,
+			CPE:        vendorCPE,
 			Range: &ccRangeTypes.Range{
 				Type: ccRangeTypes.RangeTypeUnconverted,
 				Published: func() *affectedTypes.Published {
-					if len(fixed) == 0 {
+					if product == "" && len(fixed) == 0 {
 						return nil
 					}
-					return &affectedTypes.Published{Fixed: strings.Join(fixed, ", ")}
+					return &affectedTypes.Published{
+						Fixed:       strings.Join(fixed, ", "),
+						Description: product,
+					}
 				}(),
 			},
 			Fixed: fixed,
@@ -487,7 +502,7 @@ func unconvertedCriterion(fixed []string) criterionTypes.Criterion {
 // gets them.
 func criterion(a security.Affected, fixed []string) ([]criterionTypes.Criterion, error) {
 	if len(a.Versions) == 0 {
-		return []criterionTypes.Criterion{unconvertedCriterion(fixed)}, nil
+		return []criterionTypes.Criterion{unconvertedCriterion(strings.TrimSpace(a.Product), fixed)}, nil
 	}
 
 	var (
