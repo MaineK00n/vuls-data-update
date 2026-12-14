@@ -2045,7 +2045,8 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 		"Microsoft Visual Studio 2026 Version 18.9",
 		"Microsoft Visual Studio 2026 Version 18.10",
 		"Microsoft Visual Studio 2026 Version 18.11",
-		"Microsoft Visual Studio 2026 Version 18.12":
+		"Microsoft Visual Studio 2026 Version 18.12",
+		"Microsoft Visual Studio 2026 Version 18.13":
 		return rangeTypes.RangeTypeMicrosoftVisualStudio, nil
 
 	// Visual Studio Code
