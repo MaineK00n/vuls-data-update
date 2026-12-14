@@ -139,6 +139,11 @@ func read(base string) (CVE, error) {
 	if r.CVEMetadata.ID() != filepath.Base(base) {
 		return CVE{}, errors.Errorf("unexpected CVE ID. expected: %q, actual: %q", filepath.Base(base), r.CVEMetadata.ID())
 	}
+	// ID gives cveId over cveID, so cveID is checked as well, for a record that
+	// spells the CVE ID both ways.
+	if r.CVEMetadata.CveID != "" && r.CVEMetadata.CveID != filepath.Base(base) {
+		return CVE{}, errors.Errorf("unexpected cveID. expected: %q, actual: %q", filepath.Base(base), r.CVEMetadata.CveID)
+	}
 
 	sha1, err := readCommits(fmt.Sprintf("%s.sha1", base))
 	if err != nil {

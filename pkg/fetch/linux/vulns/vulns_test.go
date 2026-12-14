@@ -32,6 +32,11 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			name:     "record spells the CVE ID both ways, with different IDs",
+			testdata: "testdata/fixtures/conflicting-id",
+			hasError: true,
+		},
+		{
 			name:     "no rejected CVE",
 			testdata: "testdata/fixtures/no-rejected",
 			hasError: true,
