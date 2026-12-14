@@ -809,6 +809,30 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 			want: nil,
 		},
 		{
+			name: "Visual Studio 2026 Version 18.13 (2026-Dec)",
+			args: args{
+				cveID:         "CVE-2026-105519",
+				productName:   "Microsoft Visual Studio 2026 Version 18.13",
+				rawFixedBuild: "18.13.1",
+			},
+			want: &criterionTypes.Criterion{
+				Type: criterionTypes.CriterionTypeVersion,
+				Version: &vcTypes.Criterion{
+					Vulnerable: true,
+					FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassFixed},
+					Package: packageTypes.Package{
+						Type:   packageTypes.PackageTypeBinary,
+						Binary: &binaryTypes.Package{Name: "Microsoft Visual Studio 2026 Version 18.13"},
+					},
+					Affected: &affectedTypes.Affected{
+						Type:  affectedrangeTypes.RangeTypeMicrosoftVisualStudio,
+						Range: []affectedrangeTypes.Range{{LessThan: "18.13.1"}},
+						Fixed: []string{"18.13.1"},
+					},
+				},
+			},
+		},
+		{
 			name: ".NET source-build Linux tarballs not detected (2026-Oct)",
 			args: args{
 				cveID:         "CVE-2026-114148",
