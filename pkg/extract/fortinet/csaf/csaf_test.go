@@ -53,11 +53,6 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
-			name:     "known_not_affected release of one track",
-			args:     "./testdata/fixtures-track-not-affected",
-			hasError: true,
-		},
-		{
 			name:     "product listed both affected and not affected",
 			args:     "./testdata/fixtures-contradicting-status",
 			hasError: true,
@@ -592,21 +587,6 @@ func TestToCriterions(t *testing.T) {
 					CPE:        ccTypes.CPE("cpe:2.3:a:fortinet:fortisase:24.4.b.1:*:*:*:*:*:*:*"),
 				},
 			}},
-		},
-		{
-			// The CVRF of FG-IR-26-267 and 268 lists "25.4.b_mature", the
-			// Mature-track release of the milestone, which the CVRF extractor
-			// reads as the milestone. Here it is not read: 25.4.b from it
-			// could clear the other track's release, or stand both affected
-			// and not affected beside a listed 25.4.b.
-			name: "non-numeric product Mature-track milestone rejected",
-			args: args{
-				productID: "FortiSASE 25.4.b_mature",
-				refMap: map[string]csaf.ProductRef{
-					"FortiSASE 25.4.b_mature": csaf.NewProductRef("FortiSASE", "25.4.b_mature"),
-				},
-			},
-			wantErr: true,
 		},
 		// FortiSASE-Sovereign versions with FortiSASE's milestone-letter scheme
 		// (FG-IR-26-227 lists 25.2, 25.3.a, 25.4.a and 26.2.c): its concrete

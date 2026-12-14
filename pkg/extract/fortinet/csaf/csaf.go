@@ -920,15 +920,7 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		return &r, "", nil
 	default:
 		// Concrete version → bake into the CPE, spelled as the release notes
-		// spell it. Except the release of one track ("25.4.b_mature"), which
-		// that spelling folds into its milestone (product.TrackQualified):
-		// here a listed product is affected or not affected, and the
-		// milestone would take the status of one track's release for every
-		// track's, or both statuses at once. No CSAF document lists one, so
-		// it is returned as written, for the caller's validation to reject.
-		if product.TrackQualified(exp) {
-			return nil, exp, nil
-		}
+		// spell it.
 		return nil, product.NormalizeVersion(rt, exp), nil
 	}
 }

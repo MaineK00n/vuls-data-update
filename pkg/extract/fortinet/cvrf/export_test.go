@@ -16,6 +16,10 @@ func NewProductVersion(productName, version string) ProductVersion {
 // whitelist-enforcement tests.
 var KnownAffectedCriteria = knownAffectedCriteria
 
+// MatureTrackPattern exposes matureTrackPattern for tests of the shapes it
+// reads.
+var MatureTrackPattern = matureTrackPattern
+
 // ExtractData exposes the per-advisory extract function for status-type
 // validation tests.
 var ExtractData = extract

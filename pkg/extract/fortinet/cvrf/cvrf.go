@@ -349,6 +349,11 @@ func knownAffectedCriteria(productIDs []string, prodMap map[string]productVersio
 		// name, so FortiSASE "26.3.1_a" baked as written would never match the
 		// 26.3.1.a a scanner reports.
 		ver := productpkg.NormalizeVersion(rt, strings.TrimSpace(strings.TrimPrefix(pv.version, pv.productName)))
+		// A milestone of FortiSASE's Mature track is read as the milestone
+		// (see matureTrackPattern).
+		if m := matureTrackPattern.FindStringSubmatch(ver); m != nil && productpkg.NonNumericVersioned(rt) {
+			ver = m[1]
+		}
 		if !productpkg.IsExactVersion(pv.productName, ver) {
 			// Coarse trains are dropped by design (rationale in the function
 			// comment above); only exact versions are enumerated. What counts as
@@ -446,6 +451,23 @@ func advisorySeverity(fetched cvrfTypes.CVRF) ([]severityTypes.Severity, error) 
 	}
 	return []severityTypes.Severity{{Type: severityTypes.SeverityTypeCVSSv31, Source: "fortiguard.fortinet.com", CVSSv31: c}}, nil
 }
+
+// matureTrackPattern is a milestone of FortiSASE's Mature track as the CVRF
+// of FG-IR-26-267 and 268 spells it, "25.4.b_mature": the milestone, which it
+// captures, and the track joined by "_". The FortiSASE Feature and Mature
+// Release Notes name a milestone released on both tracks by the milestone and
+// the track ("25.4.b Feature", "25.4.b Mature"). A version has no place for
+// the track, so the release is read as its milestone, which both advisories
+// list beside it. An advisory listing only the Mature release would match an
+// instance of either track at that milestone. Only this shape is read: the
+// track joined to any other release ("26.2.1_mature", "25.4.b.1_mature") or
+// another track ("25.4.b_feature") fails the version validation.
+//
+// It is read here and not in productpkg.NormalizeVersion, which the CSAF
+// extractor shares: CSAF also lists not-affected products, where the
+// milestone would clear the other track's release, or stand both affected
+// and not affected beside a listed 25.4.b.
+var matureTrackPattern = regexp.MustCompile(`^(\d+\.\d+\.[a-z])_mature$`)
 
 // cwePattern matches the CWE identifiers Fortinet embeds inline in the Summary
 // note, in any of the observed forms: "[CWE-200]", "(CWE-415)", "[CWE-78 ]".

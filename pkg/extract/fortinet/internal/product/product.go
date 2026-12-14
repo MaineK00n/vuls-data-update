@@ -111,8 +111,7 @@ func ValidateVersion(rt ccRangeTypes.RangeType, ver string) error {
 // every component with a dot (the FortiSASE 7.4 Release Notes: "26.3.1.a",
 // "25.4.b.1"), which is what the non-numeric comparator parses and how a
 // scanner reports the release; the advisories' spellings parse under no
-// scheme. A release track the advisories append to a release ("_mature") is
-// no component of the version and is dropped.
+// scheme.
 var respellings = []struct {
 	pattern *regexp.Regexp
 	repl    string
@@ -126,31 +125,6 @@ var respellings = []struct {
 	// as every such number in the release notes has (25.1.a.1 to 25.4.c.1);
 	// a longer run ("25.1.a10") is not read.
 	{pattern: regexp.MustCompile(`^(\d+\.\d+\.[a-z])(\d)$`), repl: "$1.$2"},
-	// A milestone of the Mature track, the track joined by "_":
-	// "25.4.b_mature" for 25.4.b (the CVRF of FG-IR-26-267 and 268). The
-	// FortiSASE Feature and Mature Release Notes name a milestone released
-	// on both tracks by the milestone and the track ("25.4.b Feature",
-	// "25.4.b Mature"). A version has no place for the track, so the release
-	// is read as its milestone, which both advisories list beside it. An
-	// advisory listing only the Mature release would match an instance of
-	// either track at that milestone.
-	{pattern: matureTrackPattern, repl: "$1"},
-}
-
-// matureTrackPattern is a milestone of the Mature track as an advisory
-// spells it ("25.4.b_mature"): the milestone, which it captures, and the
-// track joined by "_".
-var matureTrackPattern = regexp.MustCompile(`^(\d+\.\d+\.[a-z])_mature$`)
-
-// TrackQualified reports whether ver, as an advisory spells it, names the
-// release of one track ("25.4.b_mature"). NormalizeVersion reads such a
-// release as its milestone, which every track releases. That suits the CVRF
-// extractor, which lists affected releases only: the milestone reaches the
-// other track's release as well. The CSAF extractor also lists not-affected
-// ones, where the milestone would clear the other track's release or carry
-// both statuses, so it does not read such a release (see its resolveVersion).
-func TrackQualified(ver string) bool {
-	return matureTrackPattern.MatchString(ver)
 }
 
 // NormalizeVersion returns ver, a concrete release of a product of range type

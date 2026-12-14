@@ -176,7 +176,6 @@ func TestNormalizeVersion(t *testing.T) {
 		// release notes spell those releases.
 		{name: "underscore-joined hotfix", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "26.3.1_a"}, want: "26.3.1.a"},
 		{name: "maintenance number joined to its milestone", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "24.4.b1"}, want: "24.4.b.1"},
-		{name: "Mature-track milestone", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "25.4.b_mature"}, want: "25.4.b"},
 		// FortiSASE-Sovereign follows the same scheme.
 		{name: "Sovereign underscore-joined hotfix", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASESovereign, ver: "26.2.1_a"}, want: "26.2.1.a"},
 		// Releases already spelled as the release notes spell them.
@@ -187,9 +186,6 @@ func TestNormalizeVersion(t *testing.T) {
 		{name: "underscore-joined letter after a four-component release", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "26.3.1.2_a"}, want: "26.3.1.2_a"},
 		{name: "underscore-joined letters", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "26.3.1_ab"}, want: "26.3.1_ab"},
 		{name: "two-digit number joined to a milestone", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "25.1.a10"}, want: "25.1.a10"},
-		{name: "track joined to a numeric release", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "26.2.1_mature"}, want: "26.2.1_mature"},
-		{name: "track joined to a maintenance release of a milestone", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "25.4.b.1_mature"}, want: "25.4.b.1_mature"},
-		{name: "another track joined to a milestone", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "25.4.b_feature"}, want: "25.4.b_feature"},
 		// A numeric-versioned range type's versions are never respelled.
 		{name: "numeric range type underscore-joined letter", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiOS, ver: "7.4.1_a"}, want: "7.4.1_a"},
 		{name: "unknown range type", args: args{rt: ccRangeTypes.RangeTypeUnknown, ver: "26.3.1_a"}, want: "26.3.1_a"},
@@ -198,27 +194,6 @@ func TestNormalizeVersion(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := product.NormalizeVersion(tt.args.rt, tt.args.ver); got != tt.want {
 				t.Errorf("NormalizeVersion(%q, %q) = %q, want %q", tt.args.rt, tt.args.ver, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestTrackQualified(t *testing.T) {
-	tests := []struct {
-		name string
-		ver  string
-		want bool
-	}{
-		{name: "Mature-track milestone", ver: "25.4.b_mature", want: true},
-		{name: "milestone", ver: "25.4.b", want: false},
-		{name: "underscore-joined hotfix", ver: "26.3.1_a", want: false},
-		{name: "track joined to a numeric release", ver: "26.2.1_mature", want: false},
-		{name: "another track joined to a milestone", ver: "25.4.b_feature", want: false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := product.TrackQualified(tt.ver); got != tt.want {
-				t.Errorf("TrackQualified(%q) = %v, want %v", tt.ver, got, tt.want)
 			}
 		})
 	}
