@@ -1,7 +1,6 @@
 package csaf
 
 import (
-	"context"
 	"encoding/json/v2"
 	"encoding/xml"
 	stderrors "errors"
@@ -9,13 +8,13 @@ import (
 	"html"
 	"io"
 	"log/slog"
+	"maps"
 	"mime"
 	"net/http"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/pkg/errors"
@@ -155,80 +154,102 @@ func (opts options) fetch(given map[string]string) error {
 
 	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(opts.retry), utilhttp.WithClientHTTPClient(opts.httpClient))
 
-	// An advisory from 2024 on that resolves to no CSAF fails the run, but not
-	// before every advisory has been asked for. Each is a name to find by hand
-	// and to promote before the caller runs again, so one run names them all,
-	// beside whatever else failed it.
-	var (
-		mu      sync.Mutex
-		missing []string
-	)
+	// Every advisory is asked for whatever the others do, and the error names
+	// each one that failed, as PipelineDo does for a source's files. An
+	// advisory from 2024 on that resolves to no CSAF fails the run as well:
+	// each is a name to find by hand and to promote before the caller runs
+	// again, so one run names them all. errs and missing hold each advisory's
+	// outcome at its index, so the error lists them in the order of the IDs.
+	ids := slices.Sorted(maps.Keys(given))
+	errs := make([]error, len(ids))
+	missing := make([]bool, len(ids))
 
-	bar := progressbar.Default(int64(len(given)))
-	g, _ := errgroup.WithContext(context.TODO())
+	bar := progressbar.Default(int64(len(ids)))
+	var g errgroup.Group
 	g.SetLimit(opts.concurrency)
-	for id, title := range given {
+	for i, id := range ids {
 		g.Go(func() error {
 			defer func() {
 				time.Sleep(opts.wait)
 				_ = bar.Add(1)
 			}()
 
-			a, err := opts.fetchAdvisory(client, id, title)
-			if err != nil {
-				return errors.Wrapf(err, "fetch %s", id)
-			}
-			if a == nil {
-				carries, err := carriesCSAF(id)
-				if err != nil {
-					return errors.Wrapf(err, "check whether %s carries a CSAF", id)
-				}
-				if !carries {
-					slog.Warn("no CSAF found for the advisory. it either carries no CSAF or its CSAF has been renamed", "id", id)
-					return nil
-				}
-
-				// The advisory carries a CSAF, so no file answering means the name
-				// is wrong. A title given with the ID may be one the advisory has
-				// since been renamed from, its CSAF moved to the name the new title
-				// yields: the full refresh takes its titles from a copy of the CVRFs
-				// up to a day old. The CVRF carries the current title, so ask it
-				// before taking the advisory as missing.
-				if title != "" {
-					a, err = opts.fetchAdvisory(client, id, "")
-					if err != nil {
-						return errors.Wrapf(err, "fetch %s by its current title", id)
-					}
-				}
-				if a == nil {
-					mu.Lock()
-					missing = append(missing, id)
-					mu.Unlock()
-					return nil
-				}
-			}
-
-			if err := opts.write(*a); err != nil {
-				return errors.Wrapf(err, "write %s", id)
-			}
-
-			return nil
+			missing[i], errs[i] = opts.fetchOne(client, id, given[id])
+			return errs[i]
 		})
 	}
-	err := g.Wait()
-	if err != nil {
-		err = errors.Wrap(err, "err in goroutine")
+
+	var es []error
+	// Wait returns only the first failure, but a Group without a context runs
+	// every advisory whatever the others do, so by now each one's error is in
+	// errs.
+	if err := g.Wait(); err != nil {
+		failures := slices.DeleteFunc(errs, func(err error) bool { return err == nil })
+		es = append(es, errors.Wrapf(stderrors.Join(failures...), "%d of %d advisories failed", len(failures), len(ids)))
 	}
-	if len(missing) > 0 {
-		slices.Sort(missing)
-		err = stderrors.Join(err, errors.Errorf("no CSAF found for %q, though every advisory numbered from 2024 on but those in noCSAF carries one. find the name each CSAF is published under, or list in noCSAF the advisories that carry none", missing))
+	var ms []string
+	for i, m := range missing {
+		if m {
+			ms = append(ms, ids[i])
+		}
 	}
-	if err != nil {
-		return err
+	if len(ms) > 0 {
+		es = append(es, errors.Errorf("no CSAF found for %q, though every advisory numbered from 2024 on but those in noCSAF carries one. find the name each CSAF is published under, or list in noCSAF the advisories that carry none", ms))
+	}
+	if len(es) > 0 {
+		return stderrors.Join(es...)
 	}
 	_ = bar.Close()
 
 	return nil
+}
+
+// fetchOne fetches the advisory's CSAF and writes it. It reports whether the
+// advisory is one from 2024 on that resolves to no CSAF.
+func (opts options) fetchOne(client *utilhttp.Client, id, title string) (bool, error) {
+	a, err := opts.fetchAdvisory(client, id, title)
+	if err != nil {
+		return false, errors.Wrapf(err, "fetch %s", id)
+	}
+	if a == nil {
+		carries, err := carriesCSAF(id)
+		if err != nil {
+			return false, errors.Wrapf(err, "check whether %s carries a CSAF", id)
+		}
+		if !carries {
+			slog.Warn("no CSAF found for the advisory. it either carries no CSAF or its CSAF has been renamed", "id", id)
+			return false, nil
+		}
+
+		// The advisory carries a CSAF, so no file answering means the name is
+		// wrong. A title given with the ID may be one the advisory has since
+		// been renamed from, its CSAF moved to the name the new title yields:
+		// the full refresh takes its titles from a copy of the CVRFs up to a
+		// day old. The CVRF carries the current title, so ask it before taking
+		// the advisory as missing. A title that slugs the same names the same
+		// files, which have been asked for already.
+		if title != "" {
+			t, err := opts.fetchCVRFTitle(client, id)
+			if err != nil {
+				return false, errors.Wrapf(err, "fetch the cvrf title of %s", id)
+			}
+			if t != "" && slug(t) != slug(title) {
+				a, err = opts.fetchByTitle(client, id, t)
+				if err != nil {
+					return false, errors.Wrapf(err, "fetch %s by its current title %q", id, t)
+				}
+			}
+		}
+		if a == nil {
+			return true, nil
+		}
+	}
+
+	if err := opts.write(*a); err != nil {
+		return false, errors.Wrapf(err, "write %s", id)
+	}
+
+	return false, nil
 }
 
 // noCSAF holds the advisories numbered from 2024 on that carry no CSAF: the

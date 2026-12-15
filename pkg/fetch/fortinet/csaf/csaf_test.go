@@ -154,6 +154,20 @@ func TestFetch(t *testing.T) {
 			wantErr:  "unexpected HTTP status 503 Service Unavailable\nno CSAF found for [\"FG-IR-24-437\"]",
 		},
 		{
+			// An advisory that fails does not stop the others, and the error names
+			// every one that failed, not only the first.
+			name: "failed-twice",
+			args: args{
+				args: []string{"FG-IR-24-437=SQL injection in forward module", "FG-IR-25-756=Authenticated Heap Overflow in SSL-VPN bookmarks"},
+			},
+			status: map[string]int{
+				"csaf_sql-injection-in-forward-module_fg-ir-24-437.json":                  http.StatusServiceUnavailable,
+				"csaf_authenticated-heap-overflow-in-ssl-vpn-bookmarks_fg-ir-25-756.json": http.StatusServiceUnavailable,
+			},
+			hasError: true,
+			wantErr:  "2 of 2 advisories failed",
+		},
+		{
 			// A title given with the ID may be one the advisory has since been
 			// renamed from, its CSAF moved to the name the new title yields.
 			// Before an advisory from 2024 on is taken as missing, it is asked
