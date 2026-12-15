@@ -274,7 +274,7 @@ func (opts options) fetch() error {
 			continue
 		}
 
-		dst, err := utilfilepath.Join(opts.dir, "origin", d.path)
+		dst, err := utilfilepath.Join(filepath.Join(opts.dir, "origin"), d.path)
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -343,7 +343,7 @@ func (opts options) fetchCVEs(client *utilhttp.Client) error {
 			return errors.Wrapf(err, "read %s", resp.Request.URL)
 		}
 
-		dst, err := utilfilepath.Join(opts.dir, "origin", "mitre", fmt.Sprintf("%s.json", id))
+		dst, err := utilfilepath.Join(filepath.Join(opts.dir, "origin"), "mitre", fmt.Sprintf("%s.json", id))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

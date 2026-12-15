@@ -88,7 +88,7 @@ func Fetch(opts ...Option) error {
 	slog.Info("Fetch Oracle Linux Automation Manager Definitions")
 	bar := progressbar.Default(int64(len(root.Definitions.Definition)))
 	for _, def := range root.Definitions.Definition {
-		p, err := utilfilepath.Join(options.dir, "raw", "definitions", fmt.Sprintf("%s.json", def.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "definitions", fmt.Sprintf("%s.json", def.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -103,7 +103,7 @@ func Fetch(opts ...Option) error {
 	slog.Info("Fetch Oracle Linux Automation Manager Tests")
 	bar = progressbar.Default(int64(len(root.Tests.RpminfoTest) + len(root.Tests.Textfilecontent54Test)))
 	for _, test := range root.Tests.RpminfoTest {
-		p, err := utilfilepath.Join(options.dir, "raw", "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -114,7 +114,7 @@ func Fetch(opts ...Option) error {
 		_ = bar.Add(1)
 	}
 	for _, test := range root.Tests.Textfilecontent54Test {
-		p, err := utilfilepath.Join(options.dir, "raw", "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -129,7 +129,7 @@ func Fetch(opts ...Option) error {
 	slog.Info("Fetch Oracle Linux Automation Manager Objects")
 	bar = progressbar.Default(int64(len(root.Objects.RpminfoObject) + len(root.Objects.Textfilecontent54Object)))
 	for _, object := range root.Objects.RpminfoObject {
-		p, err := utilfilepath.Join(options.dir, "raw", "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -140,7 +140,7 @@ func Fetch(opts ...Option) error {
 		_ = bar.Add(1)
 	}
 	for _, object := range root.Objects.Textfilecontent54Object {
-		p, err := utilfilepath.Join(options.dir, "raw", "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -155,7 +155,7 @@ func Fetch(opts ...Option) error {
 	slog.Info("Fetch Oracle Linux Automation Manager States")
 	bar = progressbar.Default(int64(len(root.States.RpminfoState) + len(root.States.Textfilecontent54State)))
 	for _, state := range root.States.RpminfoState {
-		p, err := utilfilepath.Join(options.dir, "raw", "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -166,7 +166,7 @@ func Fetch(opts ...Option) error {
 		_ = bar.Add(1)
 	}
 	for _, state := range root.States.Textfilecontent54State {
-		p, err := utilfilepath.Join(options.dir, "raw", "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

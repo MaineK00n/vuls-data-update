@@ -116,7 +116,7 @@ LOOP:
 	for k, v := range m {
 		sum := sha256.Sum256([]byte(k))
 
-		p, err := utilfilepath.Join(options.dir, "raw", fmt.Sprintf("%x", sum[:1]), fmt.Sprintf("%x.json", sum))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fmt.Sprintf("%x", sum[:1]), fmt.Sprintf("%x.json", sum))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

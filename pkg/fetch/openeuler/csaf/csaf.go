@@ -205,7 +205,7 @@ func (o options) fetchCSAF(client *utilhttp.Client, kind string, is []string) (i
 					return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "CVE-yyyy-\\d+", csaf.Document.Tracking.ID)
 				}
 
-				p, err := utilfilepath.Join(o.dir, "raw", splitted[0], splitted[1], fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
+				p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), splitted[0], splitted[1], fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}
@@ -219,7 +219,7 @@ func (o options) fetchCSAF(client *utilhttp.Client, kind string, is []string) (i
 					return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "openEuler-SA-yyyy-\\d+", csaf.Document.Tracking.ID)
 				}
 
-				p, err := utilfilepath.Join(o.dir, "raw", splitted[1], splitted[2], fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
+				p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), splitted[1], splitted[2], fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}

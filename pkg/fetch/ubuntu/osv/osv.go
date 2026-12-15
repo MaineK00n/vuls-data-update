@@ -125,7 +125,7 @@ func Fetch(opts ...Option) error {
 				return errors.Errorf("unexpected ID format. expected: %q, actual: %q", "UBUNTU-CVE-yyyy-\\d{4,}", a.ID)
 			}
 
-			p, err := utilfilepath.Join(options.dir, "raw", "CVE", splitted[0], fmt.Sprintf("%s.json", a.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "CVE", splitted[0], fmt.Sprintf("%s.json", a.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -139,7 +139,7 @@ func Fetch(opts ...Option) error {
 				return errors.Errorf("unexpected published format. expected: %q, actual: %q", time.RFC3339Nano, a.Published)
 			}
 
-			p, err := utilfilepath.Join(options.dir, "raw", "USN", fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", a.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "USN", fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", a.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -153,7 +153,7 @@ func Fetch(opts ...Option) error {
 				return errors.Errorf("unexpected published format. expected: %q, actual: %q", time.RFC3339Nano, a.Published)
 			}
 
-			p, err := utilfilepath.Join(options.dir, "raw", "LSN", fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", a.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "LSN", fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", a.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

@@ -91,7 +91,7 @@ func Fetch(opts ...Option) error {
 		s := int64(usn.Timestamp)
 		t := time.Unix(s, int64(usn.Timestamp-float64(s))*1e9)
 
-		p, err := utilfilepath.Join(options.dir, "raw", fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", usn.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", usn.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

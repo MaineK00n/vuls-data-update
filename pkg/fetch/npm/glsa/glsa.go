@@ -115,7 +115,7 @@ func Fetch(opts ...Option) error {
 			return errors.Errorf("unexpected package_slug format. expected: %q, actual: %q", "npm/<package name>", adv.PackageSlug)
 		}
 
-		p, err := utilfilepath.Join(options.dir, "raw", name, fmt.Sprintf("%s.json", strings.TrimSuffix(filepath.Base(hdr.Name), ".yml")))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), name, fmt.Sprintf("%s.json", strings.TrimSuffix(filepath.Base(hdr.Name), ".yml")))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

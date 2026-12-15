@@ -142,7 +142,7 @@ func Fetch(opts ...Option) error {
 	}
 
 	for _, t := range tables {
-		path, err := utilfilepath.Join(options.dir, "raw", t.name)
+		path, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), t.name)
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

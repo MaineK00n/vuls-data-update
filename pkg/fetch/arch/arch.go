@@ -86,7 +86,7 @@ func Fetch(opts ...Option) error {
 
 	bar := progressbar.Default(int64(len(vs)))
 	for _, v := range vs {
-		p, err := utilfilepath.Join(options.dir, "raw", fmt.Sprintf("%s.json", v.Name))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fmt.Sprintf("%s.json", v.Name))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

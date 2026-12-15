@@ -116,7 +116,7 @@ func Fetch(opts ...Option) error {
 
 	bar := progressbar.Default(int64(len(weaknesses)))
 	for _, w := range weaknesses {
-		p, err := utilfilepath.Join(options.dir, "raw", "weakness", fmt.Sprintf("%s.json", w.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "weakness", fmt.Sprintf("%s.json", w.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -134,7 +134,7 @@ func Fetch(opts ...Option) error {
 
 	bar = progressbar.Default(int64(len(categories)))
 	for _, c := range categories {
-		p, err := utilfilepath.Join(options.dir, "raw", "category", fmt.Sprintf("%s.json", c.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "category", fmt.Sprintf("%s.json", c.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -152,7 +152,7 @@ func Fetch(opts ...Option) error {
 
 	bar = progressbar.Default(int64(len(views)))
 	for _, v := range views {
-		p, err := utilfilepath.Join(options.dir, "raw", "view", fmt.Sprintf("%s.json", v.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "view", fmt.Sprintf("%s.json", v.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

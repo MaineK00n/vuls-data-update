@@ -143,7 +143,7 @@ func (opts options) fetch(r io.Reader) error {
 				return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "EUVD-yyyy-\\d{4,}", resp.Request.URL.Query().Get("id"))
 			}
 
-			p, err := utilfilepath.Join(opts.dir, "raw", ss[1], fmt.Sprintf("%s.json", resp.Request.URL.Query().Get("id")))
+			p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), ss[1], fmt.Sprintf("%s.json", resp.Request.URL.Query().Get("id")))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

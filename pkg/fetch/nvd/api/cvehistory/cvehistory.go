@@ -274,7 +274,7 @@ func Fetch(opts ...Option) error {
 				return errors.Errorf("unexpected change ID format. expected: %q, actual: %q", cveChangeIDPattern.String(), ch.Change.CVEChangeID)
 			}
 
-			p, err := utilfilepath.Join(options.dir, "raw", m[1], ch.Change.CVEID, fmt.Sprintf("%s.json", ch.Change.CVEChangeID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), m[1], ch.Change.CVEID, fmt.Sprintf("%s.json", ch.Change.CVEChangeID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

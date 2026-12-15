@@ -111,7 +111,7 @@ func Fetch(opts ...Option) error {
 			return errors.Wrapf(err, "unmarshal %s", hdr.Name)
 		}
 
-		p, err := utilfilepath.Join(options.dir, "raw", ss[3], ss[4])
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ss[3], ss[4])
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

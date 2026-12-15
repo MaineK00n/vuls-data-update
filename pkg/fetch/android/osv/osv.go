@@ -115,7 +115,7 @@ func Fetch(opts ...Option) error {
 
 		lhs, _, _ := strings.Cut(a.ID, "-")
 
-		p, err := utilfilepath.Join(options.dir, "raw", lhs, fmt.Sprintf("%s.json", a.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), lhs, fmt.Sprintf("%s.json", a.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

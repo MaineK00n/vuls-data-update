@@ -214,7 +214,7 @@ func Fetch(opts ...Option) error {
 					return errors.Wrap(err, "parse id")
 				}
 
-				p, err := utilfilepath.Join(options.dir, "raw", v, r, y, fmt.Sprintf("%s.json", u.ID))
+				p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), v, r, y, fmt.Sprintf("%s.json", u.ID))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}
