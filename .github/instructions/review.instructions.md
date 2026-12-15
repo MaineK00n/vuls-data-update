@@ -22,6 +22,7 @@ applyTo: "**"
 - Enum completeness: when matching advisory prefixes (RLSA-, RBSA-, etc.), verify all valid prefixes are handled
 - Fetcher output: `Fetch` ends with `util.EnsureWritten`, given `util.WithIgnore` for what is there whatever the fetch got (what `util.RemoveAll` keeps, a README) and `util.WithRequire` for the fixed sections it writes. A file written whatever the fetch got (a README, a skill) must not be all the check sees. A list-driven `Fetch` is no exception. `util.WithAllowEmpty` comes only from an explicit option, for a run that is one part of a merged whole, never as a default
 - Extractor output: `datasource.json` takes `Extracted` from `utilgit.GetExtractedRepository(options.dir)`, which names the build that wrote it. An `Extracted` built from `utilgit.GetOrigin` records no build, and the golden, written from the same code, does not catch it
+- Raw layout: a fetcher writes what its extractor reads under `raw/`, and the bytes it keeps as served under `origin/`; the root of its tree holds nothing else but `.git`, a README or a `.claude/`. An extractor reads `util.RawDir(args)`, and names the repository by `args` itself (`utilgit.GetDataSourceRepository`, the prefix of `utiljson.JSONReader.Read`), with what a path says about the data taken relative to `util.RawDir(args)`. Its fixtures hold their data under `raw/`, or its golden test passes an extractor that reads `args` instead
 
 ### Error Handling
 - **Errors must not be swallowed.** Flag any `_ = f()` on a fallible call, or dropped errors with no logging/justification.
