@@ -29,6 +29,7 @@ type clientOptions struct {
 	retryMax     int
 	checkRetry   retryablehttp.CheckRetry
 	backoff      retryablehttp.Backoff
+	userAgent    string
 }
 
 type ClientOption interface {
@@ -119,6 +120,21 @@ func WithClientBackoff(f retryablehttp.Backoff) ClientOption {
 	return clientBackoff(f)
 }
 
+type clientUserAgent string
+
+func (u clientUserAgent) apply(opts *clientOptions) {
+	opts.userAgent = string(u)
+}
+
+// WithClientUserAgent has the client send ua as the User-Agent of every request
+// it makes, retries and redirects included, in place of Go's default. A request
+// that names a User-Agent of its own, as with WithRequestHeader, keeps it. It
+// applies whichever order it is given in with WithClientHTTPClient, and leaves
+// the *http.Client given there as it was.
+func WithClientUserAgent(ua string) ClientOption {
+	return clientUserAgent(ua)
+}
+
 func NewClient(opts ...ClientOption) *Client {
 	options := &clientOptions{
 		httpClient:   cleanhttp.DefaultPooledClient(),
@@ -132,6 +148,12 @@ func NewClient(opts ...ClientOption) *Client {
 
 	for _, o := range opts {
 		o.apply(options)
+	}
+
+	if options.userAgent != "" {
+		c := *options.httpClient
+		c.Transport = userAgentTransport{next: c.Transport, userAgent: options.userAgent}
+		options.httpClient = &c
 	}
 
 	return &Client{
@@ -272,6 +294,43 @@ func (b *tempFileBody) Close() error {
 // CloseIdleConnections passes the call on, as http.Client only makes it on a
 // transport that has the method. The client makes it when it gives up.
 func (t bufferBodyTransport) CloseIdleConnections() {
+	if c, ok := t.transport().(interface{ CloseIdleConnections() }); ok {
+		c.CloseIdleConnections()
+	}
+}
+
+// userAgentTransport sets the User-Agent of each request that names none.
+type userAgentTransport struct {
+	next      http.RoundTripper
+	userAgent string
+}
+
+func (t userAgentTransport) transport() http.RoundTripper {
+	if t.next == nil {
+		return http.DefaultTransport
+	}
+	return t.next
+}
+
+func (t userAgentTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	// http.Transport reads the key as the request's own User-Agent, and an
+	// empty one as none to send, so either is left alone.
+	if _, ok := req.Header["User-Agent"]; ok {
+		return t.transport().RoundTrip(req)
+	}
+
+	// A RoundTripper must not modify the request it is given, so the header
+	// is set on a copy. A request made by NewRequest may have no header.
+	r := req.Clone(req.Context())
+	if r.Header == nil {
+		r.Header = make(http.Header)
+	}
+	r.Header.Set("User-Agent", t.userAgent)
+	return t.transport().RoundTrip(r)
+}
+
+// CloseIdleConnections passes the call on, as bufferBodyTransport does.
+func (t userAgentTransport) CloseIdleConnections() {
 	if c, ok := t.transport().(interface{ CloseIdleConnections() }); ok {
 		c.CloseIdleConnections()
 	}

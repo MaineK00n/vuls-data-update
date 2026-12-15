@@ -5,6 +5,7 @@ package version
 import (
 	"fmt"
 	"runtime/debug"
+	"strings"
 )
 
 const modulePath = "github.com/MaineK00n/vuls-data-update"
@@ -32,17 +33,7 @@ func format(info *debug.BuildInfo, ok bool) string {
 		return "vuls-data-update (unknown)"
 	}
 
-	m := func() *debug.Module {
-		if info.Main.Path == modulePath {
-			return &info.Main
-		}
-		for _, d := range info.Deps {
-			if d.Path == modulePath {
-				return d
-			}
-		}
-		return nil
-	}()
+	m := module(info)
 	if m == nil {
 		return "vuls-data-update (unknown)"
 	}
@@ -50,6 +41,61 @@ func format(info *debug.BuildInfo, ok bool) string {
 		return fmt.Sprintf("vuls-data-update %s => %s %s", versionOf(m), m.Replace.Path, versionOf(m.Replace))
 	}
 	return fmt.Sprintf("vuls-data-update %s", versionOf(m))
+}
+
+// UserAgent returns the User-Agent the fetchers send,
+// "vuls-data-update/<version> (+https://github.com/MaineK00n/vuls-data-update)",
+// so that whoever runs a server can tell what is asking and where to find it.
+// The version is the one String reports, or, for a replaced dependency, that
+// of the replacement built in its place, with what a token cannot hold left
+// out: "(devel)" reads "devel", and "(unknown)" "unknown".
+func UserAgent() string {
+	info, ok := debug.ReadBuildInfo()
+	return userAgent(info, ok)
+}
+
+func userAgent(info *debug.BuildInfo, ok bool) string {
+	v := "(unknown)"
+	if ok {
+		if m := module(info); m != nil {
+			if m.Replace != nil {
+				m = m.Replace
+			}
+			v = versionOf(m)
+		}
+	}
+	return fmt.Sprintf("vuls-data-update/%s (+https://%s)", token(v), modulePath)
+}
+
+// module returns the vuls-data-update module in info, the main module or a
+// dependency, or nil when it is neither.
+func module(info *debug.BuildInfo) *debug.Module {
+	if info.Main.Path == modulePath {
+		return &info.Main
+	}
+	for _, d := range info.Deps {
+		if d.Path == modulePath {
+			return d
+		}
+	}
+	return nil
+}
+
+// token returns v with only the characters an RFC 9110 token may hold, or
+// "unknown" when none is left.
+func token(v string) string {
+	t := strings.Map(func(r rune) rune {
+		switch {
+		case 'a' <= r && r <= 'z', 'A' <= r && r <= 'Z', '0' <= r && r <= '9', strings.ContainsRune("!#$%&'*+-.^_`|~", r):
+			return r
+		default:
+			return -1
+		}
+	}, v)
+	if t == "" {
+		return "unknown"
+	}
+	return t
 }
 
 // versionOf returns the version recorded for m, or, when none is, "(devel)",
