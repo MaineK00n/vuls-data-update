@@ -1,0 +1,153 @@
+{
+	"document": {
+		"acknowledgments": [
+			{
+				"summary": "Discovered by Daobing Li from Fortinet R&D Team"
+			}
+		],
+		"category": "Fortinet PSIRT Advisories",
+		"csaf_version": "2.0",
+		"publisher": {
+			"category": "vendor",
+			"contact_details": "https://fortiguard.fortinet.com/faq/psirt-contact",
+			"issuing_authority": "Fortinet PSIRT",
+			"name": "Fortinet PSIRT",
+			"namespace": "https://fortiguard.fortinet.com/psirt"
+		},
+		"title": "Request smuggling attack in FortiOS GUI",
+		"tracking": {
+			"current_release_date": "2026-01-24T01:30:33",
+			"id": "FG-IR-25-667",
+			"initial_release_date": "2026-01-24T01:30:33",
+			"revision_history": [
+				{
+					"date": "2026-01-24T01:30:33",
+					"number": "1",
+					"summary": "Initial Publication"
+				}
+			],
+			"status": "final",
+			"version": "0"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"branches": [
+					{
+						"branches": [
+							{
+								"category": "product_version",
+								"name": "FortiOS/7.6.0",
+								"product": {
+									"name": "FortiOS",
+									"product_id": "FortiOS 7.6.0"
+								}
+							},
+							{
+								"category": "product_version_range",
+								"name": "FortiOS/>=7.4.0|<=7.4.9",
+								"product": {
+									"name": "FortiOS",
+									"product_id": "FortiOS >=7.4.0|<=7.4.9"
+								}
+							},
+							{
+								"category": "product_version_range",
+								"name": "FortiOS/7.2 all versions",
+								"product": {
+									"name": "FortiOS",
+									"product_id": "FortiOS 7.2 all versions"
+								}
+							},
+							{
+								"category": "product_version_range",
+								"name": "FortiOS/7.0 all versions",
+								"product": {
+									"name": "FortiOS",
+									"product_id": "FortiOS 7.0 all versions"
+								}
+							},
+							{
+								"category": "product_version_range",
+								"name": "FortiOS/>=6.4.3|<=6.4.16",
+								"product": {
+									"name": "FortiOS",
+									"product_id": "FortiOS >=6.4.3|<=6.4.16"
+								}
+							}
+						],
+						"category": "product",
+						"name": "FortiOS"
+					}
+				],
+				"category": "vendor",
+				"name": "Fortinet PSIRT"
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2025-55018",
+			"cwe": {
+				"id": "CWE-444",
+				"name": "Inconsistent Interpretation of HTTP Requests ('HTTP Request Smuggling')"
+			},
+			"notes": [
+				{
+					"category": "summary",
+					"text": "It may be possible for an unauthenticated attacker to smuggle an unlogged http request through the firewall via a specially crafted header. \n\n",
+					"title": "Summary"
+				}
+			],
+			"product_status": {
+				"known_affected": [
+					"FortiOS 7.6.0",
+					"FortiOS >=7.4.0|<=7.4.9",
+					"FortiOS 7.2 all versions",
+					"FortiOS 7.0 all versions",
+					"FortiOS >=6.4.3|<=6.4.16"
+				],
+				"known_not_affected": [
+					"FortiOS-7.6.1",
+					"FortiOS-7.4.10"
+				]
+			},
+			"references": [
+				{
+					"summary": "An HTTP request smuggling vulnerability [CWE-444] in FortiOS may allow an unauthenticated attacker to smuggle an unlogged http request through the firewall policies via a specially crafted header\n",
+					"url": "https://fortiguard.fortinet.com/psirt/FG-IR-25-667"
+				}
+			],
+			"remediations": [
+				{
+					"category": "vendor_fix",
+					"details": "FortiOS 7.6: Upgrade to 7.6.1 or above\nFortiOS 7.4: Upgrade to 7.4.10 or above\nFortiOS 7.2: Migrate to a fixed release\nFortiOS 7.0: Migrate to a fixed release\nFortiOS 6.4: Migrate to a fixed release",
+					"product_ids": [
+						"FortiOS"
+					]
+				}
+			],
+			"scores": [
+				{
+					"cvss_v3": {
+						"baseScore": 5.2,
+						"baseSeverity": "MEDIUM",
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:L/A:N/E:P/RL:O/RC:C",
+						"version": "3.1"
+					},
+					"products": [
+						"FortiOS"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Execute unauthorized code or commands"
+				}
+			],
+			"title": "FortiOS - MEDIUM - FG-IR-25-667"
+		}
+	]
+}

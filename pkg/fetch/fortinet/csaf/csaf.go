@@ -113,8 +113,8 @@ func Fetch(args []string, opts ...Option) error {
 		}
 
 		// Fortinet writes its advisory IDs in upper case and so does everything
-		// keyed on one here: the file name, the title-only list, the check that
-		// the CSAF tracks the advisory asked for. Fold the case once, so an ID
+		// keyed on one here: the file name, the list of names the title does not
+		// yield, the check that the CSAF tracks the advisory asked for. Fold the case once, so an ID
 		// typed in lower case is not told it tracks a different advisory.
 		id = strings.ToUpper(id)
 
@@ -183,7 +183,8 @@ func (opts options) fetch(given map[string]string) error {
 }
 
 // fetchAdvisory resolves the advisory's CSAF from its title, returning nil when
-// no file answers to the name that title yields.
+// no file answers to the name that title yields, nor to the one fallbackCSAF
+// lists for the advisory.
 //
 // The title comes with the ID when the caller has one. Otherwise it comes from
 // the CVRF over the wire, which carries the advisory's current title -- what
@@ -216,41 +217,39 @@ func (opts options) fetchAdvisory(client *utilhttp.Client, id, title string) (*C
 	return a, nil
 }
 
-// titleOnlyCSAF holds the advisories whose CSAF is published under the older
-// name, the one built from the title alone, and under no other. Fortinet
-// appends the advisory ID to the name now and has backfilled that form over the
-// catalogue: of the 118 advisories that still hold a title-only file, 117 answer
-// to the name with the ID in it as well, and this is the one that does not.
+// fallbackCSAF holds the advisories whose CSAF is published under a name their
+// ID and current title do not yield, keyed by ID to that name as the advisory
+// page and the RSS feed's <csaf:link> give it. Two kinds of name end up here:
 //
-// The title-only name is keyed on nothing but the title, and 28 titles in the
+//   - The title alone. Fortinet appends the advisory ID to the name now and has
+//     backfilled that form over the catalogue: of the 118 advisories that still
+//     hold a title-only file, 117 answer to the name with the ID in it as well,
+//     and FG-IR-21-173 is the one that does not.
+//   - An earlier title. Fortinet usually renames the file when it retitles an
+//     advisory, but not always. FG-IR-25-667 is titled "Request smuggling
+//     attack in FortiOS" and published as
+//     csaf_request-smuggling-attack-in-fortios-gui_fg-ir-25-667.json.
+//
+// The name the current title yields is asked for first, and the listed one only
+// when that answers 404. Fortinet leaves an old file in place when it publishes
+// under a new name, so were the listed name asked for first, a CSAF that came
+// to be published under its current title would go on being read from the old
+// file, and the data would stop at the old version without a warning. Asked for
+// second, a listed name only adds one to try, and an entry gone stale is never
+// reached.
+//
+// A title-only name is keyed on nothing but the title, and 28 titles in the
 // catalogue are claimed by more than one advisory: csaf_os-command-injection.json
-// is a single file, and five advisories share the title that names it. Reaching
-// for that name on behalf of an advisory not listed here would fetch another
-// advisory's CSAF, so nothing else reaches for it.
-var titleOnlyCSAF = map[string]struct{}{
-	"FG-IR-21-173": {},
-}
-
-// renamedCSAF holds the advisories whose CSAF is published under a name their
-// current title no longer yields, keyed by ID to the slug that name carries.
-// Fortinet usually renames the file when it retitles an advisory, but not
-// always: these files kept the name of an earlier title, so the name the
-// current title yields answers 404 and the advisory is skipped as if it had no
-// CSAF. FG-IR-25-667 is titled "Request smuggling attack in FortiOS" and
-// published as csaf_request-smuggling-attack-in-fortios-gui_fg-ir-25-667.json.
-//
-// Each name here was confirmed to answer with the CSAF of its advisory. The
-// listed name is asked for first and the one the current title yields after it,
-// so should Fortinet move a file to its current title's name, as it does for
-// most retitled advisories, the entry going stale does not hold the advisory
-// back. Whichever name answers, the file must still track the advisory asked
-// for.
-var renamedCSAF = map[string]string{
-	"FG-IR-21-048": "authentication-bypass-in-fortiwan",
-	"FG-IR-24-535": "authentication-bypass-in-node-js-websocket-module",
-	"FG-IR-25-667": "request-smuggling-attack-in-fortios-gui",
-	"FG-IR-26-186": "php-core-rce-vulnerability-patches-cve-2026-109618-and-cve-2026-109619",
-	"FG-IR-26-187": "multiple-node-js-cves",
+// is a single file, and five advisories share the title that names it. So no
+// such name is built from a title; one is asked for only where it is listed, on
+// behalf of the advisory that owns it.
+var fallbackCSAF = map[string]string{
+	"FG-IR-21-048": "csaf_authentication-bypass-in-fortiwan_fg-ir-21-048.json",
+	"FG-IR-21-173": "csaf_buffer-overflow-in-tftp-client-library-of-cli.json",
+	"FG-IR-24-535": "csaf_authentication-bypass-in-node-js-websocket-module_fg-ir-24-535.json",
+	"FG-IR-25-667": "csaf_request-smuggling-attack-in-fortios-gui_fg-ir-25-667.json",
+	"FG-IR-26-186": "csaf_php-core-rce-vulnerability-patches-cve-2026-109618-and-cve-2026-109619_fg-ir-26-186.json",
+	"FG-IR-26-187": "csaf_multiple-node-js-cves_fg-ir-26-187.json",
 }
 
 func (opts options) fetchByTitle(client *utilhttp.Client, id, title string) (*CSAF, error) {
@@ -262,16 +261,9 @@ func (opts options) fetchByTitle(client *utilhttp.Client, id, title string) (*CS
 		return nil, errors.Errorf("no CSAF name can be derived from the title %q", title)
 	}
 
-	name := fmt.Sprintf("csaf_%s_%s.json", s, strings.ToLower(id))
-	if _, ok := titleOnlyCSAF[id]; ok {
-		name = fmt.Sprintf("csaf_%s.json", s)
-	}
-
-	names := []string{name}
-	if r, ok := renamedCSAF[id]; ok {
-		if n := fmt.Sprintf("csaf_%s_%s.json", r, strings.ToLower(id)); n != name {
-			names = []string{n, name}
-		}
+	names := []string{fmt.Sprintf("csaf_%s_%s.json", s, strings.ToLower(id))}
+	if n, ok := fallbackCSAF[id]; ok && n != names[0] {
+		names = append(names, n)
 	}
 
 	for _, n := range names {
@@ -283,8 +275,9 @@ func (opts options) fetchByTitle(client *utilhttp.Client, id, title string) (*CS
 			continue
 		}
 
-		// The name is derived, so confirm the file that answered to it is the
-		// advisory that was asked for rather than trusting the derivation.
+		// Neither name settles whose CSAF answers to it: the derived one is
+		// built, not read off upstream, and a listed one held when it was listed.
+		// Confirm the file tracks the advisory that was asked for.
 		if a.Document.Tracking.ID != id {
 			return nil, errors.Errorf("unexpected advisory ID in %s. expected: %q, actual: %q", n, id, a.Document.Tracking.ID)
 		}
