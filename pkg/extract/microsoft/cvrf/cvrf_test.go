@@ -2902,6 +2902,46 @@ func TestCheckHotpatchBaselines(t *testing.T) {
 			want: []string{"CVE-2025-999999 (Windows Server 2022): hotpatch KB5065306 (10.0.20348.4106) beside KB5068787 (10.0.20348.4405), across KB5066782 (10.0.20348.4294)"},
 		},
 		{
+			name: "a hotpatch listed beside an update built at its build shows nothing in any entry",
+			args: args{
+				entries: []cvrf.HotpatchEntry{
+					{
+						CVE:     "CVE-2022-21123",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5014677"}, FixedBuild: "10.0.20348.770"},
+							{Hotpatch: false, KBIDs: []string{"5014678"}, FixedBuild: "10.0.20348.770"},
+						},
+					},
+					{
+						CVE:     "CVE-2022-21845",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: false, KBIDs: []string{"5015827"}, FixedBuild: "10.0.20348.825"},
+						},
+					},
+					{
+						CVE:     "CVE-2022-999998",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5014677"}, FixedBuild: "10.0.20348.770"},
+							{Hotpatch: false, KBIDs: []string{"5015827"}, FixedBuild: "10.0.20348.825"},
+						},
+					},
+					{
+						CVE:     "CVE-2022-999999",
+						Product: "Windows Server 2022",
+						Fixes: []cvrf.HotpatchFix{
+							{Hotpatch: true, KBIDs: []string{"5014677"}, FixedBuild: "10.0.20348.770"},
+							{Hotpatch: false, KBIDs: []string{"5016627"}, FixedBuild: "10.0.20348.887"},
+						},
+					},
+				},
+				reviewed: nil,
+			},
+			want: []string{"CVE-2022-999999 (Windows Server 2022): hotpatch KB5014677 (10.0.20348.770) beside KB5016627 (10.0.20348.887), across KB5015827 (10.0.20348.825)"},
+		},
+		{
 			name: "a baseline listed together with the cumulative update after it",
 			args: args{
 				entries: []cvrf.HotpatchEntry{
