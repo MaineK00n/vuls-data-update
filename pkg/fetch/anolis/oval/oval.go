@@ -95,10 +95,15 @@ func Fetch(opts ...Option) error {
 	// The trees of the versions emptyFiles names are kept, as no fetch can
 	// rebuild them while upstream serves their files empty. WithKeep names
 	// entries directly under the tree it sweeps, so the root is swept of all
-	// but .git and raw/, and raw/ of all but those trees.
+	// but .git and raw/, and raw/ of all but those trees. A repository fetched
+	// before this fetcher wrote under raw/ holds them at its top, so they are
+	// moved under raw/ first.
 	keeps := make([]string, 0, len(emptyFiles))
 	for name := range emptyFiles {
 		keeps = append(keeps, version(name))
+	}
+	if err := util.MoveUnderRaw(options.dir, keeps...); err != nil {
+		return errors.Wrapf(err, "move %s under %s", strings.Join(keeps, ", "), filepath.Join(options.dir, "raw"))
 	}
 	if err := util.RemoveAll(options.dir, util.WithKeep(".git", "raw")); err != nil {
 		return errors.Wrapf(err, "remove %s", options.dir)

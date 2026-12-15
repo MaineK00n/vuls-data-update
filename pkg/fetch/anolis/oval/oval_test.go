@@ -30,6 +30,14 @@ func TestFetch(t *testing.T) {
 			previous: "testdata/fixtures/happy/previous",
 		},
 		{
+			// The tree of a fetch from before the data moved under raw/, with
+			// the versions at its top. The sweep keeps raw/ alone, so the tree
+			// of version 8 has to be moved under raw/ before it, while that of
+			// version 23 is swept: the output is that of happy.
+			name:     "happy-top",
+			previous: "testdata/fixtures/happy-top/previous",
+		},
+		{
 			// Once upstream serves the file with content, the entry has to go.
 			name:     "empty-file-stale",
 			wantErr:  "anolis-8.oval.xml is served with content now; remove it from emptyFiles",

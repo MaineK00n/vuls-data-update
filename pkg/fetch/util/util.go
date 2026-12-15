@@ -177,6 +177,60 @@ func RemoveAll(root string, opts ...RemoveOption) error {
 	return nil
 }
 
+// MoveUnderRaw readies dir for a fetcher that keeps, under dir/raw, trees no
+// fetch can rebuild, before it sweeps dir with RemoveAll(dir, WithKeep(".git",
+// "raw")) and then raw/ with RemoveAll(filepath.Join(dir, "raw"),
+// WithKeep(names...)).
+//
+// A repository last fetched before its fetcher wrote under raw/ holds those
+// trees at its top, where the first sweep would take them away, so each one
+// named is moved from there under raw/. A tree raw/ already holds stays, and
+// the one at the top is left to the sweep.
+//
+// dir/raw has to be a directory, and not a link to one: the second sweep would
+// read through a link and empty what it points to. Anything else there is an
+// error.
+func MoveUnderRaw(dir string, names ...string) error {
+	raw := filepath.Join(dir, "raw")
+	switch fi, err := os.Lstat(raw); {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		return errors.Wrapf(err, "lstat %s", raw)
+	case fi.Mode()&fs.ModeSymlink != 0:
+		return errors.Errorf("unexpected %s. expected: %s, actual: %s", raw, "a directory", "a symbolic link")
+	case !fi.IsDir():
+		return errors.Errorf("unexpected %s. expected: %s, actual: %s", raw, "a directory", "a file")
+	}
+
+	for _, name := range names {
+		if !filepath.IsLocal(name) || filepath.Base(name) != name || name == "raw" {
+			return errors.Errorf("unexpected name. expected: %s, actual: %q", "an entry directly under the directory, other than raw", name)
+		}
+
+		from, to := filepath.Join(dir, name), filepath.Join(raw, name)
+		if _, err := os.Lstat(from); err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			return errors.Wrapf(err, "lstat %s", from)
+		}
+		switch _, err := os.Lstat(to); {
+		case err == nil:
+			continue
+		case !errors.Is(err, fs.ErrNotExist):
+			return errors.Wrapf(err, "lstat %s", to)
+		}
+
+		if err := os.MkdirAll(raw, 0755); err != nil {
+			return errors.Wrapf(err, "mkdir %s", raw)
+		}
+		if err := os.Rename(from, to); err != nil {
+			return errors.Wrapf(err, "rename %s to %s", from, to)
+		}
+	}
+	return nil
+}
+
 type ensureOption struct {
 	ignores    []string
 	requires   []string
