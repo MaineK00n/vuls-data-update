@@ -170,6 +170,31 @@ func TestFetch(t *testing.T) {
 				args: []string{"FG-IR-25-756", "FG-IR-21-173"},
 			},
 		},
+		{
+			// Fortinet drops an apostrophe from the name rather than breaking
+			// the word at it: "doesn't" names ...doesnt..., not ...doesn-t....
+			name: "apostrophe-title",
+			args: args{
+				args: []string{"FG-IR-22-381"},
+			},
+		},
+		{
+			// A CSAF that kept the name of an earlier title: the current title,
+			// "Request smuggling attack in FortiOS", names nothing, and the file
+			// is ...in-fortios-gui....
+			name: "renamed",
+			args: args{
+				args: []string{"FG-IR-25-667"},
+			},
+		},
+		{
+			// A title that comes with the ID does not name a renamed CSAF either,
+			// so the listed name is used over it.
+			name: "renamed-given-title",
+			args: args{
+				args: []string{"FG-IR-25-667=Request smuggling attack in FortiOS"},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

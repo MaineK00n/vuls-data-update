@@ -231,11 +231,33 @@ var titleOnlyCSAF = map[string]struct{}{
 	"FG-IR-21-173": {},
 }
 
+// renamedCSAF holds the advisories whose CSAF is published under a name their
+// current title no longer yields, keyed by ID to the slug that name carries.
+// Fortinet usually renames the file when it retitles an advisory, but not
+// always: these files kept the name of an earlier title, so the name the
+// current title yields answers 404 and the advisory is skipped as if it had no
+// CSAF. FG-IR-25-667 is titled "Request smuggling attack in FortiOS" and
+// published as csaf_request-smuggling-attack-in-fortios-gui_fg-ir-25-667.json.
+//
+// Each name here was confirmed to answer with the CSAF of its advisory. The ID
+// check after the fetch still applies, so an entry that goes stale fails the
+// run rather than writing another advisory's CSAF.
+var renamedCSAF = map[string]string{
+	"FG-IR-21-048": "authentication-bypass-in-fortiwan",
+	"FG-IR-24-535": "authentication-bypass-in-node-js-websocket-module",
+	"FG-IR-25-667": "request-smuggling-attack-in-fortios-gui",
+	"FG-IR-26-186": "php-core-rce-vulnerability-patches-cve-2026-109618-and-cve-2026-109619",
+	"FG-IR-26-187": "multiple-node-js-cves",
+}
+
 func (opts options) fetchByTitle(client *utilhttp.Client, id, title string) (*CSAF, error) {
+	s, ok := renamedCSAF[id]
+	if !ok {
+		s = slug(title)
+	}
 	// A CSAF is named after its advisory's title, so a title with nothing
 	// alphanumeric in it names nothing at all. No title upstream is like that,
 	// so one reaching here cannot resolve and did not come from an advisory.
-	s := slug(title)
 	if s == "" {
 		return nil, errors.Errorf("no CSAF name can be derived from the title %q", title)
 	}
@@ -370,6 +392,14 @@ var nonAlphanumeric = regexp.MustCompile(`[^a-z0-9]+`)
 // accessible Redis & MongoDB" and published as
 // csaf_unpassworded-remotely-accessible-redis-mongodb_fg-ir-22-355.json, not
 // the ...redis-amp-mongodb... the surviving &amp; would name.
+//
+// An apostrophe is dropped rather than breaking the word at it. FG-IR-22-381
+// is titled "Policy-based NGFW SSL VPN mode doesn't filter accesses via
+// Bookmarks" and published as
+// csaf_policy-based-ngfw-ssl-vpn-mode-doesnt-filter-accesses-via-bookmarks_fg-ir-22-381.json,
+// not ...doesn-t-filter...; one closing a word before a space ("Products'
+// FortiCloud") names the same file either way.
 func slug(title string) string {
-	return strings.Trim(nonAlphanumeric.ReplaceAllString(strings.ToLower(html.UnescapeString(title)), "-"), "-")
+	s := strings.ReplaceAll(strings.ToLower(html.UnescapeString(title)), "'", "")
+	return strings.Trim(nonAlphanumeric.ReplaceAllString(s, "-"), "-")
 }
