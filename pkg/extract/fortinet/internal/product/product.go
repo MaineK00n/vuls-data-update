@@ -105,6 +105,28 @@ func ValidateVersion(rt ccRangeTypes.RangeType, ver string) error {
 	return nil
 }
 
+// UnpaddedVersion returns ver, a concrete version of a product of range type
+// rt, as the comparator ValidateVersion parses it with renders it: each
+// numeric component in plain decimal, its leading zeros dropped ("05.01.00"
+// -> "5.1.0", "6.2.00137" -> "6.2.137"), every other component as written. A
+// ver with no zero-padded component comes back as given. The comparator
+// holds the two spellings the same release, so the unpadded one never names
+// another. It errors when ver does not parse under rt's scheme.
+func UnpaddedVersion(rt ccRangeTypes.RangeType, ver string) (string, error) {
+	if NonNumericVersioned(rt) {
+		v, err := nonnumericVersion.NewVersion(ver)
+		if err != nil {
+			return "", errors.Wrapf(err, "parse %q under the non-numeric scheme", ver)
+		}
+		return v.String(), nil
+	}
+	v, err := numericVersion.NewVersion(ver)
+	if err != nil {
+		return "", errors.Wrapf(err, "parse %q under the numeric scheme", ver)
+	}
+	return v.String(), nil
+}
+
 // respellings maps a misspelling Fortinet's advisories give a release of a
 // non-numeric-versioned product to the spelling its release notes give it,
 // each written for the one shape it was seen in. The release notes join

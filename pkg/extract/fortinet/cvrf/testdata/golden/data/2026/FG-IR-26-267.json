@@ -1,0 +1,224 @@
+{
+	"id": "FG-IR-26-267",
+	"advisories": [
+		{
+			"content": {
+				"id": "FG-IR-26-267",
+				"title": "Authentication bypass by primary weakness",
+				"description": "An Authentication Bypass by Primary Weakness vulnerability [cwe-305] in FortiOS and FortiSASE ospf daemon may allow an unauthenticated attacker to broadcast LSA via specially crafted request",
+				"severity": [
+					{
+						"type": "cvss_v31",
+						"source": "fortiguard.fortinet.com",
+						"cvss_v31": {
+							"vector": "CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:H/E:P/RL:U/RC:C",
+							"base_score": 9.3,
+							"base_severity": "CRITICAL",
+							"temporal_score": 8.8,
+							"temporal_severity": "HIGH",
+							"environmental_score": 8.8,
+							"environmental_severity": "HIGH"
+						}
+					}
+				],
+				"references": [
+					{
+						"source": "fortiguard.fortinet.com",
+						"url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-267"
+					}
+				],
+				"published": "2026-11-10T00:00:00Z",
+				"modified": "2026-11-10T00:00:00Z"
+			},
+			"segments": [
+				{
+					"ecosystem": "cpe"
+				}
+			]
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2026-126253"
+			},
+			"segments": [
+				{
+					"ecosystem": "cpe"
+				}
+			]
+		}
+	],
+	"detections": [
+		{
+			"ecosystem": "cpe",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "cpe",
+								"cpe": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "unknown"
+									},
+									"cpe": "cpe:2.3:a:fortinet:fortisase:*:*:*:*:*:*:*:*",
+									"cpe_matches": [
+										"cpe:2.3:a:fortinet:fortisase:25.1.2:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.1.4:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.1.a.2:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.1.a:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.1.b:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.1.c:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.10:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.11:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.12:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.13:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.14:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.15:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.16:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.17:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.18:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.19:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.20:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.21:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.22:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.23:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.24:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.25:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.26:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.27:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.28:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.29:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.30:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.31:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.32:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.33:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.34:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.35:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.36:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.37:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.38:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.39:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.40:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.41:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.42:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.43:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.44:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.45:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.46:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.47:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.48:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.49:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.4:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.50:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.51:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.52:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.53:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.54:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.55:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.56:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.57:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.58:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.59:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.5:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.60:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.61:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.62:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.63:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.64:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.65:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.66:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.67:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.6:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.7:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.81:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.8:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.90:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.91:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.9:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.a:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.b:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.2.c:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.3.a:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.3.b:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.3.c:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.4.a:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.4.b:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:25.4.c:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:26.1.1:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:26.1.2:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:26.1.3:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:26.2.1.a:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:26.2.111:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:26.2.1:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:26.2.2:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:26.3.1.a:*:*:*:*:*:*:*",
+										"cpe:2.3:a:fortinet:fortisase:26.3.1:*:*:*:*:*:*:*"
+									]
+								}
+							},
+							{
+								"type": "cpe",
+								"cpe": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "unknown"
+									},
+									"cpe": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+									"cpe_matches": [
+										"cpe:2.3:o:fortinet:fortios:7.2.0:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.10:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.11:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.12:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.13:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.1:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.2:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.3:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.4:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.5:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.6:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.7:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.8:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.2.9:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.0:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.10:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.11:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.12:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.1:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.2:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.3:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.4:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.5:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.6:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.7:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.8:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.4.9:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.6.0:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.6.1:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.6.2:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.6.3:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.6.4:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.6.5:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.6.6:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:7.6.7:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:8.0.0:*:*:*:*:*:*:*",
+										"cpe:2.3:o:fortinet:fortios:8.0.1:*:*:*:*:*:*:*"
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	],
+	"data_source": {
+		"id": "fortinet-cvrf",
+		"raws": [
+			"fixtures/2026/FG-IR-26-267.json"
+		]
+	}
+}

@@ -126,6 +126,149 @@ func TestKnownAffectedCriteria(t *testing.T) {
 			},
 		},
 		{
+			// FG-IR-22-071 lists FortiDDoS "05.01.00" beside "5.3.0": the
+			// zero-padded release is baked as listed and unpadded.
+			name:       "zero-padded release baked beside its unpadded spelling",
+			productIDs: []string{"FortiDDoS-05.01.00", "FortiDDoS-5.3.0"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiDDoS-05.01.00": cvrf.NewProductVersion("FortiDDoS", "05.01.00"),
+				"FortiDDoS-5.3.0":    cvrf.NewProductVersion("FortiDDoS", "5.3.0"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:o:fortinet:fortiddos:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{
+							"cpe:2.3:o:fortinet:fortiddos:05.01.00:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:5.1.0:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:5.3.0:*:*:*:*:*:*:*",
+						},
+					},
+				}},
+			},
+		},
+		{
+			// A product recorded under several CPEs bakes both spellings into
+			// each of them; only a numeric component's leading zeros go.
+			name:       "zero-padded build of a product with several CPEs",
+			productIDs: []string{"AV Engine-6.2.00137"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"AV Engine-6.2.00137": cvrf.NewProductVersion("AV Engine", "6.2.00137"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterias: []criteriaTypes.Criteria{{
+					Operator: criteriaTypes.CriteriaOperatorTypeOR,
+					Criterions: []criterionTypes.Criterion{
+						{
+							Type: criterionTypes.CriterionTypeCPE,
+							CPE: &ccTypes.Criterion{
+								Vulnerable: true,
+								FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+								CPE:        "cpe:2.3:a:fortinet:avengine:*:*:*:*:*:*:*:*",
+								CPEMatches: []ccTypes.CPE{
+									"cpe:2.3:a:fortinet:avengine:6.2.00137:*:*:*:*:*:*:*",
+									"cpe:2.3:a:fortinet:avengine:6.2.137:*:*:*:*:*:*:*",
+								},
+							},
+						},
+						{
+							Type: criterionTypes.CriterionTypeCPE,
+							CPE: &ccTypes.Criterion{
+								Vulnerable: true,
+								FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+								CPE:        "cpe:2.3:a:fortinet:antivirus_engine:*:*:*:*:*:*:*:*",
+								CPEMatches: []ccTypes.CPE{
+									"cpe:2.3:a:fortinet:antivirus_engine:6.2.00137:*:*:*:*:*:*:*",
+									"cpe:2.3:a:fortinet:antivirus_engine:6.2.137:*:*:*:*:*:*:*",
+								},
+							},
+						},
+					},
+				}},
+			},
+		},
+		{
+			// A release listed in both spellings is not baked twice, whichever
+			// spelling comes first.
+			name:       "release listed padded and unpadded baked once each",
+			productIDs: []string{"FortiDDoS-05.01.00", "FortiDDoS-5.1.0", "FortiDDoS-5.2.0", "FortiDDoS-05.02.00"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiDDoS-05.01.00": cvrf.NewProductVersion("FortiDDoS", "05.01.00"),
+				"FortiDDoS-5.1.0":    cvrf.NewProductVersion("FortiDDoS", "5.1.0"),
+				"FortiDDoS-5.2.0":    cvrf.NewProductVersion("FortiDDoS", "5.2.0"),
+				"FortiDDoS-05.02.00": cvrf.NewProductVersion("FortiDDoS", "05.02.00"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:o:fortinet:fortiddos:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{
+							"cpe:2.3:o:fortinet:fortiddos:05.01.00:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:5.1.0:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:5.2.0:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:05.02.00:*:*:*:*:*:*:*",
+						},
+					},
+				}},
+			},
+		},
+		{
+			// FG-IR-26-267 and 268 list "25.4.b_mature" beside "25.4.b": the
+			// Mature-track release is read as the milestone.
+			name:       "FortiSASE Mature-track milestone baked as the milestone, once",
+			productIDs: []string{"FortiSASE-25.4.b_mature", "FortiSASE-25.4.b"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiSASE-25.4.b_mature": cvrf.NewProductVersion("FortiSASE", "25.4.b_mature"),
+				"FortiSASE-25.4.b":        cvrf.NewProductVersion("FortiSASE", "25.4.b"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:a:fortinet:fortisase:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{
+							"cpe:2.3:a:fortinet:fortisase:25.4.b:*:*:*:*:*:*:*",
+						},
+					},
+				}},
+			},
+		},
+		{
+			// Listed alone, the Mature-track release still bakes the milestone:
+			// it is read, not dropped.
+			name:       "FortiSASE Mature-track milestone listed alone baked as the milestone",
+			productIDs: []string{"FortiSASE-25.4.b_mature"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiSASE-25.4.b_mature": cvrf.NewProductVersion("FortiSASE", "25.4.b_mature"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:a:fortinet:fortisase:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{
+							"cpe:2.3:a:fortinet:fortisase:25.4.b:*:*:*:*:*:*:*",
+						},
+					},
+				}},
+			},
+		},
+		{
 			// Respelled, a misspelled release is the release listed beside it.
 			name:       "release listed in both spellings baked once",
 			productIDs: []string{"FortiSASE-26.3.1_a", "FortiSASE-26.3.1.a"},
@@ -743,6 +886,34 @@ func TestExtractCVEEntries(t *testing.T) {
 			}
 			if !slices.Equal(got, tt.wantIDs) {
 				t.Errorf("vulnerability IDs = %q, want %q", got, tt.wantIDs)
+			}
+		})
+	}
+}
+
+// Only a milestone with the Mature track joined by "_" is read; any other
+// release or track is left for the version validation to reject.
+func TestMatureTrackPattern(t *testing.T) {
+	tests := []struct {
+		name string
+		ver  string
+		want string // the milestone read, "" when the version is not read
+	}{
+		{name: "Mature-track milestone", ver: "25.4.b_mature", want: "25.4.b"},
+		{name: "milestone", ver: "25.4.b", want: ""},
+		{name: "underscore-joined hotfix", ver: "26.3.1_a", want: ""},
+		{name: "track joined to a numeric release", ver: "26.2.1_mature", want: ""},
+		{name: "track joined to a maintenance release of a milestone", ver: "25.4.b.1_mature", want: ""},
+		{name: "another track joined to a milestone", ver: "25.4.b_feature", want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got string
+			if m := cvrf.MatureTrackPattern.FindStringSubmatch(tt.ver); m != nil {
+				got = m[1]
+			}
+			if got != tt.want {
+				t.Errorf("MatureTrackPattern on %q read %q, want %q", tt.ver, got, tt.want)
 			}
 		})
 	}

@@ -255,14 +255,7 @@ func Extract(args string, opts ...Option) error {
 			}
 			return []repositoryTypes.Repository{*r}
 		}(),
-		Extracted: func() *repositoryTypes.Repository {
-			if u, err := utilgit.GetOrigin(options.dir); err == nil {
-				return &repositoryTypes.Repository{
-					URL: u,
-				}
-			}
-			return nil
-		}(),
+		Extracted: utilgit.GetExtractedRepository(options.dir),
 	}, false); err != nil {
 		return errors.Wrapf(err, "write %s", filepath.Join(options.dir, "datasource.json"))
 	}
@@ -1853,6 +1846,7 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 		"Microsoft Exchange Server 2019 Cumulative Update 7",
 		"Microsoft Exchange Server 2019 Cumulative Update 8",
 		"Microsoft Exchange Server 2019 Cumulative Update 9",
+		"Microsoft Exchange Server Subscription Edition CU1",
 		"Microsoft Exchange Server Subscription Edition RTM":
 		return rangeTypes.RangeTypeMicrosoftExchange, nil
 
@@ -2044,7 +2038,8 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 		"Microsoft Visual Studio 2026 Version 18.9",
 		"Microsoft Visual Studio 2026 Version 18.10",
 		"Microsoft Visual Studio 2026 Version 18.11",
-		"Microsoft Visual Studio 2026 Version 18.12":
+		"Microsoft Visual Studio 2026 Version 18.12",
+		"Microsoft Visual Studio 2026 Version 18.13":
 		return rangeTypes.RangeTypeMicrosoftVisualStudio, nil
 
 	// Visual Studio Code
@@ -2201,7 +2196,10 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 		"Microsoft Office for iOS",
 		"Microsoft Outlook 2016 for Mac",
 		"Microsoft Teams SDK on @microsoft/teams-ai (NPM)",
+		"Microsoft Teams SDK on @microsoft/teams (NPM)",
 		"Microsoft Teams SDK on Microsoft.Teams.AI (NuGet)",
+		"Microsoft Teams SDK on Microsoft.Teams.Apps (NuGet)",
+		"Microsoft Teams SDK on microsoft-teams-apps (PyPI)",
 		"Microsoft Teams SDK on teams-ai (PyPI)",
 		"SQL Server backend for Django",
 		"Teams Panels",
