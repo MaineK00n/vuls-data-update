@@ -183,14 +183,29 @@ func (opts options) fetch(given map[string]string) error {
 				if err != nil {
 					return errors.Wrapf(err, "check whether %s carries a CSAF", id)
 				}
-				if carries {
+				if !carries {
+					slog.Warn("no CSAF found for the advisory. it either carries no CSAF or its CSAF has been renamed", "id", id)
+					return nil
+				}
+
+				// The advisory carries a CSAF, so no file answering means the name
+				// is wrong. A title given with the ID may be one the advisory has
+				// since been renamed from, its CSAF moved to the name the new title
+				// yields: the full refresh takes its titles from a copy of the CVRFs
+				// up to a day old. The CVRF carries the current title, so ask it
+				// before taking the advisory as missing.
+				if title != "" {
+					a, err = opts.fetchAdvisory(client, id, "")
+					if err != nil {
+						return errors.Wrapf(err, "fetch %s by its current title", id)
+					}
+				}
+				if a == nil {
 					mu.Lock()
 					missing = append(missing, id)
 					mu.Unlock()
 					return nil
 				}
-				slog.Warn("no CSAF found for the advisory. it either carries no CSAF or its CSAF has been renamed", "id", id)
-				return nil
 			}
 
 			if err := opts.write(*a); err != nil {
@@ -445,9 +460,9 @@ func (opts options) write(a CSAF) error {
 }
 
 // advisoryID is the form of a Fortinet advisory ID, FG-IR-yy-n, with its year
-// captured. The nine FG-IR-0yy-nnn advisories, of 2012 and 2013, carry a three
-// digit year; every other ID carries two.
-var advisoryID = regexp.MustCompile(`^FG-IR-(\d{2}|0\d{2})-\d+$`)
+// captured. The nine advisories numbered before that form, of 2012 and 2013,
+// carry the year in three digits: FG-IR-012-nnn and FG-IR-013-nnn.
+var advisoryID = regexp.MustCompile(`^FG-IR-(\d{2}|01[23])-\d+$`)
 
 // idYear reads the year an advisory is numbered in out of its ID.
 func idYear(id string) (time.Time, error) {

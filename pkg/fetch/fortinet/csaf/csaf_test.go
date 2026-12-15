@@ -93,6 +93,16 @@ func TestFetch(t *testing.T) {
 			wantErr:  `unexpected argument. expected: "FG-IR-yy-n[=<title>]", actual: "FG-IR-25-756X=Authenticated Heap Overflow in SSL-VPN bookmarks"`,
 		},
 		{
+			// Only the advisories of 2012 and 2013 carry the year in three
+			// digits, so FG-IR-025-756 is an ID mistyped, not a legacy one.
+			name: "malformed-year",
+			args: args{
+				args: []string{"FG-IR-025-756=Authenticated Heap Overflow in SSL-VPN bookmarks"},
+			},
+			hasError: true,
+			wantErr:  `unexpected argument. expected: "FG-IR-yy-n[=<title>]", actual: "FG-IR-025-756=Authenticated Heap Overflow in SSL-VPN bookmarks"`,
+		},
+		{
 			// The number after the year runs to four digits once three are used
 			// up, as FG-IR-25-1142's does, and the check on the ID lets it by.
 			name: "four-digit-id",
@@ -120,14 +130,16 @@ func TestFetch(t *testing.T) {
 			// From 2024 on every advisory carries a CSAF but those listed as
 			// carrying none, so no CSAF answering to the names asked for means a
 			// name got wrong, and the run fails -- once every advisory has been
-			// asked for, naming each that resolved to nothing. FG-IR-25-756 is
-			// fetched alongside, so that it is not the empty run that fails.
+			// asked for, naming each that resolved to nothing. FG-IR-24-437 comes
+			// with its title and resolves to nothing under the CVRF's title as
+			// well. FG-IR-25-756 is fetched alongside, so that it is not the
+			// empty run that fails.
 			name: "not-found-recent",
 			args: args{
-				args: []string{"FG-IR-26-102=Multiple SQL Injections", "FG-IR-24-437", "FG-IR-25-756"},
+				args: []string{"FG-IR-24-437=SQL injection in forward module", "FG-IR-25-771", "FG-IR-25-756"},
 			},
 			hasError: true,
-			wantErr:  `no CSAF found for ["FG-IR-24-437" "FG-IR-26-102"]`,
+			wantErr:  `no CSAF found for ["FG-IR-24-437" "FG-IR-25-771"]`,
 		},
 		{
 			// An advisory that fails to fetch fails the run too, and the advisories
@@ -135,11 +147,21 @@ func TestFetch(t *testing.T) {
 			// neither waits for the other to be fixed.
 			name: "not-found-recent-and-failed",
 			args: args{
-				args: []string{"FG-IR-26-102=Multiple SQL Injections", "FG-IR-25-756=Authenticated Heap Overflow in SSL-VPN bookmarks"},
+				args: []string{"FG-IR-24-437", "FG-IR-25-756=Authenticated Heap Overflow in SSL-VPN bookmarks"},
 			},
 			status:   map[string]int{"csaf_authenticated-heap-overflow-in-ssl-vpn-bookmarks_fg-ir-25-756.json": http.StatusServiceUnavailable},
 			hasError: true,
-			wantErr:  "unexpected HTTP status 503 Service Unavailable\nno CSAF found for [\"FG-IR-26-102\"]",
+			wantErr:  "unexpected HTTP status 503 Service Unavailable\nno CSAF found for [\"FG-IR-24-437\"]",
+		},
+		{
+			// A title given with the ID may be one the advisory has since been
+			// renamed from, its CSAF moved to the name the new title yields.
+			// Before an advisory from 2024 on is taken as missing, it is asked
+			// for under the title its CVRF carries now.
+			name: "stale-title",
+			args: args{
+				args: []string{"FG-IR-25-756=Heap Overflow in SSL-VPN bookmarks"},
+			},
 		},
 		{
 			// An advisory from 2024 on that is listed as carrying no CSAF is

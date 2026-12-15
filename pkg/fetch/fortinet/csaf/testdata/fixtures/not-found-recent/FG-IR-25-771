@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cvrf:cvrfdoc xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:cvrf-common="http://docs.oasis-open.org/csaf/ns/csaf-cvrf/v1.2/common" xmlns:cvrf="http://docs.oasis-open.org/csaf/ns/csaf-cvrf/v1.2/cvrf">
+    <cvrf:DocumentTitle>Apache Tika CVE-2025-54988</cvrf:DocumentTitle>
+    <cvrf:DocumentType>Fortinet PSIRT Advisories</cvrf:DocumentType>
+    <cvrf:DocumentPublisher Type="Vendor">
+        <cvrf:ContactDetails>
+            Fortinet PSIRT Contact:
+            Website: https://fortiguard.fortinet.com/faq/psirt-contact
+        </cvrf:ContactDetails>
+     </cvrf:DocumentPublisher>
+    <cvrf:DocumentTracking>
+        <cvrf:Identification>
+            <cvrf:ID>FG-IR-25-771</cvrf:ID>
+        </cvrf:Identification>
+        <cvrf:Status>Final</cvrf:Status>
+        <cvrf:Version>1</cvrf:Version>
+        <cvrf:RevisionHistory>
+            <cvrf:Revision>
+                <cvrf:Number>1</cvrf:Number>
+                <cvrf:Date>2025-10-14T00:00:00</cvrf:Date>
+                <cvrf:Description>Current version</cvrf:Description>
+        </cvrf:Revision>
+       </cvrf:RevisionHistory>
+        <cvrf:InitialReleaseDate>2025-10-14T00:00:00</cvrf:InitialReleaseDate>
+        <cvrf:CurrentReleaseDate>2025-10-14T00:00:00</cvrf:CurrentReleaseDate>
+    </cvrf:DocumentTracking>
+    <cvrf:DocumentNotes>
+        <cvrf:Note Title="Summary" Type="Summary" Ordinal="1">
+            Critical XXE in Apache Tika (tika-parser-pdf-module) in Apache Tika 1.13 through and including 3.2.1 on all platforms allows an attacker to carry out XML External Entity injection via a crafted XFA file inside of a PDF. An attacker may be able to read sensitive data or trigger malicious requests to internal resources or third-party servers. Note that the tika-parser-pdf-module is used as a dependency in several Tika packages including at least: tika-parsers-standard-modules, tika-parsers-standard-package, tika-app, tika-grpc and tika-server-standard. Users are recommended to upgrade to version 3.2.2, which fixes this issue.
+        </cvrf:Note>
+        <cvrf:Note Title="Description" Type="General" Ordinal="2">
+            None
+        </cvrf:Note>
+        <cvrf:Note Title="Impact" Type="General" Ordinal="3">
+            Execute unauthorized code or commands
+        </cvrf:Note>
+        <cvrf:Note Title="Solutions" Type="General" Ordinal="4">
+            None
+        </cvrf:Note>
+    </cvrf:DocumentNotes>
+    <cvrf:DocumentReferences>
+        <cvrf:Reference>
+            <cvrf:URL>https://fortiguard.fortinet.com/psirt/FG-IR-25-771</cvrf:URL>
+            <cvrf:Description>Apache Tika CVE-2025-54988</cvrf:Description>
+        </cvrf:Reference>
+        <cvrf:Reference>
+            <cvrf:URL>https://www.cve.org/CVERecord?id=CVE-2025-54988</cvrf:URL>
+            <cvrf:Description>https://www.cve.org/CVERecord?id=CVE-2025-54988</cvrf:Description>
+        </cvrf:Reference>
+    </cvrf:DocumentReferences>
+    <ProductTree>
+        <Branch Name="Fortinet" Type="Vendor">
+            <Branch Name="FortiDLP" Type="Product Name">
+                <Branch Name="12.2.2" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-12.2.2">FortiDLP 12.2.2</FullProductName>
+                </Branch>
+                <Branch Name="12.2.1" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-12.2.1">FortiDLP 12.2.1</FullProductName>
+                </Branch>
+                <Branch Name="12.1.0" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-12.1.0">FortiDLP 12.1.0</FullProductName>
+                </Branch>
+                <Branch Name="12.0.5" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-12.0.5">FortiDLP 12.0.5</FullProductName>
+                </Branch>
+                <Branch Name="12.0.4" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-12.0.4">FortiDLP 12.0.4</FullProductName>
+                </Branch>
+                <Branch Name="12.0.2" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-12.0.2">FortiDLP 12.0.2</FullProductName>
+                </Branch>
+                <Branch Name="12.0.0" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-12.0.0">FortiDLP 12.0.0</FullProductName>
+                </Branch>
+                <Branch Name="11.5.1" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-11.5.1">FortiDLP 11.5.1</FullProductName>
+                </Branch>
+                <Branch Name="11.4.6" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-11.4.6">FortiDLP 11.4.6</FullProductName>
+                </Branch>
+                <Branch Name="11.4.5" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-11.4.5">FortiDLP 11.4.5</FullProductName>
+                </Branch>
+                <Branch Name="11.4.4" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-11.4.4">FortiDLP 11.4.4</FullProductName>
+                </Branch>
+                <Branch Name="11.4.3" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-11.4.3">FortiDLP 11.4.3</FullProductName>
+                </Branch>
+                <Branch Name="11.4.2" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-11.4.2">FortiDLP 11.4.2</FullProductName>
+                </Branch>
+                <Branch Name="11.3.4" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-11.3.4">FortiDLP 11.3.4</FullProductName>
+                </Branch>
+                <Branch Name="11.3.3" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-11.3.3">FortiDLP 11.3.3</FullProductName>
+                </Branch>
+                <Branch Name="11.3.2" Type="Product Version">
+                    <FullProductName ProductID="FortiDLP-11.3.2">FortiDLP 11.3.2</FullProductName>
+                </Branch>
+            </Branch>
+        </Branch>
+    </ProductTree>
+    <Vulnerability Ordinal="1">
+        <Title>Apache Tika CVE-2025-54988</Title>
+        <cvrf:CVE>CVE-2025-54988</cvrf:CVE>
+        <ProductStatuses>
+            <Status Type="Known Affected">
+                <ProductID>FortiDLP-12.2.2</ProductID>
+                <ProductID>FortiDLP-12.2.1</ProductID>
+                <ProductID>FortiDLP-12.1.0</ProductID>
+                <ProductID>FortiDLP-12.0.5</ProductID>
+                <ProductID>FortiDLP-12.0.4</ProductID>
+                <ProductID>FortiDLP-12.0.2</ProductID>
+                <ProductID>FortiDLP-12.0.0</ProductID>
+                <ProductID>FortiDLP-11.5.1</ProductID>
+                <ProductID>FortiDLP-11.4.6</ProductID>
+                <ProductID>FortiDLP-11.4.5</ProductID>
+                <ProductID>FortiDLP-11.4.4</ProductID>
+                <ProductID>FortiDLP-11.4.3</ProductID>
+                <ProductID>FortiDLP-11.4.2</ProductID>
+                <ProductID>FortiDLP-11.3.4</ProductID>
+                <ProductID>FortiDLP-11.3.3</ProductID>
+                <ProductID>FortiDLP-11.3.2</ProductID>
+            </Status>
+        </ProductStatuses>
+        <CVSSScoreSets>
+            <ScoreSetV3>
+                <BaseScoreV3>8.0</BaseScoreV3>
+                <VectorV3>CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:X/RL:O/RC:C</VectorV3>
+            </ScoreSetV3>
+        </CVSSScoreSets>
+        <References Type="Self">
+            <Reference>
+                <URL>https://fortiguard.fortinet.com/psirt/FG-IR-25-771</URL>
+                <Description>Apache Tika CVE-2025-54988</Description>
+            </Reference>Reference>
+            <Reference>
+                <URL>https://www.cve.org/CVERecord?id=CVE-2025-54988</URL>
+                <Description>https://www.cve.org/CVERecord?id=CVE-2025-54988</Description>
+            </Reference>
+        </References>
+    </Vulnerability>
+</cvrf:cvrfdoc>
