@@ -26,15 +26,15 @@
 	"data_source": {
 		"id": "microsoft-bulletin",
 		"raws": [
-			"fixtures/01/MS01-050.json",
-			"fixtures/06/MS06-060.json",
-			"fixtures/08/MS08-069.json",
-			"fixtures/13/MS13-004.json",
-			"fixtures/13/MS13-054.json",
-			"fixtures/14/MS14-010.json",
-			"fixtures/16/MS16-007.json",
-			"fixtures/16/MS16-106.json",
-			"fixtures/17/MS17-023.json"
+			"fixtures/raw/01/MS01-050.json",
+			"fixtures/raw/06/MS06-060.json",
+			"fixtures/raw/08/MS08-069.json",
+			"fixtures/raw/13/MS13-004.json",
+			"fixtures/raw/13/MS13-054.json",
+			"fixtures/raw/14/MS14-010.json",
+			"fixtures/raw/16/MS16-007.json",
+			"fixtures/raw/16/MS16-106.json",
+			"fixtures/raw/17/MS17-023.json"
 		]
 	}
 }

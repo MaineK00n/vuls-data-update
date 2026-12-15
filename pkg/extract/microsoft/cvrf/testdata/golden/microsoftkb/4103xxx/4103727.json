@@ -12,7 +12,7 @@
 	"data_source": {
 		"id": "microsoft-cvrf",
 		"raws": [
-			"fixtures/2018-Jun/2018/CVE-2018-8234.json"
+			"fixtures/raw/2018-Jun/2018/CVE-2018-8234.json"
 		]
 	}
 }

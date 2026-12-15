@@ -77,7 +77,7 @@ func WithConcurrency(concurrency int) Option {
 	return concurrencyOption(concurrency)
 }
 
-func Extract(root string, opts ...Option) error {
+func Extract(args string, opts ...Option) error {
 	options := &options{
 		dir:         filepath.Join(util.CacheDir(), "extract", "debian", "tracker", "salsa"),
 		concurrency: runtime.NumCPU(),
@@ -93,16 +93,21 @@ func Extract(root string, opts ...Option) error {
 
 	slog.Info("Extract Debian Security Tracker Salsa")
 
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+
 	pkgs, err := options.walkPackages(root)
 	if err != nil {
 		return errors.Wrapf(err, "walk %s", root)
 	}
 
-	if err := options.walkCVE(root, pkgs); err != nil {
+	if err := options.walkCVE(args, root, pkgs); err != nil {
 		return errors.Wrapf(err, "walk %s", root)
 	}
 
-	if err := options.walkAdvisory(root); err != nil {
+	if err := options.walkAdvisory(args, root); err != nil {
 		return errors.Wrapf(err, "walk %s", root)
 	}
 
@@ -110,7 +115,7 @@ func Extract(root string, opts ...Option) error {
 		ID:   sourceTypes.DebianSecurityTrackerSalsa,
 		Name: new("Debian Security Tracker Salsa"),
 		Raw: func() []repositoryTypes.Repository {
-			r, _ := utilgit.GetDataSourceRepository(root)
+			r, _ := utilgit.GetDataSourceRepository(args)
 			if r == nil {
 				return nil
 			}
@@ -151,6 +156,7 @@ var codenameToVersion = map[string]string{
 
 type extractor struct {
 	baseDir string
+	root    string
 	r       *utiljson.JSONReader
 }
 
@@ -257,7 +263,7 @@ func (o options) walkPackages(root string) (map[string]map[string]distribution, 
 	return m, nil
 }
 
-func (o options) walkCVE(root string, pkgs map[string]map[string]distribution) error {
+func (o options) walkCVE(args, root string, pkgs map[string]map[string]distribution) error {
 	reqChan := make(chan string)
 
 	eg, ctx := errgroup.WithContext(context.TODO())
@@ -288,7 +294,8 @@ func (o options) walkCVE(root string, pkgs map[string]map[string]distribution) e
 		eg.Go(func() error {
 			for path := range reqChan {
 				d, err := (extractor{
-					baseDir: root,
+					baseDir: args,
+					root:    root,
 					r:       utiljson.NewJSONReader(),
 				}).extractCVE(path, pkgs)
 				if err != nil {
@@ -334,7 +341,7 @@ func (o options) walkCVE(root string, pkgs map[string]map[string]distribution) e
 	return nil
 }
 
-func (o options) walkAdvisory(root string) error {
+func (o options) walkAdvisory(args, root string) error {
 	for _, dir := range []string{"DSA", "DLA", "DTSA"} {
 		reqChan := make(chan string)
 
@@ -366,7 +373,8 @@ func (o options) walkAdvisory(root string) error {
 			eg.Go(func() error {
 				for path := range reqChan {
 					d, skip, err := (extractor{
-						baseDir: root,
+						baseDir: args,
+						root:    root,
 						r:       utiljson.NewJSONReader(),
 					}).extractAdvisory(path)
 					if err != nil {
@@ -687,9 +695,9 @@ func (e extractor) extractCVE(path string, pkgs map[string]map[string]distributi
 
 func (e extractor) collectAdvisoryAnnotations(vid string) (map[string]map[string]cveAnnotation, error) {
 	dir, _, _ := strings.Cut(vid, "-")
-	baseAC, _, apkgs, err := e.readAdvisory(filepath.Join(e.baseDir, dir, fmt.Sprintf("%s.json", vid)))
+	baseAC, _, apkgs, err := e.readAdvisory(filepath.Join(e.root, dir, fmt.Sprintf("%s.json", vid)))
 	if err != nil {
-		return nil, errors.Wrapf(err, "read %s", filepath.Join(e.baseDir, dir, fmt.Sprintf("%s.json", vid)))
+		return nil, errors.Wrapf(err, "read %s", filepath.Join(e.root, dir, fmt.Sprintf("%s.json", vid)))
 	}
 
 	annsByRelease := make(map[string]map[string]cveAnnotation)

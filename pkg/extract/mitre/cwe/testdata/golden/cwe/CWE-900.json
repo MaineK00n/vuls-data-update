@@ -34,7 +34,7 @@
 	"data_source": {
 		"id": "mitre-cwe",
 		"raws": [
-			"fixtures/view/900.json"
+			"fixtures/raw/view/900.json"
 		]
 	}
 }

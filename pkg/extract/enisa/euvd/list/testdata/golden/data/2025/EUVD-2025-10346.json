@@ -47,7 +47,7 @@
 	"data_source": {
 		"id": "enisa-euvd-list",
 		"raws": [
-			"fixtures/2025/EUVD-2025-10346.json"
+			"fixtures/raw/2025/EUVD-2025-10346.json"
 		]
 	}
 }

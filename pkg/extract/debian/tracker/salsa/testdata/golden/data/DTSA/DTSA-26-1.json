@@ -65,7 +65,7 @@
 	"data_source": {
 		"id": "debian-security-tracker-salsa",
 		"raws": [
-			"happy/DTSA/DTSA-26-1.json"
+			"happy/raw/DTSA/DTSA-26-1.json"
 		]
 	}
 }

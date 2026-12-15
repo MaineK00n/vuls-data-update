@@ -46,7 +46,7 @@
 	"data_source": {
 		"id": "enisa-euvd-list",
 		"raws": [
-			"fixtures/1999/EUVD-1999-0530.json"
+			"fixtures/raw/1999/EUVD-1999-0530.json"
 		]
 	}
 }

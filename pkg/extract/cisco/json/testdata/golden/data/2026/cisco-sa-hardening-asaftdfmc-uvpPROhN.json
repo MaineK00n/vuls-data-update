@@ -1410,7 +1410,7 @@
 	"data_source": {
 		"id": "cisco-json",
 		"raws": [
-			"fixtures/2026/cisco-sa-hardening-asaftdfmc-uvpPROhN.json"
+			"fixtures/raw/2026/cisco-sa-hardening-asaftdfmc-uvpPROhN.json"
 		]
 	}
 }

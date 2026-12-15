@@ -353,8 +353,8 @@
 	"data_source": {
 		"id": "alma-errata",
 		"raws": [
-			"kernel/9/ALSA/2026/ALSA-2026:90007.json",
-			"kernel/9/ALSA/2026/ALSA-2026:90008.json"
+			"kernel/raw/9/ALSA/2026/ALSA-2026:90007.json",
+			"kernel/raw/9/ALSA/2026/ALSA-2026:90008.json"
 		]
 	}
 }

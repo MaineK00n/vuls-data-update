@@ -76,7 +76,11 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract JVN Feed RSS")
 	cwes := make(map[string]cwecatalogTypes.CWE)
-	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -147,7 +151,7 @@ func Extract(args string, opts ...Option) error {
 
 		return nil
 	}); err != nil {
-		return errors.Wrapf(err, "walk %s", args)
+		return errors.Wrapf(err, "walk %s", root)
 	}
 
 	for id, c := range cwes {

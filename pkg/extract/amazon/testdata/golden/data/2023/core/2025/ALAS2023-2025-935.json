@@ -1079,7 +1079,7 @@
 	"data_source": {
 		"id": "amazon",
 		"raws": [
-			"fixtures/2023/core/2025/ALAS2023-2025-935.json"
+			"fixtures/raw/2023/core/2025/ALAS2023-2025-935.json"
 		]
 	}
 }

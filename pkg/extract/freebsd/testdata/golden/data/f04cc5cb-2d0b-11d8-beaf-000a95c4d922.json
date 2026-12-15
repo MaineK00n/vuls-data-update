@@ -144,7 +144,7 @@
 	"data_source": {
 		"id": "freebsd",
 		"raws": [
-			"fixtures/f04cc5cb-2d0b-11d8-beaf-000a95c4d922.json"
+			"fixtures/raw/f04cc5cb-2d0b-11d8-beaf-000a95c4d922.json"
 		]
 	}
 }

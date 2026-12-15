@@ -77,16 +77,20 @@ func Extract(inputDir string, opts ...Option) error {
 	}
 
 	slog.Info("Extract Rocky Linux OSV")
-	entries, err := os.ReadDir(inputDir)
+	root, err := util.RawDir(inputDir)
 	if err != nil {
-		return errors.Wrapf(err, "read dir %s", inputDir)
+		return errors.Wrapf(err, "find raw dir of %s", inputDir)
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return errors.Wrapf(err, "read dir %s", root)
 	}
 	for _, entry := range entries {
 		if !entry.IsDir() || entry.Name() == ".git" {
 			continue
 		}
 
-		if err := filepath.WalkDir(filepath.Join(inputDir, entry.Name()), func(path string, d fs.DirEntry, err error) error {
+		if err := filepath.WalkDir(filepath.Join(root, entry.Name()), func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -129,7 +133,7 @@ func Extract(inputDir string, opts ...Option) error {
 
 			return nil
 		}); err != nil {
-			return errors.Wrapf(err, "walk %s", inputDir)
+			return errors.Wrapf(err, "walk %s", root)
 		}
 	}
 

@@ -2997,7 +2997,7 @@ func TestExtractSQLServerGDRAliasCoverage(t *testing.T) {
 		product    = "Microsoft SQL Server 2022 for x64-based Systems (GDR)"
 		fixedBuild = "16.0.1230.4"
 	)
-	b, err := os.ReadFile(filepath.Join("testdata", "fixtures", "2026-Dec", "2026", filename))
+	b, err := os.ReadFile(filepath.Join("testdata", "fixtures", "raw", "2026-Dec", "2026", filename))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3024,7 +3024,10 @@ func TestExtractSQLServerGDRAliasCoverage(t *testing.T) {
 				t.Fatal(err)
 			}
 			in, out := t.TempDir(), t.TempDir()
-			if err := os.WriteFile(filepath.Join(in, filename), input, 0o600); err != nil {
+			if err := os.Mkdir(filepath.Join(in, "raw"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(in, "raw", filename), input, 0o600); err != nil {
 				t.Fatal(err)
 			}
 			if err := cvrf.Extract(in, cvrf.WithDir(out)); err != nil {

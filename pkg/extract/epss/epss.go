@@ -59,7 +59,11 @@ func Extract(args string, opts ...Option) error {
 	slog.Info("Extract Exploit Prediction Scoring System: EPSS")
 
 	var latest time.Time
-	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -86,13 +90,13 @@ func Extract(args string, opts ...Option) error {
 
 		return nil
 	}); err != nil {
-		return errors.Wrapf(err, "walk %s", args)
+		return errors.Wrapf(err, "walk %s", root)
 	}
 
 	r := utiljson.NewJSONReader()
 	var fetched epss.EPSS
-	if err := r.Read(filepath.Join(args, fmt.Sprintf("%d", latest.Year()), fmt.Sprintf("%s.json", latest.Format("2006-01-02"))), args, &fetched); err != nil {
-		return errors.Wrapf(err, "read json %s", filepath.Join(args, fmt.Sprintf("%d", latest.Year()), fmt.Sprintf("%s.json", latest.Format("2006-01-02"))))
+	if err := r.Read(filepath.Join(root, fmt.Sprintf("%d", latest.Year()), fmt.Sprintf("%s.json", latest.Format("2006-01-02"))), args, &fetched); err != nil {
+		return errors.Wrapf(err, "read json %s", filepath.Join(root, fmt.Sprintf("%d", latest.Year()), fmt.Sprintf("%s.json", latest.Format("2006-01-02"))))
 	}
 
 	for _, d := range fetched.Data {

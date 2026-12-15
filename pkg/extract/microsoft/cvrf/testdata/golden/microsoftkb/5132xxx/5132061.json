@@ -12,7 +12,7 @@
 	"data_source": {
 		"id": "microsoft-cvrf",
 		"raws": [
-			"fixtures/2026-Nov/2026/CVE-2026-95895.json"
+			"fixtures/raw/2026-Nov/2026/CVE-2026-95895.json"
 		]
 	}
 }

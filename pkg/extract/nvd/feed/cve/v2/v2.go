@@ -116,7 +116,16 @@ func Extract(cveDir, cpematchDir string, opts ...Option) error {
 
 	slog.Info("Extract NVD Feed CVE v2")
 
-	cpematchIndex, err := buildCpematchIndex(cpematchDir)
+	cveRoot, err := util.RawDir(cveDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", cveDir)
+	}
+	cpematchRoot, err := util.RawDir(cpematchDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", cpematchDir)
+	}
+
+	cpematchIndex, err := buildCpematchIndex(cpematchRoot)
 	if err != nil {
 		return errors.Wrap(err, "build cpematch index")
 	}
@@ -131,7 +140,7 @@ func Extract(cveDir, cpematchDir string, opts ...Option) error {
 	reqChan := make(chan string)
 	g.Go(func() error {
 		defer close(reqChan)
-		if err := filepath.WalkDir(cveDir, func(path string, d fs.DirEntry, err error) error {
+		if err := filepath.WalkDir(cveRoot, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -153,7 +162,7 @@ func Extract(cveDir, cpematchDir string, opts ...Option) error {
 			}
 			return nil
 		}); err != nil {
-			return errors.Wrapf(err, "walk %s", cveDir)
+			return errors.Wrapf(err, "walk %s", cveRoot)
 		}
 		return nil
 	})

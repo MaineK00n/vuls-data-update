@@ -399,7 +399,7 @@
 	"data_source": {
 		"id": "fortinet-csaf",
 		"raws": [
-			"fixtures-no-vendor/2024/FG-IR-24-123.json"
+			"fixtures-no-vendor/raw/2024/FG-IR-24-123.json"
 		]
 	}
 }

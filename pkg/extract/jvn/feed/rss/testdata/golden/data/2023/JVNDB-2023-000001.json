@@ -124,7 +124,7 @@
 	"data_source": {
 		"id": "jvn-feed-rss",
 		"raws": [
-			"fixtures/2023/JVNDB-2023-000001.json"
+			"fixtures/raw/2023/JVNDB-2023-000001.json"
 		]
 	}
 }

@@ -99,12 +99,17 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract Apple Security Releases")
 
-	releases, err := readLists(args)
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+
+	releases, err := readLists(args, root)
 	if err != nil {
 		return errors.Wrap(err, "read lists")
 	}
 
-	if err := filepath.WalkDir(filepath.Join(args, "advisories"), func(p string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(filepath.Join(root, "advisories"), func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -147,7 +152,7 @@ func Extract(args string, opts ...Option) error {
 
 		return nil
 	}); err != nil {
-		return errors.Wrapf(err, "walk %s", filepath.Join(args, "advisories"))
+		return errors.Wrapf(err, "walk %s", filepath.Join(root, "advisories"))
 	}
 
 	if err := util.Write(filepath.Join(options.dir, "datasource.json"), datasourceTypes.DataSource{
@@ -171,9 +176,9 @@ func Extract(args string, opts ...Option) error {
 // readLists reads the security releases list pages and indexes their rows by
 // the article ID each row links to, which is also the file name the fetch
 // stage stores the linked advisory under.
-func readLists(args string) (map[string][]release, error) {
+func readLists(args, root string) (map[string][]release, error) {
 	releases := make(map[string][]release)
-	if err := filepath.WalkDir(filepath.Join(args, "lists"), func(p string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(filepath.Join(root, "lists"), func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -208,7 +213,7 @@ func readLists(args string) (map[string][]release, error) {
 
 		return nil
 	}); err != nil {
-		return nil, errors.Wrapf(err, "walk %s", filepath.Join(args, "lists"))
+		return nil, errors.Wrapf(err, "walk %s", filepath.Join(root, "lists"))
 	}
 	return releases, nil
 }

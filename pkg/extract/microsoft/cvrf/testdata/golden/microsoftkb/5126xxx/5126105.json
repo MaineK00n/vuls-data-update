@@ -8,7 +8,7 @@
 	"data_source": {
 		"id": "microsoft-cvrf",
 		"raws": [
-			"fixtures/2026-Sep/2026/CVE-2026-69304.json"
+			"fixtures/raw/2026-Sep/2026/CVE-2026-69304.json"
 		]
 	}
 }

@@ -26,9 +26,9 @@
 	"data_source": {
 		"id": "microsoft-wsusscn2",
 		"raws": [
-			"happy/l/2.json",
-			"happy/u/2.json",
-			"happy/x/2.json"
+			"happy/raw/l/2.json",
+			"happy/raw/u/2.json",
+			"happy/raw/x/2.json"
 		]
 	}
 }
