@@ -79,6 +79,33 @@ func TestFetch(t *testing.T) {
 			},
 		},
 		{
+			// 2022/ at the top and under raw/ alike. Which of the two is whole
+			// cannot be told, and the sweep would take away the one at the
+			// top, so the fetch fails before it, though everything it would
+			// fetch is served.
+			name:     "2022/ at the top and under raw/",
+			existing: "testdata/fixtures/existing-both",
+			extra:    "testdata/fixtures/extras-catalog_valid.json",
+			repomd: map[string]string{
+				"1":                     "testdata/fixtures/repomd_valid.xml",
+				"2":                     "testdata/fixtures/repomd_valid.xml",
+				"2-emacs":               "testdata/fixtures/repomd_noupdateinfo.xml",
+				"2-kernel-5.15":         "testdata/fixtures/repomd_valid.xml",
+				"2023":                  "testdata/fixtures/repomd_valid.xml",
+				"2023-kernel-livepatch": "testdata/fixtures/repomd_valid.xml",
+				"2023-nvidia":           "testdata/fixtures/repomd_valid.xml",
+			},
+			updateinfos: map[string]string{
+				"1":                     "testdata/fixtures/updateinfo_1.xml.gz",
+				"2":                     "testdata/fixtures/updateinfo_2.xml.gz",
+				"2-kernel-5.15":         "testdata/fixtures/updateinfo_2_kernel-5.15.xml.gz",
+				"2023":                  "testdata/fixtures/updateinfo_2023.xml.gz",
+				"2023-kernel-livepatch": "testdata/fixtures/updateinfo_2023_kernel-livepatch.xml.gz",
+				"2023-nvidia":           "testdata/fixtures/updateinfo_2023_nvidia.xml.gz",
+			},
+			hasError: true,
+		},
+		{
 			name:  "invalid extras-catalog",
 			extra: "testdata/fixtures/extras-catalog_invalid.json",
 			repomd: map[string]string{

@@ -258,7 +258,8 @@ func TestMoveUnderRaw(t *testing.T) {
 		name  string
 		names []string
 		// files are created under dir, each holding its own path, and want
-		// lists every file under dir after the call with what it holds.
+		// lists every file under dir after the call with what it holds; an
+		// error case without want leaves the tree unchecked.
 		files []string
 		// link makes dir/raw a symbolic link to a directory beside dir that
 		// holds a file, which the call must leave.
@@ -274,16 +275,32 @@ func TestMoveUnderRaw(t *testing.T) {
 			want:  map[string]string{"raw/2022/core/a.json": "2022/core/a.json", "2/b.json": "2/b.json"},
 		},
 		{
-			name:  "a tree raw/ holds stays, and the one at the top is left to the sweep",
-			names: []string{"2022"},
-			files: []string{"2022/old.json", "raw/2022/new.json"},
-			want:  map[string]string{"2022/old.json": "2022/old.json", "raw/2022/new.json": "raw/2022/new.json"},
+			// Which of the two is whole cannot be told, and the sweep after
+			// would take away the one at the top.
+			name:    "a tree at both places is an error, and nothing moves",
+			names:   []string{"2022"},
+			files:   []string{"2022/old.json", "raw/2022/new.json"},
+			want:    map[string]string{"2022/old.json": "2022/old.json", "raw/2022/new.json": "raw/2022/new.json"},
+			wantErr: true,
 		},
 		{
-			name:  "each name is moved on its own",
+			name:  "each name is moved",
 			names: []string{"8", "9"},
-			files: []string{"8/a.json", "9/c.json", "raw/9/b.json", "raw/23/d.json"},
-			want:  map[string]string{"raw/8/a.json": "8/a.json", "9/c.json": "9/c.json", "raw/9/b.json": "raw/9/b.json", "raw/23/d.json": "raw/23/d.json"},
+			files: []string{"8/a.json", "9/c.json", "raw/23/d.json"},
+			want:  map[string]string{"raw/8/a.json": "8/a.json", "raw/9/c.json": "9/c.json", "raw/23/d.json": "raw/23/d.json"},
+		},
+		{
+			name:    "a tree at both places keeps the others from moving too",
+			names:   []string{"8", "9"},
+			files:   []string{"8/a.json", "9/c.json", "raw/9/b.json"},
+			want:    map[string]string{"8/a.json": "8/a.json", "9/c.json": "9/c.json", "raw/9/b.json": "raw/9/b.json"},
+			wantErr: true,
+		},
+		{
+			name:  "a name given twice",
+			names: []string{"8", "8"},
+			files: []string{"8/a.json"},
+			want:  map[string]string{"raw/8/a.json": "8/a.json"},
 		},
 		{
 			name:  "a name that is nowhere makes no raw/",
@@ -367,13 +384,13 @@ func TestMoveUnderRaw(t *testing.T) {
 					t.Errorf("MoveUnderRaw() moved 2022/ through raw/ to %s", target)
 				}
 			}
-			if tt.wantErr {
-				return
-			}
 			if tt.missing {
 				if _, err := os.Lstat(dir); err == nil {
 					t.Errorf("MoveUnderRaw() made %s", dir)
 				}
+				return
+			}
+			if tt.want == nil {
 				return
 			}
 
