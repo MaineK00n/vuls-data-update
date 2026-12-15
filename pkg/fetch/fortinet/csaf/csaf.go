@@ -13,8 +13,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/pkg/errors"
@@ -150,6 +150,14 @@ func (opts options) fetch(given map[string]string) error {
 
 	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(opts.retry), utilhttp.WithClientHTTPClient(opts.httpClient))
 
+	// An advisory from 2024 on that resolves to no CSAF fails the run, but not
+	// before every advisory has been asked for. Each is a name to find by hand
+	// and to promote before the caller runs again, so one run names them all.
+	var (
+		mu      sync.Mutex
+		missing []string
+	)
+
 	bar := progressbar.Default(int64(len(given)))
 	g, _ := errgroup.WithContext(context.TODO())
 	g.SetLimit(opts.concurrency)
@@ -170,7 +178,10 @@ func (opts options) fetch(given map[string]string) error {
 					return errors.Wrapf(err, "check whether %s carries a CSAF", id)
 				}
 				if carries {
-					return errors.Errorf("no CSAF found for %s, though every advisory numbered from 2024 on carries one but those in noCSAF. find the name its CSAF is published under, or list it in noCSAF if it carries none", id)
+					mu.Lock()
+					missing = append(missing, id)
+					mu.Unlock()
+					return nil
 				}
 				slog.Warn("no CSAF found for the advisory. it either carries no CSAF or its CSAF has been renamed", "id", id)
 				return nil
@@ -187,6 +198,11 @@ func (opts options) fetch(given map[string]string) error {
 		return errors.Wrap(err, "err in goroutine")
 	}
 	_ = bar.Close()
+
+	if len(missing) > 0 {
+		slices.Sort(missing)
+		return errors.Errorf("no CSAF found for %q, though every advisory numbered from 2024 on but those in noCSAF carries one. find the name each CSAF is published under, or list in noCSAF the advisories that carry none", missing)
+	}
 
 	return nil
 }
@@ -210,26 +226,20 @@ var noCSAF = map[string]struct{}{
 //
 // A name got wrong is otherwise skipped as an advisory without a CSAF, with a
 // warning nobody reads in a run that passes. Four of the 457 went that way,
-// their CSAFs published under the names of earlier titles: FG-IR-25-667 was
-// held from February 2026 until the fetch began deriving names from titles in
-// September, and was not fetched again.
+// their CSAFs published under the names of earlier titles: FG-IR-25-667 went
+// unfetched from the day the fetch began deriving names from titles, in
+// September 2026.
 func carriesCSAF(id string) (bool, error) {
 	if _, ok := noCSAF[id]; ok {
 		return false, nil
 	}
 
-	// The nine legacy FG-IR-0yy-nnn advisories, of 2012 and 2013, read as 12
-	// and 13.
-	ss, err := util.Split(id, "-", "-", "-")
+	t, err := idYear(id)
 	if err != nil {
-		return false, errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", id)
-	}
-	y, err := strconv.Atoi(ss[2])
-	if err != nil {
-		return false, errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", id)
+		return false, errors.Wrap(err, "id year")
 	}
 
-	return y >= 24, nil
+	return t.Year() >= 2024, nil
 }
 
 // fetchAdvisory resolves the advisory's CSAF from its title, returning nil when
@@ -408,21 +418,9 @@ func (opts options) fetchCVRFTitle(client *utilhttp.Client, id string) (string, 
 }
 
 func (opts options) write(a CSAF) error {
-	ss, err := util.Split(a.Document.Tracking.ID, "-", "-", "-")
+	t, err := idYear(a.Document.Tracking.ID)
 	if err != nil {
-		return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", a.Document.Tracking.ID)
-	}
-	// The nine FG-IR-0yy-nnn advisories carry a three digit year; every other ID
-	// carries two. Trim the legacy form alone, so a two digit year is never cut
-	// down to a single digit that will not parse.
-	y := ss[2]
-	if len(y) == 3 {
-		y = strings.TrimPrefix(y, "0")
-	}
-
-	t, err := time.Parse("06", y)
-	if err != nil {
-		return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", a.Document.Tracking.ID)
+		return errors.Wrap(err, "id year")
 	}
 
 	p, err := utilfilepath.Join(opts.dir, t.Format("2006"), fmt.Sprintf("%s.json", a.Document.Tracking.ID))
@@ -435,6 +433,28 @@ func (opts options) write(a CSAF) error {
 	}
 
 	return nil
+}
+
+// idYear reads the year an advisory is numbered in out of its ID, FG-IR-yy-nnn.
+func idYear(id string) (time.Time, error) {
+	ss, err := util.Split(id, "-", "-", "-")
+	if err != nil {
+		return time.Time{}, errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", id)
+	}
+	// The nine FG-IR-0yy-nnn advisories carry a three digit year; every other ID
+	// carries two. Trim the legacy form alone, so a two digit year is never cut
+	// down to a single digit that will not parse.
+	y := ss[2]
+	if len(y) == 3 {
+		y = strings.TrimPrefix(y, "0")
+	}
+
+	t, err := time.Parse("06", y)
+	if err != nil {
+		return time.Time{}, errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", id)
+	}
+
+	return t, nil
 }
 
 var nonAlphanumeric = regexp.MustCompile(`[^a-z0-9]+`)

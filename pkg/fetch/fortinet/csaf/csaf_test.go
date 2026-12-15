@@ -27,6 +27,8 @@ func TestFetch(t *testing.T) {
 		// fixture.
 		status   map[string]int
 		hasError bool
+		// wantErr, if set, is a part of the error's message.
+		wantErr string
 	}{
 		{
 			name: "happy",
@@ -89,6 +91,7 @@ func TestFetch(t *testing.T) {
 				args: []string{"FG-IR-XX-123=Authenticated Heap Overflow in SSL-VPN bookmarks", "FG-IR-25-756"},
 			},
 			hasError: true,
+			wantErr:  `unexpected ID format. expected: "FG-IR-yy-\\d+", actual: "FG-IR-XX-123"`,
 		},
 		{
 			name: "invalid-csaf",
@@ -109,13 +112,15 @@ func TestFetch(t *testing.T) {
 		{
 			// From 2024 on every advisory carries a CSAF but those listed as
 			// carrying none, so no CSAF answering to the names asked for means a
-			// name got wrong, and the run fails. FG-IR-25-756 is fetched
-			// alongside, so that it is not the empty run that fails.
+			// name got wrong, and the run fails -- once every advisory has been
+			// asked for, naming each that resolved to nothing. FG-IR-25-756 is
+			// fetched alongside, so that it is not the empty run that fails.
 			name: "not-found-recent",
 			args: args{
-				args: []string{"FG-IR-24-437", "FG-IR-25-756"},
+				args: []string{"FG-IR-26-102=Multiple SQL Injections", "FG-IR-24-437", "FG-IR-25-756"},
 			},
 			hasError: true,
+			wantErr:  `no CSAF found for ["FG-IR-24-437" "FG-IR-26-102"]`,
 		},
 		{
 			// An advisory from 2024 on that is listed as carrying no CSAF is
@@ -134,6 +139,7 @@ func TestFetch(t *testing.T) {
 				args: []string{"FG-IR-23-424=Improper authentication following read-only user login"},
 			},
 			hasError: true,
+			wantErr:  "no file written under",
 		},
 		{
 			// Fortinet encodes its titles twice in XML, so one level of entities
@@ -296,6 +302,9 @@ func TestFetch(t *testing.T) {
 			}
 
 			err := csaf.Fetch(tt.args.args, csaf.WithHTTPClient(ts.Client()), csaf.WithDir(dir), csaf.WithRetry(0), csaf.WithConcurrency(2))
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("Fetch() error = %v, want it to contain %q", err, tt.wantErr)
+			}
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)
