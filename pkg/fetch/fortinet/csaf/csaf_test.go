@@ -356,7 +356,7 @@ func TestFetch(t *testing.T) {
 				}
 			}
 
-			err := csaf.Fetch(tt.args.args, csaf.WithHTTPClient(ts.Client()), csaf.WithDir(dir), csaf.WithRetry(0), csaf.WithConcurrency(2))
+			err := csaf.Fetch(tt.args.args, csaf.WithHTTPClient(ts.Client()), csaf.WithDir(dir), csaf.WithRetry(0), csaf.WithConcurrency(2), csaf.WithWait(0))
 			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
 				t.Errorf("Fetch() error = %v, want it to contain %q", err, tt.wantErr)
 			}
