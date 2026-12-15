@@ -42,7 +42,7 @@ func TestFetch(t *testing.T) {
 			// all fails.
 			name: "sweep",
 			args: args{
-				args: []string{"FG-IR-24-437", "FG-IR-21-173"},
+				args: []string{"FG-IR-23-424=Improper authentication following read-only user login", "FG-IR-21-173"},
 			},
 			seed: "seed",
 		},
@@ -80,19 +80,50 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// An ID with no year in it cannot say whether its advisory carries a
+			// CSAF, so one that resolves to nothing is not skipped as an older
+			// advisory would be. FG-IR-25-756 is fetched alongside, so that it is
+			// not the empty run that fails.
+			name: "malformed-id",
+			args: args{
+				args: []string{"FG-IR-XX-123=Authenticated Heap Overflow in SSL-VPN bookmarks", "FG-IR-25-756"},
+			},
+			hasError: true,
+		},
+		{
 			name: "invalid-csaf",
 			args: args{
 				args: []string{"FG-IR-25-771"},
 			},
 		},
 		{
-			// No CSAF answers to any name the title yields -- the advisory
-			// carries none, or its CSAF has been renamed. Neither is an error;
+			// No CSAF answers to any name the title yields of an advisory
+			// numbered before 2024, when many carry none. That is not an error;
 			// the advisory is skipped and the caller keeps what it holds, while
 			// the advisory fetched alongside is written.
 			name: "not-found",
 			args: args{
+				args: []string{"FG-IR-23-424=Improper authentication following read-only user login", "FG-IR-25-756"},
+			},
+		},
+		{
+			// From 2024 on every advisory carries a CSAF but those listed as
+			// carrying none, so no CSAF answering to the names asked for means a
+			// name got wrong, and the run fails. FG-IR-25-756 is fetched
+			// alongside, so that it is not the empty run that fails.
+			name: "not-found-recent",
+			args: args{
 				args: []string{"FG-IR-24-437", "FG-IR-25-756"},
+			},
+			hasError: true,
+		},
+		{
+			// An advisory from 2024 on that is listed as carrying no CSAF is
+			// skipped as an older one is, and the advisory fetched alongside is
+			// written.
+			name: "not-found-no-csaf",
+			args: args{
+				args: []string{"FG-IR-25-501=OS command injections via GET request parameter", "FG-IR-25-756"},
 			},
 		},
 		{
@@ -100,7 +131,7 @@ func TestFetch(t *testing.T) {
 			// of what it was given wrote nothing, and that is.
 			name: "nothing-fetched",
 			args: args{
-				args: []string{"FG-IR-24-437"},
+				args: []string{"FG-IR-23-424=Improper authentication following read-only user login"},
 			},
 			hasError: true,
 		},
@@ -173,12 +204,14 @@ func TestFetch(t *testing.T) {
 		{
 			// Every other advisory leaves that name alone. It is keyed on the
 			// title alone and titles repeat, so a file answering to it belongs to
-			// whichever advisory holds it -- here, another one entirely.
-			// FG-IR-21-173, the one listed, is fetched alongside, as a run that
-			// writes nothing at all fails.
+			// whichever advisory holds it: csaf_os-command-injection.json, the
+			// name FG-IR-21-120's title yields, holds FG-IR-24-061's CSAF.
+			// FG-IR-21-120 is numbered before 2024, so resolving to nothing skips
+			// it rather than failing the run. FG-IR-21-173, the one listed, is
+			// fetched alongside, as a run that writes nothing at all fails.
 			name: "title-only-unlisted",
 			args: args{
-				args: []string{"FG-IR-25-756", "FG-IR-21-173"},
+				args: []string{"FG-IR-21-120=OS command injection", "FG-IR-21-173"},
 			},
 		},
 		{

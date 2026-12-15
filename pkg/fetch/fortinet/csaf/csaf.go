@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -164,6 +165,13 @@ func (opts options) fetch(given map[string]string) error {
 				return errors.Wrapf(err, "fetch %s", id)
 			}
 			if a == nil {
+				carries, err := carriesCSAF(id)
+				if err != nil {
+					return errors.Wrapf(err, "check whether %s carries a CSAF", id)
+				}
+				if carries {
+					return errors.Errorf("no CSAF found for %s, though every advisory numbered from 2024 on carries one but those in noCSAF. find the name its CSAF is published under, or list it in noCSAF if it carries none", id)
+				}
 				slog.Warn("no CSAF found for the advisory. it either carries no CSAF or its CSAF has been renamed", "id", id)
 				return nil
 			}
@@ -181,6 +189,47 @@ func (opts options) fetch(given map[string]string) error {
 	_ = bar.Close()
 
 	return nil
+}
+
+// noCSAF holds the advisories numbered from 2024 on that carry no CSAF: the
+// advisory page of each links none.
+var noCSAF = map[string]struct{}{
+	"FG-IR-25-501": {},
+}
+
+// carriesCSAF reports whether the advisory is one Fortinet publishes a CSAF
+// for, so that no file answering to the names asked for means a name got wrong
+// rather than an advisory without one.
+//
+// Fortinet published CVRF alone for years, and the CSAFs it added later reach
+// back only in part: 134 of the 162 advisories numbered 2023 carry one, 79 of
+// the 168 numbered 2022, and fewer before that. From 2024 on it publishes one
+// for every advisory but a few, which noCSAF lists. Of the 459 numbered from
+// 2024 on in the CVRF catalogue on 2026-12-14, 457 carry one, FG-IR-25-501 does
+// not, and FG-IR-26-274 had yet to be asked for.
+//
+// A name got wrong is otherwise skipped as an advisory without a CSAF, with a
+// warning nobody reads in a run that passes. Four of the 457 went that way,
+// their CSAFs published under the names of earlier titles: FG-IR-25-667 was
+// held from February 2026 until the fetch began deriving names from titles in
+// September, and was not fetched again.
+func carriesCSAF(id string) (bool, error) {
+	if _, ok := noCSAF[id]; ok {
+		return false, nil
+	}
+
+	// The nine legacy FG-IR-0yy-nnn advisories, of 2012 and 2013, read as 12
+	// and 13.
+	ss, err := util.Split(id, "-", "-", "-")
+	if err != nil {
+		return false, errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", id)
+	}
+	y, err := strconv.Atoi(ss[2])
+	if err != nil {
+		return false, errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", id)
+	}
+
+	return y >= 24, nil
 }
 
 // fetchAdvisory resolves the advisory's CSAF from its title, returning nil when
