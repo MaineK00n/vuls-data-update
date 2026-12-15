@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -316,4 +317,83 @@ func check(repository, tag string, want ocispec.Manifest) error {
 	}
 
 	return nil
+}
+
+// TestPush_retry answers requests for the manifest with a 503, as ghcr.io at
+// times does for a while, and checks that Push asks again as many times as
+// WithRetry sets, 4 by default, after the waits that WithRetryWait sets.
+func TestPush_retry(t *testing.T) {
+	tests := []struct {
+		name string
+		// refusals is how many requests for the manifest are answered with a
+		// 503 before one goes through.
+		refusals int
+		// opts are given after WithRetryWait(time.Millisecond).
+		opts        []push.Option
+		wantRefused int
+		wantErr     bool
+	}{
+		{
+			name:        "unavailable once",
+			refusals:    1,
+			wantRefused: 1,
+		},
+		{
+			name:        "unavailable every time",
+			refusals:    100,
+			wantRefused: 5,
+			wantErr:     true,
+		},
+		{
+			name:        "unavailable every time, 2 retries",
+			refusals:    100,
+			opts:        []push.Option{push.WithRetry(2)},
+			wantRefused: 3,
+			wantErr:     true,
+		},
+		{
+			name:        "unavailable once, no retry",
+			refusals:    1,
+			opts:        []push.Option{push.WithRetry(0)},
+			wantRefused: 1,
+			wantErr:     true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reg := registry.New()
+			refused := 0
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if strings.Contains(r.URL.Path, "/manifests/") && refused < tt.refusals {
+					refused++
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusServiceUnavailable)
+					if _, err := fmt.Fprint(w, `{"errors":[{"code":"UNAVAILABLE","message":"service unavailable"}]}`); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+					return
+				}
+				reg.ServeHTTP(w, r)
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = ts.Client().Transport
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			start := time.Now()
+			err := push.Push("ghcr.io/vulsio/vuls-data-db:vuls-data-raw-test", "testdata/fixtures/vuls-data-raw-test.tar.zst", "token", append([]push.Option{push.WithRetryWait(time.Millisecond)}, tt.opts...)...)
+			// The first wait is 5 seconds by default, give or take a tenth.
+			if elapsed := time.Since(start); elapsed > 4*time.Second {
+				t.Errorf("Push() took %v, as if the wait of WithRetryWait had not reached the client", elapsed)
+			}
+			if refused != tt.wantRefused {
+				t.Errorf("Push() was refused %d times, want %d", refused, tt.wantRefused)
+			}
+			if (err != nil) != tt.wantErr {
+				t.Errorf("Push() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
 }

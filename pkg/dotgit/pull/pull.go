@@ -17,28 +17,20 @@ import (
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/pkg/errors"
 	"oras.land/oras-go/v2"
-	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote"
-	"oras.land/oras-go/v2/registry/remote/errcode"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/contains"
+	utilORAS "github.com/MaineK00n/vuls-data-update/pkg/dotgit/registry/util/oras"
 	"github.com/MaineK00n/vuls-data-update/pkg/dotgit/util"
 )
 
 type options struct {
-	dir      string
-	checkout string
-	restore  bool
-
-	// retryWait is the wait before the first retry of a layer whose download
-	// broke off, doubled for each one after. It is only ever changed by
-	// WithRetryWait, which lives in export_test.go and is therefore absent from
-	// the production build.
+	dir       string
+	checkout  string
+	restore   bool
+	retry     int
 	retryWait time.Duration
 }
-
-// layerRetryMax is the number of retries of a layer whose download broke off.
-const layerRetryMax = 3
 
 type Option interface {
 	apply(*options)
@@ -85,11 +77,41 @@ func WithRestore(restore bool) Option {
 	return restoreOption(restore)
 }
 
+type retryOption int
+
+func (r retryOption) apply(opts *options) {
+	opts.retry = int(r)
+}
+
+// WithRetry sets the number of retries, both of a request to the registry, or
+// its token service, that failed before an answer or was answered with an error
+// a retry may change, and of a layer whose download broke off after the answer,
+// 4 by default. 0, or less, retries nothing. With the waits of WithRetryWait by
+// default, the 4 retries wait 75 seconds in all, which outlasts a while of 503s
+// from ghcr.io that is half a minute long.
+func WithRetry(retry int) Option {
+	return retryOption(retry)
+}
+
+type retryWaitOption time.Duration
+
+func (w retryWaitOption) apply(opts *options) {
+	opts.retryWait = max(time.Duration(w), 0)
+}
+
+// WithRetryWait sets the wait before the first retry, of what WithRetry
+// retries, 5 seconds by default. Each retry after waits twice as long as the
+// one before. 0, or less, retries at once.
+func WithRetryWait(wait time.Duration) Option {
+	return retryWaitOption(wait)
+}
+
 func Pull(repository string, opts ...Option) error {
 	options := &options{
 		dir:       filepath.Join(util.CacheDir(), "dotgit"),
 		checkout:  "main",
 		restore:   false,
+		retry:     4,
 		retryWait: 5 * time.Second,
 	}
 
@@ -108,6 +130,7 @@ func Pull(repository string, opts ...Option) error {
 	if repo.Reference.Reference == "" {
 		return errors.Errorf("unexpected repository format. expected: %q, actual: %q", []string{"<repository>@<digest>", "<repository>:<tag>", "<repository>:<tag>@<digest>"}, repository)
 	}
+	repo.Client = utilORAS.NewClient(utilORAS.WithRetryWait(options.retryWait), utilORAS.WithRetry(options.retry))
 
 	if err := os.RemoveAll(filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference)); err != nil {
 		return errors.Wrapf(err, "remove %s", filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference))
@@ -136,7 +159,7 @@ func Pull(repository string, opts ...Option) error {
 		return errors.Errorf("not found digest and filename from layers, actual layers: %#v", manifest.Layers)
 	}
 
-	if err := pullLayer(ctx, repo, *l, filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference), options.retryWait); err != nil {
+	if err := pullLayer(ctx, repo, *l, filepath.Join(options.dir, repo.Reference.Registry, repo.Reference.Repository, repo.Reference.Reference), options.retry, options.retryWait); err != nil {
 		return errors.Wrap(err, "pull layer")
 	}
 
@@ -299,23 +322,27 @@ func fullHash(name string) bool {
 
 // pullLayer fetches the layer and extracts it into dir.
 //
-// The layer is read straight into the extraction, so a connection that breaks
-// off in the middle of the blob, as the storage behind ghcr.io now and then
-// does with an HTTP/2 stream error or a connection reset, fails the extraction.
-// The HTTP client of oras retries a request that fails, but not a body it has
-// already handed over, nor a connection that fails for anything but a dial
-// timeout. So a download that breaks off, of the body or of the request, is
-// retried here from an emptied dir. What fails otherwise is not retried, as
-// another download does not change it: an answer of the registry, such as a
-// blob that is not there, and an error of the extraction itself, such as a full
-// disk.
-func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, wait time.Duration) error {
+// The HTTP client (utilORAS.NewHTTPClient) retries the request for the layer,
+// whatever fails it before an answer, and an answer that a retry may change.
+// What it cannot see is the body breaking off after the answer, as the storage
+// behind ghcr.io now and then does with an HTTP/2 stream error or a connection
+// reset: the layer is read straight into the extraction, which fails. So that,
+// and only that, is retried here, from an emptied dir. Any other error is
+// returned as it is: a request that failed has had its retries, and another
+// download does not change an error of the extraction itself, such as a full
+// disk or a corrupt layer.
+//
+// So a failure that keeps happening is tried retryMax+1 times, by one or the
+// other. A mix of the two can add up, as each download started over has the
+// retries of the client of its own: a body that keeps breaking off, with
+// requests that fail before the answer in between, is asked for up to
+// (retryMax+1)^2 times.
+func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descriptor, dir string, retryMax int, wait time.Duration) error {
 	for retry := 0; ; retry++ {
-		retryable, err := func() (bool, error) {
+		brokeOff, err := func() (bool, error) {
 			rc, err := repo.Fetch(ctx, desc)
 			if err != nil {
-				var errResp *errcode.ErrorResponse
-				return !errors.As(err, &errResp) && !errors.Is(err, errdef.ErrNotFound) && ctx.Err() == nil, errors.Wrap(err, "fetch content")
+				return false, errors.Wrap(err, "fetch content")
 			}
 			defer rc.Close()
 
@@ -328,7 +355,7 @@ func pullLayer(ctx context.Context, repo *remote.Repository, desc ocispec.Descri
 		if err == nil {
 			return nil
 		}
-		if !retryable || retry >= layerRetryMax {
+		if !brokeOff || retry >= retryMax {
 			return err
 		}
 

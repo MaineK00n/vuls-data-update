@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -982,21 +983,36 @@ func push(ctx context.Context, repo *remote.Repository, path string, tags ...str
 	return nil
 }
 
-// TestPull_retry breaks the download of the layer off after half of the blob,
-// as the storage behind ghcr.io now and then does, and checks that Pull starts
-// the download over.
-func TestPull_retry(t *testing.T) {
+// TestPull_retryLayer fails the download of the layer, as ghcr.io and the
+// storage behind it now and then do, and checks that Pull downloads it again,
+// as many times as WithRetry sets, 4 by default, and no more for a failure
+// that keeps happening, which one of the two retries alone handles: a body that
+// broke off after the answer is started over by the layer retry, and a request
+// that failed before an answer, or that the registry answered with a 503, is
+// sent again by the HTTP client, and not by the layer retry on top. What else
+// the client sends again, such as a request for a token, and what it does not,
+// is checked in utilORAS (TestNewHTTPClient_requestErr, TestNewClient_retry).
+func TestPull_retryLayer(t *testing.T) {
 	tests := []struct {
 		name string
-		// breaks is how many downloads of the layer break off before one goes
-		// through.
-		breaks int
+		// fails is how many downloads of the layer fail before one goes
+		// through. By default each breaks off after half of the blob.
+		fails int
 		// beforeAnswer breaks the downloads off before the registry answers,
-		// which fails the request rather than the body.
+		// which fails the request, with an EOF, rather than the body.
 		beforeAnswer bool
+		// unavailable answers the downloads with a 503 instead of breaking
+		// them off.
+		unavailable bool
+		// requestErr fails the downloads with this error instead, before they
+		// reach the registry, as the transport fails a request it could not
+		// send or got no answer to.
+		requestErr error
 		// corrupt answers the whole layer, but with zeros for its bytes, which
 		// fails the extraction with no download breaking off.
-		corrupt       bool
+		corrupt bool
+		// opts are given after WithDir, WithCheckout and WithRetryWait.
+		opts          []pull.Option
 		wantDownloads int
 		// archive is what the pulled tree has to equal, entry for entry and
 		// byte for byte: the layer that was pushed. Nothing is checked out,
@@ -1005,29 +1021,132 @@ func TestPull_retry(t *testing.T) {
 		hasError bool
 	}{
 		{
-			name:          "broken off once",
-			breaks:        1,
+			name:          "body broken off once",
+			fails:         1,
 			wantDownloads: 2,
 			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
 		},
 		{
-			name:          "broken off every time",
-			breaks:        100,
-			wantDownloads: 4,
+			name:          "body broken off every time",
+			fails:         100,
+			wantDownloads: 5,
 			hasError:      true,
 		},
 		{
-			name:          "request broken off once",
-			breaks:        1,
+			name:          "body broken off every time, 2 retries",
+			fails:         100,
+			opts:          []pull.Option{pull.WithRetry(2)},
+			wantDownloads: 3,
+			hasError:      true,
+		},
+		{
+			name:          "body broken off once, no retry",
+			fails:         1,
+			opts:          []pull.Option{pull.WithRetry(0)},
+			wantDownloads: 1,
+			hasError:      true,
+		},
+		{
+			name:          "broken off before the answer once",
+			fails:         1,
 			beforeAnswer:  true,
 			wantDownloads: 2,
 			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
 		},
 		{
-			name:          "request broken off every time",
-			breaks:        100,
+			name:          "broken off before the answer every time",
+			fails:         100,
 			beforeAnswer:  true,
-			wantDownloads: 4,
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "unavailable once",
+			fails:         1,
+			unavailable:   true,
+			wantDownloads: 2,
+			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
+		},
+		{
+			name:          "unavailable every time",
+			fails:         100,
+			unavailable:   true,
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "unavailable every time, 2 retries",
+			fails:         100,
+			unavailable:   true,
+			opts:          []pull.Option{pull.WithRetry(2)},
+			wantDownloads: 3,
+			hasError:      true,
+		},
+		{
+			name:          "unavailable once, no retry",
+			fails:         1,
+			unavailable:   true,
+			opts:          []pull.Option{pull.WithRetry(0)},
+			wantDownloads: 1,
+			hasError:      true,
+		},
+		{
+			name:          "unavailable once, a negative wait",
+			fails:         1,
+			unavailable:   true,
+			opts:          []pull.Option{pull.WithRetryWait(-time.Second)},
+			wantDownloads: 2,
+			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
+		},
+		{
+			name:          "connection reset once",
+			fails:         1,
+			requestErr:    syscall.ECONNRESET,
+			wantDownloads: 2,
+			archive:       "testdata/fixtures/vuls-data-raw-test.tar.zst",
+		},
+		{
+			name:          "connection reset every time",
+			fails:         100,
+			requestErr:    syscall.ECONNRESET,
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "connection reset every time, 2 retries",
+			fails:         100,
+			requestErr:    syscall.ECONNRESET,
+			opts:          []pull.Option{pull.WithRetry(2)},
+			wantDownloads: 3,
+			hasError:      true,
+		},
+		{
+			name:          "unexpected EOF every time",
+			fails:         100,
+			requestErr:    io.ErrUnexpectedEOF,
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "timeout every time",
+			fails:         100,
+			requestErr:    os.ErrDeadlineExceeded,
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "an HTTP/2 stream error every time",
+			fails:         100,
+			requestErr:    errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer"),
+			wantDownloads: 5,
+			hasError:      true,
+		},
+		{
+			name:          "an HTTP/2 stream error every time, 2 retries",
+			fails:         100,
+			requestErr:    errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer"),
+			opts:          []pull.Option{pull.WithRetry(2)},
+			wantDownloads: 3,
 			hasError:      true,
 		},
 		{
@@ -1049,13 +1168,22 @@ func TestPull_retry(t *testing.T) {
 				}
 
 				downloads++
-				if !tt.corrupt && downloads > tt.breaks {
+				if !tt.corrupt && downloads > tt.fails {
 					reg.ServeHTTP(w, r)
 					return
 				}
 
 				if tt.beforeAnswer {
 					panic(http.ErrAbortHandler)
+				}
+
+				if tt.unavailable {
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusServiceUnavailable)
+					if _, err := fmt.Fprint(w, `{"errors":[{"code":"UNAVAILABLE","message":"service unavailable"}]}`); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+					return
 				}
 
 				rec := httptest.NewRecorder()
@@ -1090,7 +1218,13 @@ func TestPull_retry(t *testing.T) {
 			tr.DisableKeepAlives = true
 
 			originalTransport := http.DefaultTransport
-			http.DefaultTransport = tr
+			http.DefaultTransport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+				if tt.requestErr != nil && armed && r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/blobs/") && downloads < tt.fails {
+					downloads++
+					return nil, tt.requestErr
+				}
+				return tr.RoundTrip(r)
+			})
 			t.Cleanup(func() {
 				http.DefaultTransport = originalTransport
 			})
@@ -1106,7 +1240,12 @@ func TestPull_retry(t *testing.T) {
 			armed = true
 
 			dir := t.TempDir()
-			err = pull.Pull(repo.Reference.String(), pull.WithDir(dir), pull.WithCheckout(""), pull.WithRetryWait(time.Millisecond))
+			start := time.Now()
+			err = pull.Pull(repo.Reference.String(), append([]pull.Option{pull.WithDir(dir), pull.WithCheckout(""), pull.WithRetryWait(time.Millisecond)}, tt.opts...)...)
+			// The first wait is 5 seconds by default, give or take a tenth.
+			if elapsed := time.Since(start); elapsed > 4*time.Second {
+				t.Errorf("Pull() took %v, as if the wait of WithRetryWait had not reached the client or the layer retry", elapsed)
+			}
 			if downloads != tt.wantDownloads {
 				t.Errorf("Pull() downloaded the layer %d times, want %d", downloads, tt.wantDownloads)
 			}
@@ -1133,6 +1272,13 @@ func TestPull_retry(t *testing.T) {
 			}
 		})
 	}
+}
+
+// roundTripperFunc is a function as an http.RoundTripper.
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
 }
 
 // entry is a directory, or a regular file and its content.

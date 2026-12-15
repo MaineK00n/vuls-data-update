@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/go-containerregistry/pkg/registry"
 	"github.com/opencontainers/go-digest"
@@ -225,6 +226,78 @@ func TestUntag(t *testing.T) {
 
 			if slices.IndexFunc(rs, func(r ls.Response) bool { return r.Name == fmt.Sprintf("ghcr.io/%s/%s:not-to-be-deleted", owner, pack) }) == -1 {
 				t.Errorf("wrong tag deleted. tag: %s", fmt.Sprintf("ghcr.io/%s/%s:not-to-be-deleted", owner, pack))
+			}
+		})
+	}
+}
+
+// TestUntag_retry answers requests for the manifest under the tag with a 503,
+// as ghcr.io at times does for a while, and checks that Untag asks again as
+// many times as WithRetry sets, 4 by default, after the waits that
+// WithRetryWait sets. Every case fails before Untag moves the tag, so that
+// only the account type needs an answer from the GitHub API; TestUntag covers
+// the rest.
+func TestUntag_retry(t *testing.T) {
+	tests := []struct {
+		name string
+		// opts are given after WithHTTPClient and WithRetryWait(time.Millisecond).
+		opts        []untag.Option
+		wantRefused int
+	}{
+		{
+			name:        "unavailable every time",
+			wantRefused: 5,
+		},
+		{
+			name:        "unavailable every time, 2 retries",
+			opts:        []untag.Option{untag.WithRetry(2)},
+			wantRefused: 3,
+		},
+		{
+			name:        "unavailable every time, no retry",
+			opts:        []untag.Option{untag.WithRetry(0)},
+			wantRefused: 1,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			refused := 0
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case r.URL.Path == "/users/test-owner":
+					if err := json.MarshalWrite(w, user{Login: "test-owner", Type: "Organization"}); err != nil {
+						t.Errorf("write response: %v", err)
+					}
+				case strings.HasPrefix(r.URL.Path, "/v2/test-owner/test-pack/manifests/"):
+					refused++
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusServiceUnavailable)
+					if _, err := fmt.Fprint(w, `{"errors":[{"code":"UNAVAILABLE","message":"service unavailable"}]}`); err != nil {
+						t.Errorf("write body: %v", err)
+					}
+				default:
+					t.Errorf("unexpected request received. method: %s, URL: %s", r.Method, r.URL.String())
+					http.Error(w, "Bad Request", http.StatusBadRequest)
+				}
+			}))
+
+			originalTransport := http.DefaultTransport
+			http.DefaultTransport = ts.Client().Transport
+			t.Cleanup(func() {
+				http.DefaultTransport = originalTransport
+			})
+
+			start := time.Now()
+			err := untag.Untag("ghcr.io/test-owner/test-pack:existing-tag", "token", append([]untag.Option{untag.WithHTTPClient(ts.Client()), untag.WithRetryWait(time.Millisecond)}, tt.opts...)...)
+			// The first wait is 5 seconds by default, give or take a tenth.
+			if elapsed := time.Since(start); elapsed > 4*time.Second {
+				t.Errorf("Untag() took %v, as if the wait of WithRetryWait had not reached the client", elapsed)
+			}
+			if refused != tt.wantRefused {
+				t.Errorf("Untag() was refused %d times, want %d", refused, tt.wantRefused)
+			}
+			if err == nil {
+				t.Error("expected error has not occurred")
 			}
 		})
 	}
