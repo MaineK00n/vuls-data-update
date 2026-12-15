@@ -184,8 +184,9 @@ func RemoveAll(root string, opts ...RemoveOption) error {
 //
 // A repository last fetched before its fetcher wrote under raw/ holds those
 // trees at its top, where the first sweep would take them away, so each one
-// named is moved from there under raw/. A tree raw/ already holds stays, and
-// the one at the top is left to the sweep.
+// named is moved from there under raw/. A tree at both places is an error, and
+// then nothing is moved: which of the two is whole cannot be told, and the
+// sweep would take away the one at the top.
 //
 // dir/raw has to be a directory, and not a link to one: the second sweep would
 // read through a link and empty what it points to. Anything else there is an
@@ -202,9 +203,13 @@ func MoveUnderRaw(dir string, names ...string) error {
 		return errors.Errorf("unexpected %s. expected: %s, actual: %s", raw, "a directory", "a file")
 	}
 
+	moves := make([]string, 0, len(names))
 	for _, name := range names {
 		if !filepath.IsLocal(name) || filepath.Base(name) != name || name == "raw" {
 			return errors.Errorf("unexpected name. expected: %s, actual: %q", "an entry directly under the directory, other than raw", name)
+		}
+		if slices.Contains(moves, name) {
+			continue
 		}
 
 		from, to := filepath.Join(dir, name), filepath.Join(raw, name)
@@ -216,14 +221,21 @@ func MoveUnderRaw(dir string, names ...string) error {
 		}
 		switch _, err := os.Lstat(to); {
 		case err == nil:
-			continue
+			return errors.Errorf("unexpected %s. expected: either %s or %s, actual: both", name, from, to)
 		case !errors.Is(err, fs.ErrNotExist):
 			return errors.Wrapf(err, "lstat %s", to)
 		}
+		moves = append(moves, name)
+	}
+	if len(moves) == 0 {
+		return nil
+	}
 
-		if err := os.MkdirAll(raw, 0755); err != nil {
-			return errors.Wrapf(err, "mkdir %s", raw)
-		}
+	if err := os.MkdirAll(raw, 0755); err != nil {
+		return errors.Wrapf(err, "mkdir %s", raw)
+	}
+	for _, name := range moves {
+		from, to := filepath.Join(dir, name), filepath.Join(raw, name)
 		if err := os.Rename(from, to); err != nil {
 			return errors.Wrapf(err, "rename %s to %s", from, to)
 		}
