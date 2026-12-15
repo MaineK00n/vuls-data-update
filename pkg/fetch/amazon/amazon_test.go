@@ -53,6 +53,32 @@ func TestFetch(t *testing.T) {
 			},
 		},
 		{
+			// The output tree of a run from before the data moved under raw/,
+			// with the AL2022 tree at its top. The sweep keeps raw/ alone, so
+			// the tree has to be moved under raw/ before it, and comes out
+			// where the happy path keeps it: the same golden.
+			name:     "happy path, 2022/ at the top",
+			existing: "testdata/fixtures/existing-top",
+			extra:    "testdata/fixtures/extras-catalog_valid.json",
+			repomd: map[string]string{
+				"1":                     "testdata/fixtures/repomd_valid.xml",
+				"2":                     "testdata/fixtures/repomd_valid.xml",
+				"2-emacs":               "testdata/fixtures/repomd_noupdateinfo.xml",
+				"2-kernel-5.15":         "testdata/fixtures/repomd_valid.xml",
+				"2023":                  "testdata/fixtures/repomd_valid.xml",
+				"2023-kernel-livepatch": "testdata/fixtures/repomd_valid.xml",
+				"2023-nvidia":           "testdata/fixtures/repomd_valid.xml",
+			},
+			updateinfos: map[string]string{
+				"1":                     "testdata/fixtures/updateinfo_1.xml.gz",
+				"2":                     "testdata/fixtures/updateinfo_2.xml.gz",
+				"2-kernel-5.15":         "testdata/fixtures/updateinfo_2_kernel-5.15.xml.gz",
+				"2023":                  "testdata/fixtures/updateinfo_2023.xml.gz",
+				"2023-kernel-livepatch": "testdata/fixtures/updateinfo_2023_kernel-livepatch.xml.gz",
+				"2023-nvidia":           "testdata/fixtures/updateinfo_2023_nvidia.xml.gz",
+			},
+		},
+		{
 			name:  "invalid extras-catalog",
 			extra: "testdata/fixtures/extras-catalog_invalid.json",
 			repomd: map[string]string{

@@ -89,7 +89,12 @@ func Fetch(opts ...Option) error {
 	// The AL2022 repository was removed from cdn.amazonlinux.com in 2026-10, so
 	// the existing raw/2022/ tree is the last copy and no fetch can rebuild it.
 	// WithKeep names entries directly under the tree it sweeps, so the root is
-	// swept of all but .git and raw/, and raw/ of all but 2022/.
+	// swept of all but .git and raw/, and raw/ of all but 2022/. A repository
+	// fetched before this fetcher wrote under raw/ holds 2022/ at its top, so it
+	// is moved under raw/ first.
+	if err := util.MoveUnderRaw(options.dir, "2022"); err != nil {
+		return errors.Wrapf(err, "move 2022 under %s", filepath.Join(options.dir, "raw"))
+	}
 	if err := util.RemoveAll(options.dir, util.WithKeep(".git", "raw")); err != nil {
 		return errors.Wrapf(err, "remove %s", options.dir)
 	}
