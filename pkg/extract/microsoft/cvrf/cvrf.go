@@ -245,7 +245,7 @@ func Extract(args string, opts ...Option) error {
 	}
 
 	if across := checkHotpatchBaselines(*hotpatches, hotpatchBaselinesReviewed); len(across) > 0 {
-		return errors.Errorf("unexpected hotpatch listed across a baseline for %q. expected: the hotpatch released with the cumulative update listed beside it, actual: an earlier hotpatch, with a baseline built between the two, please check the CVE FAQ and the KB articles and replace the hotpatch by an overrideExcludeVendorFix and an overrideAddVendorFix; an update is taken for a baseline unless an entry lists it, or an update listed together with it and built above it, beside a hotpatch built below it with no update of another release built between the two, so if the update named is not a baseline, add to hotpatchBaselinesReviewed either it or the update of another release built between it and the hotpatch beside it (e.g. an out-of-band update listed on its own)", across)
+		return errors.Errorf("unexpected hotpatch listed across a baseline for %q. expected: the hotpatch released with the cumulative update listed beside it, actual: an earlier hotpatch, with a baseline built between the two, please check the CVE FAQ and the KB articles and replace the hotpatch by an overrideExcludeVendorFix and an overrideAddVendorFix; an update is taken for a baseline unless an entry lists a hotpatch built below it beside an update built at or above it, with no update of another release built between the two (a hotpatch that an entry lists beside an update built at or below it counts for none), so if the update named is not a baseline, add it to hotpatchBaselinesReviewed, or, if it is the cumulative update released with a hotpatch, the update of another release built between that hotpatch and it instead (e.g. an out-of-band update listed on its own)", across)
 	}
 
 	if unused := usage.unused(); len(unused) > 0 {
@@ -1557,16 +1557,20 @@ func (l *hotpatchListings) add(cve string, tag segmentTypes.DetectionTag, fixes 
 // hotpatch of the month before (CVE-2025-59502, 2025-Oct).
 //
 // What an entry shows is kept narrow so that no listing made so far hides a
-// baseline. A hotpatch built at or above the update beside it shows nothing:
-// Windows Server 2022 in 2022-Feb listed the hotpatch 10.0.20348.525 beside
-// the cumulative update .524 of its own release, and a hotpatch of a later
-// quarter listed beside a baseline would look the same. A baseline is built
-// above the cumulative update before it and below the hotpatch after it, so
-// it is not shown released with a hotpatch whichever of the two cumulative
-// updates it is listed together with. Two listings that no entry has made
-// would still hide one: a baseline listed together with the cumulative update
-// before it, and the hotpatch of that update listed beside the baseline, look
-// as KB5141820 does.
+// baseline. A hotpatch that an entry lists beside an update built at or below
+// it shows nothing in any entry, as the update built just above it may then
+// be of a later release, even a baseline: Windows Server 2022 listed the
+// hotpatch 10.0.20348.525 beside the cumulative update .524 of its own release
+// in 2022-Feb, and the two at the same build .770 in 2022-Jun; a hotpatch of a
+// later quarter listed beside a baseline would look the same. A baseline is
+// built above the cumulative update before it and below the hotpatch after
+// it, so neither month's hotpatch and cumulative update show it released with
+// a hotpatch, whichever of the two cumulative updates it is listed together
+// with. An entry that lists an earlier hotpatch beside the baseline, or beside
+// an update listed together with it, shows it only when every update built
+// between that hotpatch and the baseline, the cumulative update released with
+// the hotpatch first, is listed together with them or reviewed. No entry has
+// listed a baseline together with another update so far.
 //
 // An update of another release listed alone between a hotpatch and its
 // cumulative update keeps that cumulative update from being shown released
@@ -1598,21 +1602,39 @@ func checkHotpatchBaselines(l hotpatchListings, reviewed map[[2]string]struct{})
 		return us
 	}
 
+	// unordered holds the hotpatches, keyed by [2]string{product, KB ID}, that
+	// an entry lists beside an update built at or below them: the update built
+	// just above such a hotpatch may be of a later release.
+	unordered := make(map[[2]string]struct{})
+	for _, p := range l.pairs {
+		if p.hotpatchBuild.Compare(p.updateBuild) < 0 {
+			continue
+		}
+		for _, kbID := range p.hotpatchKBIDs {
+			unordered[[2]string{p.product, kbID}] = struct{}{}
+		}
+	}
+
 	// withHotpatch holds the updates shown released with a hotpatch, keyed by
 	// [2]string{product, KB ID}: when no update of another release is built
 	// between a pair's hotpatch and update, those built above the hotpatch and
-	// up to the update. A pair whose hotpatch is built at or above its update
-	// thus shows none.
+	// up to the update. An unordered hotpatch shows none. add joins every KB
+	// that an entry lists but a hotpatch's into one release, so the update's
+	// first KB stands for its release.
 	withHotpatch := make(map[[2]string]struct{})
 	for _, p := range l.pairs {
-		for _, kbID := range p.updateKBIDs {
-			if len(between(p.product, p.hotpatchBuild, p.updateBuild, l.release([2]string{p.product, kbID}))) > 0 {
-				continue
-			}
-			for _, u := range l.updates[p.product] {
-				if p.hotpatchBuild.Compare(u.build) < 0 && u.build.Compare(p.updateBuild) <= 0 {
-					withHotpatch[[2]string{p.product, u.kbID}] = struct{}{}
-				}
+		if slices.ContainsFunc(p.hotpatchKBIDs, func(kbID string) bool {
+			_, ok := unordered[[2]string{p.product, kbID}]
+			return ok
+		}) {
+			continue
+		}
+		if len(between(p.product, p.hotpatchBuild, p.updateBuild, l.release([2]string{p.product, p.updateKBIDs[0]}))) > 0 {
+			continue
+		}
+		for _, u := range l.updates[p.product] {
+			if p.hotpatchBuild.Compare(u.build) < 0 && u.build.Compare(p.updateBuild) <= 0 {
+				withHotpatch[[2]string{p.product, u.kbID}] = struct{}{}
 			}
 		}
 	}
@@ -1653,7 +1675,9 @@ func checkHotpatchBaselines(l hotpatchListings, reviewed map[[2]string]struct{})
 // hotpatch, or an update of another release listed alone between a hotpatch
 // and the cumulative update released with it, which keeps that cumulative
 // update from being shown released with the hotpatch (e.g. an out-of-band
-// update listed on its own).
+// update listed on its own). It holds no cumulative update released with a
+// hotpatch: an entry listing that hotpatch beside the next baseline could then
+// show the baseline released with it.
 var hotpatchBaselinesReviewed = map[[2]string]struct{}{}
 
 // cleanFixedBuild applies the generic cleanup to a raw CVRF FixedBuild value.
