@@ -200,7 +200,7 @@ func Fetch(opts ...Option) error {
 						slog.Info("Fetched Debian", slog.String("codename", codename), slog.String("repo", repo), slog.String("section", section))
 						bar := progressbar.Default(int64(len(mmm)))
 						for name, source := range mmm {
-							p, err := utilfilepath.Join(options.dir, "raw", "packages", codename, repo, section, name[:1], fmt.Sprintf("%s.json", name))
+							p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "packages", codename, repo, section, name[:1], fmt.Sprintf("%s.json", name))
 							if err != nil {
 								return errors.Wrap(err, "join")
 							}
@@ -225,7 +225,7 @@ func Fetch(opts ...Option) error {
 
 				bar := progressbar.Default(int64(len(cpes)))
 				for _, cpe := range cpes {
-					p, err := utilfilepath.Join(options.dir, "raw", "CPE", cpe.Package[:1], fmt.Sprintf("%s.json", cpe.Package))
+					p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "CPE", cpe.Package[:1], fmt.Sprintf("%s.json", cpe.Package))
 					if err != nil {
 						return errors.Wrap(err, "join")
 					}
@@ -248,7 +248,7 @@ func Fetch(opts ...Option) error {
 					switch {
 					case strings.HasPrefix(bug.Header.Name, "CVE-"):
 						y := strings.Split(bug.Header.Name, "-")[1]
-						p, err := utilfilepath.Join(options.dir, "raw", "CVE", y, fmt.Sprintf("%s.json", bug.Header.Name))
+						p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "CVE", y, fmt.Sprintf("%s.json", bug.Header.Name))
 						if err != nil {
 							return errors.Wrap(err, "join")
 						}
@@ -258,7 +258,7 @@ func Fetch(opts ...Option) error {
 						}
 						_ = bar.Add(1)
 					case strings.HasPrefix(bug.Header.Name, "TEMP-"):
-						p, err := utilfilepath.Join(options.dir, "raw", "CVE", "TEMP", fmt.Sprintf("%s.json", bug.Header.Name))
+						p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "CVE", "TEMP", fmt.Sprintf("%s.json", bug.Header.Name))
 						if err != nil {
 							return errors.Wrap(err, "join")
 						}
@@ -281,7 +281,7 @@ func Fetch(opts ...Option) error {
 
 				bar := progressbar.Default(int64(len(bugs)))
 				for _, bug := range bugs {
-					p, err := utilfilepath.Join(options.dir, "raw", "DLA", fmt.Sprintf("%s.json", bug.Header.Name))
+					p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "DLA", fmt.Sprintf("%s.json", bug.Header.Name))
 					if err != nil {
 						return errors.Wrap(err, "join")
 					}
@@ -301,7 +301,7 @@ func Fetch(opts ...Option) error {
 
 				bar := progressbar.Default(int64(len(bugs)))
 				for _, bug := range bugs {
-					p, err := utilfilepath.Join(options.dir, "raw", "DSA", fmt.Sprintf("%s.json", bug.Header.Name))
+					p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "DSA", fmt.Sprintf("%s.json", bug.Header.Name))
 					if err != nil {
 						return errors.Wrap(err, "join")
 					}
@@ -321,7 +321,7 @@ func Fetch(opts ...Option) error {
 
 				bar := progressbar.Default(int64(len(bugs)))
 				for _, bug := range bugs {
-					p, err := utilfilepath.Join(options.dir, "raw", "DTSA", fmt.Sprintf("%s.json", bug.Header.Name))
+					p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "DTSA", fmt.Sprintf("%s.json", bug.Header.Name))
 					if err != nil {
 						return errors.Wrap(err, "join")
 					}

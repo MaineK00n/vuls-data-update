@@ -113,7 +113,7 @@ func Fetch(opts ...Option) error {
 			return errors.Errorf("unexpected template path. expected: %q, actual: %q", "nuclei-templates-main/<category>/.../<template>.yaml", hdr.Name)
 		}
 
-		p, err := utilfilepath.Join(options.dir, "raw", filepath.Join(ss[1:]...), fmt.Sprintf("%s.json", template.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), filepath.Join(ss[1:]...), fmt.Sprintf("%s.json", template.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

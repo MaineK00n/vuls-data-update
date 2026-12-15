@@ -118,7 +118,7 @@ func Fetch(opts ...Option) error {
 			return errors.Wrapf(err, "unexpected Published format. expected: %q, actual: %q", time.RFC3339, a.Published)
 		}
 
-		p, err := utilfilepath.Join(options.dir, "raw", fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", a.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", a.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

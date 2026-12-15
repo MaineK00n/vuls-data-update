@@ -280,7 +280,7 @@ func (opts options) convert() error {
 			return errors.Errorf("no table in %s", p)
 		}
 
-		dst, err := utilfilepath.Join(opts.dir, "raw", fmt.Sprintf("%s.json", strings.TrimSuffix(rel, ".html")))
+		dst, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), fmt.Sprintf("%s.json", strings.TrimSuffix(rel, ".html")))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -304,7 +304,7 @@ func (opts options) convert() error {
 // page does not, and would turn every fetch into a diff, drowning the signal
 // this tree exists to carry: that Microsoft revised the page.
 func writeOrigin(dir, name string, content []byte) error {
-	path, err := utilfilepath.Join(dir, "origin", name)
+	path, err := utilfilepath.Join(filepath.Join(dir, "origin"), name)
 	if err != nil {
 		return errors.Wrap(err, "join")
 	}

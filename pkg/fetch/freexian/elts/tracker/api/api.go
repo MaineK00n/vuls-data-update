@@ -149,7 +149,7 @@ func Fetch(opts ...Option) error {
 				d = splitted[1]
 			}
 
-			p, err := utilfilepath.Join(options.dir, "raw", code, d, fmt.Sprintf("%s.json", a.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), code, d, fmt.Sprintf("%s.json", a.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

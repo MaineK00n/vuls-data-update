@@ -210,7 +210,7 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "openEuler-(SA|HotPatchSA)-yyyy-\\d+", cvrf.DocumentTracking.Identification.ID)
 		}
 
-		p, err := utilfilepath.Join(o.dir, "raw", splitted[1], splitted[2], fmt.Sprintf("%s.json", cvrf.DocumentTracking.Identification.ID))
+		p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), splitted[1], splitted[2], fmt.Sprintf("%s.json", cvrf.DocumentTracking.Identification.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

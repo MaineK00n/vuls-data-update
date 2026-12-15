@@ -110,7 +110,7 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "decode json")
 		}
 
-		p, err := utilfilepath.Join(options.dir, "raw", fmt.Sprintf("%s.json", strings.TrimPrefix(vex.Metadata.ID, "https://github.com/canonical/ubuntu-security-notices/blob/main/vex/")))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fmt.Sprintf("%s.json", strings.TrimPrefix(vex.Metadata.ID, "https://github.com/canonical/ubuntu-security-notices/blob/main/vex/")))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

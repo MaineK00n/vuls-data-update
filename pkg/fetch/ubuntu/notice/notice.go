@@ -150,7 +150,7 @@ func Fetch(opts ...Option) error {
 					return errors.Errorf("unexpected ID format. expected: %q, actual: %q", "(USN|LSN|SSN)-\\d{1,5}-\\d{1,2}", n.ID)
 				}
 
-				p, err := utilfilepath.Join(options.dir, "raw", splitted[0], splitted[1], fmt.Sprintf("%s.json", n.ID))
+				p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), splitted[0], splitted[1], fmt.Sprintf("%s.json", n.ID))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}
@@ -164,7 +164,7 @@ func Fetch(opts ...Option) error {
 					return errors.Errorf("unexpected ID format. expected: %q, actual: %q", "\\d{1,5}-\\d{1,2}", n.ID)
 				}
 
-				p, err := utilfilepath.Join(options.dir, "raw", "UNKNWON", splitted[0], fmt.Sprintf("%s.json", n.ID))
+				p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "UNKNWON", splitted[0], fmt.Sprintf("%s.json", n.ID))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}

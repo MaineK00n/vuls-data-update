@@ -90,7 +90,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch AlmaLinux Definitions", slog.String("version", ver))
 		bar := progressbar.Default(int64(len(root.Definitions.Definition)))
 		for _, def := range root.Definitions.Definition {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "definitions", fmt.Sprintf("%s.json", def.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "definitions", fmt.Sprintf("%s.json", def.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -105,7 +105,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch AlmaLinux Tests", slog.String("version", ver))
 		bar = progressbar.Default(int64(len(root.Tests.RpminfoTest) + len(root.Tests.RpmverifyfileTest) + len(root.Tests.Textfilecontent54Test) + len(root.Tests.UnameTest)))
 		for _, test := range root.Tests.RpminfoTest {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -116,7 +116,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, test := range root.Tests.RpmverifyfileTest {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "tests", "rpmverifyfile_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "tests", "rpmverifyfile_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -127,7 +127,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, test := range root.Tests.Textfilecontent54Test {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -138,7 +138,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, test := range root.Tests.UnameTest {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "tests", "uname_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "tests", "uname_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -153,7 +153,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch AlmaLinux Objects", slog.String("version", ver))
 		bar = progressbar.Default(int64(len(root.Objects.RpminfoObject) + len(root.Objects.RpmverifyfileObject) + len(root.Objects.Textfilecontent54Object) + 1))
 		for _, object := range root.Objects.RpminfoObject {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -164,7 +164,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, object := range root.Objects.RpmverifyfileObject {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "objects", "rpmverifyfile_object", fmt.Sprintf("%s.json", object.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "objects", "rpmverifyfile_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -175,7 +175,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, object := range root.Objects.Textfilecontent54Object {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -186,7 +186,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		if root.Objects.UnameObject.ID != "" {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "objects", "uname_object", fmt.Sprintf("%s.json", root.Objects.UnameObject.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "objects", "uname_object", fmt.Sprintf("%s.json", root.Objects.UnameObject.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -201,7 +201,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch AlmaLinux States", slog.String("version", ver))
 		bar = progressbar.Default(int64(len(root.States.RpminfoState) + len(root.States.RpmverifyfileState) + len(root.States.Textfilecontent54State) + len(root.States.UnameState)))
 		for _, state := range root.States.RpminfoState {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -212,7 +212,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, state := range root.States.RpmverifyfileState {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "states", "rpmverifyfile_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "states", "rpmverifyfile_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -223,7 +223,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, state := range root.States.Textfilecontent54State {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -234,7 +234,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, state := range root.States.UnameState {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "states", "uname_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "states", "uname_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -249,7 +249,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch AlmaLinux Variables", slog.String("version", ver))
 		bar = progressbar.Default(1)
 		if root.Variables.LocalVariable.ID != "" {
-			p, err := utilfilepath.Join(options.dir, "raw", ver, "variables", "local_variable", fmt.Sprintf("%s.json", root.Variables.LocalVariable.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), ver, "variables", "local_variable", fmt.Sprintf("%s.json", root.Variables.LocalVariable.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

@@ -112,7 +112,7 @@ func Fetch(opts ...Option) error {
 	}
 
 	for _, p := range r.Result {
-		dst, err := utilfilepath.Join(options.dir, "raw", fmt.Sprintf("%s.json", p.Name))
+		dst, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fmt.Sprintf("%s.json", p.Name))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
