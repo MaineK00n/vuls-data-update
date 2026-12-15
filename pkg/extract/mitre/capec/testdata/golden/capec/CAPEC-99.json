@@ -15,7 +15,7 @@
 	"data_source": {
 		"id": "mitre-capec",
 		"raws": [
-			"fixtures/attack-pattern/attack-pattern--28be41f9-7246-4484-869d-f0e2e82690ee.json"
+			"fixtures/raw/attack-pattern/attack-pattern--28be41f9-7246-4484-869d-f0e2e82690ee.json"
 		]
 	}
 }

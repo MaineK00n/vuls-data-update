@@ -23,7 +23,7 @@
 	"data_source": {
 		"id": "mitre-attack",
 		"raws": [
-			"fixtures/enterprise/x-mitre-tactic/x-mitre-tactic--00000000-0000-0000-0000-000000000006.json"
+			"fixtures/raw/enterprise/x-mitre-tactic/x-mitre-tactic--00000000-0000-0000-0000-000000000006.json"
 		]
 	}
 }

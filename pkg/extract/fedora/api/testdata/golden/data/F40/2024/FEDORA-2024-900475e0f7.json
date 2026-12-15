@@ -258,7 +258,7 @@
 	"data_source": {
 		"id": "fedora-api",
 		"raws": [
-			"fixtures/F40/2024/FEDORA-2024-900475e0f7.json"
+			"fixtures/raw/F40/2024/FEDORA-2024-900475e0f7.json"
 		]
 	}
 }

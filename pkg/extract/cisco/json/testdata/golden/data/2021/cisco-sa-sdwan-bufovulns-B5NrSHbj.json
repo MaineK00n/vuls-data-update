@@ -163,7 +163,7 @@
 	"data_source": {
 		"id": "cisco-json",
 		"raws": [
-			"fixtures/2021/cisco-sa-sdwan-bufovulns-B5NrSHbj.json"
+			"fixtures/raw/2021/cisco-sa-sdwan-bufovulns-B5NrSHbj.json"
 		]
 	}
 }

@@ -104,7 +104,7 @@
 	"data_source": {
 		"id": "amazon",
 		"raws": [
-			"fixtures/2023/kernel-livepatch/2023/ALAS2023LIVEPATCH-2023-001.json"
+			"fixtures/raw/2023/kernel-livepatch/2023/ALAS2023LIVEPATCH-2023-001.json"
 		]
 	}
 }

@@ -7,7 +7,7 @@
 	"data_source": {
 		"id": "microsoft-cvrf",
 		"raws": [
-			"fixtures/2022-Feb/2022/CVE-2022-21971.json"
+			"fixtures/raw/2022-Feb/2022/CVE-2022-21971.json"
 		]
 	}
 }

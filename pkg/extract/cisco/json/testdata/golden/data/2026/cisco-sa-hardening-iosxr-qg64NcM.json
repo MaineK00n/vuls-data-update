@@ -433,7 +433,7 @@
 	"data_source": {
 		"id": "cisco-json",
 		"raws": [
-			"fixtures/2026/cisco-sa-hardening-iosxr-qg64NcM.json"
+			"fixtures/raw/2026/cisco-sa-hardening-iosxr-qg64NcM.json"
 		]
 	}
 }

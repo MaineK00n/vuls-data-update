@@ -68,8 +68,9 @@ func WithDir(dir string) Option {
 }
 
 type extractor struct {
-	ovalDir string
-	r       *utiljson.JSONReader
+	ovalDir  string
+	ovalRoot string
+	r        *utiljson.JSONReader
 }
 
 func Extract(ovalDir, repository2cpeDir string, opts ...Option) error {
@@ -86,11 +87,19 @@ func Extract(ovalDir, repository2cpeDir string, opts ...Option) error {
 	}
 
 	slog.Info("Extract RedHat OVAL v1")
+	ovalRoot, err := util.RawDir(ovalDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", ovalDir)
+	}
+	repository2cpeRoot, err := util.RawDir(repository2cpeDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", repository2cpeDir)
+	}
 
 	br := utiljson.NewJSONReader()
 	var r2c repository2cpe.RepositoryToCPE
-	if err := br.Read(filepath.Join(repository2cpeDir, "repository-to-cpe.json"), repository2cpeDir, &r2c); err != nil {
-		return errors.Wrapf(err, "read %s", filepath.Join(repository2cpeDir, "repository-to-cpe.json"))
+	if err := br.Read(filepath.Join(repository2cpeRoot, "repository-to-cpe.json"), repository2cpeDir, &r2c); err != nil {
+		return errors.Wrapf(err, "read %s", filepath.Join(repository2cpeRoot, "repository-to-cpe.json"))
 	}
 	cpe2repository := make(map[string][]string)
 	for repo, d := range r2c.Data {
@@ -99,15 +108,15 @@ func Extract(ovalDir, repository2cpeDir string, opts ...Option) error {
 		}
 	}
 
-	entries, err := os.ReadDir(ovalDir)
+	entries, err := os.ReadDir(ovalRoot)
 	if err != nil {
-		return errors.Wrapf(err, "read %s", ovalDir)
+		return errors.Wrapf(err, "read %s", ovalRoot)
 	}
 	for _, entry := range entries {
 		if entry.Name() == ".git" {
 			continue
 		}
-		if err := filepath.WalkDir(filepath.Join(ovalDir, entry.Name(), "definitions"), func(path string, d fs.DirEntry, err error) error {
+		if err := filepath.WalkDir(filepath.Join(ovalRoot, entry.Name(), "definitions"), func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -117,8 +126,9 @@ func Extract(ovalDir, repository2cpeDir string, opts ...Option) error {
 			}
 
 			e := extractor{
-				ovalDir: ovalDir,
-				r:       br.Copy(),
+				ovalDir:  ovalDir,
+				ovalRoot: ovalRoot,
+				r:        br.Copy(),
 			}
 
 			var def v1.Definition
@@ -162,7 +172,7 @@ func Extract(ovalDir, repository2cpeDir string, opts ...Option) error {
 
 			return nil
 		}); err != nil {
-			return errors.Wrapf(err, "walk %s", filepath.Join(ovalDir, entry.Name(), "definitions"))
+			return errors.Wrapf(err, "walk %s", filepath.Join(ovalRoot, entry.Name(), "definitions"))
 		}
 	}
 
@@ -969,7 +979,7 @@ func (e extractor) postWalkCriteria(ca criteriaTypes.Criteria) criteriaTypes.Cri
 }
 
 func (e extractor) read(osver, class, family, id string, v any) error {
-	if err := e.r.Read(filepath.Join(e.ovalDir, osver, class, family, fmt.Sprintf("%s.json", id)), e.ovalDir, v); err != nil {
+	if err := e.r.Read(filepath.Join(e.ovalRoot, osver, class, family, fmt.Sprintf("%s.json", id)), e.ovalDir, v); err != nil {
 		return errors.Wrapf(err, "read %s %s", class, family)
 	}
 	return nil

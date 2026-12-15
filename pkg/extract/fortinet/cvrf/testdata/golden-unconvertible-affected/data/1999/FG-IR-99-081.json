@@ -173,7 +173,7 @@
 	"data_source": {
 		"id": "fortinet-cvrf",
 		"raws": [
-			"fixtures-unconvertible-affected/1999/FG-IR-99-081.json"
+			"fixtures-unconvertible-affected/raw/1999/FG-IR-99-081.json"
 		]
 	}
 }

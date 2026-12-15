@@ -1467,7 +1467,7 @@
 	"data_source": {
 		"id": "cisco-json",
 		"raws": [
-			"fixtures/2026/cisco-sa-exwy-hardening-FhcqBVcs.json"
+			"fixtures/raw/2026/cisco-sa-exwy-hardening-FhcqBVcs.json"
 		]
 	}
 }

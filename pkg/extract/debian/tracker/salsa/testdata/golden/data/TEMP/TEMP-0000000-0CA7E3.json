@@ -153,14 +153,14 @@
 	"data_source": {
 		"id": "debian-security-tracker-salsa",
 		"raws": [
-			"happy/CVE/TEMP/TEMP-0000000-0CA7E3.json",
-			"happy/packages/bookworm/security/main/w/wordpress.json",
-			"happy/packages/bookworm/stable/main/w/wordpress.json",
-			"happy/packages/bullseye/security/main/w/wordpress.json",
-			"happy/packages/bullseye/stable/main/w/wordpress.json",
-			"happy/packages/sid/stable/main/w/wordpress.json",
-			"happy/packages/trixie/security/main/w/wordpress.json",
-			"happy/packages/trixie/stable/main/w/wordpress.json"
+			"happy/raw/CVE/TEMP/TEMP-0000000-0CA7E3.json",
+			"happy/raw/packages/bookworm/security/main/w/wordpress.json",
+			"happy/raw/packages/bookworm/stable/main/w/wordpress.json",
+			"happy/raw/packages/bullseye/security/main/w/wordpress.json",
+			"happy/raw/packages/bullseye/stable/main/w/wordpress.json",
+			"happy/raw/packages/sid/stable/main/w/wordpress.json",
+			"happy/raw/packages/trixie/security/main/w/wordpress.json",
+			"happy/raw/packages/trixie/stable/main/w/wordpress.json"
 		]
 	}
 }

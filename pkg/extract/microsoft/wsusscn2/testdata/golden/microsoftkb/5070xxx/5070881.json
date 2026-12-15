@@ -27,10 +27,10 @@
 	"data_source": {
 		"id": "microsoft-wsusscn2",
 		"raws": [
-			"happy/l/1.json",
-			"happy/u/1.json",
-			"happy/x/1.json",
-			"happy/x/2.json"
+			"happy/raw/l/1.json",
+			"happy/raw/u/1.json",
+			"happy/raw/x/1.json",
+			"happy/raw/x/2.json"
 		]
 	}
 }

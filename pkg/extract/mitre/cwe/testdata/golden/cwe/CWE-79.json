@@ -58,15 +58,15 @@
 	"data_source": {
 		"id": "mitre-cwe",
 		"raws": [
-			"fixtures/category/1347.json",
-			"fixtures/category/1440.json",
-			"fixtures/view/1200.json",
-			"fixtures/view/1344.json",
-			"fixtures/view/1430.json",
-			"fixtures/view/1435.json",
-			"fixtures/view/1450.json",
-			"fixtures/view/900.json",
-			"fixtures/weakness/79.json"
+			"fixtures/raw/category/1347.json",
+			"fixtures/raw/category/1440.json",
+			"fixtures/raw/view/1200.json",
+			"fixtures/raw/view/1344.json",
+			"fixtures/raw/view/1430.json",
+			"fixtures/raw/view/1435.json",
+			"fixtures/raw/view/1450.json",
+			"fixtures/raw/view/900.json",
+			"fixtures/raw/weakness/79.json"
 		]
 	}
 }

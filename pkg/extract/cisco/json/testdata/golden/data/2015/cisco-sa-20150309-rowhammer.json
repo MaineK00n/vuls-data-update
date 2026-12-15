@@ -43,7 +43,7 @@
 	"data_source": {
 		"id": "cisco-json",
 		"raws": [
-			"fixtures/2015/cisco-sa-20150309-rowhammer.json"
+			"fixtures/raw/2015/cisco-sa-20150309-rowhammer.json"
 		]
 	}
 }

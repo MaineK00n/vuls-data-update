@@ -47,14 +47,14 @@
 	"data_source": {
 		"id": "mitre-attack",
 		"raws": [
-			"fixtures/enterprise/attack-pattern/attack-pattern--3f18edba-28f4-4bb9-82c3-8aa60dcac5f7.json",
-			"fixtures/enterprise/campaign/campaign--00000000-0000-0000-0000-000000000004.json",
-			"fixtures/enterprise/intrusion-set/intrusion-set--00000000-0000-0000-0000-000000000001.json",
-			"fixtures/enterprise/malware/malware--00000000-0000-0000-0000-000000000002.json",
-			"fixtures/enterprise/relationship/relationship--00000000-0000-0000-0000-000000000101.json",
-			"fixtures/enterprise/relationship/relationship--00000000-0000-0000-0000-000000000102.json",
-			"fixtures/enterprise/relationship/relationship--00000000-0000-0000-0000-000000000105.json",
-			"fixtures/mobile/intrusion-set/intrusion-set--00000000-0000-0000-0000-000000000001.json"
+			"fixtures/raw/enterprise/attack-pattern/attack-pattern--3f18edba-28f4-4bb9-82c3-8aa60dcac5f7.json",
+			"fixtures/raw/enterprise/campaign/campaign--00000000-0000-0000-0000-000000000004.json",
+			"fixtures/raw/enterprise/intrusion-set/intrusion-set--00000000-0000-0000-0000-000000000001.json",
+			"fixtures/raw/enterprise/malware/malware--00000000-0000-0000-0000-000000000002.json",
+			"fixtures/raw/enterprise/relationship/relationship--00000000-0000-0000-0000-000000000101.json",
+			"fixtures/raw/enterprise/relationship/relationship--00000000-0000-0000-0000-000000000102.json",
+			"fixtures/raw/enterprise/relationship/relationship--00000000-0000-0000-0000-000000000105.json",
+			"fixtures/raw/mobile/intrusion-set/intrusion-set--00000000-0000-0000-0000-000000000001.json"
 		]
 	}
 }

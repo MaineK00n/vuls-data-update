@@ -33,7 +33,7 @@
 	"data_source": {
 		"id": "microsoft-bulletin",
 		"raws": [
-			"fixtures/16/MS16-106.json"
+			"fixtures/raw/16/MS16-106.json"
 		]
 	}
 }

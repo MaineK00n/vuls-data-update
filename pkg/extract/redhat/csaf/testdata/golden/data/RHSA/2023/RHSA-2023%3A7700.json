@@ -99,8 +99,8 @@
 	"data_source": {
 		"id": "redhat-csaf",
 		"raws": [
-			"csaf/2023/RHSA-2023:7700.json",
-			"repository2cpe/repository-to-cpe.json"
+			"csaf/raw/2023/RHSA-2023:7700.json",
+			"repository2cpe/raw/repository-to-cpe.json"
 		]
 	}
 }

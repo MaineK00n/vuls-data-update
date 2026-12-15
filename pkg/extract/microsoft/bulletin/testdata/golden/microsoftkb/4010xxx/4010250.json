@@ -9,7 +9,7 @@
 	"data_source": {
 		"id": "microsoft-bulletin",
 		"raws": [
-			"fixtures/17/MS17-023.json"
+			"fixtures/raw/17/MS17-023.json"
 		]
 	}
 }

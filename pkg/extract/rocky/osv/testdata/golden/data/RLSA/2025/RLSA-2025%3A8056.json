@@ -128,7 +128,7 @@
 	"data_source": {
 		"id": "rocky-osv",
 		"raws": [
-			"fixtures/RLSA/2025/RLSA-2025:8056.json"
+			"fixtures/raw/RLSA/2025/RLSA-2025:8056.json"
 		]
 	}
 }

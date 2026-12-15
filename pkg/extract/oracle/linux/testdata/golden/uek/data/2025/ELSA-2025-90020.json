@@ -125,21 +125,21 @@
 	"data_source": {
 		"id": "oracle",
 		"raws": [
-			"uek/definitions/oval:com.oracle.elsa:def:202590020.json",
-			"uek/objects/rpminfo_object/oval:com.oracle.elsa:obj:202590020001.json",
-			"uek/objects/rpminfo_object/oval:com.oracle.elsa:obj:202590020002.json",
-			"uek/objects/rpminfo_object/oval:com.oracle.elsa:obj:202590020003.json",
-			"uek/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020001.json",
-			"uek/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020002.json",
-			"uek/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020003.json",
-			"uek/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020004.json",
-			"uek/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020005.json",
-			"uek/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020001.json",
-			"uek/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020002.json",
-			"uek/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020003.json",
-			"uek/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020004.json",
-			"uek/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020005.json",
-			"uek/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020006.json"
+			"uek/raw/definitions/oval:com.oracle.elsa:def:202590020.json",
+			"uek/raw/objects/rpminfo_object/oval:com.oracle.elsa:obj:202590020001.json",
+			"uek/raw/objects/rpminfo_object/oval:com.oracle.elsa:obj:202590020002.json",
+			"uek/raw/objects/rpminfo_object/oval:com.oracle.elsa:obj:202590020003.json",
+			"uek/raw/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020001.json",
+			"uek/raw/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020002.json",
+			"uek/raw/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020003.json",
+			"uek/raw/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020004.json",
+			"uek/raw/states/rpminfo_state/oval:com.oracle.elsa:ste:202590020005.json",
+			"uek/raw/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020001.json",
+			"uek/raw/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020002.json",
+			"uek/raw/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020003.json",
+			"uek/raw/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020004.json",
+			"uek/raw/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020005.json",
+			"uek/raw/tests/rpminfo_test/oval:com.oracle.elsa:tst:202590020006.json"
 		]
 	}
 }

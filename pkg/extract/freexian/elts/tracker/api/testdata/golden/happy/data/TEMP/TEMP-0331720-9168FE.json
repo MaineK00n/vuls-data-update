@@ -160,9 +160,9 @@
 	"data_source": {
 		"id": "freexian-elts-tracker-api",
 		"raws": [
-			"happy/bullseye/TEMP/TEMP-0331720-9168FE.json",
-			"happy/buster/TEMP/TEMP-0331720-9168FE.json",
-			"happy/stretch/TEMP/TEMP-0331720-9168FE.json"
+			"happy/raw/bullseye/TEMP/TEMP-0331720-9168FE.json",
+			"happy/raw/buster/TEMP/TEMP-0331720-9168FE.json",
+			"happy/raw/stretch/TEMP/TEMP-0331720-9168FE.json"
 		]
 	}
 }

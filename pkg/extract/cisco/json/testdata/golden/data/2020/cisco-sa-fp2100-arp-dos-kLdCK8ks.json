@@ -114,7 +114,7 @@
 	"data_source": {
 		"id": "cisco-json",
 		"raws": [
-			"fixtures/2020/cisco-sa-fp2100-arp-dos-kLdCK8ks.json"
+			"fixtures/raw/2020/cisco-sa-fp2100-arp-dos-kLdCK8ks.json"
 		]
 	}
 }

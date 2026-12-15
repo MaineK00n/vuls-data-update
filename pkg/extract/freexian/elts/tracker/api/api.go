@@ -76,7 +76,11 @@ func Extract(args string, opts ...Option) error {
 	// each ID's files are extracted together, every release an ecosystem of the
 	// same data.
 	files := make(map[string][]string)
-	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -97,11 +101,11 @@ func Extract(args string, opts ...Option) error {
 
 		return nil
 	}); err != nil {
-		return errors.Wrapf(err, "walk %s", args)
+		return errors.Wrapf(err, "walk %s", root)
 	}
 
 	for id, paths := range files {
-		extracted, err := extract(args, id, paths)
+		extracted, err := extract(args, root, id, paths)
 		if err != nil {
 			return errors.Wrapf(err, "extract %s", id)
 		}
@@ -175,7 +179,7 @@ var codenameToVersion = map[string]string{
 	"experimental": "experimental",
 }
 
-func extract(root, id string, paths []string) (dataTypes.Data, error) {
+func extract(args, root, id string, paths []string) (dataTypes.Data, error) {
 	r := utiljson.NewJSONReader()
 
 	var d dataTypes.Data
@@ -192,7 +196,7 @@ func extract(root, id string, paths []string) (dataTypes.Data, error) {
 		eco := ecosystemTypes.Ecosystem(fmt.Sprintf("%s:%s", ecosystemTypes.EcosystemTypeDebian, ver))
 
 		var a fetched.Advisory
-		if err := r.Read(path, root, &a); err != nil {
+		if err := r.Read(path, args, &a); err != nil {
 			return dataTypes.Data{}, errors.Wrapf(err, "read %s", path)
 		}
 		// The file's name gives where its data is written: it must be its ID.

@@ -1447,7 +1447,7 @@
 	"data_source": {
 		"id": "fedora-api",
 		"raws": [
-			"fixtures/F38/2023/FEDORA-2023-bd14c83780.json"
+			"fixtures/raw/F38/2023/FEDORA-2023-bd14c83780.json"
 		]
 	}
 }

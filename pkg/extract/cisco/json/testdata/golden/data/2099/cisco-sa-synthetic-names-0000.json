@@ -89,7 +89,7 @@
 	"data_source": {
 		"id": "cisco-json",
 		"raws": [
-			"fixtures/2099/cisco-sa-synthetic-names-0000.json"
+			"fixtures/raw/2099/cisco-sa-synthetic-names-0000.json"
 		]
 	}
 }

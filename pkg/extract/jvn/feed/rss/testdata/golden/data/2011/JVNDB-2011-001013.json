@@ -132,7 +132,7 @@
 	"data_source": {
 		"id": "jvn-feed-rss",
 		"raws": [
-			"fixtures/2011/JVNDB-2011-001013.json"
+			"fixtures/raw/2011/JVNDB-2011-001013.json"
 		]
 	}
 }

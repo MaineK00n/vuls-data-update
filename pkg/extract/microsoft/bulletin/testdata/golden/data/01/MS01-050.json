@@ -109,7 +109,7 @@
 	"data_source": {
 		"id": "microsoft-bulletin",
 		"raws": [
-			"fixtures/01/MS01-050.json"
+			"fixtures/raw/01/MS01-050.json"
 		]
 	}
 }
