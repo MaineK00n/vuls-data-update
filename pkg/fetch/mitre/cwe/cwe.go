@@ -116,7 +116,7 @@ func Fetch(opts ...Option) error {
 
 	bar := progressbar.Default(int64(len(weaknesses)))
 	for _, w := range weaknesses {
-		p, err := utilfilepath.Join(options.dir, "weakness", fmt.Sprintf("%s.json", w.ID))
+		p, err := utilfilepath.Join(options.dir, "raw", "weakness", fmt.Sprintf("%s.json", w.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -134,7 +134,7 @@ func Fetch(opts ...Option) error {
 
 	bar = progressbar.Default(int64(len(categories)))
 	for _, c := range categories {
-		p, err := utilfilepath.Join(options.dir, "category", fmt.Sprintf("%s.json", c.ID))
+		p, err := utilfilepath.Join(options.dir, "raw", "category", fmt.Sprintf("%s.json", c.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -152,7 +152,7 @@ func Fetch(opts ...Option) error {
 
 	bar = progressbar.Default(int64(len(views)))
 	for _, v := range views {
-		p, err := utilfilepath.Join(options.dir, "view", fmt.Sprintf("%s.json", v.ID))
+		p, err := utilfilepath.Join(options.dir, "raw", "view", fmt.Sprintf("%s.json", v.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -169,7 +169,7 @@ func Fetch(opts ...Option) error {
 	// decoded above, as when CWE 5.0 renamed Categories to Groupings.
 	// Committing it would delete every file of that kind from the raw
 	// repository, so fail instead.
-	if err := util.EnsureWritten(options.dir, util.WithRequire("weakness", "category", "view")); err != nil {
+	if err := util.EnsureWritten(options.dir, util.WithRequire(filepath.Join("raw", "weakness"), filepath.Join("raw", "category"), filepath.Join("raw", "view"))); err != nil {
 		return errors.Wrapf(err, "ensure written %s", options.dir)
 	}
 

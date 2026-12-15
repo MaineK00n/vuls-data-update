@@ -169,7 +169,7 @@ Notably, you must show "prominent attribution" to show the data is from VulnChec
 				return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "CVE-yyyy-\\d{4,}", v.CVE.ID)
 			}
 
-			p, err := utilfilepath.Join(options.dir, splitted[1], fmt.Sprintf("%s.json", v.CVE.ID))
+			p, err := utilfilepath.Join(options.dir, "raw", splitted[1], fmt.Sprintf("%s.json", v.CVE.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

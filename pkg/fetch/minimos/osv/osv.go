@@ -118,7 +118,7 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "parse time")
 		}
 
-		p, err := utilfilepath.Join(options.dir, t.Format("2006"), t.Format("01"), fmt.Sprintf("%s.json", a.ID))
+		p, err := utilfilepath.Join(options.dir, "raw", t.Format("2006"), t.Format("01"), fmt.Sprintf("%s.json", a.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

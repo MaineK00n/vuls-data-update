@@ -149,7 +149,7 @@ func (opts options) fetch() error {
 			return errors.Errorf("unexpected ID format. expected: %q, actual: %q", cveIDPattern.String(), v.CVEMetadata.CVEID)
 		}
 
-		p, err := utilfilepath.Join(opts.dir, m[1], fmt.Sprintf("%s.json", v.CVEMetadata.CVEID))
+		p, err := utilfilepath.Join(opts.dir, "raw", m[1], fmt.Sprintf("%s.json", v.CVEMetadata.CVEID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -238,7 +238,7 @@ func (opts options) fetchStatements(client *utilhttp.Client, u string) error {
 		return errors.Wrap(err, "decode json")
 	}
 
-	p, err := utilfilepath.Join(opts.dir, statementsFilename)
+	p, err := utilfilepath.Join(opts.dir, "raw", statementsFilename)
 	if err != nil {
 		return errors.Wrap(err, "join")
 	}

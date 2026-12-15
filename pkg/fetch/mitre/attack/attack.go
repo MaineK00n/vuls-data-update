@@ -116,7 +116,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -129,7 +129,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -142,7 +142,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -155,7 +155,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -168,7 +168,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -181,7 +181,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -194,7 +194,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -207,7 +207,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -220,7 +220,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -233,7 +233,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -246,7 +246,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -259,7 +259,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -272,7 +272,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -285,7 +285,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -298,7 +298,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -311,7 +311,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -324,7 +324,7 @@ func fetchDomain(opts *options, domain string) error {
 			if err := json.Unmarshal(raw, &o); err != nil {
 				return errors.Wrapf(err, "decode %s %s", head.Type, head.ID)
 			}
-			p, err := utilfilepath.Join(opts.dir, domain, head.Type, fmt.Sprintf("%s.json", head.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", domain, head.Type, fmt.Sprintf("%s.json", head.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

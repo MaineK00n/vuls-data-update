@@ -4,7 +4,7 @@ All the data in this repository are read from the following pages by Red Hat, In
 
 - https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/package_manifest/index (origin/9/html-single/package_manifest/index.html)
 
-docs.redhat.com refuses automated clients, so the pages are saved from a browser by hand, and origin/ keeps each as saved. The tables in package/ and module/ are read from them.
+docs.redhat.com refuses automated clients, so the pages are saved from a browser by hand, and origin/ keeps each as saved. The tables in raw/package/ and raw/module/ are read from them.
 
 To update the tables, save each page above again from a browser, in a private window so that nothing of your account is saved with it ("Save Page As", HTML only), and put it over the one at its path in origin/. Put a page that is new at the path of its URL with ".html" added, such as a page RHEL 10 adds for a repository (https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/plan-repositories lists them), and delete from origin/ a page Red Hat no longer publishes. Then run in this repository:
 

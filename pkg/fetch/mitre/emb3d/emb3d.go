@@ -112,7 +112,7 @@ func (opts options) fetchThreats(client *utilhttp.Client) error {
 	}
 
 	for _, t := range ts.Threats {
-		dst, err := utilfilepath.Join(opts.dir, "threats", fmt.Sprintf("%s.json", t.ID))
+		dst, err := utilfilepath.Join(opts.dir, "raw", "threats", fmt.Sprintf("%s.json", t.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -148,7 +148,7 @@ func (opts options) fetchMitigations(client *utilhttp.Client) error {
 	}
 
 	for _, m := range ms.Mitigations {
-		dst, err := utilfilepath.Join(opts.dir, "mitigations", fmt.Sprintf("%s.json", m.ID))
+		dst, err := utilfilepath.Join(opts.dir, "raw", "mitigations", fmt.Sprintf("%s.json", m.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -184,7 +184,7 @@ func (opts options) fetchProperties(client *utilhttp.Client) error {
 	}
 
 	for _, p := range ps.Properties {
-		dst, err := utilfilepath.Join(opts.dir, "properties", fmt.Sprintf("%s.json", p.ID))
+		dst, err := utilfilepath.Join(opts.dir, "raw", "properties", fmt.Sprintf("%s.json", p.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

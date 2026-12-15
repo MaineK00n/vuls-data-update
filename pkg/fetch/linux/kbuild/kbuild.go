@@ -84,9 +84,9 @@ func WithConcurrency(concurrency int) Option {
 // Fetch writes, for each kernel branch, what the source tarball of its latest
 // release holds about how the kernel is built:
 //
-//	<dir>/<branch>/release.json  the release: its entry of releases.json, or its version and source
-//	<dir>/<branch>/files.json    every file and symbolic link in the tree
-//	<dir>/<branch>/origin/<path> each Makefile*, Kbuild* and Kconfig* as served
+//	<dir>/raw/<branch>/release.json  the release: its entry of releases.json, or its version and source
+//	<dir>/raw/<branch>/files.json    every file and symbolic link in the tree
+//	<dir>/origin/<branch>/<path>     each Makefile*, Kbuild* and Kconfig* as served
 //
 // A branch is <major>.<minor>, and <major>.<minor>.<patch> for 2.6. A
 // directory is named by its branch rather than by the release, so that a new
@@ -149,11 +149,11 @@ func Fetch(opts ...Option) error {
 		if ctx.Err() != nil {
 			break
 		}
-		origins = append(origins, filepath.Join(branch, "origin"))
+		origins = append(origins, filepath.Join("origin", branch))
 		r := targets[branch]
 		eg.Go(func() error {
 			slog.Info("Fetch Linux Kernel source", slog.String("version", r.Version))
-			if err := fetchSource(client, r, filepath.Join(options.dir, branch)); err != nil {
+			if err := fetchSource(client, r, filepath.Join(options.dir, "origin", branch), filepath.Join(options.dir, "raw", branch)); err != nil {
 				return errors.Wrapf(err, "fetch linux %s source", r.Version)
 			}
 			return nil
@@ -366,8 +366,9 @@ func selectReleases(rs []Release) (map[string]Release, error) {
 	return m, nil
 }
 
-// fetchSource writes what the tarball of r holds into dir.
-func fetchSource(client *utilhttp.Client, r Release, dir string) error {
+// fetchSource writes the Kbuild files the tarball of r holds, as served, into
+// originDir, and the files it lists and r itself into rawDir.
+func fetchSource(client *utilhttp.Client, r Release, originDir, rawDir string) error {
 	resp, err := client.Get(*r.Source)
 	if err != nil {
 		return errors.Wrapf(err, "fetch %s", *r.Source)
@@ -415,7 +416,7 @@ func fetchSource(client *utilhttp.Client, r Release, dir string) error {
 			continue
 		}
 
-		p, err := utilfilepath.Join(dir, "origin", name)
+		p, err := utilfilepath.Join(originDir, name)
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -443,12 +444,12 @@ func fetchSource(client *utilhttp.Client, r Release, dir string) error {
 	}
 
 	slices.Sort(files)
-	if err := util.Write(filepath.Join(dir, "files.json"), files); err != nil {
-		return errors.Wrapf(err, "write %s", filepath.Join(dir, "files.json"))
+	if err := util.Write(filepath.Join(rawDir, "files.json"), files); err != nil {
+		return errors.Wrapf(err, "write %s", filepath.Join(rawDir, "files.json"))
 	}
 
-	if err := util.Write(filepath.Join(dir, "release.json"), r); err != nil {
-		return errors.Wrapf(err, "write %s", filepath.Join(dir, "release.json"))
+	if err := util.Write(filepath.Join(rawDir, "release.json"), r); err != nil {
+		return errors.Wrapf(err, "write %s", filepath.Join(rawDir, "release.json"))
 	}
 
 	return nil

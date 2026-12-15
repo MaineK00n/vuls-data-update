@@ -83,8 +83,8 @@ func Fetch(opts ...Option) error {
 		return errors.Wrap(err, "decode json")
 	}
 
-	if err := util.Write(filepath.Join(options.dir, "repository-to-cpe.json"), repo2cpe); err != nil {
-		return errors.Wrapf(err, "write %s", filepath.Join(options.dir, "repository-to-cpe.json"))
+	if err := util.Write(filepath.Join(options.dir, "raw", "repository-to-cpe.json"), repo2cpe); err != nil {
+		return errors.Wrapf(err, "write %s", filepath.Join(options.dir, "raw", "repository-to-cpe.json"))
 	}
 
 	if err := util.EnsureWritten(options.dir); err != nil {

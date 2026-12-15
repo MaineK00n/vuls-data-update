@@ -111,7 +111,7 @@ func Fetch(opts ...Option) error {
 			}
 
 			for _, p := range a.Packages {
-				dst, err := utilfilepath.Join(options.dir, strings.TrimPrefix(r, "v"), a.Reponame, fmt.Sprintf("%s.json", p.Pkg.Name))
+				dst, err := utilfilepath.Join(options.dir, "raw", strings.TrimPrefix(r, "v"), a.Reponame, fmt.Sprintf("%s.json", p.Pkg.Name))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}

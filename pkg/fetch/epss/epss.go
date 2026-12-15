@@ -262,7 +262,7 @@ func Fetch(args []string, opts ...Option) error {
 
 		}
 
-		p, err := utilfilepath.Join(options.dir, t.Format("2006"), fmt.Sprintf("%s.json", t.Format("2006-01-02")))
+		p, err := utilfilepath.Join(options.dir, "raw", t.Format("2006"), fmt.Sprintf("%s.json", t.Format("2006-01-02")))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
