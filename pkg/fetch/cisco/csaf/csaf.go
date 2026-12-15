@@ -121,7 +121,7 @@ func Fetch(ids []string, opts ...Option) error {
 			return errors.Wrapf(err, "unexpected published format. expected: %q, actual: %q", "2006-01-02T15:04:05-07:00", csaf.Document.Tracking.InitialReleaseDate)
 		}
 
-		p, err := utilfilepath.Join(options.dir, fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
+		p, err := utilfilepath.Join(options.dir, "raw", fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

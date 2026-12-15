@@ -155,7 +155,7 @@ func (o options) fetch() error {
 			return errors.Wrapf(err, "failed to parse InitialReleaseDate option. expected: %q, actual: %q", time.RFC3339Nano, csaf.Document.Tracking.InitialReleaseDate)
 		}
 
-		p, err := utilfilepath.Join(o.dir, fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
+		p, err := utilfilepath.Join(o.dir, "raw", fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

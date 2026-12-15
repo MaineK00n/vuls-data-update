@@ -101,7 +101,7 @@ func Fetch(opts ...Option) error {
 		// different file on every run.
 		slices.SortFunc(p.Vulnerabilities, func(a, b Vulnerability) int { return cmp.Compare(a.ID, b.ID) })
 
-		dst, err := utilfilepath.Join(options.dir, p.Name[:1], fmt.Sprintf("%s.json", p.Name))
+		dst, err := utilfilepath.Join(options.dir, "raw", p.Name[:1], fmt.Sprintf("%s.json", p.Name))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

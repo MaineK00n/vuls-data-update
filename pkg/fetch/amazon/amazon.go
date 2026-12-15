@@ -87,10 +87,14 @@ func Fetch(opts ...Option) error {
 	}
 
 	// The AL2022 repository was removed from cdn.amazonlinux.com in 2026-10, so
-	// the existing 2022/ tree is the last copy and no fetch can rebuild it.
-	// .git is named alongside it because WithKeep states the whole keep set.
-	if err := util.RemoveAll(options.dir, util.WithKeep(".git", "2022")); err != nil {
+	// the existing raw/2022/ tree is the last copy and no fetch can rebuild it.
+	// WithKeep names entries directly under the tree it sweeps, so the root is
+	// swept of all but .git and raw/, and raw/ of all but 2022/.
+	if err := util.RemoveAll(options.dir, util.WithKeep(".git", "raw")); err != nil {
 		return errors.Wrapf(err, "remove %s", options.dir)
+	}
+	if err := util.RemoveAll(filepath.Join(options.dir, "raw"), util.WithKeep("2022")); err != nil {
+		return errors.Wrapf(err, "remove %s", filepath.Join(options.dir, "raw"))
 	}
 
 	for v := range options.mirrorURLs {
@@ -205,7 +209,7 @@ func Fetch(opts ...Option) error {
 					return errors.Wrap(err, "parse id")
 				}
 
-				p, err := utilfilepath.Join(options.dir, v, r, y, fmt.Sprintf("%s.json", u.ID))
+				p, err := utilfilepath.Join(options.dir, "raw", v, r, y, fmt.Sprintf("%s.json", u.ID))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}
@@ -220,10 +224,12 @@ func Fetch(opts ...Option) error {
 		}
 	}
 
-	// A 2022/ that was on disk before the fetch is kept, but this fetch did
-	// not get it, so it must not pass for what the fetch wrote.
-	if err := util.EnsureWritten(options.dir, util.WithIgnore(".git", "2022")); err != nil {
-		return errors.Wrapf(err, "ensure written %s", options.dir)
+	// A raw/2022/ that was on disk before the fetch is kept, but this fetch did
+	// not get it, so it must not pass for what the fetch wrote. WithIgnore
+	// names entries directly under the tree it checks, so the check is of
+	// raw/, the only tree the fetch writes.
+	if err := util.EnsureWritten(filepath.Join(options.dir, "raw"), util.WithIgnore("2022")); err != nil {
+		return errors.Wrapf(err, "ensure written %s", filepath.Join(options.dir, "raw"))
 	}
 
 	return nil

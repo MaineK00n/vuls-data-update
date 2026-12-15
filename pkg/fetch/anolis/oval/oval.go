@@ -93,15 +93,18 @@ func Fetch(opts ...Option) error {
 	}
 
 	// The trees of the versions emptyFiles names are kept, as no fetch can
-	// rebuild them while upstream serves their files empty. .git is named
-	// alongside them because WithKeep states the whole keep set.
-	keeps := make([]string, 0, 1+len(emptyFiles))
-	keeps = append(keeps, ".git")
+	// rebuild them while upstream serves their files empty. WithKeep names
+	// entries directly under the tree it sweeps, so the root is swept of all
+	// but .git and raw/, and raw/ of all but those trees.
+	keeps := make([]string, 0, len(emptyFiles))
 	for name := range emptyFiles {
 		keeps = append(keeps, version(name))
 	}
-	if err := util.RemoveAll(options.dir, util.WithKeep(keeps...)); err != nil {
+	if err := util.RemoveAll(options.dir, util.WithKeep(".git", "raw")); err != nil {
 		return errors.Wrapf(err, "remove %s", options.dir)
+	}
+	if err := util.RemoveAll(filepath.Join(options.dir, "raw"), util.WithKeep(keeps...)); err != nil {
+		return errors.Wrapf(err, "remove %s", filepath.Join(options.dir, "raw"))
 	}
 
 	slog.Info("Fetch Anolis OS OVAL")
@@ -136,7 +139,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch Anolis OS Definitions", slog.String("version", ver))
 		bar := progressbar.Default(int64(len(root.Definitions.Definition)))
 		for _, def := range root.Definitions.Definition {
-			p, err := utilfilepath.Join(options.dir, ver, "definitions", fmt.Sprintf("%s.json", def.ID))
+			p, err := utilfilepath.Join(options.dir, "raw", ver, "definitions", fmt.Sprintf("%s.json", def.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -151,7 +154,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch Anolis OS Tests", slog.String("version", ver))
 		bar = progressbar.Default(int64(len(root.Tests.RpminfoTest) + len(root.Tests.Textfilecontent54Test)))
 		for _, test := range root.Tests.RpminfoTest {
-			p, err := utilfilepath.Join(options.dir, ver, "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(options.dir, "raw", ver, "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -162,7 +165,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, test := range root.Tests.Textfilecontent54Test {
-			p, err := utilfilepath.Join(options.dir, ver, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(options.dir, "raw", ver, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -177,7 +180,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch Anolis OS Objects", slog.String("version", ver))
 		bar = progressbar.Default(int64(len(root.Objects.RpminfoObject) + len(root.Objects.Textfilecontent54Object)))
 		for _, object := range root.Objects.RpminfoObject {
-			p, err := utilfilepath.Join(options.dir, ver, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
+			p, err := utilfilepath.Join(options.dir, "raw", ver, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -188,7 +191,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, object := range root.Objects.Textfilecontent54Object {
-			p, err := utilfilepath.Join(options.dir, ver, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
+			p, err := utilfilepath.Join(options.dir, "raw", ver, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -203,7 +206,7 @@ func Fetch(opts ...Option) error {
 		slog.Info("Fetch Anolis OS States", slog.String("version", ver))
 		bar = progressbar.Default(int64(len(root.States.RpminfoState) + len(root.States.Textfilecontent54State)))
 		for _, state := range root.States.RpminfoState {
-			p, err := utilfilepath.Join(options.dir, ver, "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(options.dir, "raw", ver, "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -214,7 +217,7 @@ func Fetch(opts ...Option) error {
 			_ = bar.Add(1)
 		}
 		for _, state := range root.States.Textfilecontent54State {
-			p, err := utilfilepath.Join(options.dir, ver, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(options.dir, "raw", ver, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -228,9 +231,10 @@ func Fetch(opts ...Option) error {
 	}
 
 	// A kept tree is there whatever the fetch got, so it does not count as
-	// written.
-	if err := util.EnsureWritten(options.dir, util.WithIgnore(keeps...)); err != nil {
-		return errors.Wrapf(err, "ensure written %s", options.dir)
+	// written. WithIgnore names entries directly under the tree it checks, so
+	// the check is of raw/, the only tree the fetch writes.
+	if err := util.EnsureWritten(filepath.Join(options.dir, "raw"), util.WithIgnore(keeps...)); err != nil {
+		return errors.Wrapf(err, "ensure written %s", filepath.Join(options.dir, "raw"))
 	}
 
 	return nil

@@ -137,7 +137,7 @@ func Fetch(opts ...Option) error {
 			}
 		}
 
-		p, err := utilfilepath.Join(options.dir, slices.Concat(splitted[:len(splitted)-1], []string{y, fmt.Sprintf("%s.json", id)})...)
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), slices.Concat(splitted[:len(splitted)-1], []string{y, fmt.Sprintf("%s.json", id)})...)
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

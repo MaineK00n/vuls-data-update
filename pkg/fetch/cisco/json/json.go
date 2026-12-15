@@ -116,7 +116,7 @@ func Fetch(id, secret string, opts ...Option) error {
 			return errors.Errorf("unexpected published format. expected: %q, actual: %q", "2006-01-02T15:04:05", a.FirstPublished)
 		}
 
-		p, err := utilfilepath.Join(options.dir, fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", a.AdvisoryID))
+		p, err := utilfilepath.Join(options.dir, "raw", fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", a.AdvisoryID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

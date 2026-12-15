@@ -105,7 +105,7 @@ func Fetch(opts ...Option) error {
 				return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "ALSA-yyyy:\\d{4}", a.ID)
 			}
 
-			p, err := utilfilepath.Join(options.dir, v, splitted[0], splitted[1], fmt.Sprintf("%s.json", a.ID))
+			p, err := utilfilepath.Join(options.dir, "raw", v, splitted[0], splitted[1], fmt.Sprintf("%s.json", a.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

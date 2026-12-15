@@ -169,7 +169,7 @@ func (opts options) fetch(branch string) error {
 		name := strings.TrimSuffix(filepath.Base(zf.Name), ".xml")
 
 		for _, def := range r.Definitions.Definition {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "definitions", fmt.Sprintf("%s.json", def.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", branch, name, "definitions", fmt.Sprintf("%s.json", def.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -180,7 +180,7 @@ func (opts options) fetch(branch string) error {
 		}
 
 		for _, test := range r.Tests.RpminfoTest {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", branch, name, "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -190,7 +190,7 @@ func (opts options) fetch(branch string) error {
 			}
 		}
 		for _, test := range r.Tests.Textfilecontent54Test {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", branch, name, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -201,7 +201,7 @@ func (opts options) fetch(branch string) error {
 		}
 
 		for _, object := range r.Objects.RpminfoObject {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", branch, name, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -211,7 +211,7 @@ func (opts options) fetch(branch string) error {
 			}
 		}
 		for _, object := range r.Objects.Textfilecontent54Object {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", branch, name, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -222,7 +222,7 @@ func (opts options) fetch(branch string) error {
 		}
 
 		for _, state := range r.States.RpminfoState {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", branch, name, "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -232,7 +232,7 @@ func (opts options) fetch(branch string) error {
 			}
 		}
 		for _, state := range r.States.Textfilecontent54State {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(opts.dir, "raw", branch, name, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

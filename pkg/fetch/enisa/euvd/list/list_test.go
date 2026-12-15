@@ -112,7 +112,7 @@ func TestFetch_concurrent(t *testing.T) {
 		if requested[p] != 1 {
 			t.Errorf("page %d: requested %d times, want 1", p, requested[p])
 		}
-		if _, err := os.Stat(filepath.Join(dir, "2025", fmt.Sprintf("EUVD-2025-%d.json", 100000+p))); err != nil {
+		if _, err := os.Stat(filepath.Join(dir, "raw", "2025", fmt.Sprintf("EUVD-2025-%d.json", 100000+p))); err != nil {
 			t.Errorf("page %d: item not written: %v", p, err)
 		}
 	}

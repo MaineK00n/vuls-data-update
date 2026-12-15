@@ -23,12 +23,14 @@ func TestFetch(t *testing.T) {
 		hasError    bool
 	}{
 		{
-			// The output tree an earlier run left behind. 2022/ has to survive: the
-			// AL2022 repository is gone from cdn.amazonlinux.com, this fetcher no
-			// longer fetches it, and nothing can rebuild it. Everything else in
-			// there has to be swept -- keeping 2022/ must not turn into keeping
-			// everything. Both show up in the one Diff against golden. .git, the
-			// rest of the keep set, is pinned by TestRemoveAll in pkg/fetch/util.
+			// The output tree an earlier run left behind. raw/2022/ has to
+			// survive: the AL2022 repository is gone from cdn.amazonlinux.com,
+			// this fetcher no longer fetches it, and nothing can rebuild it.
+			// Everything else in there has to be swept, raw/2024/ beside it and
+			// 2/, which a run wrote before the data moved under raw/ -- keeping
+			// raw/2022/ must not turn into keeping everything. Both show up in
+			// the one Diff against golden. .git, the rest of the keep set, is
+			// pinned by TestRemoveAll in pkg/fetch/util.
 			name:     "happy path",
 			existing: "testdata/fixtures/existing",
 			extra:    "testdata/fixtures/extras-catalog_valid.json",

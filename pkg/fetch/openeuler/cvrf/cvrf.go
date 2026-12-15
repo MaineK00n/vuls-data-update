@@ -130,7 +130,7 @@ func Fetch(opts ...Option) error {
 	// advisories: SA from cvrf and HotPatchSA from hotpatch_cvrf. Either can
 	// come to nothing while the other fills the tree, as when its index names
 	// nothing, or nothing but files of missingFiles.
-	if err := util.EnsureWritten(options.dir, util.WithRequire("SA", "HotPatchSA")); err != nil {
+	if err := util.EnsureWritten(options.dir, util.WithRequire(filepath.Join("raw", "SA"), filepath.Join("raw", "HotPatchSA"))); err != nil {
 		return errors.Wrapf(err, "ensure written %s", options.dir)
 	}
 
@@ -210,7 +210,7 @@ func (o options) fetchCVRF(client *utilhttp.Client, kind string, is []string) er
 			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "openEuler-(SA|HotPatchSA)-yyyy-\\d+", cvrf.DocumentTracking.Identification.ID)
 		}
 
-		p, err := utilfilepath.Join(o.dir, splitted[1], splitted[2], fmt.Sprintf("%s.json", cvrf.DocumentTracking.Identification.ID))
+		p, err := utilfilepath.Join(o.dir, "raw", splitted[1], splitted[2], fmt.Sprintf("%s.json", cvrf.DocumentTracking.Identification.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

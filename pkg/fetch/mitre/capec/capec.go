@@ -90,7 +90,7 @@ func Fetch(opts ...Option) error {
 		if err := json.Unmarshal(raw, &head); err != nil {
 			return errors.Wrap(err, "decode stix object envelope")
 		}
-		path, err := utilfilepath.Join(options.dir, head.Type, fmt.Sprintf("%s.json", head.ID))
+		path, err := utilfilepath.Join(options.dir, "raw", head.Type, fmt.Sprintf("%s.json", head.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

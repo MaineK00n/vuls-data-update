@@ -226,7 +226,7 @@ func (opts options) crawl(client *utilhttp.Client, uids []string) ([]string, []s
 				return errors.Wrap(err, "parse view")
 			}
 
-			p, err := utilfilepath.Join(opts.dir, fmt.Sprintf("%s.json", v.UpdateID))
+			p, err := utilfilepath.Join(opts.dir, "raw", fmt.Sprintf("%s.json", v.UpdateID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
