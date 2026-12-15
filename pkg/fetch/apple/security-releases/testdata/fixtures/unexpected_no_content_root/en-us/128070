@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head><title>About the security content of macOS Tahoe 26.7 - Apple Support</title></head>
+<body>
+<div class="main section viewport-content" role="main" id="content">
+    <!-- the content of an advisory, but not under div#sections. Were the whole page searched instead, it would give a title and a section, so nothing else would fail the fetch -->
+    <div id="article">
+        <div class="alignment">
+            <h1 class="gb-header">About the security content of macOS Tahoe 26.7</h1>
+        </div>
+        <div class="alignment">
+            <h2 class="gb-header">macOS Tahoe 26.7</h2>
+        </div>
+        <div class="alignment">
+            <h3 class="gb-header">WebKit</h3>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Available for: macOS Tahoe</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Impact: Processing maliciously crafted web content may lead to an unexpected process crash</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">Description: The issue was addressed with improved memory handling.</p>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph">CVE-2026-99999: an anonymous researcher</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>
