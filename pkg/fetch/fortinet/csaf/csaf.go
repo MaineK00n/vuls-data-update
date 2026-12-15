@@ -122,7 +122,7 @@ func Fetch(args []string, opts ...Option) error {
 		// the year in its ID, so an ID mistyped after the year would come back as
 		// a CSAF to look for. Check the whole ID before anything is fetched.
 		if !advisoryID.MatchString(id) {
-			return errors.Errorf("unexpected argument. expected: %q, actual: %q", "<Fortinet Advisory ID>[=<title>]", arg)
+			return errors.Errorf("unexpected argument. expected: %q, actual: %q", "FG-IR-yy-n[=<title>]", arg)
 		}
 
 		// Two mentions of one advisory can disagree on the title, and nothing

@@ -90,7 +90,7 @@ func TestFetch(t *testing.T) {
 				args: []string{"FG-IR-25-756X=Authenticated Heap Overflow in SSL-VPN bookmarks"},
 			},
 			hasError: true,
-			wantErr:  `unexpected argument. expected: "<Fortinet Advisory ID>[=<title>]", actual: "FG-IR-25-756X=Authenticated Heap Overflow in SSL-VPN bookmarks"`,
+			wantErr:  `unexpected argument. expected: "FG-IR-yy-n[=<title>]", actual: "FG-IR-25-756X=Authenticated Heap Overflow in SSL-VPN bookmarks"`,
 		},
 		{
 			// The number after the year runs to four digits once three are used
