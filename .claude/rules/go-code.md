@@ -33,8 +33,8 @@
 
 ## Adding a New Data Source
 
-1. Implement the fetcher in `pkg/fetch/<domain>/<name>/`, its `Fetch` starting with `util.RemoveAll` and ending with `util.EnsureWritten` (see Cleanup Helpers)
-2. Implement the extractor in `pkg/extract/<domain>/<name>/`, its `datasource.json` taking `Extracted` from `utilgit.GetExtractedRepository(options.dir)`, which names the build that wrote it
+1. Implement the fetcher in `pkg/fetch/<domain>/<name>/`, its `Fetch` starting with `util.RemoveAll` and ending with `util.EnsureWritten` (see Cleanup Helpers), and writing what the extractor reads under `raw/` (see Raw Repository Layout)
+2. Implement the extractor in `pkg/extract/<domain>/<name>/`, reading `util.RawDir(args)`, its `datasource.json` taking `Extracted` from `utilgit.GetExtractedRepository(options.dir)`, which names the build that wrote it
 3. Wire `newCmd…()` in both `pkg/cmd/fetch/fetch.go` and `pkg/cmd/extract/extract.go`
 4. Follow the existing pattern shown by `newCmdAlmaErrata()` (default output under `util.CacheDir()`, `--dir/-d` flag)
 
@@ -78,13 +78,24 @@
 - CI/data pipeline orchestration is handled by the separate `vuls-data-db` repository.
 - Keep fetch/extract implementation changes decoupled from `vuls-data-db` pipeline updates; make pipeline changes separately when they are explicitly in scope.
 
+## Raw Repository Layout
+
+A fetcher's `dir` is the root of its raw repository, and the root holds only what is not data: `.git`, a `README.md`, a `.claude/`. The data goes in one of two trees under it:
+
+- `raw/`: what the extractor reads. Put `"raw"` first in the path of every such write: `utilfilepath.Join(options.dir, "raw", ...)`. Name the sections in `util.WithRequire` with it too: `util.WithRequire(filepath.Join("raw", "weakness"), ...)`
+- `origin/`: the bytes as served, or as saved by hand, where the fetcher keeps them to convert (HTML pages, kernel Makefiles)
+
+`util.RemoveAll` and `util.EnsureWritten` still take `options.dir`. `WithKeep` and `WithIgnore` name entries directly under the tree they are given, so a tree kept inside `raw/` is kept with a second call on `raw/`: `util.RemoveAll(options.dir, util.WithKeep(".git", "raw"))`, then `util.RemoveAll(filepath.Join(options.dir, "raw"), util.WithKeep("2022"))`, and checked with `util.EnsureWritten(filepath.Join(options.dir, "raw"), util.WithIgnore("2022"))` (`fetch amazon`).
+
+An extractor reads `util.RawDir(args)`: `<args>/raw`, or `args` itself for a repository not fetched since its fetcher started writing under `raw/`. That fallback goes once every raw repository has been fetched since. `args` still names the repository: pass it to `utilgit.GetDataSourceRepository` and as the prefix of `utiljson.JSONReader.Read`, so the paths in `Raws` read `<repository>/raw/...`. Take what a path says about the data (a release from a directory name, a link from the relative path) relative to `util.RawDir(args)`.
+
 ## Cleanup Helpers
 
 - Use `util.RemoveAll(dir)` when cleaning output trees — it preserves `.git`
 - Pass `util.WithKeep(...)` when part of the tree is not produced by the step doing the cleaning and cannot be rebuilt by it. It states the whole keep set rather than adding to the default, so name `.git` alongside whatever else is kept: `util.RemoveAll(dir, util.WithKeep(".git", "raw"))`. Names match an entry's own name, not a suffix of the path
 - Prefer that over narrowing the call to a subdirectory. Narrowing spares the rest of the tree from being swept at all, so a file an older version of the step wrote and the current one does not will sit there indefinitely
 - End a fetcher's `Fetch` with `util.EnsureWritten(options.dir)`, the counterpart of `util.RemoveAll`: it fails the fetch unless a file was written, so a fetch that decoded nothing is not committed as the deletion of everything it no longer wrote. Leave out with `util.WithIgnore(...)` what is there whatever the fetch got: what `RemoveAll` keeps, and a file the fetcher writes before fetching anything (a README). Like `WithKeep`, it states the whole set, so name `.git` alongside the rest
-- Name the fixed sections a fetcher writes with `util.WithRequire(...)`, e.g. `util.WithRequire("weakness", "category", "view")`: one section going missing still leaves the rest of the tree, which is all the default check asks for. A file written whatever the fetch got (a README, a skill) satisfies the default check too, so a fetcher that writes one ignores it with `util.WithIgnore` or requires its data paths
+- Name the fixed sections a fetcher writes with `util.WithRequire(...)`, e.g. `util.WithRequire(filepath.Join("raw", "weakness"), filepath.Join("raw", "category"), filepath.Join("raw", "view"))`: one section going missing still leaves the rest of the tree, which is all the default check asks for. A file written whatever the fetch got (a README, a skill) satisfies the default check too, so a fetcher that writes one ignores it with `util.WithIgnore` or requires its data paths
 - Every `Fetch` calls it, including one given a list of what to fetch (IDs, dates, releases): skipping part of the list is fine, but a run that fetched none of it wrote nothing and fails. A test of a skip passes something fetchable alongside, so it still shows the skip is not an error
 - `util.WithAllowEmpty(...)` is only for a run that is one part of a whole whose parts are checked together: one shard of a list the caller merges (`--allow-empty` on `fetch fedora-api` and `fetch microsoft-servicing`). It comes from an explicit option, never a fetcher's default, and what is written is still held to `WithRequire`
 - `util.CacheDir()` defaults to `<os.UserCacheDir()>/vuls-data-update` (with a temp-dir fallback if the user cache directory is unavailable)
