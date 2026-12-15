@@ -126,6 +126,102 @@ func TestKnownAffectedCriteria(t *testing.T) {
 			},
 		},
 		{
+			// FG-IR-22-071 lists FortiDDoS "05.01.00" beside "5.3.0": the
+			// zero-padded release is baked as listed and unpadded.
+			name:       "zero-padded release baked beside its unpadded spelling",
+			productIDs: []string{"FortiDDoS-05.01.00", "FortiDDoS-5.3.0"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiDDoS-05.01.00": cvrf.NewProductVersion("FortiDDoS", "05.01.00"),
+				"FortiDDoS-5.3.0":    cvrf.NewProductVersion("FortiDDoS", "5.3.0"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:o:fortinet:fortiddos:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{
+							"cpe:2.3:o:fortinet:fortiddos:05.01.00:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:5.1.0:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:5.3.0:*:*:*:*:*:*:*",
+						},
+					},
+				}},
+			},
+		},
+		{
+			// A product recorded under several CPEs bakes both spellings into
+			// each of them; only a numeric component's leading zeros go.
+			name:       "zero-padded build of a product with several CPEs",
+			productIDs: []string{"AV Engine-6.2.00137"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"AV Engine-6.2.00137": cvrf.NewProductVersion("AV Engine", "6.2.00137"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterias: []criteriaTypes.Criteria{{
+					Operator: criteriaTypes.CriteriaOperatorTypeOR,
+					Criterions: []criterionTypes.Criterion{
+						{
+							Type: criterionTypes.CriterionTypeCPE,
+							CPE: &ccTypes.Criterion{
+								Vulnerable: true,
+								FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+								CPE:        "cpe:2.3:a:fortinet:avengine:*:*:*:*:*:*:*:*",
+								CPEMatches: []ccTypes.CPE{
+									"cpe:2.3:a:fortinet:avengine:6.2.00137:*:*:*:*:*:*:*",
+									"cpe:2.3:a:fortinet:avengine:6.2.137:*:*:*:*:*:*:*",
+								},
+							},
+						},
+						{
+							Type: criterionTypes.CriterionTypeCPE,
+							CPE: &ccTypes.Criterion{
+								Vulnerable: true,
+								FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+								CPE:        "cpe:2.3:a:fortinet:antivirus_engine:*:*:*:*:*:*:*:*",
+								CPEMatches: []ccTypes.CPE{
+									"cpe:2.3:a:fortinet:antivirus_engine:6.2.00137:*:*:*:*:*:*:*",
+									"cpe:2.3:a:fortinet:antivirus_engine:6.2.137:*:*:*:*:*:*:*",
+								},
+							},
+						},
+					},
+				}},
+			},
+		},
+		{
+			// A release listed in both spellings is not baked twice, whichever
+			// spelling comes first.
+			name:       "release listed padded and unpadded baked once each",
+			productIDs: []string{"FortiDDoS-05.01.00", "FortiDDoS-5.1.0", "FortiDDoS-5.2.0", "FortiDDoS-05.02.00"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiDDoS-05.01.00": cvrf.NewProductVersion("FortiDDoS", "05.01.00"),
+				"FortiDDoS-5.1.0":    cvrf.NewProductVersion("FortiDDoS", "5.1.0"),
+				"FortiDDoS-5.2.0":    cvrf.NewProductVersion("FortiDDoS", "5.2.0"),
+				"FortiDDoS-05.02.00": cvrf.NewProductVersion("FortiDDoS", "05.02.00"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:o:fortinet:fortiddos:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{
+							"cpe:2.3:o:fortinet:fortiddos:05.01.00:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:5.1.0:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:5.2.0:*:*:*:*:*:*:*",
+							"cpe:2.3:o:fortinet:fortiddos:05.02.00:*:*:*:*:*:*:*",
+						},
+					},
+				}},
+			},
+		},
+		{
 			// FG-IR-26-267 and 268 list "25.4.b_mature" beside "25.4.b": the
 			// Mature-track release is read as the milestone.
 			name:       "FortiSASE Mature-track milestone baked as the milestone, once",
