@@ -239,9 +239,12 @@ var titleOnlyCSAF = map[string]struct{}{
 // CSAF. FG-IR-25-667 is titled "Request smuggling attack in FortiOS" and
 // published as csaf_request-smuggling-attack-in-fortios-gui_fg-ir-25-667.json.
 //
-// Each name here was confirmed to answer with the CSAF of its advisory. The ID
-// check after the fetch still applies, so an entry that goes stale fails the
-// run rather than writing another advisory's CSAF.
+// Each name here was confirmed to answer with the CSAF of its advisory. The
+// listed name is asked for first and the one the current title yields after it,
+// so should Fortinet move a file to its current title's name, as it does for
+// most retitled advisories, the entry going stale does not hold the advisory
+// back. Whichever name answers, the file must still track the advisory asked
+// for.
 var renamedCSAF = map[string]string{
 	"FG-IR-21-048": "authentication-bypass-in-fortiwan",
 	"FG-IR-24-535": "authentication-bypass-in-node-js-websocket-module",
@@ -251,13 +254,10 @@ var renamedCSAF = map[string]string{
 }
 
 func (opts options) fetchByTitle(client *utilhttp.Client, id, title string) (*CSAF, error) {
-	s, ok := renamedCSAF[id]
-	if !ok {
-		s = slug(title)
-	}
 	// A CSAF is named after its advisory's title, so a title with nothing
 	// alphanumeric in it names nothing at all. No title upstream is like that,
 	// so one reaching here cannot resolve and did not come from an advisory.
+	s := slug(title)
 	if s == "" {
 		return nil, errors.Errorf("no CSAF name can be derived from the title %q", title)
 	}
@@ -267,21 +267,32 @@ func (opts options) fetchByTitle(client *utilhttp.Client, id, title string) (*CS
 		name = fmt.Sprintf("csaf_%s.json", s)
 	}
 
-	a, err := opts.fetchCSAF(client, fmt.Sprintf(opts.csafURL, name))
-	if err != nil {
-		return nil, errors.Wrapf(err, "fetch %s", fmt.Sprintf(opts.csafURL, name))
-	}
-	if a == nil {
-		return nil, nil
-	}
-
-	// The name is derived, so confirm the file that answered to it is the
-	// advisory that was asked for rather than trusting the derivation.
-	if a.Document.Tracking.ID != id {
-		return nil, errors.Errorf("unexpected advisory ID in %s. expected: %q, actual: %q", name, id, a.Document.Tracking.ID)
+	names := []string{name}
+	if r, ok := renamedCSAF[id]; ok {
+		if n := fmt.Sprintf("csaf_%s_%s.json", r, strings.ToLower(id)); n != name {
+			names = []string{n, name}
+		}
 	}
 
-	return a, nil
+	for _, n := range names {
+		a, err := opts.fetchCSAF(client, fmt.Sprintf(opts.csafURL, n))
+		if err != nil {
+			return nil, errors.Wrapf(err, "fetch %s", fmt.Sprintf(opts.csafURL, n))
+		}
+		if a == nil {
+			continue
+		}
+
+		// The name is derived, so confirm the file that answered to it is the
+		// advisory that was asked for rather than trusting the derivation.
+		if a.Document.Tracking.ID != id {
+			return nil, errors.Errorf("unexpected advisory ID in %s. expected: %q, actual: %q", n, id, a.Document.Tracking.ID)
+		}
+
+		return a, nil
+	}
+
+	return nil, nil
 }
 
 func (opts options) fetchCSAF(client *utilhttp.Client, url string) (*CSAF, error) {

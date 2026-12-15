@@ -195,6 +195,15 @@ func TestFetch(t *testing.T) {
 				args: []string{"FG-IR-25-667=Request smuggling attack in FortiOS"},
 			},
 		},
+		{
+			// Should Fortinet move a listed CSAF to the name its current title
+			// yields, the listed name answers 404 and the current title's name
+			// is asked for next.
+			name: "renamed-moved",
+			args: args{
+				args: []string{"FG-IR-25-667"},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
