@@ -1,0 +1,134 @@
+{
+	"document": {
+		"acknowledgments": [
+			{
+				"summary": "Internally discovered and reported by Gwendal Guégniaud of Fortinet Product Security team."
+			}
+		],
+		"category": "Fortinet PSIRT Advisories",
+		"csaf_version": "2.0",
+		"publisher": {
+			"category": "vendor",
+			"contact_details": "https://fortiguard.fortinet.com/faq/psirt-contact",
+			"issuing_authority": "Fortinet PSIRT",
+			"name": "Fortinet PSIRT",
+			"namespace": "https://fortiguard.fortinet.com/psirt"
+		},
+		"title": "SQLi in administrative interface",
+		"tracking": {
+			"current_release_date": "2026-03-31T00:00:00",
+			"id": "FG-IR-25-1142",
+			"initial_release_date": "2026-02-06T00:00:00",
+			"revision_history": [
+				{
+					"date": "2026-02-06T00:00:00",
+					"number": "1",
+					"summary": "Initial Publication"
+				}
+			],
+			"status": "final",
+			"version": "0"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"branches": [
+					{
+						"branches": [
+							{
+								"category": "product_version_range",
+								"name": "FortiClientEMS/ 8.0 all versions",
+								"product": {
+									"name": "FortiClientEMS",
+									"product_id": "FortiClientEMS/ 8.0 all versions"
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "FortiClientEMS/7.4.4",
+								"product": {
+									"name": "FortiClientEMS",
+									"product_id": "FortiClientEMS 7.4.4"
+								}
+							},
+							{
+								"category": "product_version_range",
+								"name": "FortiClientEMS/ 7.2 all versions",
+								"product": {
+									"name": "FortiClientEMS",
+									"product_id": "FortiClientEMS/ 7.2 all versions"
+								}
+							}
+						],
+						"category": "product",
+						"name": "FortiClientEMS"
+					}
+				],
+				"category": "vendor",
+				"name": "Fortinet PSIRT"
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2026-21643",
+			"cwe": {
+				"id": "CWE-89",
+				"name": "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+			},
+			"notes": [
+				{
+					"category": "summary",
+					"text": "SQL injection in administrative interface.\n\n",
+					"title": "Summary"
+				}
+			],
+			"product_status": {
+				"known_affected": [
+					"FortiClientEMS 7.4.4"
+				],
+				"known_not_affected": [
+					"FortiClientEMS/ 8.0 all versions",
+					"FortiClientEMS-7.4.5",
+					"FortiClientEMS/ 7.2 all versions"
+				]
+			},
+			"references": [
+				{
+					"summary": "An improper neutralization of special elements used in an SQL Command (&#39;SQL Injection&#39;) vulnerability [CWE-89] in FortiClientEMS may allow an unauthenticated attacker to execute unauthorized code or commands via specifically crafted HTTP requests.\nThis has been observed to be exploited in the wild.",
+					"url": "https://fortiguard.fortinet.com/psirt/FG-IR-25-1142"
+				}
+			],
+			"remediations": [
+				{
+					"category": "vendor_fix",
+					"details": "FortiClientEMS 8.0: Not Applicable\nFortiClientEMS 7.4: Upgrade to 7.4.5 or above\nFortiClientEMS 7.2: Not Applicable",
+					"product_ids": [
+						"FortiClientEMS"
+					]
+				}
+			],
+			"scores": [
+				{
+					"cvss_v3": {
+						"baseScore": 9.1,
+						"baseSeverity": "CRITICAL",
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:F/RL:O/RC:C",
+						"version": "3.1"
+					},
+					"products": [
+						"FortiClientEMS"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Execute unauthorized code or commands"
+				}
+			],
+			"title": "FortiClientEMS - CRITICAL - FG-IR-25-1142"
+		}
+	]
+}

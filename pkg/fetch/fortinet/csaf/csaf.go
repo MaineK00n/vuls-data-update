@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/v2"
 	"encoding/xml"
+	stderrors "errors"
 	"fmt"
 	"html"
 	"io"
@@ -109,9 +110,6 @@ func Fetch(args []string, opts ...Option) error {
 	given := make(map[string]string, len(args))
 	for _, arg := range args {
 		id, title, _ := strings.Cut(arg, "=")
-		if id == "" {
-			return errors.Errorf("unexpected argument. expected: %q, actual: %q", "<Fortinet Advisory ID>[=<title>]", arg)
-		}
 
 		// Fortinet writes its advisory IDs in upper case and so does everything
 		// keyed on one here: the file name, the list of names the title does not
@@ -119,6 +117,13 @@ func Fetch(args []string, opts ...Option) error {
 		// case once, so an ID typed in lower case is not told it tracks a
 		// different advisory.
 		id = strings.ToUpper(id)
+
+		// Whether an advisory that resolves to nothing fails the run is read off
+		// the year in its ID, so an ID mistyped after the year would come back as
+		// a CSAF to look for. Check the whole ID before anything is fetched.
+		if !advisoryID.MatchString(id) {
+			return errors.Errorf("unexpected argument. expected: %q, actual: %q", "<Fortinet Advisory ID>[=<title>]", arg)
+		}
 
 		// Two mentions of one advisory can disagree on the title, and nothing
 		// here can tell which of them the caller meant. A caller assembling the
@@ -152,7 +157,8 @@ func (opts options) fetch(given map[string]string) error {
 
 	// An advisory from 2024 on that resolves to no CSAF fails the run, but not
 	// before every advisory has been asked for. Each is a name to find by hand
-	// and to promote before the caller runs again, so one run names them all.
+	// and to promote before the caller runs again, so one run names them all,
+	// beside whatever else failed it.
 	var (
 		mu      sync.Mutex
 		missing []string
@@ -194,15 +200,18 @@ func (opts options) fetch(given map[string]string) error {
 			return nil
 		})
 	}
-	if err := g.Wait(); err != nil {
-		return errors.Wrap(err, "err in goroutine")
+	err := g.Wait()
+	if err != nil {
+		err = errors.Wrap(err, "err in goroutine")
 	}
-	_ = bar.Close()
-
 	if len(missing) > 0 {
 		slices.Sort(missing)
-		return errors.Errorf("no CSAF found for %q, though every advisory numbered from 2024 on but those in noCSAF carries one. find the name each CSAF is published under, or list in noCSAF the advisories that carry none", missing)
+		err = stderrors.Join(err, errors.Errorf("no CSAF found for %q, though every advisory numbered from 2024 on but those in noCSAF carries one. find the name each CSAF is published under, or list in noCSAF the advisories that carry none", missing))
 	}
+	if err != nil {
+		return err
+	}
+	_ = bar.Close()
 
 	return nil
 }
@@ -435,23 +444,27 @@ func (opts options) write(a CSAF) error {
 	return nil
 }
 
-// idYear reads the year an advisory is numbered in out of its ID, FG-IR-yy-nnn.
+// advisoryID is the form of a Fortinet advisory ID, FG-IR-yy-n, with its year
+// captured. The nine FG-IR-0yy-nnn advisories, of 2012 and 2013, carry a three
+// digit year; every other ID carries two.
+var advisoryID = regexp.MustCompile(`^FG-IR-(\d{2}|0\d{2})-\d+$`)
+
+// idYear reads the year an advisory is numbered in out of its ID.
 func idYear(id string) (time.Time, error) {
-	ss, err := util.Split(id, "-", "-", "-")
-	if err != nil {
-		return time.Time{}, errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", id)
+	m := advisoryID.FindStringSubmatch(id)
+	if m == nil {
+		return time.Time{}, errors.Errorf("unexpected ID format. expected: %q, actual: %q", advisoryID.String(), id)
 	}
-	// The nine FG-IR-0yy-nnn advisories carry a three digit year; every other ID
-	// carries two. Trim the legacy form alone, so a two digit year is never cut
-	// down to a single digit that will not parse.
-	y := ss[2]
+	// Trim the legacy form alone, so a two digit year is never cut down to a
+	// single digit that will not parse.
+	y := m[1]
 	if len(y) == 3 {
 		y = strings.TrimPrefix(y, "0")
 	}
 
 	t, err := time.Parse("06", y)
 	if err != nil {
-		return time.Time{}, errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", id)
+		return time.Time{}, errors.Wrapf(err, "parse the year of %s", id)
 	}
 
 	return t, nil

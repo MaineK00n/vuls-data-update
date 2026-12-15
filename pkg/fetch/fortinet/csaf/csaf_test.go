@@ -82,16 +82,23 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
-			// An ID with no year in it cannot say whether its advisory carries a
-			// CSAF, so one that resolves to nothing is not skipped as an older
-			// advisory would be. FG-IR-25-756 is fetched alongside, so that it is
-			// not the empty run that fails.
+			// An ID mistyped after its year still reads as an advisory from 2025,
+			// so resolving to nothing it would be reported as a CSAF to look for.
+			// The whole ID is checked before anything is fetched instead.
 			name: "malformed-id",
 			args: args{
-				args: []string{"FG-IR-XX-123=Authenticated Heap Overflow in SSL-VPN bookmarks", "FG-IR-25-756"},
+				args: []string{"FG-IR-25-756X=Authenticated Heap Overflow in SSL-VPN bookmarks"},
 			},
 			hasError: true,
-			wantErr:  `unexpected ID format. expected: "FG-IR-yy-\\d+", actual: "FG-IR-XX-123"`,
+			wantErr:  `unexpected argument. expected: "<Fortinet Advisory ID>[=<title>]", actual: "FG-IR-25-756X=Authenticated Heap Overflow in SSL-VPN bookmarks"`,
+		},
+		{
+			// The number after the year runs to four digits once three are used
+			// up, as FG-IR-25-1142's does, and the check on the ID lets it by.
+			name: "four-digit-id",
+			args: args{
+				args: []string{"FG-IR-25-1142=SQLi in administrative interface"},
+			},
 		},
 		{
 			name: "invalid-csaf",
@@ -121,6 +128,18 @@ func TestFetch(t *testing.T) {
 			},
 			hasError: true,
 			wantErr:  `no CSAF found for ["FG-IR-24-437" "FG-IR-26-102"]`,
+		},
+		{
+			// An advisory that fails to fetch fails the run too, and the advisories
+			// from 2024 on that resolved to nothing are named beside it, so that
+			// neither waits for the other to be fixed.
+			name: "not-found-recent-and-failed",
+			args: args{
+				args: []string{"FG-IR-26-102=Multiple SQL Injections", "FG-IR-25-756=Authenticated Heap Overflow in SSL-VPN bookmarks"},
+			},
+			status:   map[string]int{"csaf_authenticated-heap-overflow-in-ssl-vpn-bookmarks_fg-ir-25-756.json": http.StatusServiceUnavailable},
+			hasError: true,
+			wantErr:  "unexpected HTTP status 503 Service Unavailable\nno CSAF found for [\"FG-IR-26-102\"]",
 		},
 		{
 			// An advisory from 2024 on that is listed as carrying no CSAF is
