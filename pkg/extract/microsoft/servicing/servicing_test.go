@@ -94,6 +94,10 @@ import (
 // dotnetframework/windows-10/2004 holds an update listing itself, once for
 // each Windows 10 version it is for, and superseding nothing for it.
 //
+// dotnetframework/windows-10/1607 holds an update of October 2019 whose
+// individual update is the September release before it in the same series, so
+// the edge the list gives is the one the series already has, recorded once.
+//
 // Two articles name no KB. A series listing carries its hub page and its end of
 // servicing statement alongside the updates, and neither is one.
 func TestExtract(t *testing.T) {
