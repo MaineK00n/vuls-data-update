@@ -112,9 +112,11 @@ func TestFetch(t *testing.T) {
 			// comments in the sentence and between the entries, one holding a
 			// "</ul>", and white space in the list's closing tag, with a list of
 			// prerequisites after it that is not read (KB5900016); the last
-			// entry's closing tag left out (KB5900013).
+			// entry's closing tag left out (KB5900013). An item with no text, a
+			// link drawn as an icon, is kept as an empty entry, for extract to
+			// report (KB5900023, made up as well).
 			name:   "individual updates are read",
-			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573", "KB5900016", "KB5900013"},
+			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573", "KB5900016", "KB5900013", "KB5900023"},
 			golden: "individual-updates",
 		},
 		{
