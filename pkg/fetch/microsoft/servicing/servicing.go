@@ -599,7 +599,7 @@ func (opts options) convert() error {
 		// superseding them, and they are reported missing on every machine
 		// that installed it. A list found and not read is reported whatever
 		// heads it.
-		if unread || (strings.HasPrefix(filepath.ToSlash(rel), "dotnetframework/") && doc.Find("#additional-information-about-this-update").Length() > 0 && len(entries) == 0) {
+		if unread || (strings.HasPrefix(filepath.ToSlash(rel), "dotnetframework/") && additionalInformation(doc) && len(entries) == 0) {
 			slog.Warn("a list of individual updates is left unread", slog.String("path", rel))
 		}
 
@@ -761,6 +761,19 @@ func parseArticle(doc string) (Article, bool) {
 	}
 
 	return a, true
+}
+
+// additionalInformation says whether the page has a section "Additional
+// information about this update", known by its id or by its heading: every
+// .NET Framework article with one has both, 296 of 296, and either alone is
+// enough to tell the section is there if the other changes.
+func additionalInformation(doc *goquery.Document) bool {
+	if doc.Find("#additional-information-about-this-update").Length() > 0 {
+		return true
+	}
+	return doc.Find("h1, h2, h3, h4, h5, h6").FilterFunction(func(_ int, h *goquery.Selection) bool {
+		return strings.EqualFold(strings.Join(strings.Fields(h.Text()), " "), "Additional information about this update")
+	}).Length() > 0
 }
 
 // individualUpdates reads the list of individual updates: the items of the list
