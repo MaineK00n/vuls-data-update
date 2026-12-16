@@ -216,6 +216,18 @@ func TestFetch(t *testing.T) {
 				args: []string{"FG-IR-25-667"},
 			},
 		},
+		{
+			// A derived name that fails other than with a 404 fails the fetch
+			// rather than handing over to the listed name, which may hold an
+			// older version. FG-IR-21-173 is fetched alongside, so a fetch that
+			// skipped instead would succeed.
+			name: "renamed-derived-error",
+			args: args{
+				args: []string{"FG-IR-25-667", "FG-IR-21-173"},
+			},
+			status:   map[string]int{"csaf_request-smuggling-attack-in-fortios_fg-ir-25-667.json": http.StatusInternalServerError},
+			hasError: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

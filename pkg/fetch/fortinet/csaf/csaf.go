@@ -114,8 +114,9 @@ func Fetch(args []string, opts ...Option) error {
 
 		// Fortinet writes its advisory IDs in upper case and so does everything
 		// keyed on one here: the file name, the list of names the title does not
-		// yield, the check that the CSAF tracks the advisory asked for. Fold the case once, so an ID
-		// typed in lower case is not told it tracks a different advisory.
+		// yield, the check that the CSAF tracks the advisory asked for. Fold the
+		// case once, so an ID typed in lower case is not told it tracks a
+		// different advisory.
 		id = strings.ToUpper(id)
 
 		// Two mentions of one advisory can disagree on the title, and nothing
