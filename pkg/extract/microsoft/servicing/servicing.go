@@ -967,14 +967,19 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // supersedes each of its individual updates, as a Security-only update is
 // superseded by the rollup of its month, which carries the same fixes.
 //
-// Where an article lists individual updates, cvrf names those as the fix rather
-// than the update: KB5137284 for .NET Framework 3.5 and 4.8.1 on Windows Server
-// 2022, not KB5139776. A machine reports the update Windows Update installed and
-// the individual update of the .NET version it runs, never that of a version it
-// does not, so unlinked, the other stays missing on a machine fully up to date.
-// So does every individual update of a past month, which no source records as
-// superseded. Linked, KB5139776 covers both of its individual updates and,
-// through the series, those of every month before.
+// Since April 2026, where an article lists individual updates, cvrf names those
+// as the fix rather than the update: KB5137284 for .NET Framework 3.5 and 4.8.1
+// on Windows Server 2022, not KB5139776. A machine reports the update Windows
+// Update installed and the individual update of the .NET version it runs, never
+// that of a version it does not, so unlinked, the other stays missing on a
+// machine fully up to date. So do those of the months before, which no source
+// records as superseded. Linked, KB5139776 covers both of its individual
+// updates and, through the series, those of every month before.
+//
+// That holds for the .NET versions a machine has when the update installs:
+// Windows Update installs the individual updates that apply then, so a version
+// added since is taken as covered until the next update installs, as it was
+// when cvrf named the update itself.
 //
 // The other end is recorded only where the individual update has an article of
 // its own, as five do. No record is made for the rest: a KB this source has no
