@@ -51,6 +51,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/hashicorp/go-retryablehttp"
 	"github.com/pkg/errors"
+	xhtml "golang.org/x/net/html"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
@@ -802,16 +803,33 @@ func additionalInformation(doc *goquery.Document) bool {
 // comments anywhere, as 79 articles carry empty ones, white space in a tag, an
 // item's closing tag left out -- reads as what it is, and a no-break space in
 // the sentence as a space. Where the paragraph is found, what follows it is
-// read by readList, and reported unread where it is not read whole.
+// read by readList, and reported unread where it is not read whole, or where
+// text stands between them.
 func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
 		if !individualSentence.MatchString(strings.Join(strings.Fields(p.Text()), " ")) {
 			return true
 		}
+		if textAfter(p) {
+			unread = true
+			return false
+		}
 		entries, unread = readList(p.Next())
 		return false
 	})
 	return entries, unread
+}
+
+// textAfter says whether text stands between p and the element after it:
+// anything but white space and comments, a label such as "Prerequisites:"
+// say, which would make the list after it one of something else.
+func textAfter(p *goquery.Selection) bool {
+	for n := p.Get(0).NextSibling; n != nil && n.Type != xhtml.ElementNode; n = n.NextSibling {
+		if n.Type == xhtml.TextNode && strings.TrimSpace(n.Data) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // readList reads the entries of a list of individual updates, or reports it
