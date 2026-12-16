@@ -794,10 +794,10 @@ func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 }
 
 // readList reads the entries of a list of individual updates, or reports it
-// unread: where it is no list, or one not read whole -- with no items, with an
-// item that is not its own, wrapped in something or in a list nested in
-// another item, or with text outside its items. Read in part, it would leave
-// an update out unseen, and a nested list's items, prerequisites say, would run
+// unread: where it is no list, or one not read whole -- with no items, with
+// anything in it but its items, or with an item that is not its own, wrapped in
+// something or in a list nested in another item. Read in part, it would leave
+// an update out unseen, a link drawn as an icon among them, and a nested list's items, prerequisites say, would run
 // into the entry of the item holding them. None on record is any of these.
 //
 // An item with no text, a link drawn as an icon say, is kept as an empty
@@ -805,7 +805,7 @@ func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 // go unnoticed. None on record is one either.
 func readList(ul *goquery.Selection) ([]string, bool) {
 	items := ul.ChildrenFiltered("li")
-	if goquery.NodeName(ul) != "ul" || items.Length() == 0 || ul.Find("li").Length() != items.Length() {
+	if goquery.NodeName(ul) != "ul" || items.Length() == 0 || ul.Children().Length() != items.Length() || ul.Find("li").Length() != items.Length() {
 		return nil, true
 	}
 

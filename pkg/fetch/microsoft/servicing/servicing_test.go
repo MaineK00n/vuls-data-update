@@ -211,6 +211,7 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		// of the list's own.
 		{name: "a list with an item wrapped in something", kb: "KB5900036", wantLog: true},
 		{name: "a list with an update outside its items", kb: "KB5900039", wantLog: true},
+		{name: "a list with a link drawn as an icon outside its items", kb: "KB5900043", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {
