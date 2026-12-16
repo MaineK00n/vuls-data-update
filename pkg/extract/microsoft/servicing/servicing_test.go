@@ -407,7 +407,8 @@ func TestExtractIndividualUpdates(t *testing.T) {
 // any of these, so the articles here are made up, each case caught by one check
 // alone. An individual update released again since is not newer for that: it
 // dates from its first release. So does the update listing it, released again
-// with the list.
+// with the list, and a later release of it gives no edge its first release
+// does not.
 func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 	type article struct {
 		path    string
@@ -547,11 +548,12 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 			},
 		},
 		{
-			name: "an update released again listing an individual update newer than its first release",
+			name: "an update released again, each release listing an individual update newer than the first",
 			articles: []article{
 				{
-					path:  "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
-					title: "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					path:    "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title:   "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
 				},
 				{
 					path:    "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
@@ -568,6 +570,28 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				"5900002": {},
 			},
 			wantLog: "an individual update newer than the update listing it is left unlinked",
+		},
+		{
+			name: "an update released again listing an individual update its first release does not",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title:   "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)"},
+				},
+				{
+					path:  "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title: "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{
+						"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)",
+						"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900002)",
+					},
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900003"}}},
+			},
+			wantLog: "an individual update only a later release of the update lists is left unlinked",
 		},
 	}
 	for _, tt := range tests {
@@ -618,7 +642,7 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				}
 			}
 
-			for _, w := range []string{"individual updates outside dotnetframework are left out", "an individual update newer than the update listing it is left unlinked"} {
+			for _, w := range []string{"individual updates outside dotnetframework are left out", "an individual update newer than the update listing it is left unlinked", "an individual update only a later release of the update lists is left unlinked"} {
 				if got, want := strings.Contains(logs.String(), w), w == tt.wantLog; got != want {
 					t.Errorf("warning %q logged = %v, want %v, log:\n%s", w, got, want, logs.String())
 				}

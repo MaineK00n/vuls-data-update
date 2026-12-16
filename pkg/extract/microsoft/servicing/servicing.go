@@ -1017,7 +1017,12 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // would have each cover the other. Each update dates from its first release,
 // the one listing too: the edge is the KB's, and holds for the machines that
 // have it as first released as well as for those that have it as released
-// again.
+// again. For the same reason, a later release of an update gives it no edge its
+// first release does not: an individual update only a later release lists is
+// reported and left unlinked, whether it has an article of its own or not.
+// Every KB released again on record lists the same updates each time; those
+// whose lists differ are the same release filed twice, under Windows Server
+// 2022 and Azure Stack HCI, and give the union.
 func contain(kbs []microsoftkbTypes.KB, as []article) {
 	index := make(map[string]int, len(kbs))
 	for i, kb := range kbs {
@@ -1033,12 +1038,24 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 		}
 	}
 
+	// early is what the articles of each KB's first release list.
+	early := make(map[string][]string, len(first))
+	for _, a := range as {
+		if a.date.Equal(first[a.kbID]) {
+			early[a.kbID] = append(early[a.kbID], a.individual...)
+		}
+	}
+
 	for _, a := range as {
 		i, ok := index[a.kbID]
 		if !ok {
 			continue
 		}
 		for _, part := range a.individual {
+			if !slices.Contains(early[a.kbID], part) {
+				slog.Warn("an individual update only a later release of the update lists is left unlinked", slog.String("path", a.raw), slog.String("individual", part))
+				continue
+			}
 			if d, ok := first[part]; ok && (d.After(first[a.kbID]) || supersedes(kbs, index, part, a.kbID)) {
 				slog.Warn("an individual update newer than the update listing it is left unlinked", slog.String("path", a.raw), slog.String("individual", part))
 				continue
