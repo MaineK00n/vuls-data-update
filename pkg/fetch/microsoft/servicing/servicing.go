@@ -589,6 +589,9 @@ func (opts options) convert() error {
 		if err != nil {
 			return errors.Wrapf(err, "parse %s", p)
 		}
+		// A line break reads as the space it shows as, not as nothing, which
+		// would run the number an entry opens with into its description.
+		doc.Find("br").ReplaceWithHtml(" ")
 		entries, unread := individualUpdates(doc)
 		a.IndividualUpdates = entries
 
