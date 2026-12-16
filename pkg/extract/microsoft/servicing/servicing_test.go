@@ -392,23 +392,26 @@ func TestExtractIndividualUpdates(t *testing.T) {
 // A list of individual updates is left unlinked, and reported, where the edge it
 // gives cannot be taken at its word: on an article outside dotnetframework,
 // where no list on record is, and where an individual update with an article of
-// its own is newer than the update listing it, by date or by its series. No
-// article on record is any of these, so the articles here are made up, each
-// case caught by one of the three checks alone. An individual update released
-// again since is not newer for that: it dates from its first release.
+// its own is newer than the update listing it -- dated later, or superseding it
+// already, through the series or a list read before. No article on record is
+// any of these, so the articles here are made up, each case caught by one check
+// alone. An individual update released again since is not newer for that: it
+// dates from its first release.
 func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 	type article struct {
 		path    string
 		title   string
 		entries []string
 	}
+	type edges struct {
+		supersedes   []microsoftkbSupersedesTypes.Supersedes
+		supersededBy []microsoftkbSupersededByTypes.SupersededBy
+	}
 	tests := []struct {
-		name             string
-		articles         []article
-		kb               string
-		wantSupersedes   []microsoftkbSupersedesTypes.Supersedes
-		wantSupersededBy []microsoftkbSupersededByTypes.SupersededBy
-		wantLog          string
+		name     string
+		articles []article
+		want     map[string]edges
+		wantLog  string
 	}{
 		{
 			name: "an article outside dotnetframework",
@@ -419,7 +422,7 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 					entries: []string{"5900002 Description of the update for Windows 11, version 26H1 (KB5900002)"},
 				},
 			},
-			kb:      "5900001",
+			want:    map[string]edges{"5900001": {}},
 			wantLog: "individual updates outside dotnetframework are left out",
 		},
 		{
@@ -437,7 +440,7 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 					title: "December 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
 				},
 			},
-			kb:      "5900001",
+			want:    map[string]edges{"5900001": {}, "5900002": {}},
 			wantLog: "an individual update newer than the update listing it is left unlinked",
 		},
 		{
@@ -455,9 +458,60 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 					title: "April 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 R2 (KB5900002)",
 				},
 			},
-			kb:               "5900001",
-			wantSupersededBy: []microsoftkbSupersededByTypes.SupersededBy{{KBID: "5900002"}},
-			wantLog:          "an individual update newer than the update listing it is left unlinked",
+			want: map[string]edges{
+				"5900001": {supersededBy: []microsoftkbSupersededByTypes.SupersededBy{{KBID: "5900002"}}},
+				"5900002": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900001"}}},
+			},
+			wantLog: "an individual update newer than the update listing it is left unlinked",
+		},
+		{
+			// The first list read is linked, and the second would close the
+			// loop.
+			name: "updates of the same date listing each other",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title:   "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
+				},
+				{
+					path:    "dotnetframework/microsoft-server/hci/2026/12/december-8-2026-kb5900002-cumulative-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+					title:   "December 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
+					entries: []string{"5900001 Description of the Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022 (KB5900001)"},
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}}},
+				"5900002": {},
+			},
+			wantLog: "an individual update newer than the update listing it is left unlinked",
+		},
+		{
+			// The loop runs through both edges linked before it.
+			name: "updates of the same date listing each other in a ring",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title:   "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
+				},
+				{
+					path:    "dotnetframework/microsoft-server/hci/2026/12/december-8-2026-kb5900002-cumulative-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+					title:   "December 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
+					entries: []string{"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows 10, version 22H2 (KB5900003)"},
+				},
+				{
+					path:    "dotnetframework/windows-10/22h2/2026/12/december-8-2026-kb5900003-cumulative-update-for-net-framework-3-5-and-4-8-for-windows-10-version-22h2",
+					title:   "December 8, 2026-KB5900003 Cumulative Update for .NET Framework 3.5 and 4.8 for Windows 10, version 22H2",
+					entries: []string{"5900001 Description of the Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022 (KB5900001)"},
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}}},
+				"5900002": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900003"}}},
+				"5900003": {},
+			},
+			wantLog: "an individual update newer than the update listing it is left unlinked",
 		},
 		{
 			name: "an individual update released again after the update listing it",
@@ -476,8 +530,10 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 					title: "December 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
 				},
 			},
-			kb:             "5900001",
-			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}}},
+				"5900002": {},
+			},
 		},
 	}
 	for _, tt := range tests {
@@ -511,19 +567,21 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				t.Fatal("unexpected error:", err)
 			}
 
-			bs, err := os.ReadFile(filepath.Join(dir, "microsoftkb", fmt.Sprintf("%sxxx", tt.kb[:len(tt.kb)-3]), fmt.Sprintf("%s.json", tt.kb)))
-			if err != nil {
-				t.Fatal("unexpected error:", err)
-			}
-			var kb microsoftkbTypes.KB
-			if err := json.Unmarshal(bs, &kb); err != nil {
-				t.Fatal("unexpected error:", err)
-			}
-			if diff := cmp.Diff(tt.wantSupersedes, kb.Supersedes); diff != "" {
-				t.Errorf("supersedes. (-expected +got):\n%s", diff)
-			}
-			if diff := cmp.Diff(tt.wantSupersededBy, kb.SupersededBy); diff != "" {
-				t.Errorf("superseded_by. (-expected +got):\n%s", diff)
+			for id, want := range tt.want {
+				bs, err := os.ReadFile(filepath.Join(dir, "microsoftkb", fmt.Sprintf("%sxxx", id[:len(id)-3]), fmt.Sprintf("%s.json", id)))
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				var kb microsoftkbTypes.KB
+				if err := json.Unmarshal(bs, &kb); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if diff := cmp.Diff(want.supersedes, kb.Supersedes); diff != "" {
+					t.Errorf("KB%s supersedes. (-expected +got):\n%s", id, diff)
+				}
+				if diff := cmp.Diff(want.supersededBy, kb.SupersededBy); diff != "" {
+					t.Errorf("KB%s superseded_by. (-expected +got):\n%s", id, diff)
+				}
 			}
 
 			for _, w := range []string{"individual updates outside dotnetframework are left out", "an individual update newer than the update listing it is left unlinked"} {
