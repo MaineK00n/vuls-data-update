@@ -1,0 +1,8 @@
+{
+	"url": "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2023/01/january-31-2023-kb5023368-update-for-net-framework-4-8-and-4-8-1-for-windows-server-2022",
+	"title": "January 31, 2023-KB5023368 Update for .NET Framework 4.8 and 4.8.1 for Windows Server 2022",
+	"individual_updates": [
+		"5023324 Description of the Update for .NET Framework 4.8 for Windows Server 2022 (KB5023324)",
+		"5023321 Description of the Update for .NET Framework 4.8.1 for Windows Server 2022 (KB5023321)"
+	]
+}

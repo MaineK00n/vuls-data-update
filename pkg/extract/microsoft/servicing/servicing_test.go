@@ -82,6 +82,18 @@ import (
 // same way. Its January 2025 baseline is filed under 2024, and it still parts
 // December's preview from February's.
 //
+// dotnetframework/microsoft-server/2022 holds the updates of October and
+// December 2026, which the series chains, and each of which supersedes the
+// individual updates it lists: KB5139776 is KB5137287 for .NET Framework 3.5
+// and 4.8 and KB5137284 for 3.5 and 4.8.1, the KBs cvrf names as the fix.
+// Neither has an article, and neither gets a record. The January 2023 update
+// there is of a kind left unchained, and its KB5023324 for 4.8 does have an
+// article, filed under microsoft-server/hci as the update for Azure Stack HCI,
+// which takes the other end.
+//
+// dotnetframework/windows-10/2004 holds an update listing itself, once for
+// each Windows 10 version it is for, and superseding nothing for it.
+//
 // Two articles name no KB. A series listing carries its hub page and its end of
 // servicing statement alongside the updates, and neither is one.
 func TestExtract(t *testing.T) {
@@ -254,6 +266,165 @@ func TestExtractHotpatchGap(t *testing.T) {
 				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
 			}
 		})
+	}
+}
+
+// An entry of an article's individual updates is read for the one KB it names,
+// and an entry naming none, or two that differ, is left out and reported. No
+// list on record has either, so the article here is made up.
+func TestExtractIndividualUpdates(t *testing.T) {
+	tests := []struct {
+		name           string
+		entries        []string
+		wantSupersedes []microsoftkbSupersedesTypes.Supersedes
+		wantLog        bool
+	}{
+		{
+			name: "one KB each",
+			entries: []string{
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
+				"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900003)",
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}, {KBID: "5900003"}},
+		},
+		{
+			name: "the update's own KB is not taken, nor one listed twice taken twice",
+			entries: []string{
+				"5900001 Description of the Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022 (KB5900001)",
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
+		},
+		{
+			name: "an entry naming no KB",
+			entries: []string{
+				"Prerequisites",
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
+			wantLog:        true,
+		},
+		{
+			name: "an entry naming two KBs that differ",
+			entries: []string{
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)",
+				"5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900004)",
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900004"}},
+			wantLog:        true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			args := t.TempDir()
+			p := filepath.Join(args, "raw", "dotnetframework", "microsoft-server", "2022", "2026", "12", "december-8-2026-5900001.json")
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			bs, err := json.Marshal(map[string]any{
+				"url":                "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+				"title":              "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+				"individual_updates": tt.entries,
+			})
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if err := os.WriteFile(p, bs, 0o644); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			var logs bytes.Buffer
+			prev := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+			t.Cleanup(func() { slog.SetDefault(prev) })
+
+			dir := t.TempDir()
+			if err := servicing.Extract(args, servicing.WithDir(dir)); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			bs, err = os.ReadFile(filepath.Join(dir, "microsoftkb", "5900xxx", "5900001.json"))
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			var kb microsoftkbTypes.KB
+			if err := json.Unmarshal(bs, &kb); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if diff := cmp.Diff(tt.wantSupersedes, kb.Supersedes); diff != "" {
+				t.Errorf("supersedes. (-expected +got):\n%s", diff)
+			}
+
+			// An individual update with no article of its own is left to the
+			// sources that know it.
+			entries, err := os.ReadDir(filepath.Join(dir, "microsoftkb", "5900xxx"))
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if len(entries) != 1 {
+				t.Errorf("records = %d, want 1, the update's own", len(entries))
+			}
+
+			if got := strings.Contains(logs.String(), "an individual update naming no KB or two that differ is left out"); got != tt.wantLog {
+				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
+			}
+		})
+	}
+}
+
+// A series whose articles chained to nothing is reported whatever they are made
+// of: an update superseding its individual updates is not its series chaining.
+// The two articles here are of the kind left unchained, and one of them lists
+// individual updates.
+func TestExtractUnchainedSeriesWithIndividualUpdates(t *testing.T) {
+	args := t.TempDir()
+	for _, a := range []map[string]any{
+		{
+			"url":   "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2023/01/january-31-2023-kb5900001",
+			"title": "January 31, 2023-KB5900001 Update for .NET Framework 4.8 and 4.8.1 for Windows Server 2022",
+			"individual_updates": []string{
+				"5900002 Description of the Update for .NET Framework 4.8 for Windows Server 2022 (KB5900002)",
+				"5900003 Description of the Update for .NET Framework 4.8.1 for Windows Server 2022 (KB5900003)",
+			},
+		},
+		{
+			"url":   "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2023/02/february-28-2023-kb5900004",
+			"title": "February 28, 2023-KB5900004 Update for .NET Framework 4.8 and 4.8.1 for Windows Server 2022",
+		},
+	} {
+		u, ok := a["url"].(string)
+		if !ok {
+			t.Fatal("unexpected url:", a["url"])
+		}
+		rel, ok := strings.CutPrefix(u, "https://support.microsoft.com/en-us/servicing/")
+		if !ok {
+			t.Fatal("unexpected url:", u)
+		}
+		p := filepath.Join(args, "raw", filepath.FromSlash(rel)+".json")
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal("unexpected error:", err)
+		}
+		bs, err := json.Marshal(a)
+		if err != nil {
+			t.Fatal("unexpected error:", err)
+		}
+		if err := os.WriteFile(p, bs, 0o644); err != nil {
+			t.Fatal("unexpected error:", err)
+		}
+	}
+
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	if err := servicing.Extract(args, servicing.WithDir(t.TempDir())); err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+
+	if !strings.Contains(logs.String(), "a series of several articles came out with no supersedence at all") {
+		t.Errorf("warning not logged, log:\n%s", logs.String())
 	}
 }
 
