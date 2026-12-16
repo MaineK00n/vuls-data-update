@@ -108,10 +108,13 @@ func TestFetch(t *testing.T) {
 			// The entries link to the updates' own articles, which are not
 			// fetched: the sidebar is what a series is read from.
 			//
-			// Comments in the sentence or between the entries do not count,
-			// even one holding a "</ul>". KB5900016 is made up to have both.
+			// What HTML allows reads as what it is, in two made-up articles:
+			// comments in the sentence and between the entries, one holding a
+			// "</ul>", and white space in the list's closing tag, with a list of
+			// prerequisites after it that is not read (KB5900016); the last
+			// entry's closing tag left out (KB5900013).
 			name:   "individual updates are read",
-			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573", "KB5900016"},
+			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573", "KB5900016", "KB5900013"},
 			golden: "individual-updates",
 		},
 		{
@@ -194,8 +197,6 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		// Read item by item, it would take a prerequisite for an update of
 		// its own.
 		{name: "a list with an ordered list nested in an item", kb: "KB5900008", wantLog: true},
-		// Read item by item, it would lose the last.
-		{name: "a list whose last item leaves out its closing tag", kb: "KB5900013", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {

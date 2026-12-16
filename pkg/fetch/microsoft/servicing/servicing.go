@@ -47,6 +47,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/PuerkitoBio/goquery"
 	"github.com/hashicorp/go-retryablehttp"
 	"github.com/pkg/errors"
 
@@ -84,22 +85,9 @@ var (
 	// request that fetched it.
 	canonicalPattern = regexp.MustCompile(`<link[^>]*\brel="canonical"[^>]*\bhref="([^"]*)"`)
 
-	// individualPattern finds the list of individual updates: the one directly
-	// after the sentence introducing it, which ends in a period on 294 of the 296
-	// articles carrying it and in a colon on the other two. The sentence is what
-	// is matched rather than the section it sits in, because "Additional
-	// information about this update" holds more than the one list -- four
-	// articles put the prerequisites in a note above it, as a list of their own.
-	//
-	// The security bulletins introduce a list in nearly the same words, of the
-	// bulletin's updates for each product rather than an update's own, and the
-	// sentence has to end its paragraph to keep them out: most say "this
-	// security update", but MS12-021, MS12-060 and MS13-007 say "this update"
-	// as the .NET articles do, and go on in the same paragraph.
-	individualPattern = regexp.MustCompile(`(?s)<p[^>]*>\s*The following articles contain additional information about this update as it relates to individual product versions[.:]\s*</p>\s*<ul[^>]*>(.*?)</ul>`)
-	itemPattern       = regexp.MustCompile(`(?s)<li(?:\s[^>]*)?>(.*?)</li>`)
-	openItemPattern   = regexp.MustCompile(`<li(?:\s[^>]*)?>`)
-	commentPattern    = regexp.MustCompile(`(?s)<!--.*?-->`)
+	// individualSentence is the whole of the paragraph introducing the list of
+	// individual updates; see individualUpdates.
+	individualSentence = regexp.MustCompile(`^The following articles contain additional information about this update as it relates to individual product versions[.:]$`)
 
 	tagPattern   = regexp.MustCompile(`<[^>]*>`)
 	spacePattern = regexp.MustCompile(`\s+`)
@@ -762,31 +750,68 @@ func parseArticle(doc string) (Article, bool) {
 	if cm := canonicalPattern.FindStringSubmatch(doc); cm != nil {
 		a.URL = text(cm[1])
 	}
-	// Every item opened has to be read as an item of its own, or the list is not
-	// read at all, and convert reports it unread. Anything else is a list this
-	// would misread: one nested in an item, unordered, ends the match at its own
-	// </ul> and loses the items after it, and ordered, has its items --
-	// prerequisites, say -- taken for updates of their own; an item whose
-	// closing tag is left out, as HTML allows, runs into the next or is lost.
-	// None on record is any of these.
-	//
-	// Comments are dropped first. The pages carry empty ones, "<!-- -->", in
-	// and next to lists -- 79 articles do -- and one in the sentence would stop
-	// it matching, one holding "</ul>" end the list early.
-	if im := individualPattern.FindStringSubmatch(commentPattern.ReplaceAllString(doc, "")); im != nil {
-		if items := itemPattern.FindAllStringSubmatch(im[1], -1); len(items) == len(openItemPattern.FindAllStringIndex(im[1], -1)) {
-			a.IndividualUpdates = make([]string, 0, len(items))
-			for _, m := range items {
-				if t := text(m[1]); t != "" {
-					a.IndividualUpdates = append(a.IndividualUpdates, t)
-				}
-			}
-		}
-	}
+	a.IndividualUpdates = individualUpdates(doc)
 
 	return a, true
 }
 
+// individualUpdates reads the list of individual updates: the items of the list
+// directly after the paragraph introducing it, which ends in a period on 294 of
+// the 296 articles carrying it and in a colon on the other two. The paragraph
+// is what is looked for rather than the section it sits in, because
+// "Additional information about this update" holds more than the one list --
+// four articles put the prerequisites in a note above it, as a list of their
+// own.
+//
+// The security bulletins introduce a list in nearly the same words, of the
+// bulletin's updates for each product rather than an update's own, and the
+// sentence has to be the whole paragraph to keep them out: most say "this
+// security update", but MS12-021, MS12-060 and MS13-007 say "this update" as
+// the .NET articles do, and go on in the same paragraph.
+//
+// The page is parsed rather than matched, so that what HTML allows -- comments
+// anywhere, as 79 articles carry empty ones, white space in a tag, an item's
+// closing tag left out -- reads as what it is. A list with a list nested in an
+// item is not read at all, and convert reports it unread: the nested items,
+// prerequisites say, would be taken for updates of their own. None on record
+// has one.
+func individualUpdates(doc string) []string {
+	// html.Parse fails only when its reader does, and a strings.Reader does
+	// not.
+	d, err := goquery.NewDocumentFromReader(strings.NewReader(doc))
+	if err != nil {
+		return nil
+	}
+
+	var entries []string
+	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
+		if !individualSentence.MatchString(collapse(p.Text())) {
+			return true
+		}
+		ul := p.Next()
+		if goquery.NodeName(ul) != "ul" {
+			return true
+		}
+		if ul.Find("ul, ol").Length() > 0 {
+			return false
+		}
+		items := ul.ChildrenFiltered("li")
+		entries = make([]string, 0, items.Length())
+		items.Each(func(_ int, li *goquery.Selection) {
+			if t := collapse(li.Text()); t != "" {
+				entries = append(entries, t)
+			}
+		})
+		return false
+	})
+	return entries
+}
+
 func text(s string) string {
-	return strings.TrimSpace(spacePattern.ReplaceAllString(html.UnescapeString(tagPattern.ReplaceAllString(s, "")), " "))
+	return collapse(html.UnescapeString(tagPattern.ReplaceAllString(s, "")))
+}
+
+// collapse trims s and puts one space for each run of white space in it.
+func collapse(s string) string {
+	return strings.TrimSpace(spacePattern.ReplaceAllString(s, " "))
 }
