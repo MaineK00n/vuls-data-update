@@ -99,6 +99,7 @@ var (
 	individualPattern = regexp.MustCompile(`(?s)<p[^>]*>\s*The following articles contain additional information about this update as it relates to individual product versions[.:]\s*</p>\s*<ul[^>]*>(.*?)</ul>`)
 	itemPattern       = regexp.MustCompile(`(?s)<li(?:\s[^>]*)?>(.*?)</li>`)
 	openItemPattern   = regexp.MustCompile(`<li(?:\s[^>]*)?>`)
+	commentPattern    = regexp.MustCompile(`(?s)<!--.*?-->`)
 
 	tagPattern   = regexp.MustCompile(`<[^>]*>`)
 	spacePattern = regexp.MustCompile(`\s+`)
@@ -768,7 +769,11 @@ func parseArticle(doc string) (Article, bool) {
 	// prerequisites, say -- taken for updates of their own; an item whose
 	// closing tag is left out, as HTML allows, runs into the next or is lost.
 	// None on record is any of these.
-	if im := individualPattern.FindStringSubmatch(doc); im != nil {
+	//
+	// Comments are dropped first. The pages carry empty ones, "<!-- -->", in
+	// and next to lists -- 79 articles do -- and one in the sentence would stop
+	// it matching, one holding "</ul>" end the list early.
+	if im := individualPattern.FindStringSubmatch(commentPattern.ReplaceAllString(doc, "")); im != nil {
 		if items := itemPattern.FindAllStringSubmatch(im[1], -1); len(items) == len(openItemPattern.FindAllStringIndex(im[1], -1)) {
 			a.IndividualUpdates = make([]string, 0, len(items))
 			for _, m := range items {
