@@ -227,6 +227,7 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		{name: "a list with an item marked hidden", kb: "KB5900066", wantLog: true},
 		{name: "a list with text marked hidden in an item", kb: "KB5900069", wantLog: true},
 		{name: "a list marked hidden", kb: "KB5900072", wantLog: true},
+		{name: "a list inside something marked hidden", kb: "KB5900075", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {
