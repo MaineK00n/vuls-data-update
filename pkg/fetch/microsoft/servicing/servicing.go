@@ -849,14 +849,17 @@ func textAfter(p *goquery.Selection) bool {
 // something or in a list nested in another item. Read in part, it would leave
 // out unseen an update outside its items, a link drawn as an icon among them,
 // and a nested list's items, prerequisites say, would run into the entry of the
-// item holding them. None on record is any of these.
+// item holding them. So is a list with anything in it marked hidden, an item or
+// text in one: a script may show it or not, so whether the article lists it is
+// not known, and taking it or leaving it out would be a guess either way. None
+// on record is any of these.
 //
 // An item with no text, a link drawn as an icon say, is kept as an empty
 // entry, for extract to report the KB it does not name: dropped here, it would
 // go unnoticed. None on record is one either.
 func readList(ul *goquery.Selection) ([]string, bool) {
 	items := ul.ChildrenFiltered("li")
-	if goquery.NodeName(ul) != "ul" || items.Length() == 0 || ul.Children().Length() != items.Length() || ul.Find("li").Length() != items.Length() {
+	if goquery.NodeName(ul) != "ul" || items.Length() == 0 || ul.Children().Length() != items.Length() || ul.Find("li").Length() != items.Length() || ul.Is("[hidden]") || ul.Find("[hidden]").Length() > 0 {
 		return nil, true
 	}
 

@@ -223,6 +223,10 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		{name: "a list with a label between it and the sentence", kb: "KB5900053", wantLog: true},
 		// Read as far as the first, it would leave out the second's updates.
 		{name: "a list parted into two, the second not read", kb: "KB5900058", wantLog: true},
+		// Whether the article lists what is hidden is not known.
+		{name: "a list with an item marked hidden", kb: "KB5900066", wantLog: true},
+		{name: "a list with text marked hidden in an item", kb: "KB5900069", wantLog: true},
+		{name: "a list marked hidden", kb: "KB5900072", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {
