@@ -780,31 +780,45 @@ func parseArticle(doc string) (Article, bool) {
 // The page is read parsed rather than matched, so that what HTML allows --
 // comments anywhere, as 79 articles carry empty ones, white space in a tag, an
 // item's closing tag left out -- reads as what it is. Where the paragraph is
-// found and what follows it is not a list read, the list is reported unread:
-// when it is something else, a list with no items of its own -- wrapped in
-// something, say -- or a list with a list nested in an item, whose items,
-// prerequisites say, would run into the entry of the item holding them. None on
-// record is any of these. An item with no text, a link drawn as an icon say,
-// is kept as an empty entry, for extract to report the KB it does not name:
-// dropped here, it would go unnoticed. None on record is one either.
+// found, what follows it is read by readList, and reported unread where it is
+// not read whole.
 func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
 		if !individualSentence.MatchString(collapse(p.Text())) {
 			return true
 		}
-		ul := p.Next()
-		items := ul.ChildrenFiltered("li")
-		if goquery.NodeName(ul) != "ul" || items.Length() == 0 || ul.Find("ul, ol").Length() > 0 {
-			unread = true
-			return false
-		}
-		entries = make([]string, 0, items.Length())
-		items.Each(func(_ int, li *goquery.Selection) {
-			entries = append(entries, collapse(li.Text()))
-		})
+		entries, unread = readList(p.Next())
 		return false
 	})
 	return entries, unread
+}
+
+// readList reads the entries of a list of individual updates, or reports it
+// unread: where it is no list, or one not read whole -- with no items, with an
+// item that is not its own, wrapped in something or in a list nested in
+// another item, or with text outside its items. Read in part, it would leave
+// an update out unseen, and a nested list's items, prerequisites say, would run
+// into the entry of the item holding them. None on record is any of these.
+//
+// An item with no text, a link drawn as an icon say, is kept as an empty
+// entry, for extract to report the KB it does not name: dropped here, it would
+// go unnoticed. None on record is one either.
+func readList(ul *goquery.Selection) ([]string, bool) {
+	items := ul.ChildrenFiltered("li")
+	if goquery.NodeName(ul) != "ul" || items.Length() == 0 || ul.Find("li").Length() != items.Length() {
+		return nil, true
+	}
+
+	entries := make([]string, 0, items.Length())
+	var read strings.Builder
+	items.Each(func(_ int, li *goquery.Selection) {
+		read.WriteString(li.Text())
+		entries = append(entries, collapse(li.Text()))
+	})
+	if strings.Join(strings.Fields(ul.Text()), "") != strings.Join(strings.Fields(read.String()), "") {
+		return nil, true
+	}
+	return entries, false
 }
 
 func text(s string) string {
