@@ -809,18 +809,23 @@ func additionalInformation(doc *goquery.Document) bool {
 // the sentence as a space. Where the paragraph is found, what follows it is
 // read by readList, and reported unread where it is not read whole, where text
 // stands between them, or where the paragraph is marked hidden or holds
-// something so marked, its sentence perhaps, as for a list. Every such paragraph is read, should one list be
+// something so marked, as for a list: the paragraph is then the sentence if it
+// reads so with what is hidden or without it. Every such paragraph is read, should one list be
 // parted into several, each introduced the same, and one left unread leaves
 // them all so; no article on record has more than one.
 func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
-		if !individualSentence.MatchString(strings.Join(strings.Fields(p.Text()), " ")) {
+		// Text hidden in the paragraph may make the sentence or unmake it, so
+		// a paragraph holding some is taken for the sentence if it reads so
+		// with that text or without it, and then left unread.
+		hidden := p.Is("[hidden]") || p.Find("[hidden]").Length() > 0
+		if sentence := isSentence(p) || hidden && isSentence(p.Clone().Find("[hidden]").Remove().End()); !sentence {
 			return true
 		}
 		// The paragraph shares what is around it with the list, which
 		// readList looks at.
 		var es []string
-		u := p.Is("[hidden]") || p.Find("[hidden]").Length() > 0 || textAfter(p)
+		u := hidden || textAfter(p)
 		if !u {
 			es, u = readList(p.Next())
 		}
@@ -832,6 +837,12 @@ func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 		return true
 	})
 	return entries, unread
+}
+
+// isSentence says whether the text of s is the sentence introducing a list of
+// individual updates, white space of every kind read as one space.
+func isSentence(s *goquery.Selection) bool {
+	return individualSentence.MatchString(strings.Join(strings.Fields(s.Text()), " "))
 }
 
 // textAfter says whether text stands between p and the element after it:
