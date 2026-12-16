@@ -477,9 +477,11 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 // under their own KB -- KB5015730 once for each of the three versions -- and an
 // update is not made of itself.
 //
-// Every list on record is on an article under dotnetframework. One elsewhere is
-// reported and left out rather than taken to mean the same: a security bulletin
-// introduces the bulletin's updates for each product in nearly the same words.
+// Every list on record is on an article under dotnetframework, and one found
+// elsewhere is reported and left out rather than taken to mean the same there.
+// The security bulletins, which introduce their updates for each product in
+// nearly the same words, are kept out by the fetcher, not by this: two of them
+// are filed under dotnetframework/troubleshooting.
 func individualUpdates(kbID string, entries []string, rel string) []string {
 	if len(entries) == 0 {
 		return nil
