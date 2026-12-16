@@ -405,7 +405,8 @@ func TestExtractIndividualUpdates(t *testing.T) {
 // already, through the series or a list read before. No article on record is
 // any of these, so the articles here are made up, each case caught by one check
 // alone. An individual update released again since is not newer for that: it
-// dates from its first release.
+// dates from its first release. So does the update listing it, released again
+// with the list.
 func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 	type article struct {
 		path    string
@@ -543,6 +544,29 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}}},
 				"5900002": {},
 			},
+		},
+		{
+			name: "an update released again listing an individual update newer than its first release",
+			articles: []article{
+				{
+					path:  "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title: "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+				},
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title:   "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
+				},
+				{
+					path:  "dotnetframework/microsoft-server/hci/2026/11/november-10-2026-kb5900002-cumulative-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+					title: "November 10, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
+				},
+			},
+			want: map[string]edges{
+				"5900001": {},
+				"5900002": {},
+			},
+			wantLog: "an individual update newer than the update listing it is left unlinked",
 		},
 	}
 	for _, tt := range tests {

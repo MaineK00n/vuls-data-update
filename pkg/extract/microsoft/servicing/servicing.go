@@ -1014,7 +1014,10 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // the lists read before, as it may on the same date. Every list on record
 // names updates of the same release or before it -- KB4524095 of October 8th,
 // 2019 lists the KB4515839 of September 24th -- and an edge closing a loop
-// would have each cover the other.
+// would have each cover the other. Each update dates from its first release,
+// the one listing too: the edge is the KB's, and holds for the machines that
+// have it as first released as well as for those that have it as released
+// again.
 func contain(kbs []microsoftkbTypes.KB, as []article) {
 	index := make(map[string]int, len(kbs))
 	for i, kb := range kbs {
@@ -1036,7 +1039,7 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 			continue
 		}
 		for _, part := range a.individual {
-			if d, ok := first[part]; ok && (d.After(a.date) || supersedes(kbs, index, part, a.kbID)) {
+			if d, ok := first[part]; ok && (d.After(first[a.kbID]) || supersedes(kbs, index, part, a.kbID)) {
 				slog.Warn("an individual update newer than the update listing it is left unlinked", slog.String("path", a.raw), slog.String("individual", part))
 				continue
 			}
