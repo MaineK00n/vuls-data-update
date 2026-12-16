@@ -98,6 +98,7 @@ var (
 	// as the .NET articles do, and go on in the same paragraph.
 	individualPattern = regexp.MustCompile(`(?s)<p[^>]*>\s*The following articles contain additional information about this update as it relates to individual product versions[.:]\s*</p>\s*<ul[^>]*>(.*?)</ul>`)
 	itemPattern       = regexp.MustCompile(`(?s)<li(?:\s[^>]*)?>(.*?)</li>`)
+	openItemPattern   = regexp.MustCompile(`<li(?:\s[^>]*)?>`)
 
 	tagPattern   = regexp.MustCompile(`<[^>]*>`)
 	spacePattern = regexp.MustCompile(`\s+`)
@@ -760,17 +761,20 @@ func parseArticle(doc string) (Article, bool) {
 	if cm := canonicalPattern.FindStringSubmatch(doc); cm != nil {
 		a.URL = text(cm[1])
 	}
-	// A list nested in an item would be misread: an unordered one ends the match
-	// at its own </ul>, losing the items after it, and the items of an ordered
-	// one -- prerequisites, say -- would be taken for updates of their own. So a
-	// list holding either is not read at all, and convert reports it unread.
-	// None on record holds one.
-	if im := individualPattern.FindStringSubmatch(doc); im != nil && !strings.Contains(im[1], "<ul") && !strings.Contains(im[1], "<ol") {
-		items := itemPattern.FindAllStringSubmatch(im[1], -1)
-		a.IndividualUpdates = make([]string, 0, len(items))
-		for _, m := range items {
-			if t := text(m[1]); t != "" {
-				a.IndividualUpdates = append(a.IndividualUpdates, t)
+	// Every item opened has to be read as an item of its own, or the list is not
+	// read at all, and convert reports it unread. Anything else is a list this
+	// would misread: one nested in an item, unordered, ends the match at its own
+	// </ul> and loses the items after it, and ordered, has its items --
+	// prerequisites, say -- taken for updates of their own; an item whose
+	// closing tag is left out, as HTML allows, runs into the next or is lost.
+	// None on record is any of these.
+	if im := individualPattern.FindStringSubmatch(doc); im != nil {
+		if items := itemPattern.FindAllStringSubmatch(im[1], -1); len(items) == len(openItemPattern.FindAllStringIndex(im[1], -1)) {
+			a.IndividualUpdates = make([]string, 0, len(items))
+			for _, m := range items {
+				if t := text(m[1]); t != "" {
+					a.IndividualUpdates = append(a.IndividualUpdates, t)
+				}
 			}
 		}
 	}

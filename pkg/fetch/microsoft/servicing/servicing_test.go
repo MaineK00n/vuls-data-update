@@ -191,6 +191,8 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		// Read item by item, it would take a prerequisite for an update of
 		// its own.
 		{name: "a list with an ordered list nested in an item", kb: "KB5900008", wantLog: true},
+		// Read item by item, it would lose the last.
+		{name: "a list whose last item leaves out its closing tag", kb: "KB5900013", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {
