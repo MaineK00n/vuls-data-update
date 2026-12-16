@@ -90,9 +90,12 @@ var (
 	// is matched rather than the section it sits in, because "Additional
 	// information about this update" holds more than the one list -- four
 	// articles put the prerequisites in a note above it, as a list of their own.
-	// The security bulletins introduce a list in nearly the same words, but of
-	// "this security update": the bulletin's updates for each product, not an
-	// update's own.
+	//
+	// The security bulletins introduce a list in nearly the same words, of the
+	// bulletin's updates for each product rather than an update's own, and the
+	// sentence has to end its paragraph to keep them out: most say "this
+	// security update", but MS12-021, MS12-060 and MS13-007 say "this update"
+	// as the .NET articles do, and go on in the same paragraph.
 	individualPattern = regexp.MustCompile(`(?s)<p[^>]*>\s*The following articles contain additional information about this update as it relates to individual product versions[.:]?\s*</p>\s*<ul[^>]*>(.*?)</ul>`)
 	itemPattern       = regexp.MustCompile(`(?s)<li[^>]*>(.*?)</li>`)
 
@@ -591,6 +594,16 @@ func (opts options) convert() error {
 			return errors.Errorf("no heading in %s", p)
 		}
 
+		// Every .NET Framework article with a section headed "Additional
+		// information about this update" lists its individual updates there --
+		// 296 of 296. One whose list goes unread is one this no longer
+		// recognises, and nothing downstream can tell: the update stops
+		// superseding them, and they are reported missing on every machine
+		// that installed it.
+		if strings.HasPrefix(filepath.ToSlash(rel), "dotnetframework/") && strings.Contains(string(bs), `id="additional-information-about-this-update"`) && len(a.IndividualUpdates) == 0 {
+			slog.Warn("no individual updates read under additional information about this update", slog.String("path", rel))
+		}
+
 		dst, err := utilfilepath.Join(opts.dir, "raw", fmt.Sprintf("%s.json", strings.TrimSuffix(rel, ".html")))
 		if err != nil {
 			return errors.Wrap(err, "join")
@@ -748,7 +761,9 @@ func parseArticle(doc string) (Article, bool) {
 		a.URL = text(cm[1])
 	}
 	if im := individualPattern.FindStringSubmatch(doc); im != nil {
-		for _, m := range itemPattern.FindAllStringSubmatch(im[1], -1) {
+		items := itemPattern.FindAllStringSubmatch(im[1], -1)
+		a.IndividualUpdates = make([]string, 0, len(items))
+		for _, m := range items {
 			if t := text(m[1]); t != "" {
 				a.IndividualUpdates = append(a.IndividualUpdates, t)
 			}

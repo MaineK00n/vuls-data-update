@@ -1,7 +1,9 @@
 package servicing_test
 
 import (
+	"bytes"
 	"encoding/json/v2"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -96,14 +98,17 @@ func TestFetch(t *testing.T) {
 			// A .NET Framework update lists the updates it is made of, one per
 			// .NET version, in a list of its own: after a sentence ending in a
 			// period, or in a colon as KB4507419's does, and after a note whose
-			// list of prerequisites is not one of them, as KB4524095's is. A
-			// security bulletin introduces the bulletin's updates for each
-			// product in nearly the same words, and those are not read.
+			// list of prerequisites is not one of them, as KB4524095's is.
+			//
+			// A security bulletin introduces the bulletin's updates for each
+			// product in nearly the same words, and those are not read: MS13-099
+			// says "this security update", and MS12-060 says "this update" as
+			// the .NET articles do, but goes on in the same paragraph.
 			//
 			// The entries link to the updates' own articles, which are not
 			// fetched: the sidebar is what a series is read from.
 			name:   "individual updates are read",
-			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158"},
+			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573"},
 			golden: "individual-updates",
 		},
 		{
@@ -160,6 +165,49 @@ func TestFetch(t *testing.T) {
 				if err := utiltest.Diff(filepath.Join("testdata", "golden", tt.golden), dir); err != nil {
 					t.Error("unexpected error:", err)
 				}
+			}
+		})
+	}
+}
+
+// A .NET Framework article that heads a section "Additional information about
+// this update" and has no list read under it is reported: left unread, the
+// updates it is made of are reported missing on every machine that installed
+// it, and nothing downstream can tell. KB5900001 is made up, its list
+// introduced in words Microsoft has not used.
+//
+// The MS12-021 bulletin heads a section the same, over a list that is not one
+// to read, and is filed under visual-studio: what is reported is only a .NET
+// Framework article.
+func TestFetchIndividualUpdatesUnread(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		kb      string
+		wantLog bool
+	}{
+		{name: "a list in words this does not read", kb: "KB5900001", wantLog: true},
+		{name: "a list read", kb: "KB5139776", wantLog: false},
+		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var logs bytes.Buffer
+			prev := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+			t.Cleanup(func() { slog.SetDefault(prev) })
+
+			ts := httptest.NewTestServer(t, handler(t))
+			if err := servicing.Fetch([]string{tt.kb},
+				servicing.WithHTTPClient(ts.Client()),
+				servicing.WithDir(t.TempDir()),
+				servicing.WithRetry(0),
+				servicing.WithConcurrency(2),
+				servicing.WithWait(0),
+			); err != nil {
+				t.Fatalf("unexpected error. err: %v", err)
+			}
+
+			if got := strings.Contains(logs.String(), "no individual updates read under additional information about this update"); got != tt.wantLog {
+				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
 			}
 		})
 	}

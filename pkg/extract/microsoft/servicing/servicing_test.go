@@ -279,8 +279,9 @@ func TestExtractHotpatchGap(t *testing.T) {
 }
 
 // An entry of an article's individual updates is read for the one KB it names,
-// and an entry naming none, or two that differ, is left out and reported. No
-// list on record has either, so the article here is made up.
+// by the number it opens with or a KB anywhere in it, and an entry naming none,
+// or two that differ, is left out and reported. Every entry on record names its
+// KB both ways, so the article here is made up.
 func TestExtractIndividualUpdates(t *testing.T) {
 	tests := []struct {
 		name           string
@@ -304,6 +305,15 @@ func TestExtractIndividualUpdates(t *testing.T) {
 				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
 			},
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
+		},
+		{
+			// Each way names the KB alone, so neither is a guess.
+			name: "an entry naming its KB one way only",
+			entries: []string{
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022",
+				"Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900003)",
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}, {KBID: "5900003"}},
 		},
 		{
 			name: "an entry naming no KB",
