@@ -593,9 +593,13 @@ func (opts options) convert() error {
 		if err != nil {
 			return errors.Wrapf(err, "parse %s", p)
 		}
+		// The page reads as it shows. What a browser does not show -- a
+		// script, a style sheet, a template, and what stands in for a script
+		// where scripts run -- reads as nothing, not as text run into an entry.
 		// A line break, and the edge of a block, reads as the space it shows
 		// as, not as nothing, which would run the number an entry opens with
 		// into its description where a line break or a paragraph parts them.
+		doc.Find("script, style, template, noscript").Remove()
 		doc.Find("br").ReplaceWithHtml(" ")
 		doc.Find(blocks).PrependHtml(" ").AppendHtml(" ")
 		entries, unread := individualUpdates(doc)
