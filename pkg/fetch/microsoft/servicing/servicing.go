@@ -780,7 +780,9 @@ func parseArticle(doc string) (Article, bool) {
 // item's closing tag left out -- reads as what it is. A list with a list nested
 // in an item is not read at all, and convert reports it unread: the nested
 // items, prerequisites say, would run into the entry of the item holding them.
-// None on record has one.
+// None on record has one. An item with no text, a link drawn as an icon say, is
+// kept as an empty entry, for extract to report the KB it does not name:
+// dropped here, it would go unnoticed. None on record is one either.
 func individualUpdates(d *goquery.Document) []string {
 	var entries []string
 	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
@@ -797,9 +799,7 @@ func individualUpdates(d *goquery.Document) []string {
 		items := ul.ChildrenFiltered("li")
 		entries = make([]string, 0, items.Length())
 		items.Each(func(_ int, li *goquery.Selection) {
-			if t := collapse(li.Text()); t != "" {
-				entries = append(entries, t)
-			}
+			entries = append(entries, collapse(li.Text()))
 		})
 		return false
 	})
