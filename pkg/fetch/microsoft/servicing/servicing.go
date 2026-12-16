@@ -781,9 +781,10 @@ func parseArticle(doc string) (Article, bool) {
 // comments anywhere, as 79 articles carry empty ones, white space in a tag, an
 // item's closing tag left out -- reads as what it is. Where the paragraph is
 // found and what follows it is not a list read, the list is reported unread:
-// when it is something else, or a list with a list nested in an item, whose
-// items, prerequisites say, would run into the entry of the item holding them.
-// None on record is either. An item with no text, a link drawn as an icon say,
+// when it is something else, a list with no items of its own -- wrapped in
+// something, say -- or a list with a list nested in an item, whose items,
+// prerequisites say, would run into the entry of the item holding them. None on
+// record is any of these. An item with no text, a link drawn as an icon say,
 // is kept as an empty entry, for extract to report the KB it does not name:
 // dropped here, it would go unnoticed. None on record is one either.
 func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
@@ -792,11 +793,11 @@ func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 			return true
 		}
 		ul := p.Next()
-		if goquery.NodeName(ul) != "ul" || ul.Find("ul, ol").Length() > 0 {
+		items := ul.ChildrenFiltered("li")
+		if goquery.NodeName(ul) != "ul" || items.Length() == 0 || ul.Find("ul, ol").Length() > 0 {
 			unread = true
 			return false
 		}
-		items := ul.ChildrenFiltered("li")
 		entries = make([]string, 0, items.Length())
 		items.Each(func(_ int, li *goquery.Selection) {
 			entries = append(entries, collapse(li.Text()))

@@ -205,6 +205,7 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		// heading with no id at all.
 		{name: "a list with a list nested in an item under a heading with no id", kb: "KB5900026", wantLog: true},
 		{name: "a table after the sentence under a heading with no id", kb: "KB5900029", wantLog: true},
+		{name: "a list with no items of its own under a heading with no id", kb: "KB5900033", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {
