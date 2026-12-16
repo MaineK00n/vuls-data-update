@@ -845,11 +845,11 @@ func textAfter(p *goquery.Selection) bool {
 
 // readList reads the entries of a list of individual updates, or reports it
 // unread: where it is no list, or one not read whole -- with no items, with
-// anything in it but its items, or with an item that is not its own, wrapped in
-// something or in a list nested in another item. Read in part, it would leave
-// out unseen an update outside its items, a link drawn as an icon among them,
-// and a nested list's items, prerequisites say, would run into the entry of the
-// item holding them. So is a list marked hidden, or inside something marked
+// anything in it but its items, with an item that is not its own, wrapped in
+// something say, or with a list of any kind nested in an item, a description
+// list included. Read in part, it would leave out unseen an update outside its
+// items, a link drawn as an icon among them, and a nested list's items,
+// prerequisites say, would run into the entry of the item holding them. So is a list marked hidden, or inside something marked
 // hidden, or with anything in it marked hidden, an item or text in one: a script
 // may show it or not, so whether the article lists it is not known, and taking
 // it or leaving it out would be a guess either way. None on record is any of
@@ -866,6 +866,9 @@ func readList(ul *goquery.Selection) ([]string, bool) {
 		return nil, true
 	case ul.Children().Length() != items.Length(), ul.Find("li").Length() != items.Length():
 		// Something in it beside its items, or an item not its own.
+		return nil, true
+	case ul.Find("ul, ol, dl").Length() > 0:
+		// A list nested in an item, whatever its kind.
 		return nil, true
 	case ul.Closest("[hidden]").Length() > 0, ul.Find("[hidden]").Length() > 0:
 		// Hidden, or something in it hidden.
