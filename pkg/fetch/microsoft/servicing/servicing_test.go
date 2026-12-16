@@ -111,8 +111,9 @@ func TestFetch(t *testing.T) {
 			// What HTML allows reads as what it is, in two made-up articles:
 			// comments in the sentence and between the entries, one holding a
 			// "</ul>", and white space in the list's closing tag, with a list of
-			// prerequisites after it that is not read (KB5900016); the last
-			// entry's closing tag left out (KB5900013). An item with no text, a
+			// prerequisites after it that is not read (KB5900016); a no-break
+			// space in the sentence and the last entry's closing tag left out
+			// (KB5900013). An item with no text, a
 			// link drawn as an icon, is kept as an empty entry, for extract to
 			// report (KB5900023, made up as well).
 			name:   "individual updates are read",

@@ -779,12 +779,12 @@ func parseArticle(doc string) (Article, bool) {
 //
 // The page is read parsed rather than matched, so that what HTML allows --
 // comments anywhere, as 79 articles carry empty ones, white space in a tag, an
-// item's closing tag left out -- reads as what it is. Where the paragraph is
-// found, what follows it is read by readList, and reported unread where it is
-// not read whole.
+// item's closing tag left out -- reads as what it is, and a no-break space in
+// the sentence as a space. Where the paragraph is found, what follows it is
+// read by readList, and reported unread where it is not read whole.
 func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
-		if !individualSentence.MatchString(collapse(p.Text())) {
+		if !individualSentence.MatchString(strings.Join(strings.Fields(p.Text()), " ")) {
 			return true
 		}
 		entries, unread = readList(p.Next())
