@@ -284,11 +284,12 @@ func TestExtractHotpatchGap(t *testing.T) {
 	}
 }
 
-// An entry of an article's individual updates is read for the one KB it names,
-// by the number it opens with or a KB anywhere in it, and an entry naming none,
-// or two that differ, is left out and reported -- an empty one too, as fetch
-// keeps an item it finds no text in. Every entry on record names its KB both
-// ways, so the article here is made up.
+// An entry of an article's individual updates is read for the KB it names both
+// ways alike, by the number it opens with and a KB in it, and any other entry
+// -- naming a KB one way only, a note among the entries say, or none, or two
+// that differ -- is left out and reported, an empty one too, as fetch keeps an
+// item it finds no text in. Every entry on record names its KB both ways, so
+// the article here is made up.
 func TestExtractIndividualUpdates(t *testing.T) {
 	tests := []struct {
 		name           string
@@ -319,8 +320,11 @@ func TestExtractIndividualUpdates(t *testing.T) {
 			entries: []string{
 				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022",
 				"Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900003)",
+				"Install KB5900005 first",
+				"5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022, version 2 (KB5900004)",
 			},
-			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}, {KBID: "5900003"}},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900004"}},
+			wantLog:        true,
 		},
 		{
 			name: "an entry naming two KBs that differ, one after a no-break space",
@@ -410,7 +414,7 @@ func TestExtractIndividualUpdates(t *testing.T) {
 				t.Errorf("records = %d, want 1, the update's own", len(entries))
 			}
 
-			if got := strings.Contains(logs.String(), "an individual update naming no KB or two that differ is left out"); got != tt.wantLog {
+			if got := strings.Contains(logs.String(), "an individual update not naming its KB both ways alike is left out"); got != tt.wantLog {
 				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
 			}
 		})

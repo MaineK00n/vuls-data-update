@@ -469,10 +469,12 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 //	5137287 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5137287)
 //
 // All 571 entries on record read that way, the number they open with the one in
-// brackets. An entry naming no KB, or two that differ, is a shape this has not
-// seen, and is reported and left out rather than guessed at. A no-break space,
-// between KB and its number say, is read as a space, so that a KB it holds
-// counts for that.
+// brackets, and an entry is read only where it names its KB both ways alike.
+// Any other -- one naming a KB one way only, a note such as "Install KB5900054
+// first" among the entries say, or naming none, or two that differ -- is a
+// shape this has not seen, and is reported and left out rather than guessed
+// at. A no-break space, between KB and its number say, is read as a space, so
+// that a KB it holds counts for that.
 //
 // The update's own KB is left out as well. Three updates of 2022 for Windows 10
 // are a single package for every version they are for, and list that package
@@ -502,11 +504,8 @@ func individualUpdates(kbID string, entries []string, rel string) []string {
 				named = append(named, m[1])
 			}
 		}
-		if m := leadPattern.FindStringSubmatch(e); m != nil && !slices.Contains(named, m[1]) {
-			named = append(named, m[1])
-		}
-		if len(named) != 1 {
-			slog.Warn("an individual update naming no KB or two that differ is left out", slog.String("path", rel), slog.String("entry", e))
+		if m := leadPattern.FindStringSubmatch(e); m == nil || len(named) != 1 || named[0] != m[1] {
+			slog.Warn("an individual update not naming its KB both ways alike is left out", slog.String("path", rel), slog.String("entry", e))
 			continue
 		}
 		if named[0] == kbID || slices.Contains(kbs, named[0]) {
