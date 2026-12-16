@@ -209,11 +209,11 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		{name: "a section known by its id alone, spelled otherwise", kb: "KB5900020", wantLog: true},
 		{name: "a section known by its heading alone", kb: "KB5900046", wantLog: true},
 		// Found and not read, a list is reported whatever heads it: here a
-		// heading with no id at all.
-		{name: "a list with a list nested in an item under a heading with no id", kb: "KB5900026", wantLog: true},
-		{name: "an ordered list after the sentence under a heading with no id", kb: "KB5900029", wantLog: true},
-		{name: "a list with no items of its own under a heading with no id", kb: "KB5900033", wantLog: true},
-		{name: "a list with no items under a heading with no id", kb: "KB5900042", wantLog: true},
+		// heading the section is known by neither by its id nor by its text.
+		{name: "a list with a list nested in an item under another heading", kb: "KB5900026", wantLog: true},
+		{name: "an ordered list after the sentence under another heading", kb: "KB5900029", wantLog: true},
+		{name: "a list with no items of its own under another heading", kb: "KB5900033", wantLog: true},
+		{name: "a list with no items under another heading", kb: "KB5900042", wantLog: true},
 		// Read item by item, these would leave out the update not in an item
 		// of the list's own.
 		{name: "a list with an item wrapped in something", kb: "KB5900036", wantLog: true},
