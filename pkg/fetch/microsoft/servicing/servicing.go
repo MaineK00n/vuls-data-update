@@ -589,16 +589,18 @@ func (opts options) convert() error {
 		if err != nil {
 			return errors.Wrapf(err, "parse %s", p)
 		}
-		a.IndividualUpdates = individualUpdates(doc)
+		entries, unread := individualUpdates(doc)
+		a.IndividualUpdates = entries
 
 		// Every .NET Framework article with a section headed "Additional
 		// information about this update" lists its individual updates there --
 		// 296 of 296. One whose list goes unread is one this no longer
 		// recognises, and nothing downstream can tell: the update stops
 		// superseding them, and they are reported missing on every machine
-		// that installed it.
-		if strings.HasPrefix(filepath.ToSlash(rel), "dotnetframework/") && doc.Find("#additional-information-about-this-update").Length() > 0 && len(a.IndividualUpdates) == 0 {
-			slog.Warn("no individual updates read under additional information about this update", slog.String("path", rel))
+		// that installed it. A list found and not read is reported whatever
+		// heads it.
+		if unread || (strings.HasPrefix(filepath.ToSlash(rel), "dotnetframework/") && doc.Find("#additional-information-about-this-update").Length() > 0 && len(entries) == 0) {
+			slog.Warn("a list of individual updates is left unread", slog.String("path", rel))
 		}
 
 		dst, err := utilfilepath.Join(opts.dir, "raw", fmt.Sprintf("%s.json", strings.TrimSuffix(rel, ".html")))
@@ -777,23 +779,21 @@ func parseArticle(doc string) (Article, bool) {
 //
 // The page is read parsed rather than matched, so that what HTML allows --
 // comments anywhere, as 79 articles carry empty ones, white space in a tag, an
-// item's closing tag left out -- reads as what it is. A list with a list nested
-// in an item is not read at all, and convert reports it unread: the nested
+// item's closing tag left out -- reads as what it is. Where the paragraph is
+// found and what follows it is not a list read, the list is reported unread:
+// when it is something else, or a list with a list nested in an item, whose
 // items, prerequisites say, would run into the entry of the item holding them.
-// None on record has one. An item with no text, a link drawn as an icon say, is
-// kept as an empty entry, for extract to report the KB it does not name:
+// None on record is either. An item with no text, a link drawn as an icon say,
+// is kept as an empty entry, for extract to report the KB it does not name:
 // dropped here, it would go unnoticed. None on record is one either.
-func individualUpdates(d *goquery.Document) []string {
-	var entries []string
+func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
 		if !individualSentence.MatchString(collapse(p.Text())) {
 			return true
 		}
 		ul := p.Next()
-		if goquery.NodeName(ul) != "ul" {
-			return true
-		}
-		if ul.Find("ul, ol").Length() > 0 {
+		if goquery.NodeName(ul) != "ul" || ul.Find("ul, ol").Length() > 0 {
+			unread = true
 			return false
 		}
 		items := ul.ChildrenFiltered("li")
@@ -803,7 +803,7 @@ func individualUpdates(d *goquery.Document) []string {
 		})
 		return false
 	})
-	return entries
+	return entries, unread
 }
 
 func text(s string) string {

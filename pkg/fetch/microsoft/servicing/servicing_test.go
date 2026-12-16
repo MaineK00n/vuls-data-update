@@ -201,6 +201,10 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		// The section's id is the same id spelled in single quotes, with
 		// spaces around the "=".
 		{name: "a section whose id is spelled otherwise", kb: "KB5900020", wantLog: true},
+		// Found and not read, a list is reported whatever heads it: here a
+		// heading with no id at all.
+		{name: "a list with a list nested in an item under a heading with no id", kb: "KB5900026", wantLog: true},
+		{name: "a table after the sentence under a heading with no id", kb: "KB5900029", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {
@@ -221,7 +225,7 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 				t.Fatalf("unexpected error. err: %v", err)
 			}
 
-			if got := strings.Contains(logs.String(), "no individual updates read under additional information about this update"); got != tt.wantLog {
+			if got := strings.Contains(logs.String(), "a list of individual updates is left unread"); got != tt.wantLog {
 				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
 			}
 		})
