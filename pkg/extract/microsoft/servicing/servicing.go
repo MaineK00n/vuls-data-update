@@ -470,7 +470,9 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 //
 // All 571 entries on record read that way, the number they open with the one in
 // brackets. An entry naming no KB, or two that differ, is a shape this has not
-// seen, and is reported and left out rather than guessed at.
+// seen, and is reported and left out rather than guessed at. A no-break space,
+// between KB and its number say, is read as a space, so that a KB it holds
+// counts for that.
 //
 // The update's own KB is left out as well. Three updates of 2022 for Windows 10
 // are a single package for every version they are for, and list that package
@@ -493,6 +495,7 @@ func individualUpdates(kbID string, entries []string, rel string) []string {
 
 	kbs := make([]string, 0, len(entries))
 	for _, e := range entries {
+		e = strings.Join(strings.Fields(e), " ")
 		var named []string
 		for _, m := range kbPattern.FindAllStringSubmatch(e, -1) {
 			if !slices.Contains(named, m[1]) {

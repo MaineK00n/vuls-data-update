@@ -323,6 +323,15 @@ func TestExtractIndividualUpdates(t *testing.T) {
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}, {KBID: "5900003"}},
 		},
 		{
+			name: "an entry naming two KBs that differ, one after a no-break space",
+			entries: []string{
+				"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB\u00a05900002)",
+				"5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB\u00a05900004)",
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900004"}},
+			wantLog:        true,
+		},
+		{
 			name: "an entry naming no KB",
 			entries: []string{
 				"Prerequisites",
