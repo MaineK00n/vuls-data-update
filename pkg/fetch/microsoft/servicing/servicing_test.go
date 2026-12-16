@@ -117,7 +117,8 @@ func TestFetch(t *testing.T) {
 			// (KB5900013). An item with no text, a link drawn as an icon, is
 			// kept as an empty entry, for extract to report (KB5900023), and a
 			// line break or a paragraph's edge between an entry's number and
-			// its description reads as a space (KB5900049), and a list parted
+			// its description reads as a space and what a browser does not
+			// show as nothing (KB5900049), and a list parted
 			// into two, each introduced the same, reads as one (KB5900055), all
 			// made up as well.
 			name:   "individual updates are read",
