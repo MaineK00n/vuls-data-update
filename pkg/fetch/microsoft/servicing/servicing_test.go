@@ -199,9 +199,10 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		// of the item holding it, a prerequisite say into an update's own.
 		{name: "a list with a list nested in an item", kb: "KB5900004", wantLog: true},
 		{name: "a list with an ordered list nested in an item", kb: "KB5900008", wantLog: true},
-		// The section's id is the same id spelled in single quotes, with
-		// spaces around the "=".
-		{name: "a section whose id is spelled otherwise", kb: "KB5900020", wantLog: true},
+		// The section is known by its id alone, spelled in single quotes with
+		// spaces around the "=", or by its heading alone.
+		{name: "a section known by its id alone, spelled otherwise", kb: "KB5900020", wantLog: true},
+		{name: "a section known by its heading alone", kb: "KB5900046", wantLog: true},
 		// Found and not read, a list is reported whatever heads it: here a
 		// heading with no id at all.
 		{name: "a list with a list nested in an item under a heading with no id", kb: "KB5900026", wantLog: true},
