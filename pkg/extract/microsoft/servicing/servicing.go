@@ -1,10 +1,11 @@
 // Package servicing extracts supersedence from Microsoft's servicing articles.
 //
 // The articles carry no supersedence of their own -- each states a title and
-// its own address, nothing more. What they do carry is a series: every article
-// of one lists all of them, expired members included, which is the whole reason
-// this source exists. The order of that series is the supersedence, and reading
-// it out is this package's job.
+// its own address, and a .NET Framework one the updates it is made of, nothing
+// more. What they do carry is a series: every article of one lists all of them,
+// expired members included, which is the whole reason this source exists. The
+// order of that series is the supersedence, and reading it out is this
+// package's job.
 //
 // The order comes from two things, both in the title. Where Microsoft gives OS
 // build numbers, revision order within one build is supersedence -- within one
@@ -85,6 +86,10 @@ var (
 	// "January 26, 2017-KB 3216755 (OS Build 14393.726)". Without it that
 	// article reads as naming no KB and is dropped as though it were a hub page.
 	kbPattern = regexp.MustCompile(`KB ?(\d{6,})`)
+
+	// leadPattern is the number an individual update's entry opens with, the
+	// text of its link to the update's own article.
+	leadPattern = regexp.MustCompile(`^(\d{6,})\b`)
 
 	// datePattern is the release date every article that names a KB opens with,
 	// in any of the separators Microsoft has used between it and the KB. The
@@ -171,6 +176,10 @@ type article struct {
 	// hotpatch is what the article is in a hotpatch series, and empty outside
 	// one. Those series are chained by rules of their own; see chainHotpatch.
 	hotpatch string
+
+	// individual are the KBs of the updates the article's update is made of,
+	// one for each product version it installs. See contain.
+	individual []string
 
 	// raw is the path this was read from, recorded on the KB so a record can be
 	// traced back to the page it came from.
@@ -277,6 +286,11 @@ func Extract(args string, opts ...Option) error {
 		}
 		slog.Warn("a series of several articles came out with no supersedence at all", slog.String("series", line), slog.Int("count", len(held[line])))
 	}
+
+	// Only now, so that the check above is of the series alone: an update
+	// superseding the updates it is made of says nothing of whether its series
+	// chained.
+	contain(kbs, as)
 
 	for _, kb := range kbs {
 		p, err := utilfilepath.Join(options.dir, "microsoftkb", fmt.Sprintf("%sxxx", kb.KBID[:len(kb.KBID)-3]), fmt.Sprintf("%s.json", kb.KBID))
@@ -436,16 +450,54 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 	}
 
 	return article{
-		kbID:     m[1],
-		url:      a.URL,
-		date:     date,
-		line:     line,
-		track:    track(a.Title),
-		products: products(a.Title),
-		builds:   builds,
-		hotpatch: hotpatch(line, a.Title),
-		raw:      rel,
+		kbID:       m[1],
+		url:        a.URL,
+		date:       date,
+		line:       line,
+		track:      track(a.Title),
+		products:   products(a.Title),
+		builds:     builds,
+		hotpatch:   hotpatch(line, a.Title),
+		individual: individualUpdates(m[1], a.IndividualUpdates, rel),
+		raw:        rel,
 	}, true
+}
+
+// individualUpdates reads the KB each entry of an article's individual updates
+// names:
+//
+//	5137287 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5137287)
+//
+// All 571 entries on record read that way, the number they open with the one in
+// brackets. An entry naming no KB, or two that differ, is a shape this has not
+// seen, and is reported and left out rather than guessed at.
+//
+// The update's own KB is left out as well. Three updates of 2022 for Windows 10
+// are a single package for every version they are for, and list that package
+// under their own KB -- KB5015730 once for each of the three versions -- and an
+// update is not made of itself.
+func individualUpdates(kbID string, entries []string, rel string) []string {
+	var kbs []string
+	for _, e := range entries {
+		var named []string
+		for _, m := range kbPattern.FindAllStringSubmatch(e, -1) {
+			if !slices.Contains(named, m[1]) {
+				named = append(named, m[1])
+			}
+		}
+		if m := leadPattern.FindStringSubmatch(e); m != nil && !slices.Contains(named, m[1]) {
+			named = append(named, m[1])
+		}
+		if len(named) != 1 {
+			slog.Warn("an individual update naming no KB or two that differ is left out", slog.String("path", rel), slog.String("entry", e))
+			continue
+		}
+		if named[0] == kbID || slices.Contains(kbs, named[0]) {
+			continue
+		}
+		kbs = append(kbs, named[0])
+	}
+	return kbs
 }
 
 // hotpatch tells apart what a hotpatch series files, other than the baselines
@@ -909,6 +961,48 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 		out = append(out, *kb)
 	}
 	return out
+}
+
+// contain records what a .NET Framework update is made of: the update
+// supersedes each of its individual updates, as a Security-only update is
+// superseded by the rollup of its month, which carries the same fixes.
+//
+// Where an article lists individual updates, cvrf names those as the fix rather
+// than the update: KB5137284 for .NET Framework 3.5 and 4.8.1 on Windows Server
+// 2022, not KB5139776. A machine reports the update Windows Update installed and
+// the individual update of the .NET version it runs, never that of a version it
+// does not, so unlinked, the other stays missing on a machine fully up to date.
+// So does every individual update of a past month, which msuc records
+// superseded by nothing. Linked, KB5139776 covers both of its individual
+// updates and, through the series, those of every month before.
+//
+// The other end is recorded only where the individual update has an article of
+// its own, as five do. No record is made for the rest: a KB this source has no
+// article about is left to the sources that do.
+func contain(kbs []microsoftkbTypes.KB, as []article) {
+	index := make(map[string]int, len(kbs))
+	for i, kb := range kbs {
+		index[kb.KBID] = i
+	}
+
+	for _, a := range as {
+		i, ok := index[a.kbID]
+		if !ok {
+			continue
+		}
+		for _, part := range a.individual {
+			s := microsoftkbSupersedesTypes.Supersedes{KBID: part}
+			if !slices.Contains(kbs[i].Supersedes, s) {
+				kbs[i].Supersedes = append(kbs[i].Supersedes, s)
+			}
+			if j, ok := index[part]; ok {
+				s := microsoftkbSupersededByTypes.SupersededBy{KBID: a.kbID}
+				if !slices.Contains(kbs[j].SupersededBy, s) {
+					kbs[j].SupersededBy = append(kbs[j].SupersededBy, s)
+				}
+			}
+		}
+	}
 }
 
 // chainHotpatch links a hotpatch series, as pairs of older and newer KB.

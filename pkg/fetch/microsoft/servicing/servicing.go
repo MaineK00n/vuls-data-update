@@ -26,8 +26,8 @@
 //
 // fetch writes <dir>/origin verbatim and then produces <dir>/raw by reading it
 // back, never the HTTP response, so raw/ is reproducible from origin/ alone.
-// Only the heading and the canonical link are read out; the prose sections stay
-// in origin/ for a later pass.
+// The heading, the canonical link and the list of individual updates are read
+// out; the rest of the prose stays in origin/ for a later pass.
 package servicing
 
 import (
@@ -83,6 +83,18 @@ var (
 	// records where it came from without that having to be remembered from the
 	// request that fetched it.
 	canonicalPattern = regexp.MustCompile(`<link[^>]*\brel="canonical"[^>]*\bhref="([^"]*)"`)
+
+	// individualPattern finds the list of individual updates: the one directly
+	// after the sentence introducing it, which ends in a period on 294 of the 296
+	// articles carrying it and in a colon on the other two. The sentence is what
+	// is matched rather than the section it sits in, because "Additional
+	// information about this update" holds more than the one list -- four
+	// articles put the prerequisites in a note above it, as a list of their own.
+	// The security bulletins introduce a list in nearly the same words, but of
+	// "this security update": the bulletin's updates for each product, not an
+	// update's own.
+	individualPattern = regexp.MustCompile(`(?s)<p[^>]*>\s*The following articles contain additional information about this update as it relates to individual product versions[.:]?\s*</p>\s*<ul[^>]*>(.*?)</ul>`)
+	itemPattern       = regexp.MustCompile(`(?s)<li[^>]*>(.*?)</li>`)
 
 	tagPattern   = regexp.MustCompile(`<[^>]*>`)
 	spacePattern = regexp.MustCompile(`\s+`)
@@ -734,6 +746,13 @@ func parseArticle(doc string) (Article, bool) {
 	a := Article{Title: title}
 	if cm := canonicalPattern.FindStringSubmatch(doc); cm != nil {
 		a.URL = text(cm[1])
+	}
+	if im := individualPattern.FindStringSubmatch(doc); im != nil {
+		for _, m := range itemPattern.FindAllStringSubmatch(im[1], -1) {
+			if t := text(m[1]); t != "" {
+				a.IndividualUpdates = append(a.IndividualUpdates, t)
+			}
+		}
 	}
 
 	return a, true

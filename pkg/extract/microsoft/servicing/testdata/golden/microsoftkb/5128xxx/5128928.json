@@ -1,0 +1,26 @@
+{
+	"kb_id": "5128928",
+	"url": "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5128928",
+	"products": [
+		"dotnetframework/microsoft-server/2022"
+	],
+	"superseded_by": [
+		{
+			"kb_id": "5139776"
+		}
+	],
+	"supersedes": [
+		{
+			"kb_id": "5127687"
+		},
+		{
+			"kb_id": "5127693"
+		}
+	],
+	"data_source": {
+		"id": "microsoft-servicing",
+		"raws": [
+			"dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5128928.json"
+		]
+	}
+}

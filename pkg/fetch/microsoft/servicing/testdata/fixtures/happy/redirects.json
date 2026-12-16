@@ -8,5 +8,9 @@
   "5102203": "/en-us/servicing/os/windows-10/2026/07/july-14-2026-kb5102203",
   "4457984": "/en-us/servicing/os/server-2008/2018/09/september-11-2018-kb4457984",
   "5102210": "/en-us/servicing/os/server-2012/2026/07/july-14-2026-kb5102210",
-  "5102211": "/en-us/servicing/os/server-2012/2026/07/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/escaped"
+  "5102211": "/en-us/servicing/os/server-2012/2026/07/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/escaped",
+  "5139776": "/en-us/servicing/dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5139776",
+  "4524095": "/en-us/servicing/dotnetframework/windows-10/1607/2019/10/october-8-2019-kb4524095-cumulative-update-for-net-framework-4-8-for-windows-10-version-1607-and-win",
+  "4507419": "/en-us/servicing/dotnetframework/windows-10/1809/2019/08/july-9-2019-kb4507419-cumulative-update-for-net-framework-3-5-4-7-2-4-8-for-windows-10-version-1809",
+  "2909158": "/en-us/servicing/os/windows-server/2013/12/ms13-099-vulnerability-in-microsoft-scripting-runtime-object-library-could-allow-remote-code-executi"
 }

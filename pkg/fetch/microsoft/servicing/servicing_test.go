@@ -93,6 +93,20 @@ func TestFetch(t *testing.T) {
 			golden: "encoded-dot-segment",
 		},
 		{
+			// A .NET Framework update lists the updates it is made of, one per
+			// .NET version, in a list of its own: after a sentence ending in a
+			// period, or in a colon as KB4507419's does, and after a note whose
+			// list of prerequisites is not one of them, as KB4524095's is. A
+			// security bulletin introduces the bulletin's updates for each
+			// product in nearly the same words, and those are not read.
+			//
+			// The entries link to the updates' own articles, which are not
+			// fetched: the sidebar is what a series is read from.
+			name:   "individual updates are read",
+			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158"},
+			golden: "individual-updates",
+		},
+		{
 			// Pre-2018 articles stay on /help/<KB>. There is no series to read,
 			// and that is not a failure: the article is skipped, and the run
 			// writes what the KB asked for alongside brings.

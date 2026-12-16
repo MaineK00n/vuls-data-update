@@ -1,0 +1,8 @@
+{
+	"url": "https://support.microsoft.com/en-us/servicing/dotnetframework/windows-10/1809/2019/08/july-9-2019-kb4507419-cumulative-update-for-net-framework-3-5-4-7-2-4-8-for-windows-10-version-1809",
+	"title": "July 9, 2019 — KB4507419 Cumulative Update for .NET Framework 3.5, 4.7.2, 4.8 for Windows 10, version 1809 and Windows Server 2019",
+	"individual_updates": [
+		"4506998 Description of the Cumulative Update for .NET Framework 3.5 and 4.7.2 for Windows 10 Version 1809 and Windows Server 2019 (KB4506998)",
+		"4506990 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows 10 Version 1809 and Windows Server 2019 (KB4506990)"
+	]
+}

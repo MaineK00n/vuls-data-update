@@ -1,0 +1,8 @@
+{
+	"url": "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5128928",
+	"title": "October 13, 2026-KB5128928 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+	"individual_updates": [
+		"5127687 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5127687)",
+		"5127693 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5127693)"
+	]
+}
