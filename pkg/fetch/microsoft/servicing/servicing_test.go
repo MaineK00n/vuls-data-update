@@ -107,8 +107,11 @@ func TestFetch(t *testing.T) {
 			//
 			// The entries link to the updates' own articles, which are not
 			// fetched: the sidebar is what a series is read from.
+			//
+			// Comments in the sentence or between the entries do not count,
+			// even one holding a "</ul>". KB5900016 is made up to have both.
 			name:   "individual updates are read",
-			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573"},
+			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573", "KB5900016"},
 			golden: "individual-updates",
 		},
 		{
