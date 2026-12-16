@@ -1,11 +1,11 @@
 // Package servicing extracts supersedence from Microsoft's servicing articles.
 //
 // The articles carry no supersedence of their own -- each states a title and
-// its own address, and a .NET Framework one the updates it is made of, nothing
-// more. What they do carry is a series: every article of one lists all of them,
-// expired members included, which is the whole reason this source exists. The
-// order of that series is the supersedence, and reading it out is this
-// package's job.
+// its own address, a .NET Framework one also the updates it is made of, and
+// nothing more. What they do carry is a series: every article of one lists all
+// of them, expired members included, which is the whole reason this source
+// exists. The order of that series is the supersedence, and reading it out is
+// this package's job.
 //
 // The order comes from two things, both in the title. Where Microsoft gives OS
 // build numbers, revision order within one build is supersedence -- within one
@@ -476,7 +476,19 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 // are a single package for every version they are for, and list that package
 // under their own KB -- KB5015730 once for each of the three versions -- and an
 // update is not made of itself.
+//
+// Every list on record is on an article under dotnetframework. One elsewhere is
+// reported and left out rather than taken to mean the same: a security bulletin
+// introduces the bulletin's updates for each product in nearly the same words.
 func individualUpdates(kbID string, entries []string, rel string) []string {
+	if len(entries) == 0 {
+		return nil
+	}
+	if !strings.HasPrefix(rel, "dotnetframework/") {
+		slog.Warn("individual updates outside dotnetframework are left out", slog.String("path", rel))
+		return nil
+	}
+
 	kbs := make([]string, 0, len(entries))
 	for _, e := range entries {
 		var named []string
@@ -981,13 +993,31 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // added since is taken as covered until the next update installs, as it was
 // when cvrf named the update itself.
 //
-// The other end is recorded only where the individual update has an article of
-// its own, as five do. No record is made for the rest: a KB this source has no
-// article about is left to the sources that do.
+// Only the update's end is recorded. An individual update is not superseded by
+// the update it ships in as an older update is by a newer one: a machine that
+// has KB5137287 lacks nothing KB5139776 would bring it, yet a superseded_by on
+// KB5137287 would read as KB5139776 still to apply. It would also fall only to
+// the few individual updates that have an article of their own, as KB5023324
+// does; the rest have no record here at all.
+//
+// Nor is an individual update linked whose own article dates after the update
+// listing it, or which its series has as the newer of the two. Every list on
+// record names updates of the same release or before it -- KB4524095 of
+// October 8th, 2019 lists the KB4515839 of September 24th -- and an edge
+// against the series would have each cover the other.
 func contain(kbs []microsoftkbTypes.KB, as []article) {
 	index := make(map[string]int, len(kbs))
 	for i, kb := range kbs {
 		index[kb.KBID] = i
+	}
+
+	// first is the date a KB came out on, where it has an article: the earliest
+	// of them, as a KB released again keeps its first place in a series.
+	first := make(map[string]time.Time, len(kbs))
+	for _, a := range as {
+		if d, ok := first[a.kbID]; !ok || a.date.Before(d) {
+			first[a.kbID] = a.date
+		}
 	}
 
 	for _, a := range as {
@@ -996,15 +1026,14 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 			continue
 		}
 		for _, part := range a.individual {
+			if d, ok := first[part]; ok && (d.After(a.date) || slices.Contains(kbs[i].SupersededBy, microsoftkbSupersededByTypes.SupersededBy{KBID: part})) {
+				slog.Warn("an individual update newer than the update listing it is left unlinked", slog.String("path", a.raw), slog.String("individual", part))
+				continue
+			}
+
 			s := microsoftkbSupersedesTypes.Supersedes{KBID: part}
 			if !slices.Contains(kbs[i].Supersedes, s) {
 				kbs[i].Supersedes = append(kbs[i].Supersedes, s)
-			}
-			if j, ok := index[part]; ok {
-				s := microsoftkbSupersededByTypes.SupersededBy{KBID: a.kbID}
-				if !slices.Contains(kbs[j].SupersededBy, s) {
-					kbs[j].SupersededBy = append(kbs[j].SupersededBy, s)
-				}
 			}
 		}
 	}
