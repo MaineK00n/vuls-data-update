@@ -87,13 +87,10 @@ var (
 	// article reads as naming no KB and is dropped as though it were a hub page.
 	kbPattern = regexp.MustCompile(`KB ?(\d{6,})`)
 
-	// leadPattern is the number an individual update's entry opens with, the
-	// text of its link to the update's own article.
-	leadPattern = regexp.MustCompile(`^(\d{6,})\b`)
-
-	// bracketPattern is the KB an individual update's entry gives in brackets,
-	// as every entry on record ends: "(KB5137287)".
-	bracketPattern = regexp.MustCompile(`\(KB ?(\d{6,})\)`)
+	// entryPattern is an individual update's entry as every one on record
+	// reads: the number of its link to the update's own article, its
+	// description, and its KB in brackets.
+	entryPattern = regexp.MustCompile(`^(\d{6,}) Description of the .*\(KB ?(\d{6,})\)$`)
 
 	// datePattern is the release date every article that names a KB opens with,
 	// in any of the separators Microsoft has used between it and the KB. The
@@ -473,12 +470,14 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 //	5137287 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5137287)
 //
 // All 571 entries on record read that way, the number they open with the one in
-// brackets, and an entry is read only where it names its KB both ways alike:
-// the number it opens with and the KB in brackets, and no other KB. Any other
-// -- one naming a KB one way only, a note such as "Install KB5900054 first" or
-// "5900054 Install KB5900054 first" among the entries say, or naming none, or
-// two that differ -- is a shape this has not seen, and is reported and left
-// out rather than guessed at. A no-break space, between KB and its number say, is read as a space, so
+// brackets, and an entry is read only where it does: the number, "Description
+// of the", and the same number as a KB in brackets at the end, with no other KB
+// in it. Any other -- one naming a KB one way only, a note such as "Install
+// KB5900054 first" or "5900054 Install (KB5900054) first" among the entries
+// say, or naming none, or two that differ -- is a shape this has not seen, and
+// is reported and left out rather than guessed at. What an entry of that shape
+// says is not looked into further: the list is the one Microsoft introduces as
+// the update's individual product versions. A no-break space, between KB and its number say, is read as a space, so
 // that a KB it holds counts for that.
 //
 // The update's own KB is left out as well. Three updates of 2022 for Windows 10
@@ -510,8 +509,8 @@ func individualUpdates(kbID string, entries []string, rel string) []string {
 			}
 		}
 		// The KB in brackets is one of those named, and so the one.
-		if m := leadPattern.FindStringSubmatch(e); m == nil || len(named) != 1 || named[0] != m[1] || !bracketPattern.MatchString(e) {
-			slog.Warn("an individual update not naming its KB both ways alike is left out", slog.String("path", rel), slog.String("entry", e))
+		if m := entryPattern.FindStringSubmatch(e); m == nil || m[1] != m[2] || len(named) != 1 {
+			slog.Warn("an individual update not in the shape on record is left out", slog.String("path", rel), slog.String("entry", e))
 			continue
 		}
 		if named[0] == kbID || slices.Contains(kbs, named[0]) {

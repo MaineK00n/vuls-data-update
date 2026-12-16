@@ -284,12 +284,13 @@ func TestExtractHotpatchGap(t *testing.T) {
 	}
 }
 
-// An entry of an article's individual updates is read for the KB it names both
-// ways alike, by the number it opens with and the KB in brackets, and any other
-// entry -- naming a KB one way only, or not in brackets, a note among the
-// entries say, or none, or two that differ -- is left out and reported, an
-// empty one too, as fetch keeps an item it finds no text in. Every entry on
-// record names its KB both ways, so the article here is made up.
+// An entry of an article's individual updates is read for its KB where it reads
+// as every entry on record does -- the number, "Description of the", the same
+// number as a KB in brackets at the end, and no other KB -- and any other entry
+// -- naming a KB one way only, a note among the entries say, or none, or two
+// that differ -- is left out and reported, an empty one too, as fetch keeps an
+// item it finds no text in. Every entry on record is of that shape, so the
+// article here is made up.
 func TestExtractIndividualUpdates(t *testing.T) {
 	tests := []struct {
 		name           string
@@ -315,13 +316,17 @@ func TestExtractIndividualUpdates(t *testing.T) {
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
 		},
 		{
-			// Each way names the KB alone, so neither is a guess.
-			name: "an entry naming its KB one way only",
+			// Read for the one KB each names, the notes would make
+			// prerequisites individual updates.
+			name: "entries naming a KB one way only, and notes",
 			entries: []string{
 				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022",
 				"Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900003)",
 				"Install KB5900005 first",
 				"5900006 Install KB5900006 first",
+				"5900007 Install the servicing stack update first (KB5900007)",
+				"5900010 Description of the servicing stack update (KB5900010), to install first",
+				"Prerequisite: 5900011 Description of the servicing stack update (KB5900011)",
 				"5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022, version 2 (KB5900004)",
 			},
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900004"}},
@@ -358,6 +363,7 @@ func TestExtractIndividualUpdates(t *testing.T) {
 			name: "an entry naming two KBs that differ",
 			entries: []string{
 				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)",
+				"5900008 Description of the Cumulative Update replacing KB5900009 for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900008)",
 				"5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900004)",
 			},
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900004"}},
@@ -415,7 +421,7 @@ func TestExtractIndividualUpdates(t *testing.T) {
 				t.Errorf("records = %d, want 1, the update's own", len(entries))
 			}
 
-			if got := strings.Contains(logs.String(), "an individual update not naming its KB both ways alike is left out"); got != tt.wantLog {
+			if got := strings.Contains(logs.String(), "an individual update not in the shape on record is left out"); got != tt.wantLog {
 				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
 			}
 		})
