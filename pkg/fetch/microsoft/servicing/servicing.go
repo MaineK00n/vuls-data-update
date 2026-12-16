@@ -773,8 +773,8 @@ func parseArticle(doc string) (Article, bool) {
 // anywhere, as 79 articles carry empty ones, white space in a tag, an item's
 // closing tag left out -- reads as what it is. A list with a list nested in an
 // item is not read at all, and convert reports it unread: the nested items,
-// prerequisites say, would be taken for updates of their own. None on record
-// has one.
+// prerequisites say, would run into the entry of the item holding them. None
+// on record has one.
 func individualUpdates(doc string) []string {
 	// html.Parse fails only when its reader does, and a strings.Reader does
 	// not.
