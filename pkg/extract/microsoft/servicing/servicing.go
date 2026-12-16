@@ -1020,12 +1020,13 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // would have each cover the other. Each update dates from its first release,
 // the one listing too: the edge is the KB's, and holds for the machines that
 // have it as first released as well as for those that have it as released
-// again. For the same reason, a later release of an update gives it no edge its
-// first release does not: an individual update only a later release lists is
-// reported and left unlinked, whether it has an article of its own or not.
-// Every KB released again on record lists the same updates each time; those
-// whose lists differ are the same release filed twice, under Windows Server
-// 2022 and Azure Stack HCI, and give the union.
+// again. For the same reason, an update gives an edge only to an individual
+// update every release of it lists, the articles of one date taken together
+// and one with no list counting for none: one only a later release lists, or
+// one a later release no longer does, is reported and left unlinked, whether it
+// has an article of its own or not. Every KB released again on record lists the
+// same updates each time; those whose lists differ are the same release filed
+// twice, under Windows Server 2022 and Azure Stack HCI, and give the union.
 func contain(kbs []microsoftkbTypes.KB, as []article) {
 	index := make(map[string]int, len(kbs))
 	for i, kb := range kbs {
@@ -1041,12 +1042,18 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 		}
 	}
 
-	// early is what the articles of each KB's first release list.
-	early := make(map[string][]string, len(first))
+	// listed is what each release of a KB lists, by date: the articles of one
+	// date taken together.
+	listed := make(map[string]map[string][]string)
 	for _, a := range as {
-		if a.date.Equal(first[a.kbID]) {
-			early[a.kbID] = append(early[a.kbID], a.individual...)
+		if len(a.individual) == 0 {
+			continue
 		}
+		if listed[a.kbID] == nil {
+			listed[a.kbID] = make(map[string][]string)
+		}
+		d := a.date.Format(time.DateOnly)
+		listed[a.kbID][d] = append(listed[a.kbID][d], a.individual...)
 	}
 
 	for _, a := range as {
@@ -1055,8 +1062,8 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 			continue
 		}
 		for _, part := range a.individual {
-			if !slices.Contains(early[a.kbID], part) {
-				slog.Warn("an individual update only a later release of the update lists is left unlinked", slog.String("path", a.raw), slog.String("individual", part))
+			if !listedByEvery(listed[a.kbID], part) {
+				slog.Warn("an individual update not every release of the update lists is left unlinked", slog.String("path", a.raw), slog.String("individual", part))
 				continue
 			}
 			if d, ok := first[part]; ok && (d.After(first[a.kbID]) || supersedes(kbs, index, part, a.kbID)) {
@@ -1070,6 +1077,17 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 			}
 		}
 	}
+}
+
+// listedByEvery says whether every release in releases, the updates a KB's
+// releases list by date, lists part.
+func listedByEvery(releases map[string][]string, part string) bool {
+	for _, parts := range releases {
+		if !slices.Contains(parts, part) {
+			return false
+		}
+	}
+	return true
 }
 
 // supersedes says whether the KB from supersedes the KB to, directly or through
