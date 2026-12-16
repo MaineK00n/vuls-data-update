@@ -1000,13 +1000,16 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // has KB5137287 lacks nothing KB5139776 would bring it, yet a superseded_by on
 // KB5137287 would read as KB5139776 still to apply. It would also fall only to
 // the few individual updates that have an article of their own, as KB5023324
-// does; the rest have no record here at all.
+// does; the rest have no record here at all. KB5023324 is filed in a series of
+// its own, under Azure Stack HCI, and the edge joins it to the series of the
+// update listing it, Windows Server 2022's KB5023368.
 //
 // Nor is an individual update linked whose own article dates after the update
-// listing it, or which its series has as the newer of the two. Every list on
-// record names updates of the same release or before it -- KB4524095 of
-// October 8th, 2019 lists the KB4515839 of September 24th -- and an edge
-// against the series would have each cover the other.
+// listing it, or which the series records as superseding that update, as it
+// may on the same date. Every list on record names updates of the same release
+// or before it -- KB4524095 of October 8th, 2019 lists the KB4515839 of
+// September 24th -- and an edge against the series would have each cover the
+// other.
 func contain(kbs []microsoftkbTypes.KB, as []article) {
 	index := make(map[string]int, len(kbs))
 	for i, kb := range kbs {
