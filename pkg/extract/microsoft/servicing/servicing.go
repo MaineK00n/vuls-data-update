@@ -991,9 +991,12 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // updates and, through the series, those of every month before.
 //
 // That holds for the .NET versions a machine has when the update installs:
-// Windows Update installs the individual updates that apply then, so a version
-// added since is taken as covered until the next update installs, as it was
-// when cvrf named the update itself.
+// Windows Update installs the individual updates that apply then. Once a
+// version is added, it lists the update as missing again -- as the update
+// itself, for wsusscn2 has it as a bundle whose parts carry no KB number --
+// and vuls2 takes that over the update's place among the applied, as it did
+// when cvrf named the update. A scan listing an individual update itself as
+// missing is still taken as covered by the update.
 //
 // Only the update's end is recorded. An individual update is not superseded by
 // the update it ships in as an older update is by a newer one: a machine that
@@ -1005,11 +1008,11 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // update listing it, Windows Server 2022's KB5023368.
 //
 // Nor is an individual update linked whose own article dates after the update
-// listing it, or which the series records as superseding that update, as it
-// may on the same date. Every list on record names updates of the same release
-// or before it -- KB4524095 of October 8th, 2019 lists the KB4515839 of
-// September 24th -- and an edge against the series would have each cover the
-// other.
+// listing it, or which already supersedes that update, through the series or
+// the lists read before, as it may on the same date. Every list on record
+// names updates of the same release or before it -- KB4524095 of October 8th,
+// 2019 lists the KB4515839 of September 24th -- and an edge closing a loop
+// would have each cover the other.
 func contain(kbs []microsoftkbTypes.KB, as []article) {
 	index := make(map[string]int, len(kbs))
 	for i, kb := range kbs {
@@ -1031,7 +1034,7 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 			continue
 		}
 		for _, part := range a.individual {
-			if d, ok := first[part]; ok && (d.After(a.date) || slices.Contains(kbs[i].SupersededBy, microsoftkbSupersededByTypes.SupersededBy{KBID: part})) {
+			if d, ok := first[part]; ok && (d.After(a.date) || supersedes(kbs, index, part, a.kbID)) {
 				slog.Warn("an individual update newer than the update listing it is left unlinked", slog.String("path", a.raw), slog.String("individual", part))
 				continue
 			}
@@ -1042,6 +1045,31 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 			}
 		}
 	}
+}
+
+// supersedes says whether the KB from supersedes the KB to, directly or through
+// others, as kbs has it so far.
+func supersedes(kbs []microsoftkbTypes.KB, index map[string]int, from, to string) bool {
+	seen := map[string]struct{}{from: {}}
+	stack := []string{from}
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		i, ok := index[cur]
+		if !ok {
+			continue
+		}
+		for _, s := range kbs[i].Supersedes {
+			if s.KBID == to {
+				return true
+			}
+			if _, ok := seen[s.KBID]; !ok {
+				seen[s.KBID] = struct{}{}
+				stack = append(stack, s.KBID)
+			}
+		}
+	}
+	return false
 }
 
 // chainHotpatch links a hotpatch series, as pairs of older and newer KB.
