@@ -31,6 +31,7 @@
 package servicing
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"html"
@@ -584,13 +585,19 @@ func (opts options) convert() error {
 			return errors.Errorf("no heading in %s", p)
 		}
 
+		doc, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
+		if err != nil {
+			return errors.Wrapf(err, "parse %s", p)
+		}
+		a.IndividualUpdates = individualUpdates(doc)
+
 		// Every .NET Framework article with a section headed "Additional
 		// information about this update" lists its individual updates there --
 		// 296 of 296. One whose list goes unread is one this no longer
 		// recognises, and nothing downstream can tell: the update stops
 		// superseding them, and they are reported missing on every machine
 		// that installed it.
-		if strings.HasPrefix(filepath.ToSlash(rel), "dotnetframework/") && strings.Contains(string(bs), `id="additional-information-about-this-update"`) && len(a.IndividualUpdates) == 0 {
+		if strings.HasPrefix(filepath.ToSlash(rel), "dotnetframework/") && doc.Find("#additional-information-about-this-update").Length() > 0 && len(a.IndividualUpdates) == 0 {
 			slog.Warn("no individual updates read under additional information about this update", slog.String("path", rel))
 		}
 
@@ -750,7 +757,6 @@ func parseArticle(doc string) (Article, bool) {
 	if cm := canonicalPattern.FindStringSubmatch(doc); cm != nil {
 		a.URL = text(cm[1])
 	}
-	a.IndividualUpdates = individualUpdates(doc)
 
 	return a, true
 }
@@ -769,20 +775,13 @@ func parseArticle(doc string) (Article, bool) {
 // security update", but MS12-021, MS12-060 and MS13-007 say "this update" as
 // the .NET articles do, and go on in the same paragraph.
 //
-// The page is parsed rather than matched, so that what HTML allows -- comments
-// anywhere, as 79 articles carry empty ones, white space in a tag, an item's
-// closing tag left out -- reads as what it is. A list with a list nested in an
-// item is not read at all, and convert reports it unread: the nested items,
-// prerequisites say, would run into the entry of the item holding them. None
-// on record has one.
-func individualUpdates(doc string) []string {
-	// html.Parse fails only when its reader does, and a strings.Reader does
-	// not.
-	d, err := goquery.NewDocumentFromReader(strings.NewReader(doc))
-	if err != nil {
-		return nil
-	}
-
+// The page is read parsed rather than matched, so that what HTML allows --
+// comments anywhere, as 79 articles carry empty ones, white space in a tag, an
+// item's closing tag left out -- reads as what it is. A list with a list nested
+// in an item is not read at all, and convert reports it unread: the nested
+// items, prerequisites say, would run into the entry of the item holding them.
+// None on record has one.
+func individualUpdates(d *goquery.Document) []string {
 	var entries []string
 	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
 		if !individualSentence.MatchString(collapse(p.Text())) {
