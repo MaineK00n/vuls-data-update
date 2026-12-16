@@ -477,7 +477,7 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 // under their own KB -- KB5015730 once for each of the three versions -- and an
 // update is not made of itself.
 func individualUpdates(kbID string, entries []string, rel string) []string {
-	var kbs []string
+	kbs := make([]string, 0, len(entries))
 	for _, e := range entries {
 		var named []string
 		for _, m := range kbPattern.FindAllStringSubmatch(e, -1) {
@@ -972,9 +972,9 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // 2022, not KB5139776. A machine reports the update Windows Update installed and
 // the individual update of the .NET version it runs, never that of a version it
 // does not, so unlinked, the other stays missing on a machine fully up to date.
-// So does every individual update of a past month, which msuc records
-// superseded by nothing. Linked, KB5139776 covers both of its individual
-// updates and, through the series, those of every month before.
+// So does every individual update of a past month, which no source records as
+// superseded. Linked, KB5139776 covers both of its individual updates and,
+// through the series, those of every month before.
 //
 // The other end is recorded only where the individual update has an article of
 // its own, as five do. No record is made for the rest: a KB this source has no
