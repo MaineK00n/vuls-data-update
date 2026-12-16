@@ -418,7 +418,7 @@ func TestExtractIndividualUpdates(t *testing.T) {
 // dates from its first release. So does the update listing it, released again
 // with the list, and an edge is given only to an individual update every
 // release of it lists: the articles of one date, the same release filed twice,
-// give the union, and a release with no list counts for none.
+// give the union, and a release with no list lists none.
 func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 	type article struct {
 		path    string
@@ -660,8 +660,9 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				},
 			},
 			want: map[string]edges{
-				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900003"}}},
+				"5900001": {},
 			},
+			wantLog: "an individual update not every release of the update lists is left unlinked",
 		},
 	}
 	for _, tt := range tests {

@@ -1021,10 +1021,10 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // the one listing too: the edge is the KB's, and holds for the machines that
 // have it as first released as well as for those that have it as released
 // again. For the same reason, an update gives an edge only to an individual
-// update every release of it lists, the articles of one date taken together
-// and one with no list counting for none: one only a later release lists, or
-// one a later release no longer does, is reported and left unlinked, whether it
-// has an article of its own or not. Every KB released again on record lists the
+// update every release of it lists, the articles of one date taken together:
+// one only a later release lists, or one a later release no longer does, or
+// lists nothing at all, is reported and left unlinked, whether it has an
+// article of its own or not. Every KB released again on record lists the
 // same updates each time; those whose lists differ are the same release filed
 // twice, under Windows Server 2022 and Azure Stack HCI, and give the union.
 func contain(kbs []microsoftkbTypes.KB, as []article) {
@@ -1043,12 +1043,10 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 	}
 
 	// listed is what each release of a KB lists, by date: the articles of one
-	// date taken together.
+	// date taken together, and a release listing nothing as one that lists
+	// none of the updates.
 	listed := make(map[string]map[string][]string)
 	for _, a := range as {
-		if len(a.individual) == 0 {
-			continue
-		}
 		if listed[a.kbID] == nil {
 			listed[a.kbID] = make(map[string][]string)
 		}
