@@ -86,19 +86,18 @@ var (
 
 	// individualPattern finds the list of individual updates: the one directly
 	// after the sentence introducing it, which ends in a period on 294 of the 296
-	// articles carrying it and in a colon on the other two, and is let end in
-	// neither. The sentence is what is matched rather than the section it sits
-	// in, because "Additional information about this update" holds more than the
-	// one list -- four articles put the prerequisites in a note above it, as a
-	// list of their own.
+	// articles carrying it and in a colon on the other two. The sentence is what
+	// is matched rather than the section it sits in, because "Additional
+	// information about this update" holds more than the one list -- four
+	// articles put the prerequisites in a note above it, as a list of their own.
 	//
 	// The security bulletins introduce a list in nearly the same words, of the
 	// bulletin's updates for each product rather than an update's own, and the
 	// sentence has to end its paragraph to keep them out: most say "this
 	// security update", but MS12-021, MS12-060 and MS13-007 say "this update"
 	// as the .NET articles do, and go on in the same paragraph.
-	individualPattern = regexp.MustCompile(`(?s)<p[^>]*>\s*The following articles contain additional information about this update as it relates to individual product versions[.:]?\s*</p>\s*<ul[^>]*>(.*?)</ul>`)
-	itemPattern       = regexp.MustCompile(`(?s)<li[^>]*>(.*?)</li>`)
+	individualPattern = regexp.MustCompile(`(?s)<p[^>]*>\s*The following articles contain additional information about this update as it relates to individual product versions[.:]\s*</p>\s*<ul[^>]*>(.*?)</ul>`)
+	itemPattern       = regexp.MustCompile(`(?s)<li(?:\s[^>]*)?>(.*?)</li>`)
 
 	tagPattern   = regexp.MustCompile(`<[^>]*>`)
 	spacePattern = regexp.MustCompile(`\s+`)

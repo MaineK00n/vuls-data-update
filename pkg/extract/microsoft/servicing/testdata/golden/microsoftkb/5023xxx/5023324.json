@@ -4,11 +4,6 @@
 	"products": [
 		"dotnetframework/microsoft-server/hci"
 	],
-	"superseded_by": [
-		{
-			"kb_id": "5023368"
-		}
-	],
 	"data_source": {
 		"id": "microsoft-servicing",
 		"raws": [
