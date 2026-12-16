@@ -992,11 +992,13 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 //
 // That holds for the .NET versions a machine has when the update installs:
 // Windows Update installs the individual updates that apply then. Once a
-// version is added, it lists the update as missing again -- as the update
-// itself, for wsusscn2 has it as a bundle whose parts carry no KB number --
-// and vuls2 takes that over the update's place among the applied, as it did
-// when cvrf named the update. A scan listing an individual update itself as
-// missing is still taken as covered by the update.
+// version is added, it lists the latest update as missing again -- as the
+// update itself, for wsusscn2 has it as a bundle whose parts carry no KB
+// number -- and vuls2 takes that over the update's place among the applied, so
+// that month's individual update for the version is detected again. Those of
+// the months before stay covered by the updates of those months still among
+// the applied, as they did when cvrf named the updates themselves, and so does
+// an individual update a scan lists as missing by its own KB.
 //
 // Only the update's end is recorded. An individual update is not superseded by
 // the update it ships in as an older update is by a newer one: a machine that

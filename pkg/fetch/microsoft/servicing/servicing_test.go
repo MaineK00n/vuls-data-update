@@ -186,6 +186,8 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		wantLog bool
 	}{
 		{name: "a list in words this does not read", kb: "KB5900001", wantLog: true},
+		// Read up to the nested list's end, it would lose the items after it.
+		{name: "a list with a list nested in an item", kb: "KB5900004", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {
