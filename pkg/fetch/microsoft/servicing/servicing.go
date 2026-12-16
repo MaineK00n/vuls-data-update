@@ -90,6 +90,9 @@ var (
 	// individual updates; see individualUpdates.
 	individualSentence = regexp.MustCompile(`^The following articles contain additional information about this update as it relates to individual product versions[.:]$`)
 
+	// blocks are the elements that show on lines of their own.
+	blocks = "address, article, aside, blockquote, dd, div, dl, dt, figcaption, figure, footer, h1, h2, h3, h4, h5, h6, header, li, main, nav, ol, p, pre, section, table, tbody, td, tfoot, th, thead, tr, ul"
+
 	tagPattern   = regexp.MustCompile(`<[^>]*>`)
 	spacePattern = regexp.MustCompile(`\s+`)
 
@@ -589,9 +592,11 @@ func (opts options) convert() error {
 		if err != nil {
 			return errors.Wrapf(err, "parse %s", p)
 		}
-		// A line break reads as the space it shows as, not as nothing, which
-		// would run the number an entry opens with into its description.
+		// A line break, and the edge of a block, reads as the space it shows
+		// as, not as nothing, which would run the number an entry opens with
+		// into its description where a line break or a paragraph parts them.
 		doc.Find("br").ReplaceWithHtml(" ")
+		doc.Find(blocks).PrependHtml(" ").AppendHtml(" ")
 		entries, unread := individualUpdates(doc)
 		a.IndividualUpdates = entries
 
