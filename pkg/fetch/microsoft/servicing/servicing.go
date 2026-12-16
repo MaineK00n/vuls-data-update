@@ -760,10 +760,12 @@ func parseArticle(doc string) (Article, bool) {
 	if cm := canonicalPattern.FindStringSubmatch(doc); cm != nil {
 		a.URL = text(cm[1])
 	}
-	// A list nested in an item would end the match at its own </ul> and lose
-	// the items after it, so a list holding one is not read at all, and convert
-	// reports it unread. None on record holds one.
-	if im := individualPattern.FindStringSubmatch(doc); im != nil && !strings.Contains(im[1], "<ul") {
+	// A list nested in an item would be misread: an unordered one ends the match
+	// at its own </ul>, losing the items after it, and the items of an ordered
+	// one -- prerequisites, say -- would be taken for updates of their own. So a
+	// list holding either is not read at all, and convert reports it unread.
+	// None on record holds one.
+	if im := individualPattern.FindStringSubmatch(doc); im != nil && !strings.Contains(im[1], "<ul") && !strings.Contains(im[1], "<ol") {
 		items := itemPattern.FindAllStringSubmatch(im[1], -1)
 		a.IndividualUpdates = make([]string, 0, len(items))
 		for _, m := range items {
