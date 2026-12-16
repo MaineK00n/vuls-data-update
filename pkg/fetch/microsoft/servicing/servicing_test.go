@@ -204,8 +204,13 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		// Found and not read, a list is reported whatever heads it: here a
 		// heading with no id at all.
 		{name: "a list with a list nested in an item under a heading with no id", kb: "KB5900026", wantLog: true},
-		{name: "a table after the sentence under a heading with no id", kb: "KB5900029", wantLog: true},
+		{name: "an ordered list after the sentence under a heading with no id", kb: "KB5900029", wantLog: true},
 		{name: "a list with no items of its own under a heading with no id", kb: "KB5900033", wantLog: true},
+		{name: "a list with no items under a heading with no id", kb: "KB5900042", wantLog: true},
+		// Read item by item, these would leave out the update not in an item
+		// of the list's own.
+		{name: "a list with an item wrapped in something", kb: "KB5900036", wantLog: true},
+		{name: "a list with an update outside its items", kb: "KB5900039", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {
