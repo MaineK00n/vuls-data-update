@@ -804,18 +804,25 @@ func additionalInformation(doc *goquery.Document) bool {
 // item's closing tag left out -- reads as what it is, and a no-break space in
 // the sentence as a space. Where the paragraph is found, what follows it is
 // read by readList, and reported unread where it is not read whole, or where
-// text stands between them.
+// text stands between them. Every such paragraph is read, should one list be
+// parted into several, each introduced the same, and one left unread leaves
+// them all so; no article on record has more than one.
 func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
 	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
 		if !individualSentence.MatchString(strings.Join(strings.Fields(p.Text()), " ")) {
 			return true
 		}
-		if textAfter(p) {
-			unread = true
+		var es []string
+		u := textAfter(p)
+		if !u {
+			es, u = readList(p.Next())
+		}
+		if u {
+			entries, unread = nil, true
 			return false
 		}
-		entries, unread = readList(p.Next())
-		return false
+		entries = append(entries, es...)
+		return true
 	})
 	return entries, unread
 }

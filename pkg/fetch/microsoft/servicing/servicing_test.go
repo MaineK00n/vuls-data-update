@@ -3,6 +3,7 @@ package servicing_test
 import (
 	"bytes"
 	"encoding/json/v2"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -116,10 +117,11 @@ func TestFetch(t *testing.T) {
 			// (KB5900013). An item with no text, a link drawn as an icon, is
 			// kept as an empty entry, for extract to report (KB5900023), and a
 			// line break or a paragraph's edge between an entry's number and
-			// its description reads as a space (KB5900049), both made up as
-			// well.
+			// its description reads as a space (KB5900049), and a list parted
+			// into two, each introduced the same, reads as one (KB5900055), all
+			// made up as well.
 			name:   "individual updates are read",
-			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573", "KB5900016", "KB5900013", "KB5900023", "KB5900049"},
+			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573", "KB5900016", "KB5900013", "KB5900023", "KB5900049", "KB5900055"},
 			golden: "individual-updates",
 		},
 		{
@@ -218,6 +220,8 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		{name: "a list with a link drawn as an icon outside its items", kb: "KB5900043", wantLog: true},
 		// Read as it stands, it would take prerequisites for updates.
 		{name: "a list with a label between it and the sentence", kb: "KB5900053", wantLog: true},
+		// Read as far as the first, it would leave out the second's updates.
+		{name: "a list parted into two, the second not read", kb: "KB5900058", wantLog: true},
 		{name: "a list read", kb: "KB5139776", wantLog: false},
 		{name: "a bulletin under the same heading", kb: "KB2651019", wantLog: false},
 	} {
@@ -228,9 +232,10 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 			t.Cleanup(func() { slog.SetDefault(prev) })
 
 			ts := httptest.NewTestServer(t, handler(t))
+			dir := t.TempDir()
 			if err := servicing.Fetch([]string{tt.kb},
 				servicing.WithHTTPClient(ts.Client()),
-				servicing.WithDir(t.TempDir()),
+				servicing.WithDir(dir),
 				servicing.WithRetry(0),
 				servicing.WithConcurrency(2),
 				servicing.WithWait(0),
@@ -240,6 +245,25 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 
 			if got := strings.Contains(logs.String(), "a list of individual updates is left unread"); got != tt.wantLog {
 				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
+			}
+
+			// A list left unread is not read in part either.
+			if tt.wantLog {
+				if err := filepath.WalkDir(filepath.Join(dir, "raw"), func(p string, d fs.DirEntry, err error) error {
+					if err != nil || d.IsDir() {
+						return err
+					}
+					bs, err := os.ReadFile(p)
+					if err != nil {
+						return err
+					}
+					if bytes.Contains(bs, []byte(`"individual_updates"`)) {
+						t.Errorf("individual updates written from a list left unread: %s", p)
+					}
+					return nil
+				}); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
 			}
 		})
 	}
