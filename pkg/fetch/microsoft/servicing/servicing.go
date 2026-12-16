@@ -836,8 +836,9 @@ func textAfter(p *goquery.Selection) bool {
 // unread: where it is no list, or one not read whole -- with no items, with
 // anything in it but its items, or with an item that is not its own, wrapped in
 // something or in a list nested in another item. Read in part, it would leave
-// an update out unseen, a link drawn as an icon among them, and a nested list's items, prerequisites say, would run
-// into the entry of the item holding them. None on record is any of these.
+// out unseen an update outside its items, a link drawn as an icon among them,
+// and a nested list's items, prerequisites say, would run into the entry of the
+// item holding them. None on record is any of these.
 //
 // An item with no text, a link drawn as an icon say, is kept as an empty
 // entry, for extract to report the KB it does not name: dropped here, it would
