@@ -26,8 +26,9 @@
 //
 // fetch writes <dir>/origin verbatim and then produces <dir>/raw by reading it
 // back, never the HTTP response, so raw/ is reproducible from origin/ alone.
-// The heading, the canonical link and the list of individual updates are read
-// out; the rest of the prose stays in origin/ for a later pass.
+// The heading and the canonical link are read out, and on a .NET Framework
+// article the list of individual updates, which stops the run where it is not
+// read whole; the rest of the prose stays in origin/ for a later pass.
 package servicing
 
 import (
@@ -90,6 +91,12 @@ var (
 	// individualSentence is the whole of the paragraph introducing the list of
 	// individual updates; see individualUpdates.
 	individualSentence = regexp.MustCompile(`^The following articles contain additional information about this update as it relates to individual product versions[.:]$`)
+
+	// entryPattern is an entry of that list as every one on record reads, and
+	// kbPattern a KB named anywhere in it, with the space Microsoft has left
+	// after KB once; see isEntry.
+	entryPattern = regexp.MustCompile(`^(\d{6,}) Description of the .*\(KB ?(\d{6,})\)$`)
+	kbPattern    = regexp.MustCompile(`KB ?(\d{6,})`)
 
 	// blocks are the elements that show on lines of their own.
 	blocks = "address, article, aside, blockquote, dd, div, dl, dt, figcaption, figure, footer, h1, h2, h3, h4, h5, h6, header, li, main, nav, ol, p, pre, section, table, tbody, td, tfoot, th, thead, tr, ul"
@@ -589,31 +596,41 @@ func (opts options) convert() error {
 			return errors.Errorf("no heading in %s", p)
 		}
 
-		doc, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
-		if err != nil {
-			return errors.Wrapf(err, "parse %s", p)
-		}
-		// The page reads as it shows. What a browser does not show -- a
-		// script, a style sheet, a template, and what stands in for a script
-		// where scripts run -- reads as nothing, not as text run into an entry.
-		// A line break, and the edge of a block, reads as the space it shows
-		// as, not as nothing, which would run the number an entry opens with
-		// into its description where a line break or a paragraph parts them.
-		doc.Find("script, style, template, noscript").Remove()
-		doc.Find("br").ReplaceWithHtml(" ")
-		doc.Find(blocks).PrependHtml(" ").AppendHtml(" ")
-		entries, unread := individualUpdates(doc)
-		a.IndividualUpdates = entries
+		// The individual updates are read off the .NET Framework articles
+		// alone, the only ones on record to list them. Any other page is
+		// written without them, whatever it lists.
+		if strings.HasPrefix(filepath.ToSlash(rel), "dotnetframework/") {
+			doc, err := goquery.NewDocumentFromReader(bytes.NewReader(bs))
+			if err != nil {
+				return errors.Wrapf(err, "parse %s", p)
+			}
+			// The page reads as it shows. What a browser does not show -- a
+			// script, a style sheet, a template, and what stands in for a
+			// script where scripts run -- reads as nothing, not as text run
+			// into an entry. A line break, and the edge of a block, reads as
+			// the space it shows as, not as nothing, which would run the number
+			// an entry opens with into its description where a line break or a
+			// paragraph parts them.
+			doc.Find("script, style, template, noscript").Remove()
+			doc.Find("br").ReplaceWithHtml(" ")
+			doc.Find(blocks).PrependHtml(" ").AppendHtml(" ")
 
-		// Every .NET Framework article with a section headed "Additional
-		// information about this update" lists its individual updates there --
-		// 296 of 296. One whose list goes unread is one this no longer
-		// recognises, and nothing downstream can tell: the update stops
-		// superseding them, and they are reported missing on every machine
-		// that installed it. A list found and not read is reported whatever
-		// heads it.
-		if unread || (strings.HasPrefix(filepath.ToSlash(rel), "dotnetframework/") && additionalInformation(doc) && len(entries) == 0) {
-			slog.Warn("a list of individual updates is left unread", slog.String("path", rel))
+			// A list this no longer reads whole stops the run rather than
+			// being reported and written without it: nothing downstream can
+			// tell it is missing, the update stops superseding its individual
+			// updates, and they are reported missing on every machine that
+			// installed it. So does a section headed "Additional information
+			// about this update" with no list read in it: every .NET Framework
+			// article with one lists its individual updates there -- 296 of
+			// 296 -- and one with none is one whose list this no longer finds.
+			entries, err := individualUpdates(doc)
+			if err != nil {
+				return errors.Wrapf(err, "read the individual updates of %s", p)
+			}
+			if len(entries) == 0 && additionalInformation(doc) {
+				return errors.Errorf("no individual updates read in %s, which has a section %q", p, "Additional information about this update")
+			}
+			a.IndividualUpdates = entries
 		}
 
 		dst, err := utilfilepath.Join(opts.dir, "raw", fmt.Sprintf("%s.json", strings.TrimSuffix(rel, ".html")))
@@ -807,36 +824,47 @@ func additionalInformation(doc *goquery.Document) bool {
 // comments anywhere, as 79 articles carry empty ones, white space in a tag, an
 // item's closing tag left out -- reads as what it is, and a no-break space in
 // the sentence as a space. Where the paragraph is found, what follows it is
-// read by readList, and reported unread where it is not read whole, where text
+// read by readList, and it is an error where that is not read whole, where text
 // stands between them, or where the paragraph is marked hidden or holds
 // something so marked, as for a list: the paragraph is then the sentence if it
-// reads so with what is hidden or without it. Every such paragraph is read, should one list be
-// parted into several, each introduced the same, and one left unread leaves
-// them all so; no article on record has more than one.
-func individualUpdates(d *goquery.Document) (entries []string, unread bool) {
+// reads so with what is hidden or without it. Every such paragraph is read,
+// should one list be parted into several, each introduced the same; no
+// article on record has more than one.
+func individualUpdates(d *goquery.Document) ([]string, error) {
+	var (
+		entries []string
+		err     error
+	)
 	d.Find("p").EachWithBreak(func(_ int, p *goquery.Selection) bool {
 		// Text hidden in the paragraph may make the sentence or unmake it, so
 		// a paragraph holding some is taken for the sentence if it reads so
-		// with that text or without it, and then left unread.
+		// with that text or without it, and is then an error.
 		hidden := p.Is("[hidden]") || p.Find("[hidden]").Length() > 0
 		if sentence := isSentence(p) || hidden && isSentence(p.Clone().Find("[hidden]").Remove().End()); !sentence {
 			return true
 		}
 		// The paragraph shares what is around it with the list, which
 		// readList looks at.
-		var es []string
-		u := hidden || textAfter(p)
-		if !u {
-			es, u = readList(p.Next())
+		switch {
+		case hidden:
+			err = errors.New("the sentence introducing a list is marked hidden or holds something so marked")
+			return false
+		case textAfter(p):
+			err = errors.New("text stands between the sentence introducing a list and the list")
+			return false
 		}
-		if u {
-			entries, unread = nil, true
+		es, rerr := readList(p.Next())
+		if rerr != nil {
+			err = rerr
 			return false
 		}
 		entries = append(entries, es...)
 		return true
 	})
-	return entries, unread
+	if err != nil {
+		return nil, err
+	}
+	return entries, nil
 }
 
 // isSentence says whether the text of s is the sentence introducing a list of
@@ -857,36 +885,33 @@ func textAfter(p *goquery.Selection) bool {
 	return false
 }
 
-// readList reads the entries of a list of individual updates, or reports it
-// unread: where it is no list, or one not read whole -- with no items, with
-// anything in it but its items, with an item that is not its own, wrapped in
-// something say, or with a list of any kind nested in an item, a description
-// list included. Read in part, it would leave out unseen an update outside its
+// readList reads the entries of a list of individual updates. It is an error
+// where it is no list, or one not read whole -- with no items, with anything
+// in it but its items, with an item that is not its own, wrapped in something
+// say, or with a list of any kind nested in an item, a description list
+// included. Read in part, it would leave out unseen an update outside its
 // items, a link drawn as an icon among them, and a nested list's items,
-// prerequisites say, would run into the entry of the item holding them. So is a list marked hidden, or inside something marked
-// hidden, or with anything in it marked hidden, an item or text in one: a script
-// may show it or not, so whether the article lists it is not known, and taking
-// it or leaving it out would be a guess either way. None on record is any of
-// these.
+// prerequisites say, would run into the entry of the item holding them. So is
+// a list marked hidden, or inside something marked hidden, or with anything in
+// it marked hidden, an item or text in one: a script may show it or not, so
+// whether the article lists it is not known, and taking it or leaving it out
+// would be a guess either way. None on record is any of these.
 //
-// An item with no text, a link drawn as an icon say, is kept as an empty
-// entry, for extract to report the KB it does not name: dropped here, it would
-// go unnoticed. None on record is one either.
-func readList(ul *goquery.Selection) ([]string, bool) {
+// So, last, is an entry not in the shape every one on record has (see
+// isEntry), an item with no text included, a link drawn as an icon say.
+func readList(ul *goquery.Selection) ([]string, error) {
 	items := ul.ChildrenFiltered("li")
 	switch {
-	case goquery.NodeName(ul) != "ul", items.Length() == 0:
-		// No list, or none with items of its own.
-		return nil, true
-	case ul.Children().Length() != items.Length(), ul.Find("li").Length() != items.Length():
-		// Something in it beside its items, or an item not its own.
-		return nil, true
+	case goquery.NodeName(ul) != "ul":
+		return nil, errors.Errorf("unexpected element after the sentence introducing a list. expected: %q, actual: %q", "ul", goquery.NodeName(ul))
+	case items.Length() == 0:
+		return nil, errors.New("a list with no items of its own")
 	case ul.Find("ul, ol, dl").Length() > 0:
-		// A list nested in an item, whatever its kind.
-		return nil, true
+		return nil, errors.New("a list with a list nested in an item")
+	case ul.Children().Length() != items.Length(), ul.Find("li").Length() != items.Length():
+		return nil, errors.New("a list with something in it beside its items, or an item not its own")
 	case ul.Closest("[hidden]").Length() > 0, ul.Find("[hidden]").Length() > 0:
-		// Hidden, or something in it hidden.
-		return nil, true
+		return nil, errors.New("a list marked hidden, inside something so marked, or with something in it so marked")
 	}
 
 	entries := make([]string, 0, items.Length())
@@ -896,9 +921,40 @@ func readList(ul *goquery.Selection) ([]string, bool) {
 		entries = append(entries, collapse(li.Text()))
 	})
 	if strings.Join(strings.Fields(ul.Text()), "") != strings.Join(strings.Fields(read.String()), "") {
-		return nil, true
+		return nil, errors.New("a list with text outside its items")
 	}
-	return entries, false
+	for _, e := range entries {
+		if !isEntry(e) {
+			return nil, errors.Errorf("unexpected entry in a list of individual updates. expected: %q, actual: %q", "<number> Description of the ... (KB<the same number>)", e)
+		}
+	}
+	return entries, nil
+}
+
+// isEntry says whether e reads as every entry on record does -- all 571 of
+// them:
+//
+//	5137287 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5137287)
+//
+// the number, "Description of the", and the same number as a KB in brackets at
+// the end, with no other KB in it, white space of every kind read as one
+// space. Any other -- one naming a KB one way only, a note such as "Install
+// KB5900054 first" or "5900054 Install (KB5900054) first" among the entries
+// say, or naming none, or two that differ -- is a shape this has not seen, and
+// what it would make an individual update of is not known. What an entry of
+// that shape says is not looked into further: the list is the one Microsoft
+// introduces as the update's individual product versions.
+func isEntry(e string) bool {
+	e = strings.Join(strings.Fields(e), " ")
+	m := entryPattern.FindStringSubmatch(e)
+	if m == nil || m[1] != m[2] {
+		return false
+	}
+	named := make(map[string]struct{})
+	for _, k := range kbPattern.FindAllStringSubmatch(e, -1) {
+		named[k[1]] = struct{}{}
+	}
+	return len(named) == 1
 }
 
 func text(s string) string {

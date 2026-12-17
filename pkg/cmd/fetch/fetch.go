@@ -2843,9 +2843,10 @@ func newCmdMicrosoftServicing() *cobra.Command {
 			itself is not stored.
 
 			raw/ holds one file per stored article, at the path its origin/ counterpart
-			has. The heading, the canonical link and the list of individual updates are
-			read out of the page; the rest of the prose stays in origin/ for a later
-			pass.
+			has. The heading and the canonical link are read out of the page, and on a
+			.NET Framework article the list of individual updates, which stops the run
+			where it is not read whole; the rest of the prose stays in origin/ for a
+			later pass.
 		`),
 		Example: heredoc.Doc(`
 			$ vuls-data-update fetch microsoft-servicing KB5101004 KB5066835
