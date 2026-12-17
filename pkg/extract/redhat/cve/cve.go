@@ -226,7 +226,7 @@ func buildDetections(fetched cve.CVE) ([]detectionTypes.Detection, error) {
 			continue
 		}
 
-		c, err := buildCriterion(*r.Package, r.ProductName, r.Advisory)
+		c, err := buildCriterion(*r.Package, r.Cpe, r.ProductName, r.Advisory)
 		if err != nil {
 			slog.Warn("skip affected_release package of unexpected format", slog.String("vulnerability_id", fetched.Name), slog.String("cpe", r.Cpe), slog.String("package", *r.Package), slog.Any("err", err))
 			continue
@@ -412,22 +412,31 @@ var (
 //     <module>:<stream> that would tell it apart from the non-modular package of
 //     the same name. None is listed in this form as of 2026-11.
 //
+// Its Reason is UnconvertedReasonNoRepository for a fix of an update stream
+// (cpe, see isUpdateStream), which a list of the binary RPMs would not convert
+// either, and UnconvertedReasonNoBinaryPackage for the others.
+//
 // It returns nil for a package that names no RPM: a container image
 // ("<namespace>/<name>:<tag>", listed under some RHEL CPEs, e.g.
 // "rhel9/toolbox:9.4-12.1725906880") and "kpatch-patch" with no version.
-func buildCriterion(p, productName, advisory string) (*criterionTypes.Criterion, error) {
+func buildCriterion(p, cpe, productName, advisory string) (*criterionTypes.Criterion, error) {
 	if strings.Contains(p, "/") || p == "kpatch-patch" {
 		return nil, nil
+	}
+
+	reason := affectedTypes.UnconvertedReasonNoBinaryPackage
+	if isUpdateStream(cpe) {
+		reason = affectedTypes.UnconvertedReasonNoRepository
 	}
 
 	// A NEVR also matches modulePattern ("curl-0" being taken for the module
 	// name), so it is matched first.
 	if m := nevrPattern.FindStringSubmatch(p); m != nil {
-		return newUnconvertedCriterion(m[1], affectedTypes.Published{Fixed: m[2], Description: productName, URL: errataURL(advisory)}), nil
+		return newUnconvertedCriterion(m[1], reason, affectedTypes.Published{Fixed: m[2], Description: productName, URL: errataURL(advisory)}), nil
 	}
 
 	if m := modulePattern.FindStringSubmatch(p); m != nil {
-		return newUnconvertedCriterion(m[1], affectedTypes.Published{Fixed: p, Description: productName, URL: errataURL(advisory)}), nil
+		return newUnconvertedCriterion(m[1], reason, affectedTypes.Published{Fixed: p, Description: productName, URL: errataURL(advisory)}), nil
 	}
 
 	return nil, errors.Errorf("unexpected package format. expected: %q, actual: %q", []string{"<name>-<epoch>:<version>-<release>", "<module>:<stream>-<version>.<context>", "<namespace>/<name>:<tag>", "kpatch-patch"}, p)
@@ -447,7 +456,23 @@ func errataURL(advisory string) string {
 	return fmt.Sprintf("https://access.redhat.com/errata/%s", advisory)
 }
 
-func newUnconvertedCriterion(name string, published affectedTypes.Published) *criterionTypes.Criterion {
+// isUpdateStream reports whether a RHEL CPE that rhelMajor accepts names an
+// update stream (EUS, Enhanced EUS, AUS, E4S, TUS or Mission Critical) rather
+// than the mainline or ELS.
+func isUpdateStream(cpe string) bool {
+	ss := strings.Split(cpe, ":")
+	if len(ss) < 4 {
+		return false
+	}
+	switch ss[3] {
+	case "enterprise_linux_eus", "rhel_eus", "rhel_eus_long_life", "rhel_aus", "rhel_e4s", "rhel_tus", "rhel_mission_critical":
+		return true
+	default:
+		return false
+	}
+}
+
+func newUnconvertedCriterion(name string, reason affectedTypes.UnconvertedReason, published affectedTypes.Published) *criterionTypes.Criterion {
 	return &criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeVersion,
 		Version: &vcTypes.Criterion{
@@ -459,6 +484,7 @@ func newUnconvertedCriterion(name string, published affectedTypes.Published) *cr
 			},
 			Affected: &affectedTypes.Affected{
 				Type:      rangeTypes.RangeTypeUnconverted,
+				Reason:    reason,
 				Published: &published,
 			},
 		},

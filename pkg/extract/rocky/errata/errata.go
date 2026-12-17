@@ -267,7 +267,8 @@ func extract(fetched errata.Advisory, raws []string) (dataTypes.Data, error) {
 							},
 						},
 						Affected: &affectedTypes.Affected{
-							Type: affectedrangeTypes.RangeTypeUnconverted,
+							Type:   affectedrangeTypes.RangeTypeUnconverted,
+							Reason: affectedTypes.UnconvertedReasonNoModuleStream,
 							Published: &affectedTypes.Published{
 								Fixed: nevr.evr,
 							},

@@ -106,6 +106,7 @@
 									},
 									"affected": {
 										"type": "unconverted",
+										"reason": "no-module-stream",
 										"published": {
 											"fixed": "0:7.2.8-1.module+el9.6.0+32036+eb8f79e6"
 										}
@@ -133,6 +134,7 @@
 									},
 									"affected": {
 										"type": "unconverted",
+										"reason": "no-module-stream",
 										"published": {
 											"fixed": "0:7.2.8-1.module+el9.6.0+32036+eb8f79e6"
 										}
@@ -160,6 +162,7 @@
 									},
 									"affected": {
 										"type": "unconverted",
+										"reason": "no-module-stream",
 										"published": {
 											"fixed": "0:7.2.8-1.module+el9.6.0+32036+eb8f79e6"
 										}
@@ -187,6 +190,7 @@
 									},
 									"affected": {
 										"type": "unconverted",
+										"reason": "no-module-stream",
 										"published": {
 											"fixed": "0:7.2.8-1.module+el9.6.0+32036+eb8f79e6"
 										}
@@ -211,6 +215,7 @@
 									},
 									"affected": {
 										"type": "unconverted",
+										"reason": "no-module-stream",
 										"published": {
 											"fixed": "0:7.2.8-1.module+el9.6.0+32036+eb8f79e6"
 										}

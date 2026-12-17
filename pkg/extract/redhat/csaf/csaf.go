@@ -1104,7 +1104,8 @@ func buildVersionCriterion(pk productKey, extra productExtra, status status) ([]
 					},
 				},
 				Affected: &affectedTypes.Affected{
-					Type: rangeTypes.RangeTypeUnconverted,
+					Type:   rangeTypes.RangeTypeUnconverted,
+					Reason: affectedTypes.UnconvertedReasonNoBinaryPackage,
 					Published: &affectedTypes.Published{
 						Fixed: pk.version,
 					},

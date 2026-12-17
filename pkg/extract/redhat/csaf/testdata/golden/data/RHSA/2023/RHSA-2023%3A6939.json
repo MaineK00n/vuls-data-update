@@ -3529,6 +3529,7 @@
 											},
 											"affected": {
 												"type": "unconverted",
+												"reason": "no-binary-package",
 												"published": {
 													"fixed": "0:4.6.0-1.module+el8.9.0+19513+83322573"
 												}

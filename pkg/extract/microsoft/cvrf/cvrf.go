@@ -1045,6 +1045,9 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 				return errors.Wrap(err, "build unconverted criterion")
 			}
 			if uc != nil {
+				// Whatever its FixedBuild, the fix is left unconverted because
+				// the entry requires no customer action.
+				uc.Version.Affected.Reason = affectedTypes.UnconvertedReasonNoActionRequired
 				appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*uc})
 			}
 		}
@@ -1063,7 +1066,7 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 		if _, ok := coveredProductNames[vendorFixCoverageName(productName)]; ok {
 			continue
 		}
-		appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*newUnconvertedCriterion(microsoftutil.NormalizeProductName(productName), "", noCustomerActionDescription, "")})
+		appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*newUnconvertedCriterion(microsoftutil.NormalizeProductName(productName), affectedTypes.UnconvertedReasonNoActionRequired, "", noCustomerActionDescription, "")})
 	}
 
 	return nil
@@ -2384,21 +2387,32 @@ func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string)
 // released band (see buildDotNetSDKCriterion). A Vendor Fix whose FixedBuild an
 // overrideNoFixedBuild dropped (the FixedBuild is known wrong, e.g. "1.000" for
 // Windows Server 2012 R2) gets none either: its callers skip it.
+//
+// The Reason is UnconvertedReasonNoVersion for a versionless FixedBuild and
+// UnconvertedReasonNoComparator for a product without a range type.
 func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild, description, url string) (*criterionTypes.Criterion, error) {
+	reason := affectedTypes.UnconvertedReasonNoVersion
 	fixedBuild = cleanFixedBuild(fixedBuild)
 	if !isVersionlessFixedBuild(fixedBuild) {
 		rt, err := productRangeType(productName)
 		if err != nil {
 			return nil, errors.Wrapf(err, "classify %s (%s)", cveID, productName)
 		}
-		if rt == rangeTypes.RangeTypeMicrosoftDotNetCoreSDK {
+		switch rt {
+		case rangeTypes.RangeTypeMicrosoftDotNetCoreSDK:
 			return nil, nil
+		case rangeTypes.RangeTypeUnknown:
+			reason = affectedTypes.UnconvertedReasonNoComparator
+		default:
+			// buildFixedBuildCriterion converts a FixedBuild that has a version
+			// and a range type, so that one does not come here.
+			return nil, errors.Errorf("unexpected range type of %s (%s). expected: %q, actual: %q", cveID, productName, []rangeTypes.RangeType{rangeTypes.RangeTypeMicrosoftDotNetCoreSDK, rangeTypes.RangeTypeUnknown}, rt)
 		}
 	}
 
 	// The FixedBuild as CVRF publishes it: cleanFixedBuild serves the
 	// classification above only.
-	return newUnconvertedCriterion(productName, listedFixedBuild, description, url), nil
+	return newUnconvertedCriterion(productName, reason, listedFixedBuild, description, url), nil
 }
 
 // newUnconvertedCriterion returns a version criterion whose Affected is unconverted
@@ -2406,7 +2420,7 @@ func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild,
 // version range can be derived from. It keeps what CVRF gives as published, so that
 // a reader of the data finds what was not converted, and takes no part in detection
 // (an unconverted Affected accepts no version).
-func newUnconvertedCriterion(productName, fixed, description, url string) *criterionTypes.Criterion {
+func newUnconvertedCriterion(productName string, reason affectedTypes.UnconvertedReason, fixed, description, url string) *criterionTypes.Criterion {
 	return &criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeVersion,
 		Version: &vcTypes.Criterion{
@@ -2417,7 +2431,8 @@ func newUnconvertedCriterion(productName, fixed, description, url string) *crite
 				Binary: &binaryTypes.Package{Name: productName},
 			},
 			Affected: &affectedTypes.Affected{
-				Type: rangeTypes.RangeTypeUnconverted,
+				Type:   rangeTypes.RangeTypeUnconverted,
+				Reason: reason,
 				Published: &affectedTypes.Published{
 					Fixed:       strings.TrimSpace(fixed),
 					Description: strings.TrimSpace(description),
