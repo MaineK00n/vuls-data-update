@@ -21,11 +21,12 @@ const VendorCPE = "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*"
 // part in detection.
 //
 // Its CPE names the vendor only (VendorCPE), even for a product Resolve knows:
-// vuls collects the part:vendor:product of every CPE criterion of a verified
-// source as products the source has judged, and drops other sources' matches
-// on them for the same CVE, so the product's CPE here would suppress those
-// matches while this criterion matches nothing. Description holds the product
-// and its version as Fortinet publishes them.
+// vuls v0.43.0 and earlier collect the part:vendor:product of every CPE
+// criterion of a verified source as products the source has judged, and drop
+// other sources' matches on them for the same CVE, so the product's CPE here
+// would suppress those matches while this criterion matches nothing (vuls
+// leaves unconverted criteria out since future-architect/vuls#2730).
+// Description holds the product and its version as Fortinet publishes them.
 func UnconvertedCriterion(name, version string) criterionTypes.Criterion {
 	return criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeCPE,
