@@ -195,9 +195,9 @@ func TestProducts(t *testing.T) {
 // once, and one naming none along nothing, which is said. Two releases sharing
 // a date is what the line is, and is not said; one release shipping twice on a
 // date is, and so is a release that comes out with no supersedence at all
-// beside one that does. An article whose title names OS builds is chained by them, as in
-// any series. A series filed under nothing but its product's name, such as
-// office, names its product, and is chained by date as one.
+// beside one that does. An article whose title names OS builds is chained by
+// them, as in any series. A series filed under nothing but its product's name,
+// such as office, names its product, and is chained by date as one.
 func TestExtractBareLine(t *testing.T) {
 	type article struct {
 		series, month, name, title string
@@ -215,7 +215,7 @@ func TestExtractBareLine(t *testing.T) {
 		ws2012R2     = "Windows Server 2012 R2"
 	)
 	const (
-		unchained = "no product in path or title, article is left unchained"
+		unchained = "no product in path and no release read from title, article is left unchained"
 		twice     = "a series released more than one article of a track on one date"
 		held      = "a series of several articles came out with no supersedence at all"
 	)

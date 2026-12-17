@@ -498,15 +498,14 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 	ps := products(a.Title)
 	if line == bareDotNetLine && len(ps) == 0 && len(builds) == 0 {
 		// Every series but one names its product in the path. The exception is
-		// the bare dotnetframework line, where Microsoft has dropped the product
-		// segment from the newer .NET URLs and the title alone says which
-		// product an article is for. Its dated articles are the Windows Server
-		// 2008 SP2 updates of 2025 and the Windows Server 2012 and 2012 R2
-		// rollups of 2026, and each release their titles name is chained on its
-		// own (see chainLines). An article there whose title names no release is
-		// on no line anything says, and is left unchained rather than ordered by
-		// guesswork.
-		slog.Warn("no product in path or title, article is left unchained", slog.String("path", rel), slog.String("title", a.Title))
+		// the bare dotnetframework line, whose path names no product, so the
+		// title alone says which product an article is for. Its dated articles
+		// are the Windows Server 2008 SP2 updates of 2025 and the Windows Server
+		// 2012 and 2012 R2 rollups of 2026, and each release their titles name
+		// is chained on its own (see chainLines). An article there whose title
+		// no release is read from is on no line anything says, and is left
+		// unchained rather than ordered by guesswork.
+		slog.Warn("no product in path and no release read from title, article is left unchained", slog.String("path", rel), slog.String("title", a.Title))
 	}
 
 	return article{
