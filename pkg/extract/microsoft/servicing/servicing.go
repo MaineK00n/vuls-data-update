@@ -116,9 +116,9 @@ var (
 	// An R2 is a release of its own, not the year it follows: Windows Server
 	// 2012 R2 is not 2012, and the bare dotnetframework line, which chains each
 	// release its titles name on its own (see chainLines), would otherwise chain
-	// the rollups of the two into each other. The title is read with its
-	// no-break spaces as spaces (see parse), so one before the R2 does not hide
-	// it.
+	// the rollups of the two into each other. The title is read with each run
+	// of white space in it as one space (see read), so a no-break space before
+	// the R2 does not hide it.
 	//
 	// buildSuffixPattern is cut out first. "for Windows 11, version 26H1 (build
 	// 28000) and later" names one release and would otherwise yield two, the
@@ -210,7 +210,7 @@ type article struct {
 // products reads out of the title, its version alone. That holds for the
 // Windows Server releases the line holds, each its own year, and would not for
 // two products sharing a version: a Windows 10 and a Windows 11 version 22H2
-// there would chain as one. A title can name one release twice -- "Windows 11,
+// there would chain as one. A title can name one version twice -- "Windows 11,
 // version 24H2, Windows 11, version 25H2 and Microsoft server operating system
 // 24H2" -- and its article is on that line once.
 func (a article) chainLines() []string {
@@ -308,6 +308,10 @@ func Extract(args string, opts ...Option) error {
 	//
 	// A series of one is not counted: it has no second article to link to and
 	// says nothing by having no edges.
+	//
+	// An article is counted on the lines it chains along (see chainLines), so
+	// that in the bare .NET line a release that chains to nothing is not hidden
+	// by another that does. One there on no line is counted under the series.
 	linked := make(map[string]bool, len(kbs))
 	for _, kb := range kbs {
 		if len(kb.Supersedes) > 0 || len(kb.SupersededBy) > 0 {
@@ -316,10 +320,16 @@ func Extract(args string, opts ...Option) error {
 	}
 	held := make(map[string]map[string]struct{})
 	for _, a := range as {
-		if held[a.line] == nil {
-			held[a.line] = make(map[string]struct{})
+		ls := a.chainLines()
+		if len(ls) == 0 {
+			ls = []string{a.line}
 		}
-		held[a.line][a.kbID] = struct{}{}
+		for _, l := range ls {
+			if held[l] == nil {
+				held[l] = make(map[string]struct{})
+			}
+			held[l][a.kbID] = struct{}{}
+		}
 	}
 	for _, line := range slices.Sorted(maps.Keys(held)) {
 		if len(held[line]) < 2 {
@@ -393,6 +403,13 @@ func read(args string) ([]article, map[string][]time.Time, error) {
 		rel = filepath.ToSlash(rel)
 		line := series(rel)
 
+		// The title is read with each run of white space in it as one space.
+		// The fetcher collapses runs of ASCII white space, but Go's \s is not a
+		// no-break space, and one before an R2, beside a space or not, would
+		// leave Windows Server 2012 R2 read as 2012. No title an update or a
+		// baseline is read from has one on record.
+		a.Title = strings.Join(strings.Fields(a.Title), " ")
+
 		// A baseline is an announcement, not an update: "The April 2026 security
 		// baseline will be available starting April 14, 2026. For more
 		// information, see KB5082063." What installs is the cumulative update
@@ -448,17 +465,12 @@ func releaseDate(title string) (time.Time, bool) {
 // parse reads an article for what decides its place in a chain, reporting false
 // for the pages that are not updates.
 func parse(a servicing.Article, rel, line string) (article, bool) {
-	// The title is read with its no-break spaces as spaces. No title an update
-	// is read from has one on record, but every reader below takes a space for
-	// one, and one before an R2 would leave Windows Server 2012 R2 read as 2012.
-	title := strings.ReplaceAll(a.Title, "\u00a0", " ")
-
-	m := kbPattern.FindStringSubmatch(title)
+	m := kbPattern.FindStringSubmatch(a.Title)
 	if m == nil {
 		return article{}, false
 	}
 
-	date, ok := releaseDate(title)
+	date, ok := releaseDate(a.Title)
 	if !ok {
 		// Every article naming a KB carries a date -- 2,550 of 2,550 -- so one
 		// without is a title shape this has not seen rather than an update that
@@ -469,7 +481,7 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 	}
 
 	var builds []build
-	if bm := buildsPattern.FindStringSubmatch(title); bm != nil {
+	if bm := buildsPattern.FindStringSubmatch(a.Title); bm != nil {
 		for _, b := range buildPattern.FindAllStringSubmatch(bm[1], -1) {
 			major, err := strconv.Atoi(b[1])
 			if err != nil {
@@ -483,7 +495,7 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 		}
 	}
 
-	ps := products(title)
+	ps := products(a.Title)
 	if line == bareDotNetLine && len(ps) == 0 && len(builds) == 0 {
 		// Every series but one names its product in the path. The exception is
 		// the bare dotnetframework line, where Microsoft has dropped the product
@@ -502,10 +514,10 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 		url:      a.URL,
 		date:     date,
 		line:     line,
-		track:    track(title),
+		track:    track(a.Title),
 		products: ps,
 		builds:   builds,
-		hotpatch: hotpatch(line, title),
+		hotpatch: hotpatch(line, a.Title),
 		raw:      rel,
 	}, true
 }
