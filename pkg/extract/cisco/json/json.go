@@ -558,7 +558,8 @@ var productConversions = []productConversion{
 // treated as a hard error (see convertProductName) so that a newly introduced
 // malformed pattern surfaces loudly instead of being dropped. A recurring,
 // well-defined label that merely decorates a valid release belongs in the
-// family's parser instead (see parseASAVersion), not here.
+// family's parser instead (see parseASAVersion), not here. A name is listed
+// and looked up trimmed, as the prefixes are matched (see convertProductName).
 var knownUnparseableProductNames = map[string]struct{}{
 	"Cisco IOS XE Software .0":                   {}, // cisco-sa-20170201-cbr
 	"Cisco IOS XE Software .1":                   {}, // cisco-sa-20170201-cbr
@@ -568,7 +569,7 @@ var knownUnparseableProductNames = map[string]struct{}{
 	"Cisco IOS XE Software (3)S2.1":              {}, // cisco-sa-hardening-iosxe-V8NMuMZJ
 	"Cisco IOS XE Software 3)S":                  {}, // cisco-sa-hardening-iosxe-V8NMuMZJ
 	"Cisco IOS XE Software (1.14)T":              {}, // cisco-sa-hardening-iosxe-V8NMuMZJ
-	"Cisco IOS XG Software ":                     {}, // cisco-sa-webui-dos-qdc7qx3 ("IOS XG" is an upstream typo; family-level entry with no version)
+	"Cisco IOS XG Software":                      {}, // cisco-sa-webui-dos-qdc7qx3 ("IOS XG" is an upstream typo; family-level entry with no version)
 	"Cisco Wireless LAN Controller (WLC) 3.6.0E": {}, // cisco-sa-20181017-wlc-gui-privesc, cisco-sa-20160831-wlc-2, cisco-sa-20160831-wlc-1
 
 	// cisco-sa-hardening-iosxr-qg64NcM: "k9sec" is the name of the IOS XR
@@ -666,9 +667,9 @@ func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 // It returns ("", "", nil) for product names that carry no detectable version
 // (the skips of their productConversions entry) or belong to product families
 // without an established CPE mapping. A version that fails to parse returns an
-// error unless the product name is in knownUnparseableProductNames, in which
-// case it also returns ("", "", nil). The caller records each of these in an
-// unconverted criterion (see unconvertedCriterion), except a
+// error unless the product name, trimmed, is in knownUnparseableProductNames,
+// in which case it also returns ("", "", nil). The caller records each of
+// these in an unconverted criterion (see unconvertedCriterion), except a
 // placeholderProductVersion.
 //
 // A prefix ends in a space, and a name is matched trimmed and followed by one
@@ -688,7 +689,7 @@ func convertProductName(name string) (base, concrete string, err error) {
 
 		v, err := c.parse(s)
 		if err != nil {
-			if _, ok := knownUnparseableProductNames[name]; ok {
+			if _, ok := knownUnparseableProductNames[strings.TrimSpace(name)]; ok {
 				return "", "", nil
 			}
 			return "", "", errors.Wrapf(err, "parse version %q", s)
