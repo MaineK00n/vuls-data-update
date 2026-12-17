@@ -145,6 +145,46 @@ func TestKnownAffectedCriteria(t *testing.T) {
 			},
 		},
 		{
+			// The product name is stripped as it resolves, trimmed.
+			name:       "padded product name stripped",
+			productIDs: []string{"FortiOS-7.0.4"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiOS-7.0.4": cvrf.NewProductVersion("FortiOS ", "FortiOS 7.0.4"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{"cpe:2.3:o:fortinet:fortios:7.0.4:*:*:*:*:*:*:*"},
+					},
+				}},
+			},
+		},
+		{
+			// Any Unicode space separates the version from the name.
+			name:       "product name stripped before a no-break space",
+			productIDs: []string{"FortiOS-7.0.4"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiOS-7.0.4": cvrf.NewProductVersion("FortiOS", "FortiOS\u00a07.0.4"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{"cpe:2.3:o:fortinet:fortios:7.0.4:*:*:*:*:*:*:*"},
+					},
+				}},
+			},
+		},
+		{
 			name:       "FortiSASE misspellings respelled",
 			productIDs: []string{"FortiSASE-26.3.1_a", "FortiSASE-24.4.b1", "FortiSASE-25.2.a"},
 			prodMap: map[string]cvrf.ProductVersion{

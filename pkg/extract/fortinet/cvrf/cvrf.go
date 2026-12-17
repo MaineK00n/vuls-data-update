@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/pkg/errors"
 
@@ -351,9 +352,9 @@ func knownAffectedCriteria(advisoryID string, productIDs []string, prodMap map[s
 		// FortiSwitch) is not the name and a version, so it is kept whole: an
 		// unconverted criterion records it as published, without the product
 		// name again.
-		name, version := pv.productName, strings.TrimSpace(pv.version)
-		if rest, ok := strings.CutPrefix(version, pv.productName); ok {
-			if rest == "" || unicode.IsSpace(rune(rest[0])) {
+		name, version := strings.TrimSpace(pv.productName), strings.TrimSpace(pv.version)
+		if rest, ok := strings.CutPrefix(version, name); ok {
+			if r, _ := utf8.DecodeRuneInString(rest); rest == "" || unicode.IsSpace(r) {
 				version = strings.TrimSpace(rest)
 			} else {
 				name = ""

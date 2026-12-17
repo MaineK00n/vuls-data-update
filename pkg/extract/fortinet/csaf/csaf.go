@@ -701,6 +701,18 @@ func toCriterions(productID string, refMap map[string]productRef) ([]criterionTy
 				return nil, &unconvertibleProductError{errors.Wrapf(err, "unexpected non-numeric range bound %q for %q (expr %q)", b, productID, ref.versionExp)}
 			}
 		}
+		// Milestone releases need train-granular bounds (e.g. "25.2"). A
+		// longer numeric bound can put a number across from a milestone letter,
+		// which the comparator cannot order, so the row is unconvertible: this
+		// is checked before the order of the bounds below, which would compare
+		// such a bound all the same (">=25.3|<=25.2.1").
+		if knownProduct && product.NonNumericVersioned(rt) {
+			for _, b := range []string{r.GreaterEqual, r.GreaterThan, r.LessEqual, r.LessThan} {
+				if strings.Count(b, ".") >= 2 {
+					return nil, &unconvertibleProductError{errors.Errorf("product %q is non-numeric-versioned and must use a train range (bound dot<=1), got bound %q (expr %q)", productID, b, ref.versionExp)}
+				}
+			}
+		}
 		// Reject a range no version can satisfy: extraction would succeed
 		// and the detector never match, a silent false negative. Unlike an
 		// expression this extractor cannot read, which an affected row keeps
@@ -739,19 +751,9 @@ func toCriterions(productID string, refMap map[string]productRef) ([]criterionTy
 	if !knownProduct {
 		return nil, &unconvertibleProductError{errors.Errorf("unknown fortinet product %q (%q; add it to internal/product)", ref.productName, productID)}
 	}
-	if r != nil && product.NonNumericVersioned(rt) {
-		// Milestone releases need train-granular bounds (e.g. "25.2"). A
-		// longer numeric bound can put a number across from a milestone letter,
-		// which the comparator cannot order.
-		for _, b := range []string{r.GreaterEqual, r.GreaterThan, r.LessEqual, r.LessThan} {
-			if strings.Count(b, ".") >= 2 {
-				return nil, &unconvertibleProductError{errors.Errorf("product %q is non-numeric-versioned and must use a train range (bound dot<=1), got bound %q (expr %q)", productID, b, ref.versionExp)}
-			}
-		}
-	}
 	if bakeVersion != "" {
 		// Validate the concrete version before baking. BakeVersion accepts many
-		// CPE-legal-but-bogus shapes ("7.0.x", "v7.0.0", "7..0", "7.0.0|7.2.1"),
+		// CPE-legal-but-bogus shapes ("7.0.x", "v7.0.0", "7..0"),
 		// which would bake a version no scanner reports — a silent detection
 		// false-negative. Defer "is this a real version" to the same parser the
 		// detector uses (product.ValidateVersion): a numeric product must parse
@@ -889,7 +891,9 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		}
 		// Type is set by the caller (toCriterions), which knows the product.
 		return &ccRangeTypes.Range{GreaterEqual: ge}, "", nil
-	case strings.ContainsAny(exp, "<>"):
+	case strings.ContainsAny(exp, "<>|"):
+		// An expression with a "|" is a range even with no operator, so a
+		// lone "|" is empty clauses, which fail below, as ">=7.0.0|" does.
 		r := ccRangeTypes.Range{}
 		// At most one bound per side. A repeated side (">7.2.7|>=7.2.0|<=7.2.5",
 		// ">=7.0.0|>=7.2.0") would either set both fields of that side, and the
