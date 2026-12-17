@@ -3,6 +3,8 @@ package security_test
 import (
 	"testing"
 
+	"github.com/knqyf263/go-cpe/naming"
+
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/openssh/security"
 	utiltest "github.com/MaineK00n/vuls-data-update/pkg/extract/util/test"
 )
@@ -18,6 +20,13 @@ func TestExtract(t *testing.T) {
 			name:   "happy",
 			args:   "./testdata/fixtures/happy",
 			golden: "./testdata/golden/happy",
+		},
+		{
+			// An affected entry that names no version gets an unconverted
+			// criterion, which records it without matching every OpenSSH.
+			name:   "no-affected-version",
+			args:   "./testdata/fixtures/no-affected-version",
+			golden: "./testdata/golden/no-affected-version",
 		},
 		{
 			// raw/ is model-produced, so a version that is not one has to stop
@@ -97,5 +106,13 @@ func TestExtract(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The CPE of an unconverted criterion is never matched, but it is still a CPE
+// that the data carries, so it has to bind like any other.
+func TestVendorCPEBinds(t *testing.T) {
+	if _, err := naming.UnbindFS(string(security.VendorCPE)); err != nil {
+		t.Errorf("unbind %q: %v", security.VendorCPE, err)
 	}
 }

@@ -1,0 +1,144 @@
+{
+	"document": {
+		"acknowledgments": [
+			{
+				"summary": "Fortinet is pleased to thank Mr. Salim Faid from JVGAS for bringing this issue to our attention under responsible disclosure."
+			}
+		],
+		"category": "Fortinet PSIRT Advisories",
+		"csaf_version": "2.0",
+		"publisher": {
+			"category": "vendor",
+			"contact_details": "https://fortiguard.fortinet.com/faq/psirt-contact",
+			"issuing_authority": "Fortinet PSIRT",
+			"name": "Fortinet PSIRT",
+			"namespace": "https://fortiguard.fortinet.com/psirt"
+		},
+		"title": "Policy-based NGFW SSL VPN mode doesn't filter accesses via Bookmarks",
+		"tracking": {
+			"current_release_date": "2025-07-23T00:00:00",
+			"id": "FG-IR-22-381",
+			"initial_release_date": "2023-04-11T00:00:00",
+			"revision_history": [
+				{
+					"date": "2023-04-11T00:00:00",
+					"number": "1",
+					"summary": "Initial Publication"
+				}
+			],
+			"status": "final",
+			"version": "0"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"branches": [
+					{
+						"branches": [
+							{
+								"category": "product_version_range",
+								"name": "FortiOS/>=7.2.0|<=7.2.3",
+								"product": {
+									"name": "FortiOS",
+									"product_id": "FortiOS >=7.2.0|<=7.2.3"
+								}
+							},
+							{
+								"category": "product_version_range",
+								"name": "FortiOS/>=7.0.0|<=7.0.9",
+								"product": {
+									"name": "FortiOS",
+									"product_id": "FortiOS >=7.0.0|<=7.0.9"
+								}
+							},
+							{
+								"category": "product_version_range",
+								"name": "FortiOS/ 6.4 all versions",
+								"product": {
+									"name": "FortiOS",
+									"product_id": "FortiOS/ 6.4 all versions"
+								}
+							},
+							{
+								"category": "product_version_range",
+								"name": "FortiOS/ 6.2 all versions",
+								"product": {
+									"name": "FortiOS",
+									"product_id": "FortiOS/ 6.2 all versions"
+								}
+							}
+						],
+						"category": "product",
+						"name": "FortiOS"
+					}
+				],
+				"category": "vendor",
+				"name": "Fortinet PSIRT"
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2022-42469",
+			"cwe": {
+				"id": "CWE-183",
+				"name": "Permissive List of Allowed Inputs"
+			},
+			"notes": [
+				{
+					"category": "summary",
+					"text": "Policy-based NGFW Mode does not filter accesses via bookmarks.\n\n",
+					"title": "Summary"
+				}
+			],
+			"product_status": {
+				"known_affected": [
+					"FortiOS >=7.2.0|<=7.2.3",
+					"FortiOS >=7.0.0|<=7.0.9"
+				],
+				"known_not_affected": [
+					"FortiOS-7.2.4",
+					"FortiOS-7.0.11",
+					"FortiOS/ 6.4 all versions",
+					"FortiOS/ 6.2 all versions"
+				]
+			},
+			"references": [
+				{
+					"summary": "A permissive list of allowed inputs vulnerability [CWE-183] in FortiGate Policy-based NGFW Mode may allow an authenticated SSL-VPN user to bypass the policy via bookmarks in the web portal.\n\n",
+					"url": "https://fortiguard.fortinet.com/psirt/FG-IR-22-381"
+				}
+			],
+			"remediations": [
+				{
+					"category": "vendor_fix",
+					"details": "FortiOS 7.2: Upgrade to 7.2.4 or above\nFortiOS 7.0: Upgrade to 7.0.11 or above\nFortiOS 6.4: Not Applicable\nFortiOS 6.2: Not Applicable",
+					"product_ids": [
+						"FortiOS"
+					]
+				}
+			],
+			"scores": [
+				{
+					"cvss_v3": {
+						"baseScore": 4.1,
+						"baseSeverity": "MEDIUM",
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N/E:F/RL:X/RC:R",
+						"version": "3.1"
+					},
+					"products": [
+						"FortiOS"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Improper access control"
+				}
+			],
+			"title": "FortiOS - MEDIUM - FG-IR-22-381"
+		}
+	]
+}

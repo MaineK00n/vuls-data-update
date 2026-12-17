@@ -52,6 +52,7 @@ import (
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
 	ccTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion"
 	ccRangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion/range"
+	affectedTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected"
 	fixstatusTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/fixstatus"
 	segmentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment"
 	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
@@ -83,6 +84,11 @@ const source = "openssh.com"
 // way here and another way there would simply never match the same scan. Both
 // would still bind, and nothing would say so.
 const cpeFormat = "cpe:2.3:a:openbsd:openssh:%s:%s:*:*:*:*:*:*"
+
+// vendorCPE is the CPE of an unconverted criterion: OpenBSD, the vendor of
+// cpeFormat, with every other attribute but the part ANY (see
+// unconvertedCriterion).
+var vendorCPE = ccTypes.CPE("cpe:2.3:a:openbsd:*:*:*:*:*:*:*:*:*")
 
 // productCPE fixes the product and leaves the version to the criterion's range.
 var productCPE = ccTypes.CPE(fmt.Sprintf(cpeFormat, "*", "*"))
@@ -392,13 +398,15 @@ func references(fetched security.Advisory) []referenceTypes.Reference {
 
 // detections builds the CPE criteria for one entry.
 //
-// Two kinds of entry produce none. An unaffected one describes a vulnerability
-// that never applied to OpenSSH, so there is nothing to detect -- the record
-// exists to carry that statement, which is the advisory. An affected one that
-// names no version is dropped with a warning rather than emitted unnarrowed:
-// a criterion with neither range nor enumeration accepts every version of
-// OpenSSH there has ever been, which as a detection is a false positive on
-// every host that runs it.
+// An unaffected entry produces none: it describes a vulnerability that never
+// applied to OpenSSH, so there is nothing to detect -- the record exists to
+// carry that statement, which is the advisory. In an affected one, an element
+// that names no version is not emitted unnarrowed: a criterion with neither
+// range nor enumeration accepts every version of OpenSSH there has ever been,
+// which as a detection is a false positive on every host that runs it. It gets
+// an unconverted criterion instead (unconvertedCriterion), which records that
+// OpenSSH is affected and what fixes it, and takes no part in detection; so
+// does an affected entry with no element at all.
 //
 // fixed is passed in rather than read off fetched because it is the folded set
 // -- the releases the entry names together with any an annotation adds. It
@@ -427,9 +435,10 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 		return criterionTypes.Compare(x, y) == 0
 	})
 
+	// An affected entry with no element (an empty Affected) gets the same
+	// record as an element that names no version.
 	if len(cs) == 0 {
-		slog.Warn("no affected version stated, no detection emitted", slog.String("id", fetched.ID))
-		return nil, nil
+		cs = append(cs, unconvertedCriterion("", fixed))
 	}
 
 	return []detectionTypes.Detection{{
@@ -441,6 +450,42 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 			},
 		}},
 	}}, nil
+}
+
+// unconvertedCriterion is the criterion of an affected element that names no
+// version: a range would cover every OpenSSH release, so it is unconverted.
+//
+// Its CPE names the vendor only (vendorCPE), not OpenSSH: vuls collects the
+// part:vendor:product of every CPE criterion of a verified source as products
+// the source has judged, and drops other sources' matches on them for the same
+// CVE, so a:openbsd:openssh here would suppress those matches while this
+// criterion matches nothing. Description holds the product as the entry names
+// it ("OpenSSH" or "Portable OpenSSH"; empty for an entry with no element) and
+// Fixed the fixed releases, which the criterion's Fixed does not repeat. The reason stays here, since Published carries
+// only what the vendor publishes.
+func unconvertedCriterion(product string, fixed []string) criterionTypes.Criterion {
+	return criterionTypes.Criterion{
+		Type: criterionTypes.CriterionTypeCPE,
+		CPE: &ccTypes.Criterion{
+			Vulnerable: true,
+			FixStatus:  fixStatus(fixed),
+			CPE:        vendorCPE,
+			Range: &ccRangeTypes.Range{
+				Type: ccRangeTypes.RangeTypeUnconverted,
+				Published: func() *affectedTypes.Published {
+					if product == "" && len(fixed) == 0 {
+						return nil
+					}
+					return &affectedTypes.Published{
+						Fixed:       strings.Join(fixed, ", "),
+						Description: product,
+					}
+				}(),
+			},
+			// No Fixed beside an unconverted Range: the vendor-only CPE
+			// cannot scope it, so the fixed releases are in Published.Fixed.
+		},
+	}
 }
 
 // criterion turns one affected element into criteria: one per bounded range,
@@ -457,6 +502,10 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 // the release, not its configuration. Both stay in the advisory, where a reader
 // gets them.
 func criterion(a security.Affected, fixed []string) ([]criterionTypes.Criterion, error) {
+	if len(a.Versions) == 0 {
+		return []criterionTypes.Criterion{unconvertedCriterion(strings.TrimSpace(a.Product), fixed)}, nil
+	}
+
 	var (
 		rs   []ccRangeTypes.Range
 		cpes []ccTypes.CPE

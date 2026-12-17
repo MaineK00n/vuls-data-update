@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head><title>Apple security updates (2010) - Apple Support</title></head>
+<body>
+<div class="main section viewport-content" role="main" id="content">
+    <div id="sections">
+        <div class="alignment">
+            <h1 class="gb-header">Apple security updates (2010)</h1>
+        </div>
+        <div class="alignment">
+            <p class="gb-paragraph"><b>Name and information link - </b><b>Released for - </b><b>Release date</b></p>
+        </div>
+        <div class="alignment">
+            <ul role="list" class="list gb-list">
+                <!-- HT4435 responds 404: removed upstream, allowlisted by ID form -->
+                <li role="listitem" class="gb-list_item">
+                    <p class="gb-paragraph"><a href="/kb/HT4435" class="gb-anchor">Mac OS X v10.6.5 / Security Update 2010-007</a> - Mac OS X v10.5.8, Mac OS X v10.6 - v10.6.4 - 10 Nov 2010</p>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+</body>
+</html>
