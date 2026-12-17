@@ -39,7 +39,9 @@ const baseURL = "https://anas.openanolis.cn/api/data/OVAL/"
 // The tree is kept only if it is on disk. vuls-data-db's dotgit pull leaves the
 // worktree empty, so its fetch-anolis-oval workflow restores 8/ from a pinned
 // commit after the fetch (vulsio/vuls-data-db#287), as fetch-amazon does for
-// the tree fetch amazon keeps.
+// the tree fetch amazon keeps. Each puts the tree where the fetch wrote, under
+// raw/ once there is one (vulsio/vuls-data-db#311): beside a raw/, a tree at
+// the top is not read, as the extractor reads raw/ alone once there is one.
 var emptyFiles = map[string]struct{}{
 	"anolis-8.oval.xml": {},
 }
