@@ -455,7 +455,10 @@ func errataURL(advisory string) string {
 
 // isUpdateStream reports whether a RHEL CPE that rhelMajor accepts names an
 // update stream (EUS, Enhanced EUS, AUS, E4S, TUS or Mission Critical) rather
-// than the mainline or ELS.
+// than the mainline or ELS. ELS is not one: it carries on the mainline of a
+// major release once its maintenance ends, rather than branching off beside
+// it, so the binary RPMs would convert its fixes as they would the
+// mainline's.
 func isUpdateStream(cpe string) bool {
 	ss := strings.Split(cpe, ":")
 	return len(ss) >= 4 && isUpdateStreamProduct(ss[3])
