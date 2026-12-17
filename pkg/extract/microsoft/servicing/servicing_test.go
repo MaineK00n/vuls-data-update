@@ -218,10 +218,11 @@ func TestProducts(t *testing.T) {
 // around it. These are the shapes that chaining the line by date as one gets
 // wrong: a release missing from a date, a release between two of another, and a
 // Security Only update in a month another release has a rollup in. A title
-// naming two releases chains along both, one naming a release twice along it
+// naming two releases chains along both, one naming a version twice along it
 // once, and one naming none along nothing, which is said. Two releases sharing
 // a date is what the line is, and is not said; one release shipping twice on a
-// date is. An article whose title names OS builds is chained by them, as in
+// date is, and so is a release that comes out with no supersedence at all
+// beside one that does. An article whose title names OS builds is chained by them, as in
 // any series. A series filed under nothing but its product's name, such as
 // office, names its product, and is chained by date as one.
 func TestExtractBareLine(t *testing.T) {
@@ -243,6 +244,7 @@ func TestExtractBareLine(t *testing.T) {
 	const (
 		unchained = "no product in path or title, article is left unchained"
 		twice     = "a series released more than one article of a track on one date"
+		held      = "a series of several articles came out with no supersedence at all"
 	)
 	tests := []struct {
 		name     string
@@ -300,7 +302,8 @@ func TestExtractBareLine(t *testing.T) {
 				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900044")},
 			},
 			want:     map[string][]string{"5900041": nil, "5900042": nil, "5900043": nil, "5900044": {"5900041"}},
-			warnings: []string{unchained},
+			warnings: []string{unchained, held},
+			logged:   []string{`msg="` + held + `" series=dotnetframework count=2`},
 		},
 		{
 			name: "one release shipping twice on a date",
@@ -314,6 +317,18 @@ func TestExtractBareLine(t *testing.T) {
 			logged:   []string{`series="dotnetframework 2012"`},
 		},
 		{
+			name: "a release that chains to nothing beside one that does",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900111")},
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900112")},
+				{month: "2026/04", name: "april-14-2026-r2-1", title: title("April 14, 2026", rollup, ws2012R2, "5900113")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900114")},
+			},
+			want:     map[string][]string{"5900111": nil, "5900112": nil, "5900113": nil, "5900114": {"5900111"}},
+			warnings: []string{twice, held},
+			logged:   []string{`msg="` + held + `" series="dotnetframework 2012 r2" count=2`},
+		},
+		{
 			name: "a Preview taken up by its own release's rollup of the month after",
 			articles: []article{
 				{month: "2026/04", name: "april-28-2026-preview", title: title("April 28, 2026", preview, ws2012, "5900061")},
@@ -323,7 +338,7 @@ func TestExtractBareLine(t *testing.T) {
 			want: map[string][]string{"5900061": nil, "5900062": {"5900061"}, "5900063": nil},
 		},
 		{
-			name: "a title naming one release twice",
+			name: "a title naming one version twice",
 			articles: []article{
 				{month: "2025/09", name: "september-9-2025", title: title("September 9, 2025", cumulative, "Windows 11, version 24H2, Windows 11, version 25H2 and Microsoft server operating system 24H2", "5900071")},
 				{month: "2025/10", name: "october-14-2025", title: title("October 14, 2025", cumulative, "Windows 11, version 24H2, Windows 11, version 25H2 and Microsoft server operating system 24H2", "5900072")},
@@ -336,8 +351,9 @@ func TestExtractBareLine(t *testing.T) {
 				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900081")},
 				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900082")},
 				{month: "2026/05", name: "may-12-2026-r2", title: "May 12,\u00a02026-Security and\u00a0Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for\u00a0Windows Server 2012\u00a0R2 (KB5900083)"},
+				{month: "2026/07", name: "july-14-2026-r2", title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 \u00a0R2 (KB5900084)"},
 			},
-			want: map[string][]string{"5900081": nil, "5900082": nil, "5900083": {"5900082"}},
+			want: map[string][]string{"5900081": nil, "5900082": nil, "5900083": {"5900082"}, "5900084": {"5900083"}},
 		},
 		{
 			name: "a title naming builds and no release",
@@ -390,7 +406,7 @@ func TestExtractBareLine(t *testing.T) {
 				t.Fatal("unexpected error:", err)
 			}
 
-			for _, w := range []string{unchained, twice} {
+			for _, w := range []string{unchained, twice, held} {
 				want := false
 				for _, tw := range tt.warnings {
 					want = want || tw == w
