@@ -30,6 +30,12 @@ func IsFixedBuildConversionError(err error) bool {
 	return errors.As(err, &conversionErr)
 }
 
+// ValidateFixedBuild is validateFixedBuild.
+var ValidateFixedBuild = validateFixedBuild
+
+// ErrUnhandledFixedBuildRangeType is errUnhandledFixedBuildRangeType.
+var ErrUnhandledFixedBuildRangeType = errUnhandledFixedBuildRangeType
+
 func (o cvrfOverride) Validate() error {
 	return o.validate()
 }
