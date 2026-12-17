@@ -2129,6 +2129,12 @@ var cvrfOverrides = []cvrfOverride{
 	{cve: "CVE-2026-6727", kind: overrideExcludeVendorFix, product: "Windows Server 2022 (Server Core installation)", kbID: "5120229"},
 	{cve: "CVE-2026-66799", kind: overrideExcludeVendorFix, product: "Windows Server 2022", kbID: "5120229"},
 	{cve: "CVE-2026-66799", kind: overrideExcludeVendorFix, product: "Windows Server 2022 (Server Core installation)", kbID: "5120229"},
+	// 2026-May Windows Server 2022: the March 2026 hotpatch listed in place of
+	// May's; see overrideAddVendorFix.
+	{cve: "CVE-2025-54518", kind: overrideExcludeVendorFix, product: "Windows Server 2022", kbID: "5078737"},
+	{cve: "CVE-2025-54518", kind: overrideExcludeVendorFix, product: "Windows Server 2022 (Server Core installation)", kbID: "5078737"},
+	{cve: "CVE-2026-42825", kind: overrideExcludeVendorFix, product: "Windows Server 2022", kbID: "5078737"},
+	{cve: "CVE-2026-42825", kind: overrideExcludeVendorFix, product: "Windows Server 2022 (Server Core installation)", kbID: "5078737"},
 
 	// overrideAddVendorFix: Vendor Fix remediations added to a product CVRF
 	// lists with a Vendor Fix of its own; buildDetections fails on one it does
@@ -2168,6 +2174,22 @@ var cvrfOverrides = []cvrfOverride{
 	// are those still on a May or June 2023 cumulative update.
 	{cve: "CVE-2023-24898", kind: overrideAddVendorFix, product: "Windows Server 2022", kbID: "5028171", fixedBuild: "10.0.20348.1850"},
 	{cve: "CVE-2023-24898", kind: overrideAddVendorFix, product: "Windows Server 2022 (Server Core installation)", kbID: "5028171", fixedBuild: "10.0.20348.1850"},
+	// 2026-May Windows Server 2022: CVE-2025-54518 and CVE-2026-42825, published
+	// on 2026-05-12, list as their hotpatch fix KB5078737, the March 2026
+	// hotpatch (10.0.20348.4830), beside the May cumulative update KB5087545
+	// (10.0.20348.5139). The other 56 2026-May entries that list a Windows
+	// Server 2022 hotpatch list May's, KB5087424 (10.0.20348.5074), and so do
+	// three of the five that revision 1.1 of 2026-06-01 ("Updated Hotpatch
+	// links") touched, these two being the other two; for Windows Server 2025
+	// and Windows 11 all five list May's hotpatch. Kept, the March hotpatch
+	// would gate the May fixed build on a KB the April 2026 baseline
+	// KB5082142 (10.0.20348.5020) supersedes, and clear a host on that
+	// baseline although it is below the cumulative update's fix. KB5087424 is
+	// put in its place.
+	{cve: "CVE-2025-54518", kind: overrideAddVendorFix, product: "Windows Server 2022", kbID: "5087424", fixedBuild: "10.0.20348.5074", hotpatch: true},
+	{cve: "CVE-2025-54518", kind: overrideAddVendorFix, product: "Windows Server 2022 (Server Core installation)", kbID: "5087424", fixedBuild: "10.0.20348.5074", hotpatch: true},
+	{cve: "CVE-2026-42825", kind: overrideAddVendorFix, product: "Windows Server 2022", kbID: "5087424", fixedBuild: "10.0.20348.5074", hotpatch: true},
+	{cve: "CVE-2026-42825", kind: overrideAddVendorFix, product: "Windows Server 2022 (Server Core installation)", kbID: "5087424", fixedBuild: "10.0.20348.5074", hotpatch: true},
 	// 2026-Aug Windows Server 2022: KB5123303 ("OS Build 20348.5440"),
 	// "offered after the August 2026 security hotpatch update (KB5120229) is
 	// installed" and applying "only to Windows Server, version 2022 devices

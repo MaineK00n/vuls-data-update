@@ -4,6 +4,11 @@
 	"products": [
 		"os/hotpatch/windows-11"
 	],
+	"superseded_by": [
+		{
+			"kb_id": "5074109"
+		}
+	],
 	"data_source": {
 		"id": "microsoft-servicing",
 		"raws": [

@@ -1,0 +1,29 @@
+{
+	"kb_id": "5074109",
+	"url": "https://support.microsoft.com/en-us/servicing/os/windows-11/2026/01/january-13-2026-kb5074109-os-builds-26200-7623-and-26100-7623",
+	"products": [
+		"os/windows-11"
+	],
+	"superseded_by": [
+		{
+			"kb_id": "5083769"
+		}
+	],
+	"supersedes": [
+		{
+			"kb_id": "5050009"
+		},
+		{
+			"kb_id": "5072014"
+		},
+		{
+			"kb_id": "5072753"
+		}
+	],
+	"data_source": {
+		"id": "microsoft-servicing",
+		"raws": [
+			"os/windows-11/2026/01/january-13-2026-kb5074109-os-builds-26200-7623-and-26100-7623.json"
+		]
+	}
+}
