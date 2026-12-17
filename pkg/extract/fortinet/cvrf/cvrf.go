@@ -316,9 +316,9 @@ func buildProductMap(fetched cvrfTypes.CVRF) map[string]productVersion {
 // A named affected product or version this extractor cannot convert
 // is preserved as unconverted. A version is checked before the train drop, so
 // one the product's comparator does not parse ("7.x", "unknown", or none
-// when the branch names only the product) is kept unconverted rather than
-// dropped as a train: it names no train either. Missing product references
-// and invalid CPE definitions still fail.
+// when the branch names only the product) is kept unconverted, even one that
+// a reader would take for a train: only a train that parses is dropped.
+// Missing product references and invalid CPE definitions still fail.
 func knownAffectedCriteria(advisoryID string, productIDs []string, prodMap map[string]productVersion) (criteriaTypes.Criteria, error) {
 	type product struct {
 		cpes     []string
@@ -327,6 +327,16 @@ func knownAffectedCriteria(advisoryID string, productIDs []string, prodMap map[s
 	products := make(map[string]product)
 	var order []string // product names in first-seen order
 	var criterions [][]criterionTypes.Criterion
+	// Two product IDs may name the same product and version, which the
+	// converted versions dedupe below: so are the unconverted criteria.
+	appendUnconverted := func(name, version string) {
+		c := productpkg.UnconvertedCriterion(name, version)
+		if !slices.ContainsFunc(criterions, func(cns []criterionTypes.Criterion) bool {
+			return len(cns) == 1 && criterionTypes.Compare(cns[0], c) == 0
+		}) {
+			criterions = append(criterions, []criterionTypes.Criterion{c})
+		}
+	}
 	for _, pid := range productIDs {
 		pv, ok := prodMap[pid]
 		if !ok || strings.TrimSpace(pv.productName) == "" {
@@ -336,8 +346,8 @@ func knownAffectedCriteria(advisoryID string, productIDs []string, prodMap map[s
 		version := strings.TrimSpace(strings.TrimPrefix(pv.version, pv.productName))
 		cpes, rt, ok := productpkg.Resolve(pv.productName)
 		if !ok {
-			slog.Warn("could not convert affected Fortinet product", "advisory", advisoryID, "product_id", pid, "product", pv.productName)
-			criterions = append(criterions, []criterionTypes.Criterion{productpkg.UnconvertedCriterion(pv.productName, version)})
+			slog.Warn("could not convert affected Fortinet product", "advisory", advisoryID, "product_id", pid, "product", pv.productName, "version", version)
+			appendUnconverted(pv.productName, version)
 			continue
 		}
 
@@ -358,7 +368,7 @@ func knownAffectedCriteria(advisoryID string, productIDs []string, prodMap map[s
 		// published in an unconverted criterion instead.
 		if err := productpkg.ValidateVersion(rt, ver); err != nil {
 			slog.Warn("could not convert affected Fortinet version", "advisory", advisoryID, "product_id", pid, "err", err.Error())
-			criterions = append(criterions, []criterionTypes.Criterion{productpkg.UnconvertedCriterion(pv.productName, version)})
+			appendUnconverted(pv.productName, version)
 			continue
 		}
 		if !productpkg.IsExactVersion(pv.productName, ver) {

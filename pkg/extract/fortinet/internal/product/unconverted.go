@@ -26,7 +26,10 @@ const VendorCPE = "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*"
 // other sources' matches on them for the same CVE, so the product's CPE here
 // would suppress those matches while this criterion matches nothing (vuls
 // leaves unconverted criteria out since future-architect/vuls#2730).
-// Description holds the product and its version as Fortinet publishes them.
+// Description holds the product name and its version expression, each
+// trimmed, joined by a space: CSAF publishes them as "<product>/<expression>",
+// and a CVRF version branch may repeat the product name, which the caller
+// strips.
 func UnconvertedCriterion(name, version string) criterionTypes.Criterion {
 	return criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeCPE,
@@ -36,7 +39,7 @@ func UnconvertedCriterion(name, version string) criterionTypes.Criterion {
 			CPE:        VendorCPE,
 			Range: &ccRangeTypes.Range{
 				Type:      ccRangeTypes.RangeTypeUnconverted,
-				Published: &affectedTypes.Published{Description: strings.TrimSpace(name + " " + version)},
+				Published: &affectedTypes.Published{Description: strings.TrimSpace(strings.TrimSpace(name) + " " + strings.TrimSpace(version))},
 			},
 		},
 	}
