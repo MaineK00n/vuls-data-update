@@ -1,0 +1,48 @@
+{
+	"id": "oval:com.example:obj:4",
+	"version": "1",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"set": {
+		"object_reference": [
+			"oval:com.example:obj:1"
+		]
+	},
+	"behaviors": {
+		"max_depth": "-1",
+		"recurse": "symlinks and directories",
+		"recurse_direction": "none",
+		"recurse_file_system": "all",
+		"windows_view": "64_bit",
+		"ignore_case": "false",
+		"multiline": "true",
+		"singleline": "false"
+	},
+	"filepath": {
+		"text": "/etc/example-release"
+	},
+	"path": {
+		"text": "/etc"
+	},
+	"filename": {
+		"text": "example-release"
+	},
+	"pattern": {
+		"text": "^Example Linux 9",
+		"operation": "pattern match"
+	},
+	"instance": {
+		"text": "1",
+		"datatype": "int"
+	},
+	"filter": [
+		{
+			"text": "oval:com.example:ste:4"
+		}
+	]
+}

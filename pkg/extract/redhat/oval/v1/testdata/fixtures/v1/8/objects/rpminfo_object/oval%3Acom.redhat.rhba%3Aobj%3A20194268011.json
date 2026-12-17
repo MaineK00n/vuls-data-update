@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268011",
 	"version": "635",
-	"name": "ipa-server-common"
+	"name": {
+		"text": "ipa-server-common"
+	}
 }

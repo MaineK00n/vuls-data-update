@@ -1,0 +1,30 @@
+{
+	"id": "oval:com.example:var:2",
+	"version": "1",
+	"datatype": "int",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"possible_value": [
+		{
+			"text": "1",
+			"hint": "one"
+		}
+	],
+	"possible_restriction": [
+		{
+			"operator": "AND",
+			"hint": "small",
+			"restriction": [
+				{
+					"text": "10",
+					"operation": "less than"
+				}
+			]
+		}
+	]
+}

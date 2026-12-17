@@ -1,0 +1,11 @@
+{
+	"id": "oval:com.example:obj:5",
+	"version": "1",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	}
+}

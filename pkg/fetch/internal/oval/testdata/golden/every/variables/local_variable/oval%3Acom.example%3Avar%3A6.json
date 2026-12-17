@@ -1,0 +1,10 @@
+{
+	"id": "oval:com.example:var:6",
+	"version": "1",
+	"datatype": "int",
+	"comment": "one component",
+	"deprecated": "false",
+	"literal_component": {
+		"text": "1"
+	}
+}

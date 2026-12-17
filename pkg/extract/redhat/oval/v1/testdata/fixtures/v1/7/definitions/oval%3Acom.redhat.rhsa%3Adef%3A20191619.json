@@ -1,26 +1,28 @@
 {
-	"class": "patch",
 	"id": "oval:com.redhat.rhsa:def:20191619",
 	"version": "636",
+	"class": "patch",
 	"metadata": {
 		"title": "RHSA-2019:1619: vim security update (Important)",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Red Hat Enterprise Linux 7",
-				"Red Hat Enterprise Linux 8"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Red Hat Enterprise Linux 7",
+					"Red Hat Enterprise Linux 8"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "RHSA",
 				"ref_id": "RHSA-2019:1619",
-				"ref_url": "https://access.redhat.com/errata/RHSA-2019:1619",
-				"source": "RHSA"
+				"ref_url": "https://access.redhat.com/errata/RHSA-2019:1619"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-12735",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-12735",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-12735"
 			}
 		],
 		"description": "Vim (Vi IMproved) is an updated and improved version of the vi editor.\n\nSecurity Fix(es):\n\n* vim/neovim: ':source!' command allows arbitrary command execution via modelines (CVE-2019-12735)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
@@ -38,10 +40,10 @@
 				{
 					"text": "CVE-2019-12735",
 					"href": "https://access.redhat.com/security/cve/CVE-2019-12735",
-					"impact": "important",
 					"public": "20190605",
+					"impact": "important",
 					"cwe": "CWE-94",
-					"cvss_3": "5.3/CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L"
+					"cvss3": "5.3/CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L"
 				}
 			],
 			"bugzilla": [

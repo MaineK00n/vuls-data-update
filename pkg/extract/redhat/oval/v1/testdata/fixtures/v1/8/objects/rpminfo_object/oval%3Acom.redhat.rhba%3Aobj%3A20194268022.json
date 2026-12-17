@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268022",
 	"version": "635",
-	"name": "python3-qrcode"
+	"name": {
+		"text": "python3-qrcode"
+	}
 }

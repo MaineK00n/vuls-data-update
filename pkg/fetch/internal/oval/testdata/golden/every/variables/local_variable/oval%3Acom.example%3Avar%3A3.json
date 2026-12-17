@@ -1,0 +1,193 @@
+{
+	"id": "oval:com.example:var:3",
+	"version": "1",
+	"datatype": "string",
+	"comment": "every component",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"concat": {
+		"components": [
+			{
+				"object_component": {
+					"object_ref": "oval:com.example:obj:1",
+					"item_field": "version",
+					"record_field": "none"
+				}
+			},
+			{
+				"variable_component": {
+					"var_ref": "oval:com.example:var:1"
+				}
+			},
+			{
+				"literal_component": {
+					"text": "-",
+					"datatype": "string"
+				}
+			},
+			{
+				"arithmetic": {
+					"arithmetic_operation": "add",
+					"components": [
+						{
+							"literal_component": {
+								"text": "1",
+								"datatype": "int"
+							}
+						},
+						{
+							"literal_component": {
+								"text": "2",
+								"datatype": "int"
+							}
+						}
+					]
+				}
+			},
+			{
+				"begin": {
+					"character": "/",
+					"components": [
+						{
+							"literal_component": {
+								"text": "etc"
+							}
+						}
+					]
+				}
+			},
+			{
+				"concat": {
+					"components": [
+						{
+							"literal_component": {
+								"text": "a"
+							}
+						},
+						{
+							"literal_component": {
+								"text": "b"
+							}
+						}
+					]
+				}
+			},
+			{
+				"end": {
+					"character": "/",
+					"components": [
+						{
+							"literal_component": {
+								"text": "/etc"
+							}
+						}
+					]
+				}
+			},
+			{
+				"escape_regex": {
+					"components": [
+						{
+							"literal_component": {
+								"text": "a.b"
+							}
+						}
+					]
+				}
+			},
+			{
+				"split": {
+					"delimiter": ",",
+					"components": [
+						{
+							"literal_component": {
+								"text": "a,b"
+							}
+						}
+					]
+				}
+			},
+			{
+				"substring": {
+					"substring_start": "1",
+					"substring_length": "2",
+					"components": [
+						{
+							"literal_component": {
+								"text": "abc"
+							}
+						}
+					]
+				}
+			},
+			{
+				"time_difference": {
+					"format_1": "year_month_day",
+					"format_2": "seconds_since_epoch",
+					"components": [
+						{
+							"literal_component": {
+								"text": "20250101"
+							}
+						},
+						{
+							"literal_component": {
+								"text": "0"
+							}
+						}
+					]
+				}
+			},
+			{
+				"regex_capture": {
+					"pattern": "^(\\d+)",
+					"components": [
+						{
+							"literal_component": {
+								"text": "1.0"
+							}
+						}
+					]
+				}
+			},
+			{
+				"unique": {
+					"components": [
+						{
+							"literal_component": {
+								"text": "a"
+							}
+						}
+					]
+				}
+			},
+			{
+				"count": {
+					"components": [
+						{
+							"literal_component": {
+								"text": "a"
+							}
+						}
+					]
+				}
+			},
+			{
+				"glob_to_regex": {
+					"glob_noescape": "false",
+					"components": [
+						{
+							"literal_component": {
+								"text": "*.conf"
+							}
+						}
+					]
+				}
+			}
+		]
+	}
+}

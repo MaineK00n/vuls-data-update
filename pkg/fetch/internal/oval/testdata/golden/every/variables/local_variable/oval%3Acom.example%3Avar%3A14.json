@@ -1,0 +1,17 @@
+{
+	"id": "oval:com.example:var:14",
+	"version": "1",
+	"datatype": "string",
+	"comment": "one function",
+	"deprecated": "false",
+	"regex_capture": {
+		"pattern": "^(\\d+)",
+		"components": [
+			{
+				"literal_component": {
+					"text": "1.0"
+				}
+			}
+		]
+	}
+}

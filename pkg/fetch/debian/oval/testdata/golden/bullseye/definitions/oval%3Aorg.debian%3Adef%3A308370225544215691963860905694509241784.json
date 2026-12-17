@@ -1,13 +1,20 @@
 {
 	"id": "oval:org.debian:def:308370225544215691963860905694509241784",
+	"version": "1",
 	"class": "vulnerability",
 	"metadata": {
 		"title": "CVE-2016-5416 389-ds-base",
-		"affected": {
-			"family": "unix",
-			"platform": "Debian GNU/Linux 11",
-			"product": "389-ds-base"
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Debian GNU/Linux 11"
+				],
+				"product": [
+					"389-ds-base"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "CVE",
@@ -19,12 +26,15 @@
 	},
 	"criteria": {
 		"operator": "AND",
+		"comment": "Release section",
 		"criterias": [
 			{
 				"operator": "OR",
+				"comment": "Architecture section",
 				"criterias": [
 					{
 						"operator": "AND",
+						"comment": "Architecture independent section",
 						"criterions": [
 							{
 								"test_ref": "oval:org.debian.oval:tst:2",

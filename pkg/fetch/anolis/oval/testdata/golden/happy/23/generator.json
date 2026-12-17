@@ -1,0 +1,10 @@
+{
+	"product_name": "Openanolis OVAL Generator",
+	"product_version": "0.1",
+	"schema_version": [
+		{
+			"text": "5.11.2"
+		}
+	],
+	"timestamp": "2025-04-30T01:13:13"
+}

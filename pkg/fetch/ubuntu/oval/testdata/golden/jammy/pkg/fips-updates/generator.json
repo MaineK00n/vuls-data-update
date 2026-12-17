@@ -1,0 +1,10 @@
+{
+	"product_name": "Canonical Package OVAL Generator",
+	"product_version": "2",
+	"schema_version": [
+		{
+			"text": "5.11.1"
+		}
+	],
+	"timestamp": "2024-10-10T01:20:56"
+}

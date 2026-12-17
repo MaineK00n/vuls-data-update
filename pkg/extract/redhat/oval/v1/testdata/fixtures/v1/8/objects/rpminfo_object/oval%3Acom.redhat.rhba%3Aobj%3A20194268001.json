@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268001",
 	"version": "635",
-	"name": "bind-dyndb-ldap"
+	"name": {
+		"text": "bind-dyndb-ldap"
+	}
 }

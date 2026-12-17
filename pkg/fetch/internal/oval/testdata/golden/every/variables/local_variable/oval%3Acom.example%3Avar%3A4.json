@@ -1,0 +1,11 @@
+{
+	"id": "oval:com.example:var:4",
+	"version": "1",
+	"datatype": "int",
+	"comment": "one component",
+	"deprecated": "false",
+	"object_component": {
+		"object_ref": "oval:com.example:obj:1",
+		"item_field": "epoch"
+	}
+}

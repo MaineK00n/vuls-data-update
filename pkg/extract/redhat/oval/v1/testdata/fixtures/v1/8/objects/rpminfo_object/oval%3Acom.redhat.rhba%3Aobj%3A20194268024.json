@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268024",
 	"version": "635",
-	"name": "python3-yubico"
+	"name": {
+		"text": "python3-yubico"
+	}
 }

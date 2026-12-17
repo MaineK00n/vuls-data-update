@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268013",
 	"version": "635",
-	"name": "ipa-server-trust-ad"
+	"name": {
+		"text": "ipa-server-trust-ad"
+	}
 }

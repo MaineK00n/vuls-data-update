@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268017",
 	"version": "635",
-	"name": "python3-ipalib"
+	"name": {
+		"text": "python3-ipalib"
+	}
 }

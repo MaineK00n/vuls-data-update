@@ -1,0 +1,10 @@
+{
+	"product_name": "AlmaLinux OS Errata System",
+	"product_version": "0.0.1",
+	"schema_version": [
+		{
+			"text": "5.10"
+		}
+	],
+	"timestamp": "2024-04-23T12:42:49"
+}

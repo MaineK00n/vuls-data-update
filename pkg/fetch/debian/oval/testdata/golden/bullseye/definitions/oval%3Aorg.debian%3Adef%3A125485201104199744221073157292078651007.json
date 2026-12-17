@@ -1,13 +1,20 @@
 {
 	"id": "oval:org.debian:def:125485201104199744221073157292078651007",
+	"version": "1",
 	"class": "vulnerability",
 	"metadata": {
 		"title": "CVE-2022-31625 php7.4",
-		"affected": {
-			"family": "unix",
-			"platform": "Debian GNU/Linux 11",
-			"product": "php7.4"
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Debian GNU/Linux 11"
+				],
+				"product": [
+					"php7.4"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "CVE",
@@ -23,12 +30,15 @@
 	},
 	"criteria": {
 		"operator": "AND",
+		"comment": "Release section",
 		"criterias": [
 			{
 				"operator": "OR",
+				"comment": "Architecture section",
 				"criterias": [
 					{
 						"operator": "AND",
+						"comment": "Architecture independent section",
 						"criterions": [
 							{
 								"test_ref": "oval:org.debian.oval:tst:2",

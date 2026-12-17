@@ -1,0 +1,10 @@
+{
+	"product_name": "Oracle Errata System",
+	"product_version": "Oracle Linux",
+	"schema_version": [
+		{
+			"text": "5.11"
+		}
+	],
+	"timestamp": "2025-01-15T18:14:57"
+}

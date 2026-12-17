@@ -4,59 +4,60 @@
 	"class": "patch",
 	"metadata": {
 		"title": "RHSA-2022:6750: Red Hat OpenStack Platform (openstack-barbican) security update (Important)",
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Red Hat OpenStack Platform 17.0"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "RHSA",
 				"ref_id": "RHSA-2022:6750",
-				"ref_url": "https://access.redhat.com/errata/RHSA-2022:6750",
-				"source": "RHSA"
+				"ref_url": "https://access.redhat.com/errata/RHSA-2022:6750"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2022-3100",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-3100",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2022-3100"
 			}
 		],
 		"description": "Barbican is a ReST API designed for the secure storage, provisioning and\nmanagement of secrets, including in OpenStack environments.\n\nSecurity Fix(es):\n\n* openstack-barbican: access policy bypass via query string injection (CVE-2022-3100)\n\nFor more details about the security issue(s), including the impact, a CVSS\nscore, acknowledgments, and other related information, refer to the CVE\npage listed in the References section.",
 		"advisory": {
 			"from": "secalert@redhat.com",
 			"severity": "Important",
+			"rights": "Copyright 2022 Red Hat, Inc.",
+			"issued": {
+				"date": "2022-09-29"
+			},
 			"updated": {
 				"date": "2022-09-29"
 			},
 			"cve": [
 				{
 					"text": "CVE-2022-3100",
-					"cvss3": "7.1/CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:L/A:N",
-					"cwe": "CWE-305",
 					"href": "https://access.redhat.com/security/cve/CVE-2022-3100",
+					"public": "20220928:1700",
 					"impact": "important",
-					"public": "20220928:1700"
+					"cwe": "CWE-305",
+					"cvss3": "7.1/CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:L/A:N"
 				}
 			],
-			"affected": {},
-			"affected_cpe_list": {
-				"cpe": [
-					"cpe:/a:redhat:openstack:17.0",
-					"cpe:/a:redhat:openstack:17.0::el9"
-				]
-			},
-			"rights": "Copyright 2022 Red Hat, Inc.",
-			"issued": {
-				"date": "2022-09-29"
-			},
 			"bugzilla": [
 				{
 					"text": "CVE-2022-3100 openstack-barbican: access policy bypass via query string injection",
 					"href": "https://bugzilla.redhat.com/2125404",
 					"id": "2125404"
 				}
-			]
-		},
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Red Hat OpenStack Platform 17.0"
-			]
+			],
+			"affected_cpe_list": {
+				"cpe": [
+					"cpe:/a:redhat:openstack:17.0",
+					"cpe:/a:redhat:openstack:17.0::el9"
+				]
+			}
 		}
 	},
 	"criteria": {

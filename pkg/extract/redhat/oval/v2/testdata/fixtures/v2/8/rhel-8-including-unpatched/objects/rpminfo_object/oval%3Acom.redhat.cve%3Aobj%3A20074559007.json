@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.cve:obj:20074559007",
 	"version": "636",
-	"Name": "python2-tools"
+	"name": {
+		"text": "python2-tools"
+	}
 }

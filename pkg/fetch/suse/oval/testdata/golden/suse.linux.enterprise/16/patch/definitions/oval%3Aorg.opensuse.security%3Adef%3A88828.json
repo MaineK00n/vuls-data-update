@@ -4,28 +4,36 @@
 	"class": "patch",
 	"metadata": {
 		"title": "FastCGI-2.4.6-160000.2.2 on GA media (Moderate)",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"SUSE Linux Enterprise Server 16.0"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"SUSE Linux Enterprise Server 16.0"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2011-2766",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2011-2766/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2011-2766/"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2025-23016",
-				"ref_url": "https://www.suse.com/security/cve/CVE-2025-23016/",
-				"source": "CVE"
+				"ref_url": "https://www.suse.com/security/cve/CVE-2025-23016/"
 			}
 		],
 		"description": "\nThese are all security issues fixed in the FastCGI-2.4.6-160000.2.2 package on the GA media of SUSE Linux Enterprise Server 16.0.\t\t",
 		"advisory": {
 			"from": "security@suse.de",
 			"severity": "Moderate",
+			"issued": {
+				"date": "2025-11-01"
+			},
+			"updated": {
+				"date": "2025-11-01"
+			},
 			"cve": [
 				{
 					"text": "CVE-2011-2766 at SUSE",
@@ -46,12 +54,6 @@
 					"href": "https://nvd.nist.gov/vuln/detail/CVE-2025-23016"
 				}
 			],
-			"issued": {
-				"date": "2025-11-01"
-			},
-			"updated": {
-				"date": "2025-11-01"
-			},
 			"affected_cpe_list": {
 				"cpe": [
 					"cpe:/o:suse:sles:16:16.0:server"

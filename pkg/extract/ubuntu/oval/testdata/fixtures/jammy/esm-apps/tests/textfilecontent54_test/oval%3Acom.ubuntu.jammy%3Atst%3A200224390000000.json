@@ -6,6 +6,5 @@
 	"comment": "Does the 'gcc-arm-none-eabi' package exist?",
 	"object": {
 		"object_ref": "oval:com.ubuntu.jammy:obj:200224390000000"
-	},
-	"state": {}
+	}
 }

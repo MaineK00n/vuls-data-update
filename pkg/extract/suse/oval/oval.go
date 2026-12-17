@@ -713,13 +713,18 @@ func (e extractor) translateCriterion(oc oval.Criterion) (translated, error) {
 		return translated{}, errors.Wrapf(err, "read %s", filepath.Join(e.baseDir, "objects", "rpminfo_object", t.Object.ObjectRef))
 	}
 
-	var s oval.RpminfoState
-	if err := e.r.Read(filepath.Join(e.baseDir, "states", "rpminfo_state", fmt.Sprintf("%s.json", t.State.StateRef)), e.inputDir, &s); err != nil {
-		return translated{}, errors.Wrapf(err, "read %s", filepath.Join(e.baseDir, "states", "rpminfo_state", t.State.StateRef))
+	if len(t.State) != 1 {
+		return translated{}, errors.Errorf("unexpected number of states. test: %s, expected: %d, actual: %d", t.ID, 1, len(t.State))
 	}
+	var s oval.RpminfoState
+	if err := e.r.Read(filepath.Join(e.baseDir, "states", "rpminfo_state", fmt.Sprintf("%s.json", t.State[0].StateRef)), e.inputDir, &s); err != nil {
+		return translated{}, errors.Wrapf(err, "read %s", filepath.Join(e.baseDir, "states", "rpminfo_state", t.State[0].StateRef))
+	}
+	// The checks below read an entity the state does not name as one without a value.
+	s.Version, s.Evr, s.Arch, s.SignatureKeyid = orEmpty(s.Version), orEmpty(s.Evr), orEmpty(s.Arch), orEmpty(s.SignatureKeyid)
 
-	if o.Name == "" {
-		return translated{}, errors.Errorf("unexpected rpminfo_object name. name: %q", o.Name)
+	if o.Name.Text == "" {
+		return translated{}, errors.Errorf("unexpected rpminfo_object name. name: %q", o.Name.Text)
 	}
 
 	if s.SignatureKeyid.Text != "" {
@@ -774,11 +779,11 @@ func (e extractor) translateVersionCriterion(oc oval.Criterion, t oval.RpminfoTe
 
 		switch e.osname {
 		case "suse.linux.enterprise.server":
-			if o.Name == "sled-release" {
+			if o.Name.Text == "sled-release" {
 				return translated{neverSatisfied: true}, nil
 			}
 		case "suse.linux.enterprise.desktop":
-			if o.Name == "sles-release" {
+			if o.Name.Text == "sles-release" {
 				return translated{neverSatisfied: true}, nil
 			}
 		case "opensuse.leap":
@@ -789,7 +794,7 @@ func (e extractor) translateVersionCriterion(oc oval.Criterion, t oval.RpminfoTe
 			// and rpm-version-only does not treat the two as equal, so a system with the other one is never detected.
 			// Accept both, whichever one the OVAL names. Leap 16.1 ships Leap-release only as "16.1", so it is not
 			// affected.
-			if e.version == "16.0" && o.Name == "Leap-release" && (s.Version.Text == "16.0" || s.Version.Text == "16.0+leap") {
+			if e.version == "16.0" && o.Name.Text == "Leap-release" && (s.Version.Text == "16.0" || s.Version.Text == "16.0+leap") {
 				ranges = []affectedrangeTypes.Range{{Equal: "16.0"}, {Equal: "16.0+leap"}}
 			}
 		default:
@@ -803,7 +808,7 @@ func (e extractor) translateVersionCriterion(oc oval.Criterion, t oval.RpminfoTe
 					Package: criterionpackageTypes.Package{
 						Type: criterionpackageTypes.PackageTypeBinary,
 						Binary: &vcbinaryTypes.Package{
-							Name: o.Name,
+							Name: o.Name.Text,
 						},
 					},
 					Affected: &affectedTypes.Affected{
@@ -824,7 +829,7 @@ func (e extractor) translateEVRCriterion(oc oval.Criterion, t oval.RpminfoTest, 
 			return criterionpackageTypes.Package{
 				Type: criterionpackageTypes.PackageTypeBinary,
 				Binary: &vcbinaryTypes.Package{
-					Name: o.Name,
+					Name: o.Name.Text,
 				},
 			}, nil
 		}
@@ -835,7 +840,7 @@ func (e extractor) translateEVRCriterion(oc oval.Criterion, t oval.RpminfoTest, 
 		return criterionpackageTypes.Package{
 			Type: criterionpackageTypes.PackageTypeBinary,
 			Binary: &vcbinaryTypes.Package{
-				Name:          o.Name,
+				Name:          o.Name.Text,
 				Architectures: strings.Split(strings.TrimPrefix(strings.TrimSuffix(s.Arch.Text, ")"), "("), "|"),
 			},
 		}, nil
@@ -866,8 +871,8 @@ func (e extractor) translateEVRCriterion(oc oval.Criterion, t oval.RpminfoTest, 
 		}, nil
 	case "equals":
 		// Should be siblings of kernel-livepatch patterns, sanity check.
-		if !strings.HasPrefix(o.Name, "kernel-") {
-			return translated{}, errors.Errorf("unexpected rpminfo_object name. test: %s, expected: %q, actual: %q", oc.TestRef, "kernel-*", o.Name)
+		if !strings.HasPrefix(o.Name.Text, "kernel-") {
+			return translated{}, errors.Errorf("unexpected rpminfo_object name. test: %s, expected: %q, actual: %q", oc.TestRef, "kernel-*", o.Name.Text)
 		}
 
 		return translated{
@@ -918,8 +923,8 @@ func (e extractor) translateEVRCriterion(oc oval.Criterion, t oval.RpminfoTest, 
 			// For sanity check, make sure the package has "-release" suffix.
 			// This is release version restriction only and actual vulnerable package information are
 			// provided in other criterias/criterions. So we translate it to Vulnerable false.
-			if !strings.HasSuffix(o.Name, "-release") {
-				return translated{}, errors.Errorf("unexpected rpminfo_object name. test: %s, expected: %q, actual: %q", oc.TestRef, "*-release", o.Name)
+			if !strings.HasSuffix(o.Name.Text, "-release") {
+				return translated{}, errors.Errorf("unexpected rpminfo_object name. test: %s, expected: %q, actual: %q", oc.TestRef, "*-release", o.Name.Text)
 			}
 
 			return translated{
@@ -969,8 +974,8 @@ func (e extractor) translateEVRCriterion(oc oval.Criterion, t oval.RpminfoTest, 
 			//    </rpminfo_state>
 
 			// Limit to kernel-livepatch-* and kgraft-patch-* packages. If not, it's time to investigate the raw data to re-think how they should be translated.
-			if !strings.HasPrefix(o.Name, "kernel-livepatch-") && !strings.HasPrefix(o.Name, "kgraft-patch-") {
-				return translated{}, errors.Errorf("unexpected rpminfo_object. test: %s, rpminfo_test check: %q, expected: %q, rpminfo_object name: %q", oc.TestRef, t.Check, []string{"kernel-livepatch-*", "kgraft-patch-*"}, o.Name)
+			if !strings.HasPrefix(o.Name.Text, "kernel-livepatch-") && !strings.HasPrefix(o.Name.Text, "kgraft-patch-") {
+				return translated{}, errors.Errorf("unexpected rpminfo_object. test: %s, rpminfo_test check: %q, expected: %q, rpminfo_object name: %q", oc.TestRef, t.Check, []string{"kernel-livepatch-*", "kgraft-patch-*"}, o.Name.Text)
 			}
 			if s.Evr.Operation != "greater than or equal" {
 				return translated{}, errors.Errorf("unexpected combination. test: %s, rpminfo_test check: %q, rpminfo_state evr: %q, operation: %q", oc.TestRef, t.Check, s.Evr.Text, s.Evr.Operation)
@@ -987,7 +992,7 @@ func (e extractor) translateEVRCriterion(oc oval.Criterion, t oval.RpminfoTest, 
 								Package: criterionpackageTypes.Package{
 									Type: criterionpackageTypes.PackageTypeBinary,
 									Binary: &vcbinaryTypes.Package{
-										Name: o.Name,
+										Name: o.Name.Text,
 									},
 								},
 								Affected: &affectedTypes.Affected{
@@ -1006,7 +1011,7 @@ func (e extractor) translateEVRCriterion(oc oval.Criterion, t oval.RpminfoTest, 
 							NoneExist: &necTypes.Criterion{
 								Type: necTypes.PackageTypeBinary,
 								Binary: &necbinaryTypes.Package{
-									Name: o.Name,
+									Name: o.Name.Text,
 								},
 							},
 						},
@@ -1019,4 +1024,12 @@ func (e extractor) translateEVRCriterion(oc oval.Criterion, t oval.RpminfoTest, 
 	default:
 		return translated{}, errors.Errorf("unexpected evr operation. test: %s, check: %q, expected: %q, actual: %q", oc.TestRef, t.Check, []string{"less than", "equals", "greater than", "greater than or equal"}, s.Evr.Operation)
 	}
+}
+
+// orEmpty returns p, or a new zero value when p is nil.
+func orEmpty[T any](p *T) *T {
+	if p == nil {
+		return new(T)
+	}
+	return p
 }

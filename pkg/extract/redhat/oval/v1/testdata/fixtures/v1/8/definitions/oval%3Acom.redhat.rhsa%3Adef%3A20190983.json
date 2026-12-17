@@ -1,25 +1,27 @@
 {
-	"class": "patch",
 	"id": "oval:com.redhat.rhsa:def:20190983",
 	"version": "636",
+	"class": "patch",
 	"metadata": {
 		"title": "RHSA-2019:0983: wget security update (Important)",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Red Hat Enterprise Linux 8"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Red Hat Enterprise Linux 8"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "RHSA",
 				"ref_id": "RHSA-2019:0983",
-				"ref_url": "https://access.redhat.com/errata/RHSA-2019:0983",
-				"source": "RHSA"
+				"ref_url": "https://access.redhat.com/errata/RHSA-2019:0983"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-5953",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-5953",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-5953"
 			}
 		],
 		"description": "The wget packages provide the GNU Wget file retrieval utility for HTTP, HTTPS, and FTP protocols.\n\nSecurity Fix(es):\n\n* wget: do_conversion() heap-based buffer overflow vulnerability (CVE-2019-5953)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
@@ -37,10 +39,10 @@
 				{
 					"text": "CVE-2019-5953",
 					"href": "https://access.redhat.com/security/cve/CVE-2019-5953",
-					"impact": "important",
 					"public": "20190403",
+					"impact": "important",
 					"cwe": "CWE-119",
-					"cvss_3": "8.8/CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
+					"cvss3": "8.8/CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				}
 			],
 			"bugzilla": [

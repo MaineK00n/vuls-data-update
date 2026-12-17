@@ -2,11 +2,11 @@ package vm
 
 import (
 	"encoding/xml"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -14,8 +14,8 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/pkg/errors"
 
+	ovalTypes "github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/oval"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
-	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
 )
 
@@ -156,77 +156,11 @@ func (opts options) fetch() error {
 			return errors.Wrap(err, "decode xml")
 		}
 
-		for _, def := range root.Definitions.Definition {
-			p, err := utilfilepath.Join(opts.dir, "definitions", fmt.Sprintf("%s.json", def.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, def); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-		for _, test := range root.Tests.RpminfoTest {
-			p, err := utilfilepath.Join(opts.dir, "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, test); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-		for _, test := range root.Tests.Textfilecontent54Test {
-			p, err := utilfilepath.Join(opts.dir, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, test); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-
-		for _, object := range root.Objects.RpminfoObject {
-			p, err := utilfilepath.Join(opts.dir, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, object); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-		for _, object := range root.Objects.Textfilecontent54Object {
-			p, err := utilfilepath.Join(opts.dir, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, object); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-
-		for _, state := range root.States.RpminfoState {
-			p, err := utilfilepath.Join(opts.dir, "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, state); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-		for _, state := range root.States.Textfilecontent54State {
-			p, err := utilfilepath.Join(opts.dir, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, state); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
+		// The advisories share one tree: their definitions, tests, objects and
+		// states have IDs of their own, and each has a generator of its own.
+		name := strings.TrimSuffix(path.Base(resp.Request.URL.Path), ".xml")
+		if err := ovalTypes.WriteShared(opts.dir, name, root); err != nil {
+			return errors.Wrapf(err, "write %s", name)
 		}
 
 		return nil

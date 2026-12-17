@@ -1,40 +1,42 @@
 {
-	"class": "patch",
 	"id": "oval:com.redhat.rhsa:def:20190679",
 	"version": "635",
+	"class": "patch",
 	"metadata": {
 		"title": "RHSA-2019:0679: libssh2 security update (Important)",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Red Hat Enterprise Linux 7"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Red Hat Enterprise Linux 7"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "RHSA",
 				"ref_id": "RHSA-2019:0679",
-				"ref_url": "https://access.redhat.com/errata/RHSA-2019:0679",
-				"source": "RHSA"
+				"ref_url": "https://access.redhat.com/errata/RHSA-2019:0679"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-3855",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-3855",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-3855"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-3856",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-3856",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-3856"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-3857",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-3857",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-3857"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-3863",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-3863",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-3863"
 			}
 		],
 		"description": "The libssh2 packages provide a library that implements the SSH2 protocol.\n\nSecurity Fix(es):\n\n* libssh2: Integer overflow in transport read resulting in out of bounds write (CVE-2019-3855)\n\n* libssh2: Integer overflow in keyboard interactive handling resulting in out of bounds write (CVE-2019-3856)\n\n* libssh2: Integer overflow in SSH packet processing channel resulting in out of bounds write (CVE-2019-3857)\n\n* libssh2: Integer overflow in user authenticate keyboard interactive allows out-of-bounds writes (CVE-2019-3863)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
@@ -52,34 +54,34 @@
 				{
 					"text": "CVE-2019-3855",
 					"href": "https://access.redhat.com/security/cve/CVE-2019-3855",
-					"impact": "important",
 					"public": "20190313",
+					"impact": "important",
 					"cwe": "CWE-190->CWE-787",
-					"cvss_3": "7.5/CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
+					"cvss3": "7.5/CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				},
 				{
 					"text": "CVE-2019-3856",
 					"href": "https://access.redhat.com/security/cve/CVE-2019-3856",
-					"impact": "important",
 					"public": "20190313",
+					"impact": "important",
 					"cwe": "CWE-190->CWE-787",
-					"cvss_3": "7.5/CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
+					"cvss3": "7.5/CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				},
 				{
 					"text": "CVE-2019-3857",
 					"href": "https://access.redhat.com/security/cve/CVE-2019-3857",
-					"impact": "important",
 					"public": "20190313",
+					"impact": "important",
 					"cwe": "CWE-190->CWE-787",
-					"cvss_3": "7.5/CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
+					"cvss3": "7.5/CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				},
 				{
 					"text": "CVE-2019-3863",
 					"href": "https://access.redhat.com/security/cve/CVE-2019-3863",
-					"impact": "important",
 					"public": "20190313",
+					"impact": "important",
 					"cwe": "CWE-190->CWE-787",
-					"cvss_3": "7.5/CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
+					"cvss3": "7.5/CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H"
 				}
 			],
 			"bugzilla": [
