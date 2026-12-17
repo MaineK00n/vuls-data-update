@@ -231,6 +231,9 @@ func extract(fetched fetchTypes.Advisory, raws []string) (dataTypes.Data, error)
 	}
 	criterions := make([]criterionTypes.Criterion, 0, len(matchesByBase)+len(unconverted))
 	criterions = append(criterions, unconverted...)
+	// Cisco lists some product names more than once (e.g. the bulk hardening
+	// advisories), and a name differing only in surrounding spaces gets the
+	// same trimmed description, so equal unconverted criteria are dropped.
 	slices.SortFunc(criterions, criterionTypes.Compare)
 	criterions = slices.CompactFunc(criterions, func(x, y criterionTypes.Criterion) bool {
 		return criterionTypes.Compare(x, y) == 0
@@ -340,13 +343,13 @@ func parseASAVersion(s string) (string, error) {
 var productConversions = []productConversion{
 	{
 		prefix: "Cisco Adaptive Security Appliance (ASA) Software ",
-		skips:  []string{"", "Base"},
+		skips:  []string{"", placeholderProductVersion},
 		cpe:    "cpe:2.3:o:cisco:adaptive_security_appliance_software:*:*:*:*:*:*:*:*",
 		parse:  parseASAVersion,
 	},
 	{
 		prefix: "Cisco Secure Firewall Adaptive Security Appliance (ASA) Software ",
-		skips:  []string{"", "Base"},
+		skips:  []string{"", placeholderProductVersion},
 		cpe:    "cpe:2.3:o:cisco:adaptive_security_appliance_software:*:*:*:*:*:*:*:*",
 		parse:  parseASAVersion,
 	},
@@ -364,7 +367,7 @@ var productConversions = []productConversion{
 	},
 	{
 		prefix: "Cisco Firepower Management Center ",
-		skips:  []string{"", "Base"},
+		skips:  []string{"", placeholderProductVersion},
 		cpe:    "cpe:2.3:a:cisco:secure_firewall_management_center:*:*:*:*:*:*:*:*",
 		parse: func(s string) (string, error) {
 			v, err := fmcVersion.NewVersion(s)
@@ -376,7 +379,7 @@ var productConversions = []productConversion{
 	},
 	{
 		prefix: "Cisco Secure Firewall Management Center (FMC) ",
-		skips:  []string{"", "Base"},
+		skips:  []string{"", placeholderProductVersion},
 		cpe:    "cpe:2.3:a:cisco:secure_firewall_management_center:*:*:*:*:*:*:*:*",
 		parse: func(s string) (string, error) {
 			v, err := fmcVersion.NewVersion(s)
@@ -472,7 +475,7 @@ var productConversions = []productConversion{
 	},
 	{
 		prefix: "Cisco IOS XR Software ",
-		skips:  []string{"", "Base"},
+		skips:  []string{"", placeholderProductVersion},
 		cpe:    "cpe:2.3:o:cisco:ios_xr:*:*:*:*:*:*:*:*",
 		parse: func(s string) (string, error) {
 			v, err := iosxrVersion.NewVersion(s)
@@ -532,7 +535,7 @@ var productConversions = []productConversion{
 	},
 	{
 		prefix: "Cisco Wireless LAN Controller (WLC) ",
-		skips:  []string{"", "Base"},
+		skips:  []string{"", placeholderProductVersion},
 		cpe:    "cpe:2.3:o:cisco:wireless_lan_controller_software:*:*:*:*:*:*:*:*",
 		parse: func(s string) (string, error) {
 			v, err := wlcVersion.NewVersion(s)
@@ -613,11 +616,12 @@ const placeholderProductVersion = "Base"
 // name and for a placeholderProductVersion.
 //
 // Its CPE names the vendor only (vendorCPE), even for a mapped family: vuls
-// collects the part:vendor:product of every CPE criterion of a verified source
-// as products the source has judged, and drops other sources' matches on them
-// for the same CVE, so the family CPE here would suppress those matches while
-// this criterion matches nothing. Description holds the product as Cisco
-// names it, family included.
+// v0.43.0 and earlier collect the part:vendor:product of every CPE criterion
+// of a verified source as products the source has judged, and drop other
+// sources' matches on them for the same CVE, so the family CPE here would
+// suppress those matches while this criterion matches nothing (vuls leaves
+// unconverted criteria out since future-architect/vuls#2730). Description
+// holds the product as Cisco names it, family included.
 func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 	if strings.TrimSpace(name) == "" {
 		return criterionTypes.Criterion{}, false
@@ -660,7 +664,13 @@ func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 // without an established CPE mapping. A version that fails to parse returns an
 // error unless the product name is in knownUnparseableProductNames, in which
 // case it also returns ("", "", nil). The caller records each of these in an
-// unconverted criterion (see unconvertedCriterion).
+// unconverted criterion (see unconvertedCriterion), except a
+// placeholderProductVersion.
+//
+// A prefix ends in a space, so a family named without a version must keep the
+// space Cisco gives it ("Cisco IOS XR Software "). Without it, a name under the
+// "Cisco IOS " catch-all ("Cisco IOS XR Software") reaches that entry and its
+// rest fails to parse as an IOS version.
 func convertProductName(name string) (base, concrete string, err error) {
 	for _, c := range productConversions {
 		s, ok := strings.CutPrefix(name, c.prefix)
