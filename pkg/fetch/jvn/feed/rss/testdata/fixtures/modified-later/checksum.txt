@@ -1,0 +1,16 @@
+[
+    {
+        "url": "https://jvndb.jvn.jp/ja/rss/years/jvndb_2023.rdf",
+        "filename": "jvndb_2023.rdf",
+        "sha256": "c1c9ddd2e2e1504408ad84c4550db450b2a1e464545bc15272c4bf28d957321d",
+        "size": 6269747,
+        "lastModified": "2023/10/29 09:00:11"
+    },
+    {
+        "url": "https://jvndb.jvn.jp/ja/rss/jvndb.rdf",
+        "filename": "jvndb.rdf",
+        "sha256": "221af82f4d6758b0d772ee9a867fb1e2ac385d8056997c1961e112d57c4b2ed5",
+        "size": 518621,
+        "lastModified": "2023/11/02 12:00:04"
+    }
+]
