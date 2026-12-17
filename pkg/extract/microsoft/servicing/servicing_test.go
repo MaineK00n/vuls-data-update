@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -175,6 +176,16 @@ func TestProducts(t *testing.T) {
 			name:  "and so is 2008 R2, beside 2008",
 			title: "Description of the Security Only update for .NET Framework 4.6, 4.6.1, 4.6.2, 4.7, 4.7.1, and 4.7.2 for Windows 7 SP1 and Server 2008 R2 SP1, and for .NET Framework 4.6 for Server 2008 SP2 (KB 4344167)",
 			want:  []string{"2008 r2", "2008"},
+		},
+		{
+			name:  "but an R2 spelled with a hyphen is not read, and the title reads as the year",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012-R2 (KB5102205)",
+			want:  []string{"2012"},
+		},
+		{
+			name:  "nor one run into the year, and the title reads as naming no release",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012R2 (KB5102205)",
+			want:  nil,
 		},
 		{
 			name:  "an OS title names none, and leaves the product to the directory",
@@ -385,10 +396,7 @@ func TestExtractBareLine(t *testing.T) {
 			}
 
 			for _, w := range []string{unchained, twice, held} {
-				want := false
-				for _, tw := range tt.warnings {
-					want = want || tw == w
-				}
+				want := slices.Contains(tt.warnings, w)
 				if got := strings.Contains(logs.String(), w); got != want {
 					t.Errorf("%q logged = %v, want %v, log:\n%s", w, got, want, logs.String())
 				}
