@@ -1,0 +1,95 @@
+{
+	"id": "cisco-sa-synthetic-names-0000",
+	"advisories": [
+		{
+			"content": {
+				"id": "cisco-sa-synthetic-names-0000",
+				"title": "Synthetic advisory: names equal after trimming, publication URL NA",
+				"description": "<p>A synthetic advisory for the extractor tests.</p>",
+				"severity": [
+					{
+						"type": "vendor",
+						"source": "cisco.com",
+						"vendor": "Medium"
+					}
+				],
+				"cwe": [
+					{
+						"source": "cisco.com",
+						"cwe": [
+							"CWE-20"
+						]
+					}
+				],
+				"references": [
+					{
+						"source": "cisco.com",
+						"url": "https://bst.cloudapps.cisco.com/bugsearch/bug/CSCxx00000"
+					}
+				],
+				"published": "2099-01-01T00:00:00Z",
+				"modified": "2099-01-01T00:00:00Z"
+			},
+			"segments": [
+				{
+					"ecosystem": "cpe"
+				}
+			]
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2099-0001"
+			},
+			"segments": [
+				{
+					"ecosystem": "cpe"
+				}
+			]
+		}
+	],
+	"detections": [
+		{
+			"ecosystem": "cpe",
+			"conditions": [
+				{
+					"criteria": {
+						"operator": "OR",
+						"criterions": [
+							{
+								"type": "cpe",
+								"cpe": {
+									"vulnerable": true,
+									"cpe": "cpe:2.3:a:cisco:*:*:*:*:*:*:*:*:*",
+									"range": {
+										"type": "unconverted",
+										"published": {
+											"description": "Cisco Cyber Vision 4.1"
+										}
+									}
+								}
+							},
+							{
+								"type": "cpe",
+								"cpe": {
+									"vulnerable": true,
+									"cpe": "cpe:2.3:o:cisco:ios_xr:*:*:*:*:*:*:*:*",
+									"cpe_matches": [
+										"cpe:2.3:o:cisco:ios_xr:7.0.1:*:*:*:*:*:*:*"
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	],
+	"data_source": {
+		"id": "cisco-json",
+		"raws": [
+			"fixtures/2099/cisco-sa-synthetic-names-0000.json"
+		]
+	}
+}
