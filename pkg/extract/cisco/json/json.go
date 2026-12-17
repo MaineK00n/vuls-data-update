@@ -584,39 +584,35 @@ var knownUnparseableProductNames = map[string]struct{}{
 // is immutable and safe for concurrent use, so it is shared across calls.
 var wfnVersionEscaper = strings.NewReplacer(".", "\\.", "-", "\\-", "(", "\\(", ")", "\\)")
 
-// vendorCPE is the CPE of an unconverted criterion for a product family
-// without a CPE mapping: Cisco, with every other attribute but the part ANY.
-// A CPE 2.3 part must be a, o or h to bind (go-cpe, cpecriterion), so it is
-// "a"; the criterion never matches, so the part decides nothing.
+// vendorCPE is the CPE of every unconverted criterion: Cisco, with every other
+// attribute but the part ANY. A CPE 2.3 part must be a, o or h to bind (go-cpe,
+// cpecriterion), so it is "a"; the criterion never matches, so the part decides
+// nothing.
 const vendorCPE = ccTypes.CPE("cpe:2.3:a:cisco:*:*:*:*:*:*:*:*:*")
 
 // unconvertedCriterion returns the unconverted criterion of a product name that
-// convertProductName gives no concrete CPE for: the family CPE when a
-// productConversions entry matches (its version did not parse), the vendor CPE
-// otherwise, and the product name as published. ok is false for a name that
-// names no product version (a skip of its productConversions entry).
+// convertProductName gives no concrete CPE for: a family without a CPE mapping
+// (e.g. "Cisco Catalyst SD-WAN Manager 20.9.1"), or a version of a mapped
+// family that does not parse (knownUnparseableProductNames). ok is false for a
+// name that names no product version (a skip of its productConversions entry).
+//
+// Its CPE names the vendor only (vendorCPE), even for a mapped family: vuls
+// collects the part:vendor:product of every CPE criterion of a verified source
+// as products the source has judged, and drops other sources' matches on them
+// for the same CVE, so the family CPE here would suppress those matches while
+// this criterion matches nothing. Description holds the product as Cisco
+// names it, family included.
 func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 	if strings.TrimSpace(name) == "" {
 		return criterionTypes.Criterion{}, false
 	}
-	cpe := vendorCPE
 	for _, c := range productConversions {
-		s, ok := strings.CutPrefix(name, c.prefix)
-		if !ok {
-			continue
+		if s, ok := strings.CutPrefix(name, c.prefix); ok {
+			if slices.Contains(c.skips, strings.TrimSpace(s)) {
+				return criterionTypes.Criterion{}, false
+			}
+			break
 		}
-		s = strings.TrimSpace(s)
-		if slices.Contains(c.skips, s) {
-			return criterionTypes.Criterion{}, false
-		}
-		// The family CPE only when the rest of the name has a version that
-		// did not parse; a rest without a digit names a product, not a
-		// version ("Cisco IOS XG Software ", an upstream typo, matches the
-		// "Cisco IOS " prefix), so it keeps the vendor CPE.
-		if strings.ContainsAny(s, "0123456789") {
-			cpe = ccTypes.CPE(c.cpe)
-		}
-		break
 	}
 	if url == "NA" {
 		url = ""
@@ -625,7 +621,7 @@ func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 		Type: criterionTypes.CriterionTypeCPE,
 		CPE: &ccTypes.Criterion{
 			Vulnerable: true,
-			CPE:        cpe,
+			CPE:        vendorCPE,
 			Range: &ccRangeTypes.Range{
 				Type: ccRangeTypes.RangeTypeUnconverted,
 				Published: &affectedTypes.Published{

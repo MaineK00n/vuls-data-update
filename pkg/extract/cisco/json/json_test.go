@@ -175,7 +175,7 @@ func TestUnconvertedCriterion(t *testing.T) {
 		{name: "blank name", product: "  ", url: url},
 		{name: "unmapped family", product: "Cisco Catalyst SD-WAN Manager 20.9.1", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Catalyst SD-WAN Manager 20.9.1", wantURL: url},
 		{name: "unmapped family, trailing space trimmed", product: "Cisco Cyber Vision ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Cyber Vision", wantURL: url},
-		{name: "mapped family, version does not parse", product: "Cisco IOS XR Software 6.0.2.01", url: url, wantOK: true, wantCPE: "cpe:2.3:o:cisco:ios_xr:*:*:*:*:*:*:*:*", wantDsc: "Cisco IOS XR Software 6.0.2.01", wantURL: url},
+		{name: "mapped family, version does not parse", product: "Cisco IOS XR Software 6.0.2.01", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XR Software 6.0.2.01", wantURL: url},
 		{name: "mapped prefix, rest names no version", product: "Cisco IOS XG Software ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XG Software", wantURL: url},
 		{name: "publication URL NA", product: "Cisco Cyber Vision", url: "NA", wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Cyber Vision"},
 	}
