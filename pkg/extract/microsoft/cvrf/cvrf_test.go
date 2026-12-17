@@ -3,9 +3,9 @@ package cvrf_test
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -3118,6 +3118,19 @@ func TestUnconvertedVendorFixURL(t *testing.T) {
 			want:        "",
 		},
 		{
+			name:         "a whitespace-only Vendor Fix URL takes the Release Notes link",
+			entry:        `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["11655"]}]}}`,
+			productName:  edge,
+			vendorFixURL: "  ",
+			want:         relnotes,
+		},
+		{
+			name:        "Release Notes without a link beside one with it",
+			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"","product_id":["11655"]},{"type":"Release Notes","url":"` + relnotes + `","product_id":["11655"]}]}}`,
+			productName: edge,
+			want:        relnotes,
+		},
+		{
 			name:        "a product other than an Edge browser product",
 			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["11655"]}]}}`,
 			productName: "Microsoft Edge (Chromium-based) Updater",
@@ -3160,71 +3173,144 @@ func TestExtractEdgeNoFixedBuildOverride(t *testing.T) {
 
 // Every document listing a CVE is written in turn, and the record written last
 // is kept, so the documents must give an Edge browser product one kind of
-// record, whichever is walked last.
+// record, whichever is walked last, and a document whose record of an Edge
+// browser product detects nothing must list each one that another detects.
 func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 	const (
 		filename   = "CVE-2026-999999.json"
-		product    = "Microsoft Edge (Chromium-based)"
+		cve        = "CVE-2026-999999"
+		chromium   = "Microsoft Edge (Chromium-based)"
+		android    = "Microsoft Edge for Android"
 		fixedBuild = "150.0.4078.48"
 	)
+	pids := map[string]string{chromium: "11655", android: "99001"}
 	b, err := os.ReadFile(filepath.Join("testdata", "fixtures-edge-missing-fixedbuild", "2026-Jul", "2026", filename))
 	if err != nil {
 		t.Fatal(err)
 	}
+	type document struct {
+		// fixedBuilds holds, per product the document lists, the FixedBuilds
+		// of its Vendor Fixes for the product: none for one listed without.
+		fixedBuilds map[string][]string
+		// noAction makes the "Customer Action Required" note "No".
+		noAction bool
+	}
+	chromiumOnly := func(fixedBuilds ...string) document {
+		return document{fixedBuilds: map[string][]string{chromium: fixedBuilds}}
+	}
 	tests := []struct {
-		name string
-		// jan and jun are the FixedBuilds of the Vendor Fixes each document
-		// lists for the product, none for a product listed without one.
-		jan, jun  []string
+		name      string
+		jan, jun  document
 		overrides []cvrf.Override
-		// wantKinds is the kinds the error reports, none for no error.
-		wantKinds string
+		// wantMixed is the "<product>: <kinds>" that the error reports, none
+		// for no error.
+		wantMixed []string
+		// wantKept is the kind of record that the record kept, 2026-Jun's,
+		// gives each product (see EdgeFixedBuildKinds), none for neither.
+		wantKept map[string]string
 	}{
-		{name: "the document walked last gives no build", jan: []string{fixedBuild}, jun: []string{""}, wantKinds: "comparable, neither"},
-		{name: "the document walked first gives no build", jan: []string{""}, jun: []string{fixedBuild}, wantKinds: "comparable, neither"},
-		{name: "a versionless FixedBuild", jan: []string{fixedBuild}, jun: []string{"150.0.4078.x"}, wantKinds: "comparable, neither"},
+		{name: "the document walked last gives no build", jan: chromiumOnly(fixedBuild), jun: chromiumOnly(""), wantMixed: []string{chromium + ": comparable, neither"}},
+		{name: "the document walked first gives no build", jan: chromiumOnly(""), jun: chromiumOnly(fixedBuild), wantMixed: []string{chromium + ": comparable, neither"}},
+		{name: "a versionless FixedBuild", jan: chromiumOnly(fixedBuild), jun: chromiumOnly("150.0.4078.x"), wantMixed: []string{chromium + ": comparable, neither"}},
 		{
 			name:      "an overrideNoFixedBuild drops the fix without a build",
-			jan:       []string{fixedBuild},
-			jun:       []string{""},
-			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideNoFixedBuild, Product: product}},
-			wantKinds: "comparable, neither",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       chromiumOnly(""),
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideNoFixedBuild, Product: chromium}},
+			wantMixed: []string{chromium + ": comparable, neither"},
 		},
 		{
 			name:      "an overrideNoFixedBuild from \"\" registers the product listed without a Vendor Fix as unfixed",
-			jan:       []string{fixedBuild},
-			jun:       nil,
-			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideNoFixedBuild, Product: product}},
-			wantKinds: "comparable, unfixed",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       chromiumOnly(),
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideNoFixedBuild, Product: chromium}},
+			wantMixed: []string{chromium + ": comparable, unfixed"},
 		},
-		{name: "every document gives the build", jan: []string{fixedBuild}, jun: []string{fixedBuild}},
-		{name: "no document gives a build", jan: []string{""}, jun: []string{"150.0.4078.x"}},
-		{name: "a document gives a comparable build beside one without", jan: []string{fixedBuild}, jun: []string{fixedBuild, ""}},
+		{
+			name:      "an overrideNoFixedBuild from \"\" drops a fix without a build and registers the product listed without one as unfixed",
+			jan:       chromiumOnly(""),
+			jun:       chromiumOnly(),
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideNoFixedBuild, Product: chromium}},
+			wantMixed: []string{chromium + ": neither, unfixed"},
+		},
+		{
+			name:      "a document that requires no customer action beside one that gives the build",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       document{fixedBuilds: map[string][]string{chromium: nil}, noAction: true},
+			wantMixed: []string{chromium + ": comparable, neither"},
+		},
+		{
+			name:      "a document gives another product no build and does not list this one",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       document{fixedBuilds: map[string][]string{android: {""}}},
+			wantMixed: []string{chromium + ": comparable, unlisted"},
+		},
+		{
+			name:      "a document gives another product no build and does not list this one, unfixed",
+			jan:       chromiumOnly(),
+			jun:       document{fixedBuilds: map[string][]string{android: {""}}},
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideNoFixedBuild, Product: chromium}},
+			wantMixed: []string{chromium + ": unfixed, unlisted"},
+		},
+		{name: "every document gives the build", jan: chromiumOnly(fixedBuild), jun: chromiumOnly(fixedBuild), wantKept: map[string]string{chromium: "comparable"}},
+		{name: "no document gives a build", jan: chromiumOnly(""), jun: chromiumOnly("150.0.4078.x")},
+		{name: "a document gives a comparable build beside one without", jan: chromiumOnly(fixedBuild), jun: chromiumOnly(fixedBuild, ""), wantKept: map[string]string{chromium: "comparable"}},
 		{
 			name:      "an overrideFixedBuild from \"\" gives the build to the document without",
-			jan:       []string{fixedBuild},
-			jun:       []string{""},
-			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideFixedBuild, Product: product, FixedBuild: fixedBuild}},
+			jan:       chromiumOnly(fixedBuild),
+			jun:       chromiumOnly(""),
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideFixedBuild, Product: chromium, FixedBuild: fixedBuild}},
+			wantKept:  map[string]string{chromium: "comparable"},
+		},
+		{
+			name:      "an overrideFixedBuild from \"\" fixes the product listed without a Vendor Fix",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       chromiumOnly(),
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideFixedBuild, Product: chromium, FixedBuild: fixedBuild}},
+			wantKept:  map[string]string{chromium: "comparable"},
 		},
 		{
 			name:      "an overrideFixedBuild from the versionless FixedBuild",
-			jan:       []string{fixedBuild},
-			jun:       []string{"150.0.4078.x"},
-			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideFixedBuild, Product: product, From: "150.0.4078.x", FixedBuild: fixedBuild}},
+			jan:       chromiumOnly(fixedBuild),
+			jun:       chromiumOnly("150.0.4078.x"),
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideFixedBuild, Product: chromium, From: "150.0.4078.x", FixedBuild: fixedBuild}},
+			wantKept:  map[string]string{chromium: "comparable"},
 		},
+		{
+			name:      "an overrideUnconvertedFixedBuild keeps the build unconverted where another document requires no customer action",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       document{fixedBuilds: map[string][]string{chromium: nil}, noAction: true},
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideUnconvertedFixedBuild, Product: chromium, From: fixedBuild}},
+		},
+		{
+			name:     "a document lists the product beside another without a build",
+			jan:      chromiumOnly(fixedBuild),
+			jun:      document{fixedBuilds: map[string][]string{chromium: {fixedBuild}, android: {""}}},
+			wantKept: map[string]string{chromium: "comparable"},
+		},
+		{
+			name:      "an overrideAddProduct lists the product in the document without it",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       document{fixedBuilds: map[string][]string{android: {""}}},
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideAddProduct, Product: chromium, FixedBuild: fixedBuild}},
+			wantKept:  map[string]string{chromium: "comparable"},
+		},
+		{name: "no document detects the product that another does not list", jan: chromiumOnly(""), jun: document{fixedBuilds: map[string][]string{android: {""}}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			in := t.TempDir()
 			for _, doc := range []struct {
-				month       string
-				fixedBuilds []string
+				month string
+				document
 			}{{"2026-Jan", tt.jan}, {"2026-Jun", tt.jun}} {
 				var raw fetchcvrf.CVRF
 				if err := json.Unmarshal(b, &raw); err != nil {
 					t.Fatal(err)
 				}
-				rs := raw.Vulnerability[0].Remediations.Remediation
+				raw.ProductTree.FullProductName = append(raw.ProductTree.FullProductName, fetchcvrf.FullProductName{Text: android, ProductID: pids[android]})
+				v := &raw.Vulnerability[0]
+				rs := v.Remediations.Remediation
 				i := -1
 				for j, r := range rs {
 					if r.Type == "Vendor Fix" {
@@ -3236,13 +3322,39 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 					t.Fatal("fixture does not contain a Vendor Fix")
 				}
 				fix := rs[i]
-				rs = slices.Delete(rs, i, i+1)
-				for _, fixedBuild := range doc.fixedBuilds {
-					f := fix
-					f.FixedBuild = fixedBuild
-					rs = append(rs, f)
+				// The fixture's other remediations, its Release Notes, are
+				// those of Microsoft Edge (Chromium-based).
+				kept := rs[:0:0]
+				if _, ok := doc.fixedBuilds[chromium]; ok {
+					for _, r := range rs {
+						if r.Type != "Vendor Fix" {
+							kept = append(kept, r)
+						}
+					}
 				}
-				raw.Vulnerability[0].Remediations.Remediation = rs
+				var listed []string
+				for _, product := range []string{chromium, android} {
+					fixedBuilds, ok := doc.fixedBuilds[product]
+					if !ok {
+						continue
+					}
+					listed = append(listed, pids[product])
+					for _, fixedBuild := range fixedBuilds {
+						f := fix
+						f.ProductID = []string{pids[product]}
+						f.FixedBuild = fixedBuild
+						kept = append(kept, f)
+					}
+				}
+				v.Remediations.Remediation = kept
+				v.ProductStatuses.Status.ProductID = listed
+				if doc.noAction {
+					for j := range v.Notes.Note {
+						if v.Notes.Note[j].Title == "Customer Action Required" {
+							v.Notes.Note[j].Text = "No"
+						}
+					}
+				}
 				bs, err := json.Marshal(raw)
 				if err != nil {
 					t.Fatal(err)
@@ -3255,14 +3367,36 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			err := cvrf.ExtractWithOverrides(tt.overrides, in, cvrf.WithDir(t.TempDir()))
-			switch {
-			case err != nil && tt.wantKinds == "":
-				t.Error("unexpected error:", err)
-			case err == nil && tt.wantKinds != "":
-				t.Error("expected error has not occurred")
-			case err != nil && !strings.Contains(err.Error(), fmt.Sprintf("%q", fmt.Sprintf("CVE-2026-999999 (%s): %s", product, tt.wantKinds))):
-				t.Errorf("Extract() error = %v, want the kinds %q across documents", err, tt.wantKinds)
+			out := t.TempDir()
+			err := cvrf.ExtractWithOverrides(tt.overrides, in, cvrf.WithDir(out))
+			if len(tt.wantMixed) > 0 {
+				want := make([]string, 0, len(tt.wantMixed))
+				for _, m := range tt.wantMixed {
+					product, kinds, _ := strings.Cut(m, ": ")
+					want = append(want, fmt.Sprintf("%s (%s): %s", cve, product, kinds))
+				}
+				if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("actual: %q", want)) {
+					t.Errorf("Extract() error = %v, want the records %q across documents", err, want)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			bs, err := os.ReadFile(filepath.Join(out, "data", "CVE", "2026", filename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var data dataTypes.Data
+			if err := json.Unmarshal(bs, &data); err != nil {
+				t.Fatal(err)
+			}
+			var conditions []conditionTypes.Condition
+			for _, d := range data.Detections {
+				conditions = append(conditions, d.Conditions...)
+			}
+			if got := cvrf.EdgeFixedBuildKinds(conditions); !maps.Equal(got, tt.wantKept) {
+				t.Errorf("kept record = %v, want %v", got, tt.wantKept)
 			}
 		})
 	}

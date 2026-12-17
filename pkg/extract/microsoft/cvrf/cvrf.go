@@ -100,10 +100,11 @@ type extractor struct {
 	inputDir  string
 	r         *utiljson.JSONReader
 	overrides *overrideUsage
-	// edgeFixedBuilds holds, per CVE ID and Edge browser product, the kinds
-	// of record that the documents listing the CVE give the product (see
-	// recordEdgeFixedBuilds), shared by the documents of one extraction.
-	edgeFixedBuilds map[[2]string][]edgeFixedBuildKind
+	// edgeRecords holds, per CVE ID, one map per document that lists the CVE
+	// with an Edge browser product: the kind of record that the document
+	// gives each Edge browser product it lists (see recordEdgeFixedBuilds).
+	// The documents of one extraction share it.
+	edgeRecords map[string][]map[string]edgeFixedBuildKind
 }
 
 func Extract(args string, opts ...Option) error {
@@ -121,7 +122,7 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract Microsoft CVRF")
 	var missingFixedBuilds []string
-	edgeFixedBuilds := make(map[[2]string][]edgeFixedBuildKind)
+	edgeRecords := make(map[string][]map[string]edgeFixedBuildKind)
 	usage := newOverrideUsage()
 	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -140,10 +141,10 @@ func Extract(args string, opts ...Option) error {
 		}
 
 		e := extractor{
-			inputDir:        args,
-			r:               utiljson.NewJSONReader(),
-			overrides:       usage,
-			edgeFixedBuilds: edgeFixedBuilds,
+			inputDir:    args,
+			r:           utiljson.NewJSONReader(),
+			overrides:   usage,
+			edgeRecords: edgeRecords,
 		}
 
 		var c cvrf.CVRF
@@ -249,26 +250,13 @@ func Extract(args string, opts ...Option) error {
 
 	// A CVE that several documents list is written once per document, and
 	// the record written last is kept, as the walk order of the documents
-	// falls. The documents must give each Edge browser product of the CVE one
-	// kind of record (see edgeFixedBuildKind), or the record kept would
+	// falls. The documents must agree on the record of each Edge browser
+	// product of the CVE (see mixedEdgeRecords), or the record kept would
 	// replace what another detects. Overrides apply to every document of the
 	// CVE, so an overrideFixedBuild from the FixedBuild each lists gives them
 	// all the same build.
-	var mixed []string
-	for k, kinds := range edgeFixedBuilds {
-		if len(kinds) < 2 {
-			continue
-		}
-		ss := make([]string, 0, len(kinds))
-		for _, kind := range kinds {
-			ss = append(ss, kind.String())
-		}
-		slices.Sort(ss)
-		mixed = append(mixed, fmt.Sprintf("%s (%s): %s", k[0], k[1], strings.Join(ss, ", ")))
-	}
-	if len(mixed) > 0 {
-		slices.Sort(mixed)
-		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (comparable, unfixed or neither) per product in every document that lists the CVE, actual: %q, please check the documents and give each the same fixed build with an overrideFixedBuild from the FixedBuild it lists (\"\" for none)", mixed)
+	if mixed := mixedEdgeRecords(edgeRecords); len(mixed) > 0 {
+		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (comparable, unfixed or neither) per product in every document that lists the CVE, and, in a document that gives an Edge browser product neither, each product that another document detects (else: unlisted), actual: %q, please check the documents and give each the same fixed build with an overrideFixedBuild from the FixedBuild it lists (\"\" for none), list a product that a document omits with an overrideAddProduct, or, where a document requires no customer action, keep the fixed builds of the others unconverted with an overrideUnconvertedFixedBuild", mixed)
 	}
 
 	if unused := usage.unused(); len(unused) > 0 {
@@ -847,8 +835,9 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 					// browser products, and CVRF has shipped them without one
 					// (e.g. the 2026-Jul document, 79 Chromium CVEs), which an
 					// overrideFixedBuild can restore. Extract fails when another
-					// document gives the CVE's product a comparable build that
-					// this record would replace (see recordEdgeFixedBuilds).
+					// document detects the product, or an Edge browser product
+					// that this document does not list, with a record that
+					// this one would replace (see mixedEdgeRecords).
 					if isEdgeBrowserProduct(criterionProductName) {
 						slog.Warn("Edge Vendor Fix has no usable FixedBuild or KB",
 							slog.String("cve", v.CVE), slog.String("product", criterionProductName))
@@ -924,8 +913,8 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 			if _, ok := hotpatchFixesReviewed[[2]string{v.CVE, microsoftutil.NormalizeProductName(string(tag))}]; !ok {
 				// A hotpatch's follow-up update listed side by side with it
 				// gates its fixed build and hides hosts that applied only the
-				// hotpatch (see overrideExcludeVendorFix), so fail like the
-				// FixedBuild checks above rather than log and move on.
+				// hotpatch (see overrideExcludeVendorFix). Nothing in the
+				// record would show it, so fail rather than log and move on.
 				return nil, nil, errors.Errorf("unexpected number of KBs for %s (%s), a product offering a hotpatch. expected: <= 2, actual: > 2, please check the CVE FAQ and the KB articles and add an overrideExcludeVendorFix or hotpatchFixesReviewed", v.CVE, tag)
 			}
 		}
@@ -1042,8 +1031,9 @@ func unconvertedVendorFixURL(v cvrf.Vulnerability, pid, productName, vendorFixUR
 // edgeFixedBuildKind is the kind of record that a document gives an Edge
 // browser product it lists for a CVE. Each kind detects differently: a
 // comparable fixed build the versions below it, an unfixed product every
-// version, and neither (the fix kept unconverted, or dropped by an
-// overrideNoFixedBuild) no version.
+// version, and neither (the fix kept unconverted or dropped by an
+// overrideNoFixedBuild, and any record of an entry that requires no customer
+// action) no version.
 type edgeFixedBuildKind int
 
 const (
@@ -1063,10 +1053,11 @@ func (k edgeFixedBuildKind) String() string {
 	}
 }
 
-// recordEdgeFixedBuilds records, in e.edgeFixedBuilds, the kind of record
-// that conditions, the Microsoft conditions of the entry o, give each Edge
-// browser product the entry lists in its ProductStatuses or a Vendor Fix (see
-// edgeFixedBuildKinds). Extract compares the kinds across the documents.
+// recordEdgeFixedBuilds records, in e.edgeRecords, the kind of record that
+// conditions, the Microsoft conditions of the entry o, give each Edge browser
+// product the entry lists in its ProductStatuses or a Vendor Fix (see
+// edgeFixedBuildKinds). Extract compares the documents (see
+// mixedEdgeRecords).
 func (e extractor) recordEdgeFixedBuilds(o overriddenVulnerability, conditions []conditionTypes.Condition) {
 	listed := make(map[string]struct{})
 	for _, pid := range o.v.ProductStatuses.Status.ProductID {
@@ -1082,15 +1073,56 @@ func (e extractor) recordEdgeFixedBuilds(o overriddenVulnerability, conditions [
 	}
 
 	kinds := edgeFixedBuildKinds(conditions)
+	doc := make(map[string]edgeFixedBuildKind)
 	for product := range listed {
-		if !isEdgeBrowserProduct(product) {
-			continue
-		}
-		k := [2]string{o.v.CVE, product}
-		if !slices.Contains(e.edgeFixedBuilds[k], kinds[product]) {
-			e.edgeFixedBuilds[k] = append(e.edgeFixedBuilds[k], kinds[product])
+		if isEdgeBrowserProduct(product) {
+			doc[product] = kinds[product]
 		}
 	}
+	if len(doc) > 0 {
+		e.edgeRecords[o.v.CVE] = append(e.edgeRecords[o.v.CVE], doc)
+	}
+}
+
+// mixedEdgeRecords returns "<CVE ID> (<product>): <kinds>", sorted, for each
+// Edge browser product that the documents of records, per CVE ID, give more
+// than one kind of record. A document that lists the CVE but not the product
+// counts as unlisted when another document detects the product (comparable
+// or unfixed) and it gives an Edge browser product neither: it has no usable
+// build for that one and may miss more, and, written last, it would drop the
+// detection. A document that detects each product it lists is taken as it
+// stands, as the documents of any CVE are. Only the kinds are compared:
+// documents that give a product different comparable builds pass.
+func mixedEdgeRecords(records map[string][]map[string]edgeFixedBuildKind) []string {
+	var mixed []string
+	for cve, docs := range records {
+		products := make(map[string]struct{})
+		for _, doc := range docs {
+			for product := range doc {
+				products[product] = struct{}{}
+			}
+		}
+		for product := range products {
+			kinds := make(map[string]struct{})
+			detected := false
+			for _, doc := range docs {
+				if kind, ok := doc[product]; ok {
+					kinds[kind.String()] = struct{}{}
+					detected = detected || kind != edgeFixedBuildNeither
+				}
+			}
+			for _, doc := range docs {
+				if _, ok := doc[product]; detected && !ok && slices.Contains(slices.Collect(maps.Values(doc)), edgeFixedBuildNeither) {
+					kinds["unlisted"] = struct{}{}
+				}
+			}
+			if len(kinds) > 1 {
+				mixed = append(mixed, fmt.Sprintf("%s (%s): %s", cve, product, strings.Join(slices.Sorted(maps.Keys(kinds)), ", ")))
+			}
+		}
+	}
+	slices.Sort(mixed)
+	return mixed
 }
 
 // edgeFixedBuildKinds returns the kind of record that conditions give each

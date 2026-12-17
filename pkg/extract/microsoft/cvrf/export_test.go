@@ -94,7 +94,8 @@ func EdgeFixedBuildKinds(conditions []conditionTypes.Condition) map[string]strin
 	return m
 }
 
-// ExtractWithOverrides runs Extract with overrides in place of cvrfOverrides.
+// ExtractWithOverrides runs Extract with overrides in place of cvrfOverrides,
+// which it swaps for the call: a test using it must not run in parallel.
 func ExtractWithOverrides(overrides []Override, args string, opts ...Option) error {
 	saved, savedIndex := cvrfOverrides, cvrfOverrideIndex
 	defer func() { cvrfOverrides, cvrfOverrideIndex = saved, savedIndex }()
