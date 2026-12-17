@@ -217,7 +217,7 @@ func TestProducts(t *testing.T) {
 // a date is what the line is, and is not said; one release shipping twice on a
 // date is, and so is a release that comes out with no supersedence at all
 // beside one that does. An article whose title names OS builds is chained by
-// them, as in any series. A series filed under nothing but its product's name,
+// them, as in any series, and is counted where they chain it. A series filed under nothing but its product's name,
 // such as office, names its product, and is chained by date as one.
 func TestExtractBareLine(t *testing.T) {
 	type article struct {
@@ -367,6 +367,15 @@ func TestExtractBareLine(t *testing.T) {
 				{month: "2025/10", name: "october-14-2025", title: "October 14, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 (OS Build 26100.6899) (KB5900102)"},
 			},
 			want: map[string][]string{"5900101": nil, "5900102": {"5900101"}},
+		},
+		{
+			name: "a release its OS builds chain, around an article naming none",
+			articles: []article{
+				{month: "2025/09", name: "september-9-2025", title: "September 9, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows 11, version 24H2 (OS Build 26100.10001) (KB5900131)"},
+				{month: "2025/10", name: "october-14-2025", title: "October 14, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 (OS Build 26100.10002) (KB5900132)"},
+				{month: "2025/11", name: "november-11-2025", title: "November 11, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows 11, version 24H2 (OS Build 26100.10003) (KB5900133)"},
+			},
+			want: map[string][]string{"5900131": nil, "5900132": {"5900131"}, "5900133": {"5900132"}},
 		},
 		{
 			name: "a series filed under its product's name alone",

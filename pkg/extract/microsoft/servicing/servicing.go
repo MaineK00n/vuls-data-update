@@ -119,9 +119,10 @@ var (
 	// the rollups of the two into each other. That holds wherever releases are
 	// read, so Windows Server 2008 R2 reads as 2008 r2 too. Every title on
 	// record writes the R2 after one space, and the title is read with each run
-	// of white space in it as one space (see read). A dash of any kind, spaced
-	// or not, or nothing at all before it reads the same (see products): a
-	// spelling read as the year would join the two lines again, silently.
+	// of white space in it as one space (see read). A dash -- Unicode's dash
+	// punctuation, \p{Pd} -- spaced or not, or nothing at all before it reads
+	// the same (see products): a spelling read as the year would join the two
+	// lines again, silently.
 	//
 	// buildSuffixPattern is cut out first. "for Windows 11, version 26H1 (build
 	// 28000) and later" names one release and would otherwise yield two, the
@@ -318,7 +319,8 @@ func Extract(args string, opts ...Option) error {
 	//
 	// An article is counted on the lines it chains along (see chainLines), so
 	// that in the bare .NET line a release that chains to nothing is not hidden
-	// by another that does. One there on no line is counted under the series.
+	// by another that does. One its OS builds chain is counted under its series,
+	// where they chain it (see chain), and so is one there on no line.
 	// A line is linked when one of its articles supersedes another of them, so
 	// that an edge an article has along another line, as one whose title names
 	// two releases can, does not count for this one.
@@ -331,7 +333,7 @@ func Extract(args string, opts ...Option) error {
 	held := make(map[string]map[string]struct{})
 	for _, a := range as {
 		ls := a.chainLines()
-		if len(ls) == 0 {
+		if len(ls) == 0 || len(a.builds) > 0 {
 			ls = []string{a.line}
 		}
 		for _, l := range ls {
