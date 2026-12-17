@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -51,11 +52,13 @@ import (
 // Server 2025 is 26100 as Windows 11 24H2 is, with its own KB at a revision
 // Windows 11 also ships. It belongs to neither of the other chains.
 //
-// dotnetframework/2026 is the bare line, with no product in its path, where
-// Microsoft files the Windows Server 2012 and 2012 R2 rollups side by side, one
-// for each on every date. The titles' products keep them apart: each
-// supersedes the rollup of its own OS before it, May's and July's pairs here,
-// and not the other's, which is for another OS.
+// The bare dotnetframework line has no product in its path. It holds the
+// Windows Server 2008 SP2 updates of 2025, a rollup in January and a rollup and
+// a Security Only update in October, and the Windows Server 2012 and 2012 R2
+// rollups of 2026 side by side, May's and July's here. Each release is chained
+// on its own, by the release its title names: each rollup supersedes the one
+// before it of its own release, and October's 2008 SP2 rollup the Security
+// Only update of its month.
 //
 // os/windows-10 holds the two titles that are punctuated like no others, "KB
 // 3216755" spaced and "March 18 2021" without its comma, both of which read as
@@ -196,6 +199,11 @@ func TestProducts(t *testing.T) {
 			want:  []string{"2012 r2"},
 		},
 		{
+			name:  "a no-break space before the R2 is a space",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012\u00a0R2 (KB5102205)",
+			want:  []string{"2012 r2"},
+		},
+		{
 			name:  "an OS title names none, and leaves the product to the directory",
 			title: "October 11, 2016 — KB3185330 (Monthly rollup)",
 			want:  nil,
@@ -205,6 +213,124 @@ func TestProducts(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if diff := cmp.Diff(tt.want, servicing.Products(tt.title)); diff != "" {
 				t.Errorf("products(). (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// The bare dotnetframework line names no product in its path, so each release
+// its titles name is chained on its own, whatever the others ship on the dates
+// around it. These are the shapes that chaining the line by date as one gets
+// wrong: a release missing from a date, a release between two of another, and a
+// Security Only update in a month another release has a rollup in. A title
+// naming two releases chains along both.
+func TestExtractBareLine(t *testing.T) {
+	type article struct {
+		month, name, title string
+	}
+	title := func(date, kind, release, kb string) string {
+		return fmt.Sprintf("%s-%s for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for %s (KB%s)", date, kind, release, kb)
+	}
+	const (
+		rollup       = "Security and Quality Rollup"
+		securityOnly = "Security Only Update"
+		ws2008       = "Windows Server 2008 SP2"
+		ws2012       = "Windows Server 2012"
+		ws2012R2     = "Windows Server 2012 R2"
+	)
+	tests := []struct {
+		name     string
+		articles []article
+		want     map[string][]string
+	}{
+		{
+			name: "a release missing from a date",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900001")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900002")},
+				{month: "2026/05", name: "may-12-2026-r2", title: title("May 12, 2026", rollup, ws2012R2, "5900003")},
+				{month: "2026/07", name: "july-14-2026", title: title("July 14, 2026", rollup, ws2012, "5900004")},
+				{month: "2026/08", name: "august-11-2026-r2", title: title("August 11, 2026", rollup, ws2012R2, "5900005")},
+			},
+			want: map[string][]string{"5900001": nil, "5900002": nil, "5900003": {"5900001"}, "5900004": {"5900002"}, "5900005": {"5900003"}},
+		},
+		{
+			name: "a release between two of another",
+			articles: []article{
+				{month: "2025/10", name: "october-14-2025", title: title("October 14, 2025", rollup, ws2008, "5900011")},
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900012")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2008, "5900013")},
+			},
+			want: map[string][]string{"5900011": nil, "5900012": nil, "5900013": {"5900011"}},
+		},
+		{
+			name: "a Security Only update in a month another release has a rollup in",
+			articles: []article{
+				{month: "2025/10", name: "october-14-2025-security-only", title: title("October 14, 2025", securityOnly, ws2008, "5900021")},
+				{month: "2025/10", name: "october-14-2025", title: title("October 14, 2025", rollup, ws2008, "5900022")},
+				{month: "2025/10", name: "october-14-2025-2012", title: title("October 14, 2025", rollup, ws2012, "5900023")},
+			},
+			want: map[string][]string{"5900021": nil, "5900022": {"5900021"}, "5900023": nil},
+		},
+		{
+			name: "a title naming two releases",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900031")},
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900032")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012+" and "+ws2012R2, "5900033")},
+				{month: "2026/07", name: "july-14-2026", title: title("July 14, 2026", rollup, ws2012, "5900034")},
+				{month: "2026/07", name: "july-14-2026-r2", title: title("July 14, 2026", rollup, ws2012R2, "5900035")},
+			},
+			want: map[string][]string{"5900031": nil, "5900032": nil, "5900033": {"5900031", "5900032"}, "5900034": {"5900033"}, "5900035": {"5900033"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			args := t.TempDir()
+			for _, a := range tt.articles {
+				p := filepath.Join(args, "raw", "dotnetframework", filepath.FromSlash(a.month), a.name+".json")
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				bs, err := json.Marshal(map[string]string{
+					"url":   "https://support.microsoft.com/en-us/servicing/dotnetframework/" + a.month + "/" + a.name,
+					"title": a.title,
+				})
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if err := os.WriteFile(p, bs, 0o644); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+			}
+
+			prev := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
+			t.Cleanup(func() { slog.SetDefault(prev) })
+
+			dir := t.TempDir()
+			if err := servicing.Extract(args, servicing.WithDir(dir)); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			got := make(map[string][]string, len(tt.want))
+			for kbID := range tt.want {
+				bs, err := os.ReadFile(filepath.Join(dir, "microsoftkb", "5900xxx", kbID+".json"))
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				var kb microsoftkbTypes.KB
+				if err := json.Unmarshal(bs, &kb); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				var supersedes []string
+				for _, s := range kb.Supersedes {
+					supersedes = append(supersedes, s.KBID)
+				}
+				got[kbID] = supersedes
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("supersedes. (-expected +got):\n%s", diff)
 			}
 		})
 	}

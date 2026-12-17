@@ -116,11 +116,11 @@ var (
 	// part that tells two of one directory apart. The OS series name none: their
 	// titles carry the kind and leave the product to the directory.
 	//
-	// An R2 is a release of its own, not the year it follows. The bare
-	// dotnetframework line files a rollup for Windows Server 2012 and one for
-	// 2012 R2 on every date, and read as 2012 alike, each would supersede the
-	// other OS's rollup before it as well as its own: an update for a release it
-	// cannot be installed on.
+	// An R2 is a release of its own, not the year it follows: Windows Server
+	// 2012 R2 is not 2012, and the bare dotnetframework line, which chains each
+	// release its titles name on its own (see chainLines), would otherwise chain
+	// the rollups of the two into each other. A no-break space before it reads
+	// as a space.
 	//
 	// buildSuffixPattern is cut out first. "for Windows 11, version 26H1 (build
 	// 28000) and later" names one release and would otherwise yield two, the
@@ -191,6 +191,24 @@ type article struct {
 	// raw is the path this was read from, recorded on the KB so a record can be
 	// traced back to the page it came from.
 	raw string
+}
+
+// chainLines are the lines an article chains along: the series it was stored
+// under, or, in the bare dotnetframework line, which names no product in its
+// path, one for each release its title names. There the directory is not a
+// product line. Chained by date as one, a release would supersede whatever
+// another shipped on the date before it, whenever the two did not ship on the
+// same dates -- a seed missing for one of them, or a release of one alone --
+// and would lose its own release before it.
+func (a article) chainLines() []string {
+	if strings.Contains(a.line, "/") || len(a.products) == 0 {
+		return []string{a.line}
+	}
+	ls := make([]string, 0, len(a.products))
+	for _, p := range a.products {
+		ls = append(ls, a.line+" "+p)
+	}
+	return ls
 }
 
 func Extract(args string, opts ...Option) error {
@@ -439,11 +457,11 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 		// Every series but one names its product in the path. The exception is
 		// the bare dotnetframework line, where Microsoft has dropped the product
 		// segment from the newer .NET URLs and the title alone says which
-		// product an article is for: the Windows Server 2008 SP2 rollups of 2025
-		// and the Windows Server 2012 and 2012 R2 rollups of 2026. They are
-		// recorded and chained among themselves by date, and where a date holds
-		// more than one, the products their titles name keep the OSes apart.
-		slog.Warn("no product in path, article is left to a series of its own", slog.String("path", rel), slog.String("title", a.Title))
+		// product an article is for. Its dated articles are the Windows Server
+		// 2008 SP2 updates of 2025 and the Windows Server 2012 and 2012 R2
+		// rollups of 2026, and each release their titles name is chained on its
+		// own (see chainLines).
+		slog.Warn("no product in path, article is chained by the releases its title names", slog.String("path", rel), slog.String("title", a.Title))
 	}
 
 	var builds []build
@@ -542,7 +560,7 @@ func products(title string) []string {
 	if m == nil {
 		return nil
 	}
-	return versionPattern.FindAllString(strings.ToLower(buildSuffixPattern.ReplaceAllString(m[1], " ")), -1)
+	return versionPattern.FindAllString(strings.ToLower(buildSuffixPattern.ReplaceAllString(strings.ReplaceAll(m[1], "\u00a0", " "), " ")), -1)
 }
 
 // sameLine reports whether two articles of one date and one directory belong to
@@ -633,10 +651,11 @@ func series(rel string) string {
 // that the record contradicts.
 //
 // "Security and Quality Rollup" is the .NET legacy line's own name for its
-// cumulative track. It has no pairs to check -- Microsoft files seven articles
-// under it, all of one date, and none of the predecessors msuc names for them
-// are in this source -- so it is recorded on the evidence of what it is, and
-// produces nothing until a second date arrives.
+// cumulative track. Microsoft files the eight dated articles of that name in
+// the bare dotnetframework line: Windows Server 2008 SP2 rollups of January and
+// October 2025, and Windows Server 2012 and 2012 R2 rollups of April, May and
+// July 2026. Chained along each release, they make five pairs, and msuc and
+// wsusscn2 record all five.
 func track(title string) string {
 	switch {
 	case strings.Contains(title, "Security-only"), strings.Contains(title, "Security Only"):
@@ -845,8 +864,10 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 		if len(a.builds) > 0 || a.hotpatch != "" || a.track == trackSecurityOnly || a.track == trackUnknown {
 			continue
 		}
-		l := line{series: a.line, track: a.track}
-		byLine[l] = append(byLine[l], a)
+		for _, s := range a.chainLines() {
+			l := line{series: s, track: a.track}
+			byLine[l] = append(byLine[l], a)
+		}
 	}
 	for _, group := range byLine {
 		slices.SortFunc(group, func(x, y article) int {
@@ -901,7 +922,10 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 		if len(a.builds) > 0 || a.hotpatch != "" {
 			continue
 		}
-		byMonth[month{series: a.line, year: a.date.Year(), month: int(a.date.Month())}] = append(byMonth[month{series: a.line, year: a.date.Year(), month: int(a.date.Month())}], a)
+		for _, s := range a.chainLines() {
+			m := month{series: s, year: a.date.Year(), month: int(a.date.Month())}
+			byMonth[m] = append(byMonth[m], a)
+		}
 	}
 	for m, group := range byMonth {
 		for _, older := range group {
