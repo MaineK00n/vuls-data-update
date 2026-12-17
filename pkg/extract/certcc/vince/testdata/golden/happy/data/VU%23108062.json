@@ -1,0 +1,75 @@
+{
+	"id": "VU#108062",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#108062",
+				"title": "Lexmark laser printers contain multiple vulnerabilities",
+				"description": "Certain Lexmark devices are vulnerable to unverified password changes and stored cross-site scripting attacks.\n\nCWE-620: Unverified Password Change - CVE-2013-6032\nCertain models of Lexmark laser printers and MarkNet devices are vulnerable to an attack which allows a remote unauthenticated attacker to change the administrative password of the printer's web administration interface. The interface does not perform sufficient validation of the vac.255.GENPASSWORD parameter in POST requests to the /cgi-bin/postpf/cgi-bin/dynamic/config/config.html page, allowing an unauthenticated remote attacker to reset the administrative password to an empty string. CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') - CVE-2013-6033\nCertain models of Lexmark laser printers are vulnerable to stored cross-site scripting attacks. The printers' administrative web interface does not perform sufficient validation of user input to the \"Location\" and \"Contact Name\" fields in the \"General Settings\" configuration page. A list of affected models and firmware versions can be found at Lexmark's advisory page. The CVSS score reflects CVE-2013-6032.",
+				"severity": [
+					{
+						"type": "cvss_v2",
+						"source": "kb.cert.org",
+						"cvss_v2": {
+							"vector": "AV:N/AC:L/Au:N/C:P/I:P/A:C",
+							"base_score": 9,
+							"nvd_base_severity": "HIGH",
+							"temporal_score": 9,
+							"nvd_temporal_severity": "HIGH",
+							"environmental_score": 9,
+							"nvd_environmental_severity": "HIGH"
+						}
+					}
+				],
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "http://support.lexmark.com/alerts"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/108062"
+					}
+				],
+				"published": "2014-01-31T15:34:27Z",
+				"modified": "2014-01-31T15:34:31Z",
+				"optional": {
+					"vendor_records": [
+						{
+							"vuid": "VU#108062",
+							"idnumber": "108062",
+							"vendorrecordid": "BLUU-9CJQRT",
+							"vendor": "Lexmark International",
+							"status": "Affected",
+							"statement": "No statement is currently available from the vendor regarding this vulnerability.",
+							"vendorinformation": "We are not aware of further vendor information regarding this vulnerability.",
+							"vendorurls": "None",
+							"addendum": "There are no additional comments at this time.",
+							"datenotified": "2013-10-16T19:20:11Z",
+							"datelastupdated": "2014-01-24T00:00:00Z",
+							"revision": 1
+						}
+					]
+				}
+			}
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2013-6032"
+			}
+		},
+		{
+			"content": {
+				"id": "CVE-2013-6033"
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#108062.json"
+		]
+	}
+}

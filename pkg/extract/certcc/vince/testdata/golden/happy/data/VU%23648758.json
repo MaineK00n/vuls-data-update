@@ -1,0 +1,111 @@
+{
+	"id": "VU#648758",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#648758",
+				"title": "Mozilla Firefox executes JavaScript in the \"IconURL\" parameter of \"InstallTrigger.install()\" with chrome privileges",
+				"description": "Mozilla Firefox may execute JavaScript contained within the IconURL parameter of InstallTrigger.install() with chrome privileges. This may allow an attacker to execute arbitrary commands on a vulnerable system.\n\nXPInstall XPInstall is a cross-platform software installation method used by Mozilla-based browsers. Chrome The Mozilla user interface components outside of the content area are created using chrome. This includes toolbars, menu bars, progress bars, and window title bars. Chrome provides content, locale, and skin information for the user interface. Chrome Script Chrome scripts have privileges that web scripts do not. Chrome scripts do not prompt for permission before executing potentially dangerous commands, such as creating or calling XPCOM components. JavaScript Eval Function The JavaScript eval()function evaluates and/or executes the specified code. For example, either of the following URLs will display an alert dialog containing the text \"Hello world.\": <blockquote> <tt> javascript:eval('alert(\"Hello world.\")')<br>\n<br>\njavascript:alert(\"Hello world.\")\n</tt></blockquote>\nThe Problem The IconURL parameter of the XPInstall InstallTrigger accepts JavaScript URIs (in-line JavaScript) as input. This JavaScript can execute with chrome privileges if it contains eval(). By granting UniversalXPConnect privileges to itself, a chrome script can gain unrestricted access to browser APIs using XPConnect. A script with these privileges may create and execute arbitrary files on the local filesystem. The Mozilla Suite does not appear to be affected because it does not use the IconURL parameter.",
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "http://greyhatsecurity.org/vulntests/ffrc.htm"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://secunia.com/advisories/15292/"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.frsirt.com/english/advisories/2005/0493"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.mozilla.org/security/announce/mfsa2005-42.html"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.mozilla.org/security/announce/mfsa2005-43.html"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.mozilla.org/security/announce/mfsa2005-44.html"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.osvdb.org/displayvuln.php?osvdb_id=16185"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.securityfocus.com/archive/1/397817/2005-05-07/2005-05-13/0"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.securityfocus.com/bid/13544668916"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.securitytracker.com/alerts/2005/May/1013913.html"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://bugzilla.mozilla.org/show_bug.cgi?id=292691"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://bugzilla.mozilla.org/show_bug.cgi?id=293302"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/648758"
+					}
+				],
+				"published": "2005-05-10T22:11:10Z",
+				"modified": "2005-08-01T14:10:13Z",
+				"optional": {
+					"vendor_records": [
+						{
+							"vuid": "VU#648758",
+							"idnumber": "648758",
+							"vendorrecordid": "WDON-6C9PXY",
+							"vendor": "Mozilla",
+							"status": "Vulnerable",
+							"statement": "No statement is currently available from the vendor regarding this vulnerability.",
+							"vendorinformation": "The vendor has not provided us with any further information regarding this vulnerability.",
+							"vendorurls": "None",
+							"addendum": "Please see Mozilla Foundation Security Advisory 2005-42.",
+							"datelastupdated": "2005-05-10T00:00:00Z",
+							"revision": 2
+						},
+						{
+							"vuid": "VU#648758",
+							"idnumber": "648758",
+							"vendorrecordid": "WDON-6EUJLM",
+							"vendor": "Red Hat Software, Inc.",
+							"status": "Vulnerable",
+							"statement": "Updated Mozilla packages (for Red Hat Enterprise Linux 4, 3, and 2.1) and\nupdated Firefox packages (for Red Hat Enterprise Linux 4) to correct this\nissue are available at the URL below and by using the Red Hat Network\n'up2date' tool. http://rhn.redhat.com/errata/CAN-2005-1477.html",
+							"vendorinformation": "The vendor has not provided us with any further information regarding this vulnerability.",
+							"vendorurls": "None",
+							"addendum": "There are no additional comments at this time.",
+							"datelastupdated": "2005-08-01T00:00:00Z",
+							"revision": 1
+						}
+					]
+				}
+			}
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2005-1477"
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#648758.json"
+		]
+	}
+}

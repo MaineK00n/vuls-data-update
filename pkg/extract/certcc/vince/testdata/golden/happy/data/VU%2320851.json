@@ -1,0 +1,83 @@
+{
+	"id": "VU#20851",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#20851",
+				"title": "SGI IRIX df buffer overflow in directory argument",
+				"description": "The df program is used to display statistics about the amount of used and free disc space on a set of mounted file systems. Alternately, it can be used to check on the amount of space available on unmounted block devices which may be specified by some path. Due to insufficient bounds checking on either directory or block device arguments which are supplied by users, it is possible to overwrite the internal stack space of the df program while it is executing. By supplying a carefully designed argument to the df program, intruders may be able to force df to execute arbitrary code. Since df is setuid root, this will allow intruders to run arbitrary code with root privileges.",
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "ftp://ftp.auscert.org.au/pub/auscert/advisory/AA-97.19.IRIX.df.buffer.overflow.vul"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "ftp://ftp.auscert.org.au/pub/auscert/tools/overflow_wrapper/overflow_wrapper.c"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "ftp://sgigate.sgi.com/security/19970505-01-A"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "ftp://sgigate.sgi.com/security/19970505-02-PX"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://xforce.iss.net/static/440.php"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/20851"
+					}
+				],
+				"published": "2000-12-15T20:00:29Z",
+				"modified": "2000-12-15T20:00:31Z",
+				"optional": {
+					"vendor_records": [
+						{
+							"vuid": "VU#20851",
+							"idnumber": "20851",
+							"vendorrecordid": "JRRR-3VPNFE",
+							"vendor": "SGI",
+							"status": "Vulnerable",
+							"statement": "No statement is currently available from the vendor regarding this vulnerability.",
+							"vendorinformation": "The vendor has not provided us with any further information regarding this vulnerability.",
+							"vendorurls": "None",
+							"addendum": "The CERT/CC has no additional comments at this time.",
+							"datelastupdated": "1998-06-22T00:00:00Z",
+							"revision": 1
+						},
+						{
+							"vuid": "VU#20851",
+							"idnumber": "20851",
+							"vendorrecordid": "JSHA-4S2RCY",
+							"vendor": "SGI",
+							"status": "Vulnerable",
+							"statement": "Silicon Graphics Inc. Security Advisory Title:   IRIX df Buffer Overrun Vulnerability\n        Title:   AUSCERT Advisory AA-97.19 and CERT Advisory CA-97.21\n        Number:  19970505-02-PX\n        Date:    November 18, 1997 Please see: ftp://sgigate.sgi.com/security/19970505-02-PX",
+							"vendorinformation": "The vendor has not provided us with any further information regarding this vulnerability.",
+							"vendorurls": "None",
+							"addendum": "The CERT/CC has no additional comments at this time.",
+							"datelastupdated": "2000-12-15T00:00:00Z",
+							"revision": 1
+						}
+					]
+				}
+			}
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-1999-0025"
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#20851.json"
+		]
+	}
+}

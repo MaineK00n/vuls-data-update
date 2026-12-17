@@ -1,0 +1,11 @@
+{
+	"note": {
+		"vuid": "VU#100007",
+		"idnumber": "100008",
+		"name": "A note whose idnumber is not the number of its vuid",
+		"datefirstpublished": "2024-01-02T03:04:05Z",
+		"dateupdated": "2024-01-02T03:04:05Z",
+		"revision": 1,
+		"vulnote": 1
+	}
+}
