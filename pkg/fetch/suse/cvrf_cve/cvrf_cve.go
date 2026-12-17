@@ -108,15 +108,16 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "decode xml")
 		}
 
-		splitted, err := util.Split(adv.DocumentTitle, "-", "-")
+		id := adv.DocumentTitle.Text
+		splitted, err := util.Split(id, "-", "-")
 		if err != nil {
-			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "CVE-yyyy-\\d{4,}", adv.DocumentTitle)
+			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "CVE-yyyy-\\d{4,}", id)
 		}
 		if _, err := time.Parse("2006", splitted[1]); err != nil {
-			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "CVE-yyyy-\\d{4,}", adv.DocumentTitle)
+			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "CVE-yyyy-\\d{4,}", id)
 		}
 
-		p, err := utilfilepath.Join(options.dir, splitted[1], fmt.Sprintf("%s.json", adv.DocumentTitle))
+		p, err := utilfilepath.Join(options.dir, splitted[1], fmt.Sprintf("%s.json", id))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
