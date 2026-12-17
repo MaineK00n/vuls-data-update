@@ -1592,10 +1592,15 @@ func (l *hotpatchListings) add(cve string, tag segmentTypes.DetectionTag, fixes 
 // another update so far.
 //
 // Updates are compared per servicing track, so a baseline listed for a Server
-// Core installation only is seen for its Windows Server too, and the other
-// way round. A baseline built at a hotpatch's own build is not looked for: no
-// baseline is released with a hotpatch, and microsoft-releaseinfo and
-// microsoft-servicing link none to a hotpatch of its build as of 2026-12.
+// Core installation only is seen for its Windows Server too, and the other way
+// round. Another product named after a Windows Server, such as Microsoft
+// Defender for Endpoint for Windows on Windows Server 2022, keeps a track of
+// its own, so a baseline listed only for the Windows Server is not seen for
+// it; as of 2026-12, two Defender for Endpoint entries list a hotpatch, each
+// beside the cumulative update of its own month (CVE-2022-23278, 2022-Mar). A
+// baseline built at a hotpatch's own build is not looked for: no baseline is
+// released with a hotpatch, and microsoft-releaseinfo and microsoft-servicing
+// link none to a hotpatch of its build as of 2026-12.
 //
 // An update of another release built between a hotpatch and its cumulative
 // update, or one that an entry lists beside the hotpatch without that
