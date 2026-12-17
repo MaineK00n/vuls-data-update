@@ -47,6 +47,12 @@ import (
 // Server 2025 is 26100 as Windows 11 24H2 is, with its own KB at a revision
 // Windows 11 also ships. It belongs to neither of the other chains.
 //
+// dotnetframework/2026 is the bare line, with no product in its path, where
+// Microsoft files the Windows Server 2012 and 2012 R2 rollups side by side, one
+// for each on every date. The titles' products keep them apart: each
+// supersedes the rollup of its own OS before it, May's and July's pairs here,
+// and not the other's, which is for another OS.
+//
 // os/windows-10 holds the two titles that are punctuated like no others, "KB
 // 3216755" spaced and "March 18 2021" without its comma, both of which read as
 // no update at all if taken literally.
@@ -154,8 +160,13 @@ func TestProducts(t *testing.T) {
 		},
 		{
 			name:  "the version list is not the product list",
-			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 R2 (KB5102205)",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 (KB5102204)",
 			want:  []string{"2012"},
+		},
+		{
+			name:  "an R2 is a release of its own, filed beside the year it follows",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 R2 (KB5102205)",
+			want:  []string{"2012 r2"},
 		},
 		{
 			name:  "an OS title names none, and leaves the product to the directory",
