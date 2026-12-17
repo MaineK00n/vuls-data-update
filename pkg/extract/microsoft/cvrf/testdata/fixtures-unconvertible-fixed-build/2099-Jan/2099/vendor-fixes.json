@@ -16,6 +16,14 @@
 			{
 				"text": "Windows Server 2099",
 				"productid": "4"
+			},
+			{
+				"text": "Microsoft Edge (Chromium-based)",
+				"productid": "5"
+			},
+			{
+				"text": "Windows Server 2022",
+				"productid": "6"
 			}
 		]
 	},
@@ -176,6 +184,93 @@
 						],
 						"fixed_build": "10.0.302, 10.0.bad",
 						"url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5130004"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0007",
+			"notes": {
+				"note": [
+					{
+						"title": "Customer Action Required",
+						"text": "No"
+					}
+				]
+			},
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"5"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"5"
+						],
+						"fixed_build": "150.0 4078.48"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0008",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"1"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"1"
+						],
+						"fixed_build": "17.0.9000.1"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0009",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"6"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130005",
+						"product_id": [
+							"6"
+						],
+						"sub_type": "Security Update",
+						"fixed_build": "10.0.20348.1000",
+						"url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5130005"
+					},
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"6"
+						],
+						"fixed_build": "10.0.20348.bad"
 					}
 				]
 			}
