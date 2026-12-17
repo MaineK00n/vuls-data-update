@@ -27,6 +27,13 @@ var canonicalProductNames = map[string]string{
 	"Microsoft Teams for Mac, New Edition":                                                            "Microsoft Teams for Mac",
 	"Azure File Sync v18":                                                                             "Azure File Sync v18.0",
 	"Windows Defender Antimalware Platform":                                                           "Microsoft Defender Antimalware Platform",
+	// 2026-Dec lists two products that earlier months list by their own names as
+	// "<product> on <platform>" (product ID "<product ID>-<platform ID>"):
+	// CVE-2026-122783 lists Teams for Android only as "Microsoft Teams" (11686) on
+	// "Microsoft Teams for Android" (12007), and CVE-2026-134095 lists SQL Server
+	// 2022 GDR (12147) on Windows beside 12147 itself, with one FixedBuild and KB.
+	"Microsoft Teams on Microsoft Teams for Android":                   "Microsoft Teams for Android",
+	"Microsoft SQL Server 2022 for x64-based Systems (GDR) on Windows": "Microsoft SQL Server 2022 for x64-based Systems (GDR)",
 	// The bare name (no "on Windows ..." suffix, 2026-Oct, CVE-2026-105726) carries
 	// the antimalware platform version (e.g. 4.18.26060.3008), not an OS build.
 	"Microsoft Defender for Endpoint for Windows": "Microsoft Defender Antimalware Platform",

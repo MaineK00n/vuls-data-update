@@ -199,6 +199,48 @@ func TestNormalizeVersion(t *testing.T) {
 	}
 }
 
+func TestUnpaddedVersion(t *testing.T) {
+	type args struct {
+		rt  ccRangeTypes.RangeType
+		ver string
+	}
+	tests := []struct {
+		name    string
+		args    args
+		want    string
+		wantErr bool
+	}{
+		// The zero-padded spellings the CVRF gives since 2026-12.
+		{name: "every component padded", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiDDoS, ver: "05.01.00"}, want: "5.1.0"},
+		{name: "padded zero major", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiDDoS, ver: "00.04.10"}, want: "0.4.10"},
+		{name: "padded build", args: args{rt: ccRangeTypes.RangeTypeFortinetAntivirusEngine, ver: "6.2.00137"}, want: "6.2.137"},
+		{name: "padded build after a zero minor", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiOSIPSEngine, ver: "7.0.0166"}, want: "7.0.166"},
+		// A version with no padded component comes back as given, trailing
+		// zero components included.
+		{name: "release", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiDDoS, ver: "5.1.0"}, want: "5.1.0"},
+		{name: "zero components", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiOS, ver: "7.0.0"}, want: "7.0.0"},
+		{name: "two-component build", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiOSIPSEngine, ver: "7.166"}, want: "7.166"},
+		// The non-numeric scheme drops the zeros of its numeric components
+		// and keeps its letters.
+		{name: "non-numeric: milestone", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "25.4.b"}, want: "25.4.b"},
+		{name: "non-numeric: padded numeric component", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "25.04.b.01"}, want: "25.4.b.1"},
+		// A version the scheme does not parse is an error, not guessed at.
+		{name: "numeric: wildcard component", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiOS, ver: "7.0.x"}, wantErr: true},
+		{name: "non-numeric: letter joined to a number", args: args{rt: ccRangeTypes.RangeTypeFortinetFortiSASE, ver: "24.4.b1"}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := product.UnpaddedVersion(tt.args.rt, tt.args.ver)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("UnpaddedVersion(%q, %q) error = %v, wantErr %v", tt.args.rt, tt.args.ver, err, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Errorf("UnpaddedVersion(%q, %q) = %q, want %q", tt.args.rt, tt.args.ver, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestTrainRange(t *testing.T) {
 	type args struct {
 		name  string

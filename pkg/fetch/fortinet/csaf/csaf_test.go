@@ -145,15 +145,26 @@ func TestFetch(t *testing.T) {
 		{
 			// The name carrying the ID leaves no room for another advisory to
 			// own it, so a file answering to it that tracks a different one means
-			// upstream contradicts itself.
+			// upstream contradicts itself. FG-IR-21-173 is fetched alongside, so
+			// a fetch that skipped the mismatch instead would succeed.
 			name: "id-mismatch",
 			args: args{
-				args: []string{"FG-IR-25-756"},
+				args: []string{"FG-IR-25-756", "FG-IR-21-173"},
 			},
 			hasError: true,
 		},
 		{
-			// The one advisory whose CSAF answers to the title-only name.
+			// A listed name is held to the same check: the file listed for
+			// FG-IR-25-667 tracks another advisory.
+			name: "id-mismatch-listed",
+			args: args{
+				args: []string{"FG-IR-25-667", "FG-IR-21-173"},
+			},
+			hasError: true,
+		},
+		{
+			// The one advisory whose CSAF answers to the title-only name, and
+			// to no name carrying its ID.
 			name: "title-only-listed",
 			args: args{
 				args: []string{"FG-IR-21-173"},
@@ -169,6 +180,53 @@ func TestFetch(t *testing.T) {
 			args: args{
 				args: []string{"FG-IR-25-756", "FG-IR-21-173"},
 			},
+		},
+		{
+			// Fortinet drops an apostrophe from the name rather than breaking
+			// the word at it: "doesn't" names ...doesnt..., not ...doesn-t....
+			name: "apostrophe-title",
+			args: args{
+				args: []string{"FG-IR-22-381"},
+			},
+		},
+		{
+			// A CSAF that kept the name of an earlier title: the current title,
+			// "Request smuggling attack in FortiOS", names nothing, and the
+			// listed name, ...in-fortios-gui..., is asked for next.
+			name: "renamed",
+			args: args{
+				args: []string{"FG-IR-25-667"},
+			},
+		},
+		{
+			// A title that comes with the ID does not name a renamed CSAF either,
+			// and the listed name is asked for after it the same way.
+			name: "renamed-given-title",
+			args: args{
+				args: []string{"FG-IR-25-667=Request smuggling attack in FortiOS"},
+			},
+		},
+		{
+			// Should Fortinet publish a listed CSAF under the name its current
+			// title yields and leave the old file in place, as it did for the
+			// title-only files, the current one is read. The old file here is
+			// the version the raw held on 2026-02-11, under the earlier title.
+			name: "renamed-republished",
+			args: args{
+				args: []string{"FG-IR-25-667"},
+			},
+		},
+		{
+			// A derived name that fails other than with a 404 fails the fetch
+			// rather than handing over to the listed name, which may hold an
+			// older version. FG-IR-21-173 is fetched alongside, so a fetch that
+			// skipped instead would succeed.
+			name: "renamed-derived-error",
+			args: args{
+				args: []string{"FG-IR-25-667", "FG-IR-21-173"},
+			},
+			status:   map[string]int{"csaf_request-smuggling-attack-in-fortios_fg-ir-25-667.json": http.StatusInternalServerError},
+			hasError: true,
 		},
 	}
 	for _, tt := range tests {

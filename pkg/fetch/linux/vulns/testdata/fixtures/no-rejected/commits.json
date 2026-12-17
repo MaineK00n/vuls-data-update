@@ -1,0 +1,11 @@
+[
+    {
+        "path": "data",
+        "msg": "CVE-2025-21866: publish",
+        "author": {
+            "name": "Greg Kroah-Hartman",
+            "email": "gregkh@linuxfoundation.org",
+            "when": "2025-03-27T15:00:00Z"
+        }
+    }
+]

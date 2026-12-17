@@ -126,7 +126,13 @@ func Fetch(opts ...Option) error {
 	}
 
 	slog.Info("Fetch AlmaLinux Updateinfo")
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient))
+	// A response cut off partway through its body, as by an HTTP/2 stream
+	// error or a connection reset, would fail the fetch where the body is
+	// read, out of reach of the retries. Every body here is a directory
+	// listing or a repository's metadata, small enough to be read whole
+	// first, which has such a cut retried like a request that got no
+	// response.
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(options.httpClient)))
 
 	us, err := options.listRepomds(client)
 	if err != nil {
