@@ -1,0 +1,13 @@
+{
+	"kb_id": "5015730",
+	"url": "https://support.microsoft.com/en-us/servicing/dotnetframework/windows-10/2004/2022/06/august-9-2022-kb5015730-cumulative-update-preview-for-net-framework-3-5-and-4-8-for-windows-10-versi",
+	"products": [
+		"dotnetframework/windows-10/2004"
+	],
+	"data_source": {
+		"id": "microsoft-servicing",
+		"raws": [
+			"dotnetframework/windows-10/2004/2022/06/august-9-2022-kb5015730-cumulative-update-preview-for-net-framework-3-5-and-4-8-for-windows-10-versi.json"
+		]
+	}
+}

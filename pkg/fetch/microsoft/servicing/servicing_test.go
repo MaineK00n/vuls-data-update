@@ -93,6 +93,39 @@ func TestFetch(t *testing.T) {
 			golden: "encoded-dot-segment",
 		},
 		{
+			// A .NET Framework update lists the updates it is made of, one per
+			// .NET version, in a list of its own: after a sentence ending in a
+			// period, or in a colon as KB4507419's does, and after a note whose
+			// list of prerequisites is not one of them, as KB4524095's is.
+			//
+			// A security bulletin introduces the bulletin's updates for each
+			// product in nearly the same words, and those are not read. Only a
+			// .NET Framework article has its list read, which leaves out
+			// MS13-099 and MS12-060 -- and an OS update listing the same way,
+			// made up (KB5900119) -- but two bulletins are filed under
+			// dotnetframework/troubleshooting, and the sentence has to be the
+			// whole paragraph to keep them out: MS13-007 says "this update" as
+			// the .NET articles do, but goes on in the same paragraph.
+			//
+			// The entries link to the updates' own articles, which are not
+			// fetched: the sidebar is what a series is read from.
+			//
+			// What HTML allows reads as what it is, in two made-up articles:
+			// comments in the sentence and between the entries, one holding a
+			// "</ul>", and white space in the list's closing tag, with a list of
+			// prerequisites after it that is not read (KB5900016); a no-break
+			// space in the sentence and the last entry's closing tag left out
+			// (KB5900013). A link drawn as an icon before an entry reads as
+			// nothing (KB5900023); a line break or a paragraph's edge between
+			// an entry's number and its description reads as a space, and what
+			// a browser does not show as nothing (KB5900049); and a list parted
+			// into two, each introduced the same, reads as one (KB5900055), all
+			// made up as well.
+			name:   "individual updates are read",
+			kbs:    []string{"KB5139776", "KB4524095", "KB4507419", "KB2909158", "KB2720573", "KB2769324", "KB5900119", "KB5900016", "KB5900013", "KB5900023", "KB5900049", "KB5900055"},
+			golden: "individual-updates",
+		},
+		{
 			// Pre-2018 articles stay on /help/<KB>. There is no series to read,
 			// and that is not a failure: the article is skipped, and the run
 			// writes what the KB asked for alongside brings.
@@ -146,6 +179,121 @@ func TestFetch(t *testing.T) {
 				if err := utiltest.Diff(filepath.Join("testdata", "golden", tt.golden), dir); err != nil {
 					t.Error("unexpected error:", err)
 				}
+			}
+		})
+	}
+}
+
+// A list of individual updates on a .NET Framework article that is not read
+// whole stops the run, and so does a section "Additional information about
+// this update" with no list read under it: written without the list, the
+// updates the article is made of would be reported missing on every machine
+// that installed it, and nothing downstream could tell. The articles are made
+// up; KB5900001's list is introduced in words Microsoft has not used.
+//
+// The MS12-021 bulletin heads a section the same, over a list that is not one
+// to read, and is filed under visual-studio: only a .NET Framework article has
+// its list read.
+func TestFetchIndividualUpdatesUnread(t *testing.T) {
+	const (
+		noList  = "no individual updates read in"
+		nested  = "a list with a list nested in an item"
+		beside  = "a list with something in it beside its items, or an item not its own"
+		noItems = "a list with no items of its own"
+		ol      = `unexpected element after the sentence introducing a list. expected: "ul", actual: "ol"`
+		outside = "a list with text outside its items"
+		between = "text stands between the sentence introducing a list and the list"
+		hidden  = "a list marked hidden, inside something so marked, or with something in it so marked"
+		hiddenS = "the sentence introducing a list is marked hidden or holds something so marked"
+		after   = "a list followed by another list with no text between them"
+		entry   = `unexpected entry in a list of individual updates. expected: "<number> Description of the ... (KB<the same number>)", actual: `
+	)
+	for _, tt := range []struct {
+		name    string
+		kb      string
+		wantErr string
+	}{
+		{name: "a list in words this does not read", kb: "KB5900001", wantErr: noList},
+		// Read as it stands, a nested list's items would run into the entry
+		// of the item holding it, a prerequisite say into an update's own.
+		{name: "a list with a list nested in an item", kb: "KB5900004", wantErr: nested},
+		{name: "a list with an ordered list nested in an item", kb: "KB5900008", wantErr: nested},
+		{name: "a list with a description list nested in an item", kb: "KB5900078", wantErr: nested},
+		{name: "a list with an item in a table in one of its items", kb: "KB5900081", wantErr: beside},
+		// The section is known by its id alone, spelled in single quotes with
+		// spaces around the "=", or by its heading alone.
+		{name: "a section known by its id alone, spelled otherwise", kb: "KB5900020", wantErr: noList},
+		{name: "a section known by its heading alone", kb: "KB5900046", wantErr: noList},
+		// The sentence has to be the whole paragraph, the start of it too.
+		{name: "a sentence with something before it in its paragraph", kb: "KB5900121", wantErr: noList},
+		// Found and not read, a list stops the run whatever heads it: here a
+		// heading the section is known by neither by its id nor by its text.
+		{name: "a list with a list nested in an item under another heading", kb: "KB5900026", wantErr: nested},
+		{name: "an ordered list after the sentence under another heading", kb: "KB5900029", wantErr: ol},
+		{name: "a list with no items of its own under another heading", kb: "KB5900033", wantErr: noItems},
+		{name: "a list with no items under another heading", kb: "KB5900042", wantErr: noItems},
+		// Read item by item, these would leave out the update not in an item
+		// of the list's own.
+		{name: "a list with an item wrapped in something", kb: "KB5900036", wantErr: beside},
+		{name: "a list with an update outside its items", kb: "KB5900039", wantErr: outside},
+		{name: "a list with a link drawn as an icon outside its items", kb: "KB5900043", wantErr: beside},
+		// Read as it stands, it would take prerequisites for updates.
+		{name: "a list with a label between it and the sentence", kb: "KB5900053", wantErr: between},
+		// Read as far as the first, it would leave out the second's updates.
+		{name: "a list parted into two, the second not read", kb: "KB5900058", wantErr: ol},
+		// So would one parted with no sentence before the second part: a list
+		// after the one read with no text between them stops the run, of any
+		// kind, inside something, or past what shows no text, a paragraph
+		// holding only a bookmark say, or text marked hidden.
+		{name: "a list directly after the list", kb: "KB5900124", wantErr: after},
+		{name: "an ordered list directly after the list", kb: "KB5900127", wantErr: after},
+		{name: "a description list directly after the list", kb: "KB5900130", wantErr: after},
+		{name: "a list after a paragraph holding only a bookmark", kb: "KB5900133", wantErr: after},
+		{name: "a list inside something after the list", kb: "KB5900136", wantErr: after},
+		{name: "a list after text marked hidden", kb: "KB5900139", wantErr: after},
+		// Whether the article lists what is hidden is not known.
+		{name: "a list with an item marked hidden", kb: "KB5900066", wantErr: hidden},
+		{name: "a list with text marked hidden in an item", kb: "KB5900069", wantErr: hidden},
+		{name: "a list marked hidden", kb: "KB5900072", wantErr: hidden},
+		{name: "a list inside something marked hidden", kb: "KB5900075", wantErr: hidden},
+		{name: "a list after a sentence marked hidden", kb: "KB5900084", wantErr: hiddenS},
+		{name: "a list after a sentence read with text marked hidden in it", kb: "KB5900087", wantErr: hiddenS},
+		// Taken for no sentence, the second list would go unseen, the first
+		// read keeping the section from stopping the run.
+		{name: "a second list after a sentence read without text marked hidden in it", kb: "KB5900090", wantErr: hiddenS},
+		// An entry not in the shape every one on record has, beside one that
+		// is: what it would make an individual update of is not known. Each
+		// misses one part of the shape.
+		{name: "an entry with no KB in brackets", kb: "KB5900093", wantErr: entry + `"5900095 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022"`},
+		{name: "an entry with no number before it", kb: "KB5900096", wantErr: entry + `"Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900098)"`},
+		{name: "an entry not a description", kb: "KB5900099", wantErr: entry + `"5900101 Install the servicing stack update first (KB5900101)"`},
+		{name: "an entry going on after the KB in brackets", kb: "KB5900102", wantErr: entry + `"5900104 Description of the servicing stack update (KB5900104), to install first"`},
+		{name: "an entry with something before the number", kb: "KB5900105", wantErr: entry + `"Prerequisite: 5900107 Description of the servicing stack update (KB5900107)"`},
+		{name: "an entry whose number and KB differ", kb: "KB5900108", wantErr: entry + `"5900110 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900111)"`},
+		{name: "an entry naming another KB as well", kb: "KB5900112", wantErr: entry + `"5900114 Description of the Cumulative Update replacing KB5900115 for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900114)"`},
+		{name: "an item with no text, a link drawn as an icon", kb: "KB5900116", wantErr: entry + `""`},
+		{name: "a list read", kb: "KB5139776"},
+		// A list after text, a label say, is that text's, and one past the end
+		// of the parent of the list read, in the page's footer say, is not the
+		// article's.
+		{name: "a list after a label after the list", kb: "KB5900142"},
+		{name: "a list past the end of the parent of the list", kb: "KB5900145"},
+		{name: "a bulletin under the same heading", kb: "KB2651019"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			ts := httptest.NewTestServer(t, handler(t))
+			err := servicing.Fetch([]string{tt.kb},
+				servicing.WithHTTPClient(ts.Client()),
+				servicing.WithDir(t.TempDir()),
+				servicing.WithRetry(0),
+				servicing.WithConcurrency(2),
+				servicing.WithWait(0),
+			)
+			switch {
+			case tt.wantErr == "" && err != nil:
+				t.Errorf("unexpected error. err: %v", err)
+			case tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)):
+				t.Errorf("Fetch() error = %v, want it to contain %q", err, tt.wantErr)
 			}
 		})
 	}

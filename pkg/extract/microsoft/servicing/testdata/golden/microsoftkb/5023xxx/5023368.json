@@ -1,0 +1,21 @@
+{
+	"kb_id": "5023368",
+	"url": "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2023/01/january-31-2023-kb5023368-update-for-net-framework-4-8-and-4-8-1-for-windows-server-2022",
+	"products": [
+		"dotnetframework/microsoft-server/2022"
+	],
+	"supersedes": [
+		{
+			"kb_id": "5023321"
+		},
+		{
+			"kb_id": "5023324"
+		}
+	],
+	"data_source": {
+		"id": "microsoft-servicing",
+		"raws": [
+			"dotnetframework/microsoft-server/2022/2023/01/january-31-2023-kb5023368-update-for-net-framework-4-8-and-4-8-1-for-windows-server-2022.json"
+		]
+	}
+}

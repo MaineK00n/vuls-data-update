@@ -14,6 +14,7 @@ import (
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/microsoft/servicing"
 	microsoftkbTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/microsoftkb"
+	microsoftkbSupersededByTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/microsoftkb/supersededby"
 	microsoftkbSupersedesTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/microsoftkb/supersedes"
 	utiltest "github.com/MaineK00n/vuls-data-update/pkg/extract/util/test"
 )
@@ -81,6 +82,23 @@ import (
 // os/hotpatch/preview/windows-11 is a level deeper and has to lose its year the
 // same way. Its January 2025 baseline is filed under 2024, and it still parts
 // December's preview from February's.
+//
+// dotnetframework/microsoft-server/2022 holds the updates of October and
+// December 2026, which the series chains, and each of which supersedes the
+// individual updates it lists: KB5139776 is KB5137287 for .NET Framework 3.5
+// and 4.8 and KB5137284 for 3.5 and 4.8.1, the KBs cvrf names as the fix.
+// Neither has an article, and neither gets a record. The January 2023 update
+// there is of a kind left unchained, and its KB5023324 for 4.8 does have an
+// article, filed under microsoft-server/hci as the update for Azure Stack HCI,
+// whose record gains nothing from the list: only the update listing it records
+// the edge.
+//
+// dotnetframework/windows-10/2004 holds an update listing itself, once for
+// each Windows 10 version it is for, and superseding nothing for it.
+//
+// dotnetframework/windows-10/1607 holds an update of October 2019 whose
+// individual update is the September release before it in the same series, so
+// the edge the list gives is the one the series already has, recorded once.
 //
 // Two articles name no KB. A series listing carries its hub page and its end of
 // servicing statement alongside the updates, and neither is one.
@@ -254,6 +272,484 @@ func TestExtractHotpatchGap(t *testing.T) {
 				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
 			}
 		})
+	}
+}
+
+// An entry of an article's individual updates is read for its KB where it reads
+// as every entry on record does -- the number, "Description of the", the same
+// number as a KB in brackets at the end, and no other KB, white space of every
+// kind read as one space. The fetcher writes no other, so any other -- naming a
+// KB one way only, a note among the entries say, or none, or two that differ,
+// or an empty one -- is an error, each case missing one part of the shape.
+// Every entry on record is of that shape, so the article here is made up.
+func TestExtractIndividualUpdates(t *testing.T) {
+	const valid = "5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900004)"
+	tests := []struct {
+		name           string
+		entries        []string
+		wantSupersedes []microsoftkbSupersedesTypes.Supersedes
+		hasError       bool
+	}{
+		{
+			name: "one KB each",
+			entries: []string{
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
+				"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900003)",
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}, {KBID: "5900003"}},
+		},
+		{
+			name: "the update's own KB is not taken, nor one listed twice taken twice",
+			entries: []string{
+				"5900001 Description of the Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022 (KB5900001)",
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
+		},
+		{
+			name: "a KB after a no-break space",
+			entries: []string{
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB 5900002)",
+				valid,
+			},
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}, {KBID: "5900004"}},
+		},
+		{
+			name:     "an entry with no KB in brackets",
+			entries:  []string{"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry with no number before it",
+			entries:  []string{"Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry not a description",
+			entries:  []string{"5900007 Install the servicing stack update first (KB5900007)", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry going on after the KB in brackets",
+			entries:  []string{"5900010 Description of the servicing stack update (KB5900010), to install first", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry with something before the number",
+			entries:  []string{"Prerequisite: 5900011 Description of the servicing stack update (KB5900011)", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry whose number and KB differ, the KB after a no-break space",
+			entries:  []string{"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB 5900002)", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry naming another KB as well",
+			entries:  []string{"5900008 Description of the Cumulative Update replacing KB5900009 for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900008)", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry naming no KB",
+			entries:  []string{"Prerequisites", valid},
+			hasError: true,
+		},
+		{
+			name:     "an empty entry",
+			entries:  []string{"", valid},
+			hasError: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			args := t.TempDir()
+			p := filepath.Join(args, "raw", "dotnetframework", "microsoft-server", "2022", "2026", "12", "december-8-2026-5900001.json")
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			bs, err := json.Marshal(map[string]any{
+				"url":                "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+				"title":              "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+				"individual_updates": tt.entries,
+			})
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if err := os.WriteFile(p, bs, 0o644); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			dir := t.TempDir()
+			err = servicing.Extract(args, servicing.WithDir(dir))
+			switch {
+			case err != nil && !tt.hasError:
+				t.Fatal("unexpected error:", err)
+			case err == nil && tt.hasError:
+				t.Fatal("expected error has not occurred")
+			case err != nil && tt.hasError:
+				// error was expected and occurred, test passed
+				return
+			}
+
+			bs, err = os.ReadFile(filepath.Join(dir, "microsoftkb", "5900xxx", "5900001.json"))
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			var kb microsoftkbTypes.KB
+			if err := json.Unmarshal(bs, &kb); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if diff := cmp.Diff(tt.wantSupersedes, kb.Supersedes); diff != "" {
+				t.Errorf("supersedes. (-expected +got):\n%s", diff)
+			}
+
+			// An individual update with no article of its own is left to the
+			// sources that know it.
+			entries, err := os.ReadDir(filepath.Join(dir, "microsoftkb", "5900xxx"))
+			if err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if len(entries) != 1 {
+				t.Errorf("records = %d, want 1, the update's own", len(entries))
+			}
+		})
+	}
+}
+
+// A list of individual updates is left unlinked where the edge it gives cannot
+// be taken at its word: where an individual update with an article of its own
+// is newer than the update listing it -- dated later, or superseding it
+// already, through the series or a list read before. No article on record is
+// any of these, so the articles here are made up, each case caught by one check
+// alone. An individual update released again since is not newer for that: it
+// dates from its first release. So does the update listing it, released again
+// with the list, and an edge is given only to an individual update every
+// release of it lists: the articles of one date, the same release filed twice,
+// give the union, and a release with no list lists none.
+func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
+	type article struct {
+		path    string
+		title   string
+		entries []string
+	}
+	type edges struct {
+		supersedes   []microsoftkbSupersedesTypes.Supersedes
+		supersededBy []microsoftkbSupersededByTypes.SupersededBy
+	}
+	tests := []struct {
+		name     string
+		articles []article
+		want     map[string]edges
+	}{
+		{
+			// Filed under a series of its own, as KB5023324 is, so that only
+			// the dates tell the two apart.
+			name: "an individual update dated after the update listing it",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title:   "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
+				},
+				{
+					path:  "dotnetframework/microsoft-server/hci/2026/12/december-8-2026-kb5900002-cumulative-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+					title: "December 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
+				},
+			},
+			want: map[string]edges{"5900001": {}, "5900002": {}},
+		},
+		{
+			// The rollup of a month supersedes its Security-only update, and
+			// they come out on the same date.
+			name: "an individual update its series has as the newer",
+			articles: []article{
+				{
+					path:    "dotnetframework/2026/04/april-14-2026-security-only-update-kb5900001",
+					title:   "April 14, 2026-Security Only Update for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 R2 (KB5900001)",
+					entries: []string{"5900002 Description of the Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 R2 (KB5900002)"},
+				},
+				{
+					path:  "dotnetframework/2026/04/april-14-2026-security-and-quality-rollup-kb5900002",
+					title: "April 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 R2 (KB5900002)",
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersededBy: []microsoftkbSupersededByTypes.SupersededBy{{KBID: "5900002"}}},
+				"5900002": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900001"}}},
+			},
+		},
+		{
+			// The first list read is linked, and the second would close the
+			// loop.
+			name: "updates of the same date listing each other",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title:   "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
+				},
+				{
+					path:    "dotnetframework/microsoft-server/hci/2026/12/december-8-2026-kb5900002-cumulative-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+					title:   "December 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
+					entries: []string{"5900001 Description of the Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022 (KB5900001)"},
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}}},
+				"5900002": {},
+			},
+		},
+		{
+			// The loop runs through both edges linked before it.
+			name: "updates of the same date listing each other in a ring",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title:   "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
+				},
+				{
+					path:    "dotnetframework/microsoft-server/hci/2026/12/december-8-2026-kb5900002-cumulative-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+					title:   "December 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
+					entries: []string{"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows 10, version 22H2 (KB5900003)"},
+				},
+				{
+					path:    "dotnetframework/windows-10/22h2/2026/12/december-8-2026-kb5900003-cumulative-update-for-net-framework-3-5-and-4-8-for-windows-10-version-22h2",
+					title:   "December 8, 2026-KB5900003 Cumulative Update for .NET Framework 3.5 and 4.8 for Windows 10, version 22H2",
+					entries: []string{"5900001 Description of the Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022 (KB5900001)"},
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}}},
+				"5900002": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900003"}}},
+				"5900003": {},
+			},
+		},
+		{
+			name: "an individual update released again after the update listing it",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title:   "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
+				},
+				{
+					path:  "dotnetframework/microsoft-server/hci/2026/09/september-8-2026-kb5900002-cumulative-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+					title: "September 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
+				},
+				{
+					path:  "dotnetframework/microsoft-server/hci/2026/12/december-8-2026-kb5900002-cumulative-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+					title: "December 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}}},
+				"5900002": {},
+			},
+		},
+		{
+			name: "an update released again, each release listing an individual update newer than the first",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title:   "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
+				},
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title:   "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900002 Description of the Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2 (KB5900002)"},
+				},
+				{
+					path:  "dotnetframework/microsoft-server/hci/2026/11/november-10-2026-kb5900002-cumulative-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+					title: "November 10, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
+				},
+			},
+			want: map[string]edges{
+				"5900001": {},
+				"5900002": {},
+			},
+		},
+		{
+			name: "an update released again listing an individual update its first release does not",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title:   "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)"},
+				},
+				{
+					path:  "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title: "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{
+						"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)",
+						"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900002)",
+					},
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900003"}}},
+			},
+		},
+		{
+			name: "an update released again without an individual update its first release lists",
+			articles: []article{
+				{
+					path:  "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title: "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{
+						"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)",
+						"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900002)",
+					},
+				},
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title:   "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)"},
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900003"}}},
+			},
+		},
+		{
+			name: "one release filed twice, each article with a list of its own",
+			articles: []article{
+				{
+					path:  "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title: "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{
+						"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)",
+						"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900002)",
+					},
+				},
+				{
+					path:    "dotnetframework/microsoft-server/hci/2026/10/october-13-2026-kb5900001-cumulative-update-for-net-framework-3-5-and-4-8-for-azure-stack-hci-version-22h2",
+					title:   "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5 and 4.8 for Azure Stack HCI, version 22H2",
+					entries: []string{"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Azure Stack HCI, version 22H2 (KB5900003)"},
+				},
+			},
+			want: map[string]edges{
+				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}, {KBID: "5900003"}}},
+			},
+		},
+		{
+			name: "an update released again with no list",
+			articles: []article{
+				{
+					path:    "dotnetframework/microsoft-server/2022/2026/10/october-13-2026-5900001",
+					title:   "October 13, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+					entries: []string{"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)"},
+				},
+				{
+					path:  "dotnetframework/microsoft-server/2022/2026/12/december-8-2026-5900001",
+					title: "December 8, 2026-KB5900001 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+				},
+			},
+			want: map[string]edges{
+				"5900001": {},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			args := t.TempDir()
+			for _, a := range tt.articles {
+				p := filepath.Join(args, "raw", filepath.FromSlash(a.path)+".json")
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				bs, err := json.Marshal(map[string]any{
+					"url":                "https://support.microsoft.com/en-us/servicing/" + a.path,
+					"title":              a.title,
+					"individual_updates": a.entries,
+				})
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if err := os.WriteFile(p, bs, 0o644); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+			}
+
+			dir := t.TempDir()
+			if err := servicing.Extract(args, servicing.WithDir(dir)); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			for id, want := range tt.want {
+				bs, err := os.ReadFile(filepath.Join(dir, "microsoftkb", fmt.Sprintf("%sxxx", id[:len(id)-3]), fmt.Sprintf("%s.json", id)))
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				var kb microsoftkbTypes.KB
+				if err := json.Unmarshal(bs, &kb); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if diff := cmp.Diff(want.supersedes, kb.Supersedes); diff != "" {
+					t.Errorf("KB%s supersedes. (-expected +got):\n%s", id, diff)
+				}
+				if diff := cmp.Diff(want.supersededBy, kb.SupersededBy); diff != "" {
+					t.Errorf("KB%s superseded_by. (-expected +got):\n%s", id, diff)
+				}
+			}
+		})
+	}
+}
+
+// A series whose articles chained to nothing is reported whatever they are made
+// of: an update superseding its individual updates is not its series chaining.
+// The two articles here are of the kind left unchained, and one of them lists
+// individual updates.
+func TestExtractUnchainedSeriesWithIndividualUpdates(t *testing.T) {
+	args := t.TempDir()
+	for _, a := range []map[string]any{
+		{
+			"url":   "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2023/01/january-31-2023-kb5900001",
+			"title": "January 31, 2023-KB5900001 Update for .NET Framework 4.8 and 4.8.1 for Windows Server 2022",
+			"individual_updates": []string{
+				"5900002 Description of the Update for .NET Framework 4.8 for Windows Server 2022 (KB5900002)",
+				"5900003 Description of the Update for .NET Framework 4.8.1 for Windows Server 2022 (KB5900003)",
+			},
+		},
+		{
+			"url":   "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2023/02/february-28-2023-kb5900004",
+			"title": "February 28, 2023-KB5900004 Update for .NET Framework 4.8 and 4.8.1 for Windows Server 2022",
+		},
+	} {
+		u, ok := a["url"].(string)
+		if !ok {
+			t.Fatal("unexpected url:", a["url"])
+		}
+		rel, ok := strings.CutPrefix(u, "https://support.microsoft.com/en-us/servicing/")
+		if !ok {
+			t.Fatal("unexpected url:", u)
+		}
+		p := filepath.Join(args, "raw", filepath.FromSlash(rel)+".json")
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal("unexpected error:", err)
+		}
+		bs, err := json.Marshal(a)
+		if err != nil {
+			t.Fatal("unexpected error:", err)
+		}
+		if err := os.WriteFile(p, bs, 0o644); err != nil {
+			t.Fatal("unexpected error:", err)
+		}
+	}
+
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	if err := servicing.Extract(args, servicing.WithDir(t.TempDir())); err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+
+	if !strings.Contains(logs.String(), "a series of several articles came out with no supersedence at all") {
+		t.Errorf("warning not logged, log:\n%s", logs.String())
 	}
 }
 
