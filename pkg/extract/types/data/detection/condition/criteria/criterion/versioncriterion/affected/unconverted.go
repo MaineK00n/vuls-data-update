@@ -39,12 +39,11 @@ const (
 	// UnconvertedReasonNoVersion: the vendor names no version that a range could
 	// be built from. In microsoft-cvrf, the fix is a link
 	// ("https://aka.ms/OfficeSecurityReleases"), a release tag ("11.0 RC1"), a
-	// placeholder ("15.0.5415.xxxxxx"), another value that is no version as it
-	// stands, which the extractor's code comment lists, or nothing; or it is a
-	// version an override keeps from comparison, since the product's versions
-	// carry parts it lacks ("10.8451" of a product compared by Windows build).
-	// In openssh-security, the vendor says the product is affected without
-	// naming a version, so a range would cover every release.
+	// placeholder ("15.0.5415.xxxxxx") or nothing, or a version an override
+	// keeps from comparison, since the product's versions carry parts it lacks
+	// ("10.8451" of a product compared by Windows build). In openssh-security,
+	// the vendor says the product is affected without naming a version, so a
+	// range would cover every release.
 	UnconvertedReasonNoVersion UnconvertedReason = "no-version"
 
 	// UnconvertedReasonNoActionRequired: the vendor states that no customer action
@@ -86,8 +85,9 @@ const (
 	UnconvertedReasonUnknownProduct UnconvertedReason = "unknown-product"
 
 	// UnconvertedReasonUnparseableVersion: the vendor names a version that the
-	// comparator of the product cannot parse. Teaching the comparator the format,
-	// or overriding the value, converts it.
+	// comparator of the product cannot parse, e.g. "25060212643" of a product
+	// compared by Teams build (microsoft-cvrf). Teaching the comparator the
+	// format, or overriding the value, converts it.
 	UnconvertedReasonUnparseableVersion UnconvertedReason = "unparseable-version"
 
 	// UnconvertedReasonMissingVersion: the vendor names no version for a product

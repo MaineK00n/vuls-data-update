@@ -2040,7 +2040,27 @@ func TestBuildUnconvertedCriterion(t *testing.T) {
 		{
 			name: "malformed FixedBuild on a version-compared product",
 			args: args{cveID: "CVE-2025-49731", productName: "Microsoft Teams for Desktop", rawFixedBuild: "25060212643", description: "Release Notes"},
-			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonNoVersion, "25060212643", "Release Notes", ""),
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonUnparseableVersion, "25060212643", "Release Notes", ""),
+		},
+		{
+			name: "placeholder FixedBuild on a version-compared product",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Teams for Desktop", rawFixedBuild: "25060.212.x", description: "Release Notes"},
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonNoVersion, "25060.212.x", "Release Notes", ""),
+		},
+		{
+			name: "malformed FixedBuild on a product without a range type",
+			args: args{cveID: "CVE-2023-36785", productName: "Microsoft ODBC Driver 17 for SQL Server on Linux", rawFixedBuild: "v17.10.5.1", description: "Release Notes"},
+			want: unconverted("Microsoft ODBC Driver 17 for SQL Server on Linux", affectedTypes.UnconvertedReasonNoComparator, "v17.10.5.1", "Release Notes", ""),
+		},
+		{
+			name: "malformed FixedBuild on an unlisted product of a detection family",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Visual Studio 2019 Version 16.12", rawFixedBuild: "v16.12.1", description: "Release Notes"},
+			want: unconverted("Microsoft Visual Studio 2019 Version 16.12", affectedTypes.UnconvertedReasonUnknownProduct, "v16.12.1", "Release Notes", ""),
+		},
+		{
+			name: "link without a version on an unlisted product of a detection family",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Visual Studio 2019 Version 16.12", rawFixedBuild: "https://learn.microsoft.com/visualstudio/releases/2019/release-notes", description: "Release Notes"},
+			want: unconverted("Microsoft Visual Studio 2019 Version 16.12", affectedTypes.UnconvertedReasonNoVersion, "https://learn.microsoft.com/visualstudio/releases/2019/release-notes", "Release Notes", ""),
 		},
 		{
 			name: "product detected by KB elsewhere, with a version that has no range type",

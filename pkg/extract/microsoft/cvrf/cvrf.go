@@ -1646,6 +1646,24 @@ func isVersionlessFixedBuild(fixedBuild string) bool {
 	return fixedBuild == "" || fixedBuild[0] < '0' || fixedBuild[0] > '9' || strings.Contains(fixedBuild, "x") || !strings.Contains(fixedBuild, ".") || strings.ContainsAny(fixedBuild, ";,") || releaseCandidateTagRE.MatchString(fixedBuild)
 }
 
+// placeholderFixedBuildRE matches a FixedBuild whose last parts stand for a build
+// the vendor does not name, e.g. "15.0.5415.xxxxxx" or "5.64.x".
+var placeholderFixedBuildRE = regexp.MustCompile(`^\d+(\.\d+)*(\.x+)+$`)
+
+// namesNoVersion reports whether a versionless FixedBuild (see
+// isVersionlessFixedBuild) names no version at all: none, a link, text without a
+// digit, a placeholder for the build ("15.0.5415.xxxxxx") or a prerelease tag
+// ("11.0 RC1"). The other versionless values carry a version, which the product's
+// range type cannot take as it stands, e.g. "v1.001", "25060212643" or
+// "3.0.6920.8954; 2.0.50727.8970".
+func namesNoVersion(fixedBuild string) bool {
+	return fixedBuild == "" ||
+		strings.Contains(fixedBuild, "://") ||
+		!strings.ContainsAny(fixedBuild, "0123456789") ||
+		placeholderFixedBuildRE.MatchString(fixedBuild) ||
+		releaseCandidateTagRE.MatchString(fixedBuild)
+}
+
 // isEdgeBrowserProduct reports whether productName is a Microsoft Edge browser
 // product, whose FixedBuild is an Edge version: Microsoft Edge (Chromium-based),
 // its Extended Stable channel, and the platform products (Microsoft Edge for
@@ -2388,13 +2406,25 @@ func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string)
 // overrideNoFixedBuild dropped (the FixedBuild is known wrong, e.g. "1.000" for
 // Windows Server 2012 R2) gets none either: its callers skip it.
 //
-// The Reason is UnconvertedReasonNoVersion for a versionless FixedBuild, which
-// includes the one an overrideUnconvertedFixedBuild blanks, and
-// UnconvertedReasonNoComparator for a product without a range type.
+// The Reason says what keeps the fix from comparison, the FixedBuild first:
+//   - UnconvertedReasonNoVersion for a FixedBuild that names no version (see
+//     namesNoVersion), including the one an overrideUnconvertedFixedBuild blanks;
+//   - UnconvertedReasonNoComparator for a version of a product without a range
+//     type;
+//   - UnconvertedReasonUnparseableVersion for a version that the product's range
+//     type cannot take as it stands, e.g. Microsoft Teams for Desktop's
+//     "25060212643": an overrideFixedBuild converts it, and an
+//     overrideUnconvertedFixedBuild acknowledges it as no version;
+//   - UnconvertedReasonUnknownProduct for a version of a product that looks like
+//     one of a detection family but is not listed (see productRangeType).
+//
+// The last two are what the extractor has to be fixed for, so that a version
+// that could be compared does not stay unconverted as a gap of the vendor's.
 func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild, description, url string) (*criterionTypes.Criterion, error) {
 	reason := affectedTypes.UnconvertedReasonNoVersion
 	fixedBuild = cleanFixedBuild(fixedBuild)
-	if !isVersionlessFixedBuild(fixedBuild) {
+	switch {
+	case !isVersionlessFixedBuild(fixedBuild):
 		rt, err := productRangeType(productName)
 		if err != nil {
 			return nil, errors.Wrapf(err, "classify %s (%s)", cveID, productName)
@@ -2408,6 +2438,18 @@ func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild,
 			// buildFixedBuildCriterion converts a FixedBuild that has a version
 			// and a range type, so that one does not come here.
 			return nil, errors.Errorf("unexpected range type of %s (%s). expected: %q, actual: %q", cveID, productName, []rangeTypes.RangeType{rangeTypes.RangeTypeMicrosoftDotNetCoreSDK, rangeTypes.RangeTypeUnknown}, rt)
+		}
+	case !namesNoVersion(fixedBuild):
+		// productRangeType fails for an unlisted product of a detection
+		// family. The Reason records that instead of failing the extraction,
+		// which a versionless FixedBuild has never failed.
+		switch rt, err := productRangeType(productName); {
+		case err != nil:
+			reason = affectedTypes.UnconvertedReasonUnknownProduct
+		case rt == rangeTypes.RangeTypeUnknown:
+			reason = affectedTypes.UnconvertedReasonNoComparator
+		default:
+			reason = affectedTypes.UnconvertedReasonUnparseableVersion
 		}
 	}
 
