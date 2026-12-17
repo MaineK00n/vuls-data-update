@@ -800,15 +800,11 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 				kbCriterion := buildKBCriterion(criterionProductName, r.Description)
 				fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
 				var conversionErr *fixedBuildConversionError
-				if err != nil {
-					if r.FixedBuild != o.listedFixedBuild(ri) || !errors.As(err, &conversionErr) {
-						return nil, nil, errors.Wrap(err, "build fixed build criterion")
-					}
-					slog.Warn("could not convert CVRF FixedBuild", slog.Any("err", err))
-					unconvertedByTag[tag] = append(unconvertedByTag[tag], *newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, r.URL))
+				if err != nil && (r.FixedBuild != o.listedFixedBuild(ri) || !errors.As(err, &conversionErr)) {
+					return nil, nil, errors.Wrap(err, "build fixed build criterion")
 				}
 
-				if kbCriterion == nil && fixedBuildCriterion == nil && conversionErr == nil {
+				if kbCriterion == nil && fixedBuildCriterion == nil && isEdgeBrowserProduct(criterionProductName) {
 					// The covered mark above suppresses the ProductStatuses
 					// unfixed fallback, so a Vendor Fix that yields no criterion
 					// would leave the CVE silently undetectable on the product.
@@ -818,17 +814,23 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 					// intentionally skip) so that upstream FixedBuild gaps fail
 					// the extraction instead of silently dropping detections
 					// (e.g. the 2026-Jul document shipped 79 Chromium CVEs
-					// without a usable FixedBuild). Limited to the
+					// without a usable FixedBuild), whether CVRF gives no
+					// FixedBuild or one that does not convert. Limited to the
 					// version-comparable browser products (isEdgeBrowserProduct);
 					// tool products such as the Updater are not detected and
 					// stay exempt.
-					if isEdgeBrowserProduct(criterionProductName) {
-						if _, ok := o.noFixedBuild[ri]; !ok {
-							missingFixedBuilds = append(missingFixedBuilds, fmt.Sprintf("%s (%s)", v.CVE, criterionProductName))
-						}
-						continue
+					if _, ok := o.noFixedBuild[ri]; !ok {
+						missingFixedBuilds = append(missingFixedBuilds, fmt.Sprintf("%s (%s)", v.CVE, criterionProductName))
 					}
+					continue
+				}
 
+				if conversionErr != nil {
+					slog.Warn("could not convert CVRF FixedBuild", slog.Any("err", conversionErr))
+					unconvertedByTag[tag] = append(unconvertedByTag[tag], *newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, r.URL))
+				}
+
+				if kbCriterion == nil && fixedBuildCriterion == nil && conversionErr == nil {
 					// For the other products, the fix is kept as published in
 					// an unconverted criterion, unless an overrideNoFixedBuild
 					// acknowledges the gap.
@@ -1177,7 +1179,10 @@ type vendorFix struct {
 	hotpatch bool
 	kbs      []criterionTypes.Criterion
 	version  *criterionTypes.Criterion
-	// A hotpatch group needs a comparable build for every fix to order its gates.
+	// conversionErr is the error of a FixedBuild CVRF lists that did not
+	// convert, which buildDetections keeps in an unconverted criterion. Such
+	// a fix has no version, and a tag offering a hotpatch whose other fixes
+	// have comparable builds cannot order it (see appendVendorFixConditions).
 	conversionErr *fixedBuildConversionError
 }
 
@@ -1310,6 +1315,20 @@ func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosyste
 		return nil
 	}
 
+	// No fix of the tag gives a comparable fixed build, e.g. a Windows product
+	// productRangeType does not know yet, whose cumulative update and hotpatch
+	// builds are each kept as published in an unconverted criterion (see
+	// buildDetections): there is no version criterion to gate. The KBs alone
+	// are the condition, an AND that a host applying any of the fixes leaves,
+	// as for fixes without a hotpatch. A fix without a KB still fails below:
+	// a host that applied only that fix would be reported.
+	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.conversionErr == nil || len(f.kbs) == 0 }) {
+		for _, f := range fixes {
+			appendConditions(conditionsByEcosystem, tag, f.kbs)
+		}
+		return nil
+	}
+
 	type versionedFix struct {
 		build windowsversion.Version
 		fix   vendorFix
@@ -1317,6 +1336,9 @@ func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosyste
 	vfs := make([]versionedFix, 0, len(fixes))
 	for _, f := range fixes {
 		if f.conversionErr != nil {
+			// Among fixes with comparable builds, a build that does not
+			// convert cannot be ordered, so its KB could not gate the right
+			// builds.
 			return errors.Wrap(f.conversionErr, "cannot order FixedBuilds for a product offering a hotpatch")
 		}
 		if len(f.kbs) == 0 {
@@ -1425,8 +1447,9 @@ var releaseCandidateTagRE = regexp.MustCompile(`^\d+(\.\d+)+( RC\d+| Insiders \d
 // them by semver precedence, so a preview ranks below an rc and both below the
 // release: "< 9.0.0-preview.4.24266.19" (CVE-2026-109478, fixed during the 9.0
 // previews) covers the earlier 9.0 previews and no released 9.0. Other prerelease
-// parts (e.g. "rc", "rc.2-final", "servicing.21220.11") fail, so that they get an
-// overrideFixedBuild.
+// parts (e.g. "rc", "rc.2-final", "servicing.21220.11") do not convert: such a value
+// as CVRF lists it is kept in an unconverted criterion with a warning (see
+// buildDetections), and an overrideFixedBuild can give the fix a comparable build.
 var dotnetPrereleaseRE = regexp.MustCompile(`^(preview|rc)\.\d+(\.\d+)*$`)
 
 // vendorFixProductName returns the product name that the criterions of one Vendor
@@ -1456,8 +1479,10 @@ var dotnetPrereleaseRE = regexp.MustCompile(`^(preview|rc)\.\d+(\.\d+)*$`)
 //   - anything else: the SDK, ".NET X installed on <OS>". An SDK version is a feature
 //     band, patch 100 or above, comma-separated when there are several (e.g.
 //     "10.0.115", "8.0.130, 8.0.424", "11.0.100-rc.2"), and buildDotNetSDKCriterion
-//     fails on any other value (e.g. the runtime versions "10.0.15, 10.0.16"), so that
-//     it gets an overrideFixedBuild instead of being skipped
+//     fails on any other value (e.g. the runtime versions "10.0.15, 10.0.16"): such a
+//     value as CVRF lists it is kept in an unconverted criterion with a warning rather
+//     than skipped (see buildDetections), and an overrideFixedBuild can give the fix a
+//     comparable build
 //
 // The name is decided from the FixedBuild CVRF lists, before overrideFixedBuild and
 // overrideNoFixedBuild (see overriddenVulnerability.vendorFixProductName), and a
@@ -1671,8 +1696,10 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 //     prereleases (e.g. "11.0.0-rc.2", 2026-Oct) are versions and are compared (see
 //     dotnetPrereleaseRE). Other values containing a space or a hyphen are not skipped: on
 //     version-compared products they have been recoverable typos (e.g. "96.0 1954.29")
-//     or servicing builds (e.g. "5.0.6-servicing.21220.11"), which should fail and
-//     get an overrideFixedBuild
+//     or servicing builds (e.g. "5.0.6-servicing.21220.11"), which do not convert.
+//     buildDetections keeps such a value as CVRF lists it in an unconverted criterion
+//     with a warning (an Edge browser fix without a KB fails instead), and an
+//     overrideFixedBuild can give the fix a comparable build
 //
 // The empty value is versionless too: CVRF gives no FixedBuild at all (e.g. "Release
 // Notes" or "Click to Run" rows).
