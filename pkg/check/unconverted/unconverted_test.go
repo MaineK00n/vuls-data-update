@@ -2,6 +2,7 @@ package unconverted_test
 
 import (
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -127,6 +128,24 @@ func TestScan(t *testing.T) {
 				t.Errorf("Scan(). (-expected +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestScan_symlinkedData(t *testing.T) {
+	data, err := filepath.Abs(filepath.Join("testdata", "fixtures", "happy", "data"))
+	if err != nil {
+		t.Fatalf("abs: %v", err)
+	}
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "datasource.json"), []byte("{}\n"), 0o644); err != nil {
+		t.Fatalf("write datasource.json: %v", err)
+	}
+	if err := os.Symlink(data, filepath.Join(root, "data")); err != nil {
+		t.Fatalf("symlink data: %v", err)
+	}
+
+	if _, err := unconverted.Scan(root); err == nil {
+		t.Error("Scan() of a repository whose data is a symbolic link: expected error has not occurred")
 	}
 }
 

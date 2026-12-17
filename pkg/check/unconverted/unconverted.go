@@ -135,11 +135,21 @@ func Scan(root string) (Report, error) {
 	r := Report{Counts: make(map[affectedTypes.UnconvertedReason]int)}
 
 	dir := filepath.Join(root, "data")
-	if _, err := os.Stat(dir); err != nil {
+	info, err := os.Lstat(dir)
+	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return r, nil
 		}
-		return Report{}, errors.Wrapf(err, "stat %s", dir)
+		return Report{}, errors.Wrapf(err, "lstat %s", dir)
+	}
+	// WalkDir reads no further than a symbolic link, which would leave a
+	// repository with criteria to fix reading as one with none.
+	if !info.IsDir() {
+		kind := "file"
+		if info.Mode()&fs.ModeSymlink != 0 {
+			kind = "symbolic link"
+		}
+		return Report{}, errors.Errorf("unexpected type of %s. expected: %q, actual: %q", dir, "directory", kind)
 	}
 
 	if err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
