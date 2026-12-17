@@ -21,13 +21,13 @@ import (
 	"github.com/klauspost/compress/zstd"
 	"github.com/pkg/errors"
 	"github.com/schollz/progressbar/v3"
-	"github.com/ulikunitz/xz"
 	"golang.org/x/sync/errgroup"
 	"gopkg.in/yaml.v3"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
+	utilxz "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/xz"
 )
 
 const baseURL = "https://dl.fedoraproject.org/pub/"
@@ -106,7 +106,13 @@ func Fetch(opts ...Option) error {
 	}
 
 	slog.Info("Fetch Fedora Updateinfo")
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient))
+	// A response cut off partway through its body, as by an HTTP/2 stream
+	// error or a connection reset, would fail the fetch where the body is
+	// read, out of reach of the retries. Each body is written whole to a
+	// temporary file first, which has such a cut retried like a request that
+	// got no response. It goes to a file rather than memory because a
+	// fullfiletimelist lists every file of its tree.
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(options.httpClient)))
 
 	us, err := options.fetchFullFileTimeList(client)
 	if err != nil {
@@ -409,7 +415,7 @@ func (o options) fetchUpdateinfo(client *utilhttp.Client, u string) error {
 			return errors.Wrap(err, "read gzip")
 		}
 	case strings.HasSuffix(resp.Request.URL.String(), ".xz"):
-		r, err := xz.NewReader(resp.Body)
+		r, err := utilxz.NewReader(resp.Body)
 		if err != nil {
 			return errors.Wrap(err, "create xz reader")
 		}

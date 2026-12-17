@@ -268,6 +268,67 @@ func TestClient_PipelineGet_errors(t *testing.T) {
 	}
 }
 
+func TestOriginalURL(t *testing.T) {
+	tests := []struct {
+		name  string
+		url   string
+		final string
+		want  string
+	}{
+		{
+			name:  "no redirect",
+			url:   "https://example.com/c",
+			final: "https://example.com/c",
+			want:  "https://example.com/c",
+		},
+		{
+			name:  "one redirect",
+			url:   "https://example.com/b",
+			final: "https://example.com/c",
+			want:  "https://example.com/b",
+		},
+		{
+			// walking back a single step would stop at /b
+			name:  "two redirects",
+			url:   "https://example.com/a",
+			final: "https://example.com/c",
+			want:  "https://example.com/a",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// /a redirects to /b, and /b to /c, which answers.
+			ts := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/a":
+					http.Redirect(w, r, "/b", http.StatusFound)
+				case "/b":
+					http.Redirect(w, r, "/c", http.StatusFound)
+				default:
+					w.WriteHeader(http.StatusOK)
+				}
+			}))
+
+			var final, got string
+			if err := utilhttp.NewClient(utilhttp.WithClientHTTPClient(ts.Client()), utilhttp.WithClientRetryMax(0)).PipelineGet([]string{tt.url}, 1, 0, true, func(resp *http.Response) error {
+				defer resp.Body.Close()
+				final, got = resp.Request.URL.String(), utilhttp.OriginalURL(resp).String()
+				return nil
+			}); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			// resp.Request is the last request of the chain, so this shows
+			// the redirects were followed.
+			if final != tt.final {
+				t.Fatalf("resp.Request.URL = %s, want %s", final, tt.final)
+			}
+			if got != tt.want {
+				t.Errorf("OriginalURL() = %s, want %s", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestBufferBody(t *testing.T) {
 	tests := []struct {
 		name   string

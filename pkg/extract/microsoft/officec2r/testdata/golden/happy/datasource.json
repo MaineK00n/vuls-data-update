@@ -1,4 +1,9 @@
 {
 	"id": "microsoft-office-c2r",
-	"name": "Microsoft 365 Apps Security Updates Release Notes"
+	"name": "Microsoft 365 Apps Security Updates Release Notes",
+	"extracted": {
+		"builds": [
+			"vuls-data-update (devel)"
+		]
+	}
 }

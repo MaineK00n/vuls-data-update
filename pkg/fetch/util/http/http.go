@@ -5,6 +5,7 @@ import (
 	stderrors "errors"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 	"sync"
@@ -464,4 +465,17 @@ func (c *Client) PipelineDo(reqs []*retryablehttp.Request, concurrency int, wait
 	_ = bar.Close()
 
 	return nil
+}
+
+// OriginalURL returns the URL that resp's request chain started from, walking
+// back through the redirects that led to resp. resp.Request is the last
+// request of the chain, so after a redirect its URL is the one redirected to,
+// not the one asked for. A continuation of PipelineGet or PipelineDo uses
+// OriginalURL to tell which of the URLs it asked for resp answers.
+func OriginalURL(resp *http.Response) *url.URL {
+	req := resp.Request
+	for req.Response != nil && req.Response.Request != nil {
+		req = req.Response.Request
+	}
+	return req.URL
 }

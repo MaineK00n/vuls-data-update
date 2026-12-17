@@ -24,7 +24,8 @@
                         </tr>
                         <tr>
                             <td class="gb-table-cell" colspan="1" rowspan="1">
-                                <p class="gb-paragraph"><a href="https://www.example.com/other" class="gb-anchor">Xcode 17.6</a></p>
+                                <!-- the path would respond 404 as a removed article, so only the host check fails it -->
+                                <p class="gb-paragraph"><a href="https://www.example.com/kb/HT4435" class="gb-anchor">Xcode 17.6</a></p>
                             </td>
                             <td class="gb-table-cell" colspan="1" rowspan="1">
                                 <p class="gb-paragraph">macOS Tahoe</p>
@@ -36,6 +37,10 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+        <!-- an archive page, so that the index passes the check that its navigation lists one -->
+        <div class="alignment">
+            <p class="gb-paragraph">For information about older updates, see <a href="/en-us/104188" class="gb-anchor">Apple security updates (2010)</a>.</p>
         </div>
     </div>
 </div>

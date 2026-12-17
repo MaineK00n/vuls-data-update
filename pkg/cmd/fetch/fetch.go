@@ -79,7 +79,9 @@ import (
 	jvnFeedRSS "github.com/MaineK00n/vuls-data-update/pkg/fetch/jvn/feed/rss"
 	k8sJSON "github.com/MaineK00n/vuls-data-update/pkg/fetch/k8s/json"
 	k8sOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/k8s/osv"
+	linuxKbuild "github.com/MaineK00n/vuls-data-update/pkg/fetch/linux/kbuild"
 	linuxOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/linux/osv"
+	linuxVulns "github.com/MaineK00n/vuls-data-update/pkg/fetch/linux/vulns"
 	mageiaOSV "github.com/MaineK00n/vuls-data-update/pkg/fetch/mageia/osv"
 	mavenGHSA "github.com/MaineK00n/vuls-data-update/pkg/fetch/maven/ghsa"
 	mavenGLSA "github.com/MaineK00n/vuls-data-update/pkg/fetch/maven/glsa"
@@ -257,7 +259,7 @@ func NewCmdFetch() *cobra.Command {
 		newCmdJuliaOSV(),
 		newCmdJVNFeedDetail(), newCmdJVNFeedProduct(), newCmdJVNFeedRSS(),
 		newCmdK8sJSON(), newCmdK8sOSV(),
-		newCmdLinuxOSV(),
+		newCmdLinuxKbuild(), newCmdLinuxOSV(), newCmdLinuxVulns(),
 		newCmdMageiaOSV(),
 		newCmdMavenGHSA(), newCmdMavenGLSA(), newCmdMavenOSV(),
 		newCmdMicrosoftBulletin(), newCmdMicrosoftCVRF(), newCmdMicrosoftCSAF(), newCmdMicrosoftMSUC(), newCmdMicrosoftOfficeC2R(), newCmdMicrosoftReleaseInfo(), newCmdMicrosoftServicing(), newCmdMicrosoftAdvisory(), newCmdMicrosoftVulnerability(), newCmdMicrosoftProduct(), newCmdMicrosoftDeployment(), newCmdMicrosoftVEX(), newCmdMicrosoftWSUSSCN2(), newCmdMicrosoftAzureOVAL(),
@@ -2411,6 +2413,42 @@ func newCmdK8sOSV() *cobra.Command {
 	return cmd
 }
 
+func newCmdLinuxKbuild() *cobra.Command {
+	options := &struct {
+		base
+		concurrency int
+	}{
+		dir:         filepath.Join(util.CacheDir(), "fetch", "linux", "kbuild"),
+		retry:       3,
+		concurrency: 4,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "linux-kbuild",
+		Short: "Fetch Linux Kernel Kbuild data source",
+		Long: heredoc.Doc(`
+			Fetch the Kbuild files of the latest release of every kernel branch from 2.6.0 on,
+			found in the listings of cdn.kernel.org and in releases.json.
+		`),
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch linux-kbuild
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := linuxKbuild.Fetch(linuxKbuild.WithDir(options.dir), linuxKbuild.WithRetry(options.retry), linuxKbuild.WithConcurrency(options.concurrency)); err != nil {
+				return errors.Wrap(err, "failed to fetch linux kbuild")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
+	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+	cmd.Flags().IntVarP(&options.concurrency, "concurrency", "", options.concurrency, "number of tarballs fetched at once")
+
+	return cmd
+}
+
 func newCmdLinuxOSV() *cobra.Command {
 	options := &base{
 		dir:   filepath.Join(util.CacheDir(), "fetch", "linux", "osv"),
@@ -2434,6 +2472,31 @@ func newCmdLinuxOSV() *cobra.Command {
 
 	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
 	cmd.Flags().IntVarP(&options.retry, "retry", "", options.retry, "number of retry http request")
+
+	return cmd
+}
+
+func newCmdLinuxVulns() *cobra.Command {
+	options := &base{
+		dir: filepath.Join(util.CacheDir(), "fetch", "linux", "vulns"),
+	}
+
+	cmd := &cobra.Command{
+		Use:   "linux-vulns",
+		Short: "Fetch Linux Kernel CNA vulns repository data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update fetch linux-vulns
+		`),
+		Args: cobra.NoArgs,
+		RunE: func(_ *cobra.Command, _ []string) error {
+			if err := linuxVulns.Fetch(linuxVulns.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to fetch linux vulns")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output fetch results to specified directory")
 
 	return cmd
 }

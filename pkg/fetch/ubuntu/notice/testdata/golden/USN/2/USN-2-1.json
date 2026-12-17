@@ -20,6 +20,31 @@
 	"related_notices": [
 		"USN-14-1"
 	],
+	"release_packages": {
+		"warty": [
+			{
+				"is_source": false,
+				"name": "cupsys",
+				"source_link": "",
+				"version": "",
+				"version_link": ""
+			},
+			{
+				"is_source": false,
+				"name": "xpdf-utils",
+				"source_link": "",
+				"version": "",
+				"version_link": ""
+			},
+			{
+				"is_source": false,
+				"name": "xpdf-reader",
+				"source_link": "",
+				"version": "",
+				"version_link": ""
+			}
+		]
+	},
 	"releases": [
 		{
 			"codename": "warty",

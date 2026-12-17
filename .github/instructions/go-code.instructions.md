@@ -38,7 +38,7 @@ applyTo: "**/*.go"
 ## Adding a New Data Source
 
 1. Implement the fetcher in `pkg/fetch/<domain>/<name>/`, its `Fetch` starting with `util.RemoveAll` and ending with `util.EnsureWritten` (see Cleanup Helpers)
-2. Implement the extractor in `pkg/extract/<domain>/<name>/`
+2. Implement the extractor in `pkg/extract/<domain>/<name>/`, its `datasource.json` taking `Extracted` from `utilgit.GetExtractedRepository(options.dir)`, which names the build that wrote it
 3. Wire `newCmd…()` in both `pkg/cmd/fetch/fetch.go` and `pkg/cmd/extract/extract.go`
 4. Follow the existing pattern shown by `newCmdAlmaErrata()` (default output under `util.CacheDir()`, `--dir/-d` flag)
 
@@ -76,6 +76,7 @@ applyTo: "**/*.go"
 
 - Use `omitempty` on optional string/slice/map/pointer fields; use `omitzero` on struct and `time.Time` fields
 - `encoding/json/v2` handles struct tags differently from v1 — no special handling needed for v2-style tags
+- A fetcher whose source tells absent, `null` and `""` apart keeps them apart in what it writes: a field the source always sends but may send as `null` is a pointer with no omit option (`*[]T` / `*map[K]V` for a list or object, since json v2 writes a nil one as `[]` / `{}`), and a member it may leave out is `optional.Value[T]` (`pkg/fetch/util/types/optional`) tagged `omitzero`. `omitempty` would drop `""`, and a `*T` with `omitzero` writes `null` as absent
 
 ## CI / Data Pipeline Integration
 

@@ -21,13 +21,13 @@ import (
 	"github.com/klauspost/compress/zstd"
 	"github.com/pkg/errors"
 	"github.com/schollz/progressbar/v3"
-	"github.com/ulikunitz/xz"
 	"golang.org/x/sync/errgroup"
 	"gopkg.in/yaml.v3"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
+	utilxz "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/xz"
 )
 
 const baseURL = "https://repo.almalinux.org/"
@@ -126,7 +126,13 @@ func Fetch(opts ...Option) error {
 	}
 
 	slog.Info("Fetch AlmaLinux Updateinfo")
-	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient))
+	// A response cut off partway through its body, as by an HTTP/2 stream
+	// error or a connection reset, would fail the fetch where the body is
+	// read, out of reach of the retries. Every body here is a directory
+	// listing or a repository's metadata, small enough to be read whole
+	// first, which has such a cut retried like a request that got no
+	// response.
+	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.BufferBody(options.httpClient)))
 
 	us, err := options.listRepomds(client)
 	if err != nil {
@@ -550,7 +556,7 @@ func decompress(u string, r io.Reader) (io.ReadCloser, error) {
 		}
 		return gr, nil
 	case strings.HasSuffix(lu, ".xz"):
-		xr, err := xz.NewReader(r)
+		xr, err := utilxz.NewReader(r)
 		if err != nil {
 			return nil, errors.Wrap(err, "create xz reader")
 		}

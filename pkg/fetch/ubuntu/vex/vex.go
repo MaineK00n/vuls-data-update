@@ -11,11 +11,11 @@ import (
 	"strings"
 
 	"github.com/pkg/errors"
-	"github.com/ulikunitz/xz"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
+	utilxz "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/xz"
 )
 
 const dataURL = "https://security-metadata.canonical.com/vex/vex-all.tar.xz"
@@ -70,7 +70,12 @@ func Fetch(opts ...Option) error {
 	}
 
 	slog.Info("Fetch Ubuntu OpenVEX")
-	resp, err := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient)).Get(options.dataURL)
+	// A response cut off partway through its body, as by an HTTP/2 stream
+	// error or a connection reset, would fail the fetch where the archive is
+	// read, out of reach of the retries. The archive, some tens of megabytes,
+	// is written whole to a temporary file first, which has such a cut retried
+	// like a request that got no response.
+	resp, err := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(utilhttp.SpoolBody(options.httpClient))).Get(options.dataURL)
 	if err != nil {
 		return errors.Wrap(err, "fetch vex data")
 	}
@@ -81,7 +86,7 @@ func Fetch(opts ...Option) error {
 		return errors.Errorf("error response with status code %d", resp.StatusCode)
 	}
 
-	r, err := xz.NewReader(resp.Body)
+	r, err := utilxz.NewReader(resp.Body)
 	if err != nil {
 		return errors.Wrap(err, "create xz reader")
 	}
@@ -113,6 +118,12 @@ func Fetch(opts ...Option) error {
 		if err := util.Write(p, vex); err != nil {
 			return errors.Wrapf(err, "write %s", p)
 		}
+	}
+
+	// The tar reader stops at the end of the archive. Reading the xz stream to
+	// its end is what makes a stream cut off or damaged after it an error.
+	if _, err := io.Copy(io.Discard, r); err != nil {
+		return errors.Wrap(err, "read the rest of the xz stream")
 	}
 
 	if err := util.EnsureWritten(options.dir); err != nil {

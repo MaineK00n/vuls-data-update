@@ -255,7 +255,7 @@ func (opts options) fetchLists(client *utilhttp.Client, root *url.URL, pages []*
 		if err := client.PipelineGet(us, opts.concurrency, opts.wait, false, func(resp *http.Response) error {
 			defer resp.Body.Close()
 
-			requested, final := originalURL(resp), resp.Request.URL
+			requested, final := utilhttp.OriginalURL(resp), resp.Request.URL
 
 			if resp.StatusCode != http.StatusOK {
 				_, _ = io.Copy(io.Discard, resp.Body)
@@ -415,14 +415,14 @@ func (opts options) fetchAdvisories(client *utilhttp.Client, advisories map[stri
 		case http.StatusOK:
 		case http.StatusNotFound:
 			_, _ = io.Copy(io.Discard, resp.Body)
-			if !removableArticleIDPattern.MatchString(articleID(originalURL(resp))) {
-				return errors.Errorf("unexpected not found response. only articles matching %q are known to be removed upstream. URL: %s", removableArticleIDPattern, originalURL(resp))
+			if !removableArticleIDPattern.MatchString(articleID(utilhttp.OriginalURL(resp))) {
+				return errors.Errorf("unexpected not found response. only articles matching %q are known to be removed upstream. URL: %s", removableArticleIDPattern, utilhttp.OriginalURL(resp))
 			}
 			// removed upstream; the release row referencing it is still recorded in the list
 			return nil
 		default:
 			_, _ = io.Copy(io.Discard, resp.Body)
-			return errors.Errorf("error response with status code %d. URL: %s", resp.StatusCode, originalURL(resp))
+			return errors.Errorf("error response with status code %d. URL: %s", resp.StatusCode, utilhttp.OriginalURL(resp))
 		}
 
 		doc, err := goquery.NewDocumentFromReader(resp.Body)
@@ -430,10 +430,10 @@ func (opts options) fetchAdvisories(client *utilhttp.Client, advisories map[stri
 			return errors.Wrap(err, "parse html")
 		}
 
-		id := articleID(originalURL(resp))
+		id := articleID(utilhttp.OriginalURL(resp))
 		advisory, err := parseAdvisory(doc, id, resp.Request.URL.String())
 		if err != nil {
-			return errors.Wrapf(err, "parse advisory. URL: %s", originalURL(resp))
+			return errors.Wrapf(err, "parse advisory. URL: %s", utilhttp.OriginalURL(resp))
 		}
 
 		p, err := utilfilepath.Join(opts.dir, "advisories", fmt.Sprintf("%s.json", id))
@@ -453,16 +453,6 @@ func (opts options) fetchAdvisories(client *utilhttp.Client, advisories map[stri
 // "HT205636" for https://support.apple.com/kb/HT205636.
 func articleID(u *url.URL) string {
 	return path.Base(u.Path)
-}
-
-// originalURL returns the URL the request chain started from, walking back
-// through redirects.
-func originalURL(resp *http.Response) *url.URL {
-	req := resp.Request
-	for req.Response != nil && req.Response.Request != nil {
-		req = req.Response.Request
-	}
-	return req.URL
 }
 
 // block is a content-level element of a support page: a heading, paragraph,
@@ -712,6 +702,9 @@ func itemReleases(li *goquery.Selection, pageURL *url.URL) ([]Release, error) {
 		if err != nil {
 			return nil, errors.Wrapf(err, "parse link %s", href)
 		}
+		// the article ID alone decides, whatever the host, so a link elsewhere
+		// ending in the list's ID fails too; that errs on the loud side, and
+		// no link on the real pages has that shape
 		if articleID(u) == articleID(pageURL) {
 			return nil, errors.Errorf("unexpected link to the list page itself. URL: %s", u)
 		}

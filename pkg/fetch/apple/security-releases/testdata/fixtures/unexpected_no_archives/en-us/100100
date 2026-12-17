@@ -24,7 +24,8 @@
                         </tr>
                         <tr>
                             <td class="gb-table-cell" colspan="1" rowspan="1">
-                                <p class="gb-paragraph"><a href="/en-us/128067" class="gb-anchor">macOS Tahoe 26.6</a></p>
+                                <!-- the row links nothing, so only the missing archive navigation fails the fetch -->
+                                <p class="gb-paragraph">macOS Tahoe 26.6</p>
                             </td>
                             <td class="gb-table-cell" colspan="1" rowspan="1">
                                 <p class="gb-paragraph">macOS Tahoe</p>
