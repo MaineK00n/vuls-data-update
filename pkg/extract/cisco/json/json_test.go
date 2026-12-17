@@ -102,6 +102,10 @@ func TestConvertProductName(t *testing.T) {
 			product: "Cisco IOS XG Software ",
 		},
 		{
+			name:    "known IOS XG typo family without the trailing space is skipped",
+			product: "Cisco IOS XG Software",
+		},
+		{
 			name:    "IOS XR family-level Base entry is skipped",
 			product: "Cisco IOS XR Software Base",
 		},
@@ -112,6 +116,10 @@ func TestConvertProductName(t *testing.T) {
 		{
 			name:    "known four-part IOS XR name is skipped",
 			product: "Cisco IOS XR Software 6.0.2.01",
+		},
+		{
+			name:    "known name with surrounding spaces is skipped",
+			product: " Cisco IOS XR Software 6.0.2.01 ",
 		},
 		{
 			name:    "known FTD hotfix placeholder is skipped",
