@@ -116,10 +116,9 @@ func TestFetch(t *testing.T) {
 			// prerequisites after it that is not read (KB5900016); a no-break
 			// space in the sentence and the last entry's closing tag left out
 			// (KB5900013). A link drawn as an icon before an entry reads as
-			// nothing (KB5900023), and a
-			// line break or a paragraph's edge between an entry's number and
-			// its description reads as a space and what a browser does not
-			// show as nothing (KB5900049), and a list parted
+			// nothing (KB5900023); a line break or a paragraph's edge between
+			// an entry's number and its description reads as a space, and what
+			// a browser does not show as nothing (KB5900049); and a list parted
 			// into two, each introduced the same, reads as one (KB5900055), all
 			// made up as well.
 			name:   "individual updates are read",
