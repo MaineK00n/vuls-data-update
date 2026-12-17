@@ -156,9 +156,9 @@ const (
 	RangeTypeUnknown RangeType = "unknown"
 
 	// RangeTypeUnconverted marks a product whose affected versions or fix the
-	// extractor could not convert into a range; Range.Published keeps what the
-	// vendor published. It has no comparator, and detection does not evaluate
-	// it (see Criterion.Accept).
+	// extractor could not convert into a range: Range.Reason says why, and
+	// Range.Published keeps what the vendor published. It has no comparator,
+	// and detection does not evaluate it (see Criterion.Accept).
 	RangeTypeUnconverted RangeType = "unconverted"
 )
 
@@ -299,6 +299,10 @@ type Range struct {
 	GreaterThan  string    `json:"gt,omitempty"`
 	LessEqual    string    `json:"le,omitempty"`
 	LessThan     string    `json:"lt,omitempty"`
+	// Reason is set with Type RangeTypeUnconverted, and only then: why the
+	// extractor could not convert the product, as for versioncriterion's
+	// affected.Affected (see affected.UnconvertedReason for the cases).
+	Reason affectedTypes.UnconvertedReason `json:"reason,omitempty"`
 	// Published may be set only with Type RangeTypeUnconverted and no bounds.
 	// A criterion with such a Range carries no Fixed, CPEMatches or
 	// CPEMatchesPacked either, as versioncriterion's unconverted Affected
@@ -311,13 +315,14 @@ type Range struct {
 	// names the vendor only, and Description the product), or one the vendor
 	// says is affected without naming a version (a range would cover every
 	// release). Published is absent when the vendor publishes nothing to keep,
-	// e.g. no fixed release; the Type alone then marks the record. The CPE
-	// still has to bind, although detection never reads it (see
+	// e.g. no fixed release; the Type and the Reason alone then mark the
+	// record. The CPE still has to bind, although detection never reads it (see
 	// Criterion.Accept).
 	//
 	// It is the same record as versioncriterion's affected.Published, under the
-	// same rule: only what the vendor publishes, never a reason of the
-	// extractor's own, which goes in the extractor's code comment.
+	// same rule: only what the vendor publishes, never text of the extractor's
+	// own. Why the extractor could not convert the product is the Reason, and
+	// its details are in the extractor's code comment.
 	Published *affectedTypes.Published `json:"published,omitempty"`
 }
 
@@ -328,6 +333,7 @@ func Compare(x, y Range) int {
 		cmp.Compare(x.GreaterThan, y.GreaterThan),
 		cmp.Compare(x.LessEqual, y.LessEqual),
 		cmp.Compare(x.LessThan, y.LessThan),
+		x.Reason.Compare(y.Reason),
 		func() int {
 			switch {
 			case x.Published == nil && y.Published == nil:

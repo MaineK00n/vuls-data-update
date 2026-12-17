@@ -102,9 +102,10 @@ const (
 	RangeTypeUnknown RangeType = "unknown"
 
 	// RangeTypeUnconverted marks an affected package that the extractor could not
-	// turn into a criterion that compares correctly (see affected.Affected's
-	// Published for the cases); affected.Published keeps what the vendor
-	// published. It has no comparator, and detection does not evaluate it.
+	// turn into a criterion that compares correctly: affected.Affected's Reason
+	// says why (see affected.UnconvertedReason for the cases), and its Published
+	// keeps what the vendor published. It has no comparator, and detection does
+	// not evaluate it.
 	RangeTypeUnconverted RangeType = "unconverted"
 )
 
