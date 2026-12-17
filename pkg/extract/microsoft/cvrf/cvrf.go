@@ -1653,9 +1653,10 @@ var placeholderFixedBuildRE = regexp.MustCompile(`^\d+(\.\d+)*(\.x+)+$`)
 // namesNoVersion reports whether a versionless FixedBuild (see
 // isVersionlessFixedBuild) names no version at all: none, a link, text without a
 // digit, a placeholder for the build ("15.0.5415.xxxxxx") or a prerelease tag
-// ("11.0 RC1"). The other versionless values carry a version, which the product's
-// range type cannot take as it stands, e.g. "v1.001", "25060212643" or
-// "3.0.6920.8954; 2.0.50727.8970".
+// ("11.0 RC1"). The other versionless values have a digit, which is mostly that of
+// a version the product's range type cannot take as it stands, e.g. "v1.001",
+// "25060212643" or "3.0.6920.8954; 2.0.50727.8970", but can be another's, such
+// as the KB of "KB5032921".
 func namesNoVersion(fixedBuild string) bool {
 	return fixedBuild == "" ||
 		strings.Contains(fixedBuild, "://") ||
@@ -2409,17 +2410,18 @@ func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string)
 // The Reason says what keeps the fix from comparison, the FixedBuild first:
 //   - UnconvertedReasonNoVersion for a FixedBuild that names no version (see
 //     namesNoVersion), including the one an overrideUnconvertedFixedBuild blanks;
-//   - UnconvertedReasonNoComparator for a version of a product without a range
-//     type;
-//   - UnconvertedReasonUnparseableVersion for a version that the product's range
-//     type cannot take as it stands, e.g. Microsoft Teams for Desktop's
-//     "25060212643": an overrideFixedBuild converts it, and an
-//     overrideUnconvertedFixedBuild acknowledges it as no version;
-//   - UnconvertedReasonUnknownProduct for a version of a product that looks like
-//     one of a detection family but is not listed (see productRangeType).
+//   - UnconvertedReasonNoComparator for any other FixedBuild of a product without
+//     a range type;
+//   - UnconvertedReasonUnparseableVersion for any other FixedBuild of a product
+//     with one, which its range type cannot take as it stands, e.g. Microsoft
+//     Teams for Desktop's "25060212643": an overrideFixedBuild converts it, and
+//     an overrideUnconvertedFixedBuild acknowledges it as no version.
 //
-// The last two are what the extractor has to be fixed for, so that a version
-// that could be compared does not stay unconverted as a gap of the vendor's.
+// The last is what the extractor has to be fixed for, so that a version that
+// could be compared does not stay unconverted as a gap of the vendor's. The
+// criterion of an entry that requires no customer action gets
+// UnconvertedReasonNoActionRequired instead, whatever its FixedBuild (see
+// appendNoCustomerActionConditions).
 func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild, description, url string) (*criterionTypes.Criterion, error) {
 	reason := affectedTypes.UnconvertedReasonNoVersion
 	fixedBuild = cleanFixedBuild(fixedBuild)
@@ -2440,16 +2442,13 @@ func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild,
 			return nil, errors.Errorf("unexpected range type of %s (%s). expected: %q, actual: %q", cveID, productName, []rangeTypes.RangeType{rangeTypes.RangeTypeMicrosoftDotNetCoreSDK, rangeTypes.RangeTypeUnknown}, rt)
 		}
 	case !namesNoVersion(fixedBuild):
-		// productRangeType fails for an unlisted product of a detection
-		// family. The Reason records that instead of failing the extraction,
-		// which a versionless FixedBuild has never failed.
-		switch rt, err := productRangeType(productName); {
-		case err != nil:
-			reason = affectedTypes.UnconvertedReasonUnknownProduct
-		case rt == rangeTypes.RangeTypeUnknown:
+		rt, err := productRangeType(productName)
+		if err != nil {
+			return nil, errors.Wrapf(err, "classify %s (%s)", cveID, productName)
+		}
+		reason = affectedTypes.UnconvertedReasonUnparseableVersion
+		if rt == rangeTypes.RangeTypeUnknown {
 			reason = affectedTypes.UnconvertedReasonNoComparator
-		default:
-			reason = affectedTypes.UnconvertedReasonUnparseableVersion
 		}
 	}
 

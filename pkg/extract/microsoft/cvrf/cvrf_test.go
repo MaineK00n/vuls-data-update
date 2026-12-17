@@ -2053,9 +2053,9 @@ func TestBuildUnconvertedCriterion(t *testing.T) {
 			want: unconverted("Microsoft ODBC Driver 17 for SQL Server on Linux", affectedTypes.UnconvertedReasonNoComparator, "v17.10.5.1", "Release Notes", ""),
 		},
 		{
-			name: "malformed FixedBuild on an unlisted product of a detection family",
-			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Visual Studio 2019 Version 16.12", rawFixedBuild: "v16.12.1", description: "Release Notes"},
-			want: unconverted("Microsoft Visual Studio 2019 Version 16.12", affectedTypes.UnconvertedReasonUnknownProduct, "v16.12.1", "Release Notes", ""),
+			name:    "malformed FixedBuild on an unlisted product of a detection family fails",
+			args:    args{cveID: "CVE-2026-00000", productName: "Microsoft Visual Studio 2019 Version 16.12", rawFixedBuild: "v16.12.1", description: "Release Notes"},
+			wantErr: true,
 		},
 		{
 			name: "link without a version on an unlisted product of a detection family",
