@@ -204,14 +204,19 @@ func TestProducts(t *testing.T) {
 			want:  []string{"2008 r2", "2008"},
 		},
 		{
-			name:  "but an R2 spelled with a hyphen is not read, and the title reads as the year",
+			name:  "an R2 after a hyphen is the same release",
 			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012-R2 (KB5102205)",
-			want:  []string{"2012"},
+			want:  []string{"2012 r2"},
 		},
 		{
-			name:  "nor one run into the year, and the title reads as naming no release",
+			name:  "and after a non-breaking hyphen",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012\u2011R2 (KB5102205)",
+			want:  []string{"2012 r2"},
+		},
+		{
+			name:  "and run into the year",
 			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012R2 (KB5102205)",
-			want:  nil,
+			want:  []string{"2012 r2"},
 		},
 		{
 			name:  "an OS title names none, and leaves the product to the directory",
