@@ -76,6 +76,7 @@ applyTo: "**/*.go"
 
 - Use `omitempty` on optional string/slice/map/pointer fields; use `omitzero` on struct and `time.Time` fields
 - `encoding/json/v2` handles struct tags differently from v1 — no special handling needed for v2-style tags
+- A fetcher whose source tells absent, `null` and `""` apart keeps them apart in what it writes: a field the source always sends but may send as `null` is a pointer with no omit option (`*[]T` / `*map[K]V` for a list or object, since json v2 writes a nil one as `[]` / `{}`), and a member it may leave out is `optional.Value[T]` (`pkg/fetch/util/types/optional`) tagged `omitzero`. `omitempty` would drop `""`, and a `*T` with `omitzero` writes `null` as absent
 
 ## CI / Data Pipeline Integration
 
