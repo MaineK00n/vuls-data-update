@@ -22,6 +22,13 @@ type Update struct {
 	UninstallNotes     string         `json:"uninstall_notes,omitempty"`
 	UninstallSteps     string         `json:"uninstall_steps,omitempty"`
 	LastModified       string         `json:"last_modified,omitempty"`
+	DownloadFiles      []DownloadFile `json:"download_files,omitempty"`
+}
+
+// DownloadFile is a file the catalog's download dialog lists for an update.
+type DownloadFile struct {
+	FileName string `json:"file_name,omitempty"`
+	URL      string `json:"url,omitempty"`
 }
 
 type Supersededby struct {

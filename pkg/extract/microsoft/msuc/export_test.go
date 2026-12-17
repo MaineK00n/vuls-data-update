@@ -5,4 +5,5 @@ var (
 	KBArticle                  = kbArticle
 	KBArticleFallbacks         = kbArticleFallbacks
 	KBArticleSkips             = kbArticleSkips
+	PackageSupersedes          = packageSupersedes
 )

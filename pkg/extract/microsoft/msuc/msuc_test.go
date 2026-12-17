@@ -871,3 +871,68 @@ func TestKBArticleTablesDisjoint(t *testing.T) {
 		}
 	}
 }
+
+func TestPackageSupersedes(t *testing.T) {
+	tests := []struct {
+		name  string
+		kbid  string
+		files []fetchTypes.DownloadFile
+		want  []microsoftkbSupersedesTypes.Supersedes
+	}{
+		{
+			// 2026-12 Cumulative Update for .NET Framework 3.5, 4.7.2 and 4.8
+			// for Windows Server 2019 for x64.
+			name: "cumulative update",
+			kbid: "5139772",
+			files: []fetchTypes.DownloadFile{
+				{FileName: "windows10.0-kb5137289-x64-ndp48_5d3b4f017d57280abb45c0854871a2cf447a75b4.msu"},
+				{FileName: "windows10.0-kb5137290-x64_b2bf6dc14335be77b22e703848812954a6cdca6c.msu"},
+			},
+			want: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5137289"}, {KBID: "5137290"}},
+		},
+		{
+			// 2025-10 Security Only Update for .NET Framework 3.5.1, 4.6.2,
+			// 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2008 R2 for x64: the
+			// packages for .NET Framework 4.x are installers named after their
+			// version first.
+			name: "installers",
+			kbid: "5066748",
+			files: []fetchTypes.DownloadFile{
+				{FileName: "ndp47-kb5066726-x64_270873fddb96499be815cacd6432a44fe5ab9b09.exe"},
+				{FileName: "ndp48-kb5066725-x64_2379de62eabcfd4f7a341e79f6cfbbaad77e387b.exe"},
+				{FileName: "windows6.1-kb5066728-x64_a82211a81a05e06bb8970bd41c4e6679dd23972a.msu"},
+			},
+			want: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5066726"}, {KBID: "5066725"}, {KBID: "5066728"}},
+		},
+		{
+			// A rollup whose only file carries its own KB number installs
+			// nothing else.
+			name:  "own KB only",
+			kbid:  "5009467",
+			files: []fetchTypes.DownloadFile{{FileName: "windows10.0-kb5009467-x64-ndp48_ab1964ebea987807639c024f82810bf9518ec752.msu"}},
+		},
+		{
+			// A KB number is read whatever its case, and recorded once however
+			// many files carry it. A file named after no KB number adds none.
+			name: "case, repeats and names without a KB number",
+			kbid: "5139772",
+			files: []fetchTypes.DownloadFile{
+				{FileName: "Windows10.0-KB5137289-x64-ndp48.msu"},
+				{FileName: "windows10.0-kb5137289-x86-ndp48.msu"},
+				{FileName: "ndp48-x86-x64-allos-enu.exe"},
+			},
+			want: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5137289"}},
+		},
+		{
+			name: "no files",
+			kbid: "5139772",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if diff := cmp.Diff(tt.want, msuc.PackageSupersedes(tt.kbid, tt.files)); diff != "" {
+				t.Errorf("PackageSupersedes() (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}

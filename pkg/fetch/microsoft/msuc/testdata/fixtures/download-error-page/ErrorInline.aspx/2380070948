@@ -1,0 +1,82 @@
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" dir="ltr" html lang="en">
+<head><meta charset="utf-8" /><meta http-equiv="X-UA-Compatible" content="IE=7" /><link rel="stylesheet" type="text/css" href="Style/catalog.css" /><title>
+	Microsoft Update Catalog
+</title><script type="text/javascript">
+	function supressError(message, url, line)
+	{
+	  var re = /^function\s*([^(]*)\s*\(([^)]*)\)/;
+	  var matches = null;
+	  if (arguments.caller != null) {
+	    matches = re.exec(arguments.caller.callee);
+	  }
+	  var argArray = new Array();
+	  var fName = 'unknown';
+	  if(matches)
+	  {
+	    if(matches[1] && matches[1].toString().length > 0)
+	       fName = matches[1].toString();
+	    if(matches[2] && matches[2].toString().length > 0)
+	    {
+	       var cleanMatches = new String(matches[2]).replace(/\s*/g,'');
+	       argArray = cleanMatches.split(',');
+	    }
+	  }
+	  var args = (argArray.length>0)?'':'none';
+	  for(var i=0; i<argArray.length; i++)
+	  {
+	    args += ((args=='')?'':', ') + argArray[i] + '(' + typeof(arguments.caller[i]) + '):';
+	    args += arguments.caller[i];
+	  }
+	  if(typeof(logger) != typeof(undefined) && logger != null)
+	    logger.log(logger.logLevelFatal, 'JavaScript Error: MESSAGE='+ message + '. URL=' + url + '. LINE='+ line + '. FUNCTION_NAME=' + fName +'. ARGUMENTS=' + args);
+	  else if(typeof(console) != typeof(undefined) && console != null)
+	    console.log('JavaScript Error: MESSAGE='+ message + '. URL=' + url + '. LINE='+ line + '. FUNCTION_NAME=' + fName +'. ARGUMENTS=' + args);
+	  var location = window.location.href.toLowerCase();
+	  if(location.indexOf('ErrorInline.aspx'.toLowerCase()) == -1)
+	    window.location.href = 'ErrorInline.aspx'  + '?id=' + Microsoft.UpdateServices.Catalog.Constants.ErrorScriptError;
+	  return true;
+	}
+	window.onerror = supressError;
+</script></head>
+<body id="ltr">
+    <form method="post" action="./ErrorInline.aspx?id=2380070948" id="errorInline">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="WFu5pNLdOIhsOzNNl8dwnP9xdthH8nlSnIbj0iIG8K+SDLJdJeL/d14t6yXStiNedlTkylVhIOxHghIfEKpnmW8T/l5bayS18N1SvoujPrelcIZyCoe/cdk/ReudchF0qUIiOdoeEOcBJZk6P0k9xum37HXl3G7YXtgOX1AwJ+ik+dT+jMhKTBH115BtK2Ib" />
+
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="024D5582" />
+    <div class="mainBodyErrorInline"> 
+        
+<div id="errorPageHeader" class="textTopTitlePadding">
+    <table id="errorPageHeaderTable" border="0" cellpadding="0" cellspacing="0">
+        <tr id="errorPageHeaderTableRow" class="contentHeaderTableRow" >
+            <td id="errorPageHeaderTableRowImage" class="contentHeaderTableColumnImage">
+                <img src="Images/decor_BigError.gif" id="errorHandler_errorIconImage" class="contentHeaderImage" alt="Error" />
+            </td>
+            <td id="errorPageHeaderTableRowText">
+                <span id="errorHandler_textHeaderError" class="contentPageTitle">The website has encountered a problem </span>
+            </td>
+        </tr>
+     </table>    
+</div>
+<div id="errorPageDisplayedError" class="contentHeaderErrorNumber">
+    [<span id="errorHandler_textErrorNumberError" class="contentHeaderErrorNumber">Error number: </span>8DDD0024]
+</div>
+
+
+
+
+
+
+
+<div id="errorHandler_errorNoUpdate" class="textTopTitlePadding">
+   <div id="errorNoUpdateText" class="textContentPageBottomSpacer">
+        <span id="errorHandler_textErrorNoUpdate" class="contentTextItemSpacerNoBreak">The update requested could not be found.</span>
+   </div>
+</div>
+    
+
+    </div>
+    </form>
+</body>
+</html>
