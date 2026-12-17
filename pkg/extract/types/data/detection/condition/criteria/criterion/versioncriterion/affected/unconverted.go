@@ -37,10 +37,14 @@ type UnconvertedReason string
 
 const (
 	// UnconvertedReasonNoVersion: the vendor names no version that a range could
-	// be built from. The fix is a link ("https://aka.ms/OfficeSecurityReleases"),
-	// a release tag ("11.0 RC1") or nothing (microsoft-cvrf), or the vendor says
-	// the product is affected without naming a version, so a range would cover
-	// every release (openssh-security).
+	// be built from. In microsoft-cvrf, the fix is a link
+	// ("https://aka.ms/OfficeSecurityReleases"), a release tag ("11.0 RC1"), a
+	// placeholder ("15.0.5415.xxxxxx"), another value that is no version as it
+	// stands, which the extractor's code comment lists, or nothing; or it is a
+	// version an override keeps from comparison, since the product's versions
+	// carry parts it lacks ("10.8451" of a product compared by Windows build).
+	// In openssh-security, the vendor says the product is affected without
+	// naming a version, so a range would cover every release.
 	UnconvertedReasonNoVersion UnconvertedReason = "no-version"
 
 	// UnconvertedReasonNoActionRequired: the vendor states that no customer action
@@ -71,7 +75,9 @@ const (
 	UnconvertedReasonNoComparator UnconvertedReason = "no-comparator"
 
 	// UnconvertedReasonNoCPE: the extractor knows no CPE for the product, so the
-	// criterion's CPE names the vendor only (paloalto-json).
+	// criterion's CPE names the vendor only. paloalto-json takes the CPEs the
+	// vendor publishes and no others, so its product stays here until the vendor
+	// publishes one or the extractor maps the product to one.
 	UnconvertedReasonNoCPE UnconvertedReason = "no-cpe"
 
 	// UnconvertedReasonUnknownProduct: the product looks like one the extractor

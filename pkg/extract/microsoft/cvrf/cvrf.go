@@ -2388,7 +2388,8 @@ func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string)
 // overrideNoFixedBuild dropped (the FixedBuild is known wrong, e.g. "1.000" for
 // Windows Server 2012 R2) gets none either: its callers skip it.
 //
-// The Reason is UnconvertedReasonNoVersion for a versionless FixedBuild and
+// The Reason is UnconvertedReasonNoVersion for a versionless FixedBuild, which
+// includes the one an overrideUnconvertedFixedBuild blanks, and
 // UnconvertedReasonNoComparator for a product without a range type.
 func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild, description, url string) (*criterionTypes.Criterion, error) {
 	reason := affectedTypes.UnconvertedReasonNoVersion
