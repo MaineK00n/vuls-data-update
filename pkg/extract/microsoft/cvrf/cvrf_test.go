@@ -3113,8 +3113,20 @@ func TestUnconvertedVendorFixURL(t *testing.T) {
 			want:         other,
 		},
 		{
-			name:        "Release Notes of another product ID",
+			name:        "Release Notes of another product",
+			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["30000"]}]}}`,
+			productName: edge,
+			want:        "",
+		},
+		{
+			name:        "Release Notes of another product ID of the name",
 			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["21955"]}]}}`,
+			productName: edge,
+			want:        relnotes,
+		},
+		{
+			name:        "distinct links under two product IDs of the name fill none",
+			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["11655"]},{"type":"Release Notes","url":"` + other + `","product_id":["21955"]}]}}`,
 			productName: edge,
 			want:        "",
 		},
@@ -3144,7 +3156,8 @@ func TestUnconvertedVendorFixURL(t *testing.T) {
 			if err := json.Unmarshal([]byte(tt.entry), &v); err != nil {
 				t.Fatal("unexpected error:", err)
 			}
-			if got := cvrf.UnconvertedVendorFixURL(v, "11655", tt.productName, tt.vendorFixURL); got != tt.want {
+			products := map[string]string{"11655": edge, "21955": edge, "30000": "Microsoft Edge for Android"}
+			if got := cvrf.UnconvertedVendorFixURL(v, products, tt.productName, tt.vendorFixURL); got != tt.want {
 				t.Errorf("UnconvertedVendorFixURL() = %q, want %q", got, tt.want)
 			}
 		})

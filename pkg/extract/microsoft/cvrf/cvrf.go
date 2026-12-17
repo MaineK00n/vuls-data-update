@@ -842,7 +842,7 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 						slog.Warn("Edge Vendor Fix has no usable FixedBuild or KB",
 							slog.String("cve", v.CVE), slog.String("product", criterionProductName))
 					}
-					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, unconvertedVendorFixURL(v, pid, criterionProductName, r.URL))
+					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, unconvertedVendorFixURL(v, products, criterionProductName, r.URL))
 					if err != nil {
 						return nil, nil, errors.Wrap(err, "build unconverted criterion")
 					}
@@ -1002,18 +1002,23 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 }
 
 // unconvertedVendorFixURL returns the URL that the unconverted criterion of a
-// Vendor Fix of productName, listed for the product ID pid, keeps: the fix's
-// own URL, or, for an Edge browser product's fix without one, the link of the
-// Release Notes that the entry lists for pid, when they give exactly one
-// distinct link. Several distinct links do not tell which one is the fix's, so
-// none is filled.
-func unconvertedVendorFixURL(v cvrf.Vulnerability, pid, productName, vendorFixURL string) string {
+// Vendor Fix of productName keeps: the fix's own URL, or, for an Edge browser
+// product's fix without one, the link of the Release Notes that the entry
+// lists for the product, when they give exactly one distinct link. Several
+// distinct links do not tell which one is the fix's, so none is filled. The
+// criteria are per product name, and so is the link: Release Notes listing any
+// product ID of the name (products maps an ID to its name) count, so a product
+// listed under two IDs (11655 and 21955, both "Microsoft Edge
+// (Chromium-based)") gives its fixes one criterion, not one per link found.
+func unconvertedVendorFixURL(v cvrf.Vulnerability, products map[string]string, productName, vendorFixURL string) string {
 	if strings.TrimSpace(vendorFixURL) != "" || !isEdgeBrowserProduct(productName) {
 		return vendorFixURL
 	}
 	var url string
 	for _, r := range v.Remediations.Remediation {
-		if r.Type != "Release Notes" || !slices.Contains(r.ProductID, pid) {
+		if r.Type != "Release Notes" || !slices.ContainsFunc(r.ProductID, func(id string) bool {
+			return microsoftutil.NormalizeProductName(products[id]) == productName
+		}) {
 			continue
 		}
 		link := strings.TrimSpace(r.URL)
@@ -1204,7 +1209,7 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 			if _, ok := o.noFixedBuild[ri]; ok {
 				continue
 			}
-			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, unconvertedVendorFixURL(v, pid, criterionProductName, r.URL))
+			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, unconvertedVendorFixURL(v, products, criterionProductName, r.URL))
 			if err != nil {
 				return errors.Wrap(err, "build unconverted criterion")
 			}
