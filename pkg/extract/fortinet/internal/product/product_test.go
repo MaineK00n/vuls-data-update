@@ -362,3 +362,42 @@ func TestTableCPEs(t *testing.T) {
 		}
 	}
 }
+
+// The CPE of an unconverted criterion is never matched, but it is still a CPE
+// that the data carries, and cpecriterion unbinds it before it reads the
+// Range, so it has to bind like any other.
+func TestVendorCPEBinds(t *testing.T) {
+	if _, err := naming.UnbindFS(product.VendorCPE); err != nil {
+		t.Errorf("unbind %q: %v", product.VendorCPE, err)
+	}
+}
+
+func TestUnconvertedCriterion(t *testing.T) {
+	tests := []struct {
+		name    string
+		product string
+		version string
+		wantDsc string
+	}{
+		{name: "product Resolve knows", product: "FortiOS", version: "7.0.x", wantDsc: "FortiOS 7.0.x"},
+		{name: "product Resolve does not know", product: "FortiExample", version: "1.0.0", wantDsc: "FortiExample 1.0.0"},
+		{name: "no version", product: "FortiExample", wantDsc: "FortiExample"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := product.UnconvertedCriterion(tt.product, tt.version)
+			if c.CPE == nil || c.CPE.Range == nil || c.CPE.Range.Published == nil {
+				t.Fatalf("UnconvertedCriterion() = %+v, want a CPE criterion with an unconverted Range.Published", c)
+			}
+			if got := string(c.CPE.CPE); got != product.VendorCPE {
+				t.Errorf("CPE = %q, want %q", got, product.VendorCPE)
+			}
+			if got := c.CPE.Range.Type; got != ccRangeTypes.RangeTypeUnconverted {
+				t.Errorf("Range.Type = %q, want %q", got, ccRangeTypes.RangeTypeUnconverted)
+			}
+			if got := c.CPE.Range.Published.Description; got != tt.wantDsc {
+				t.Errorf("Description = %q, want %q", got, tt.wantDsc)
+			}
+		})
+	}
+}

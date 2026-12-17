@@ -46,7 +46,7 @@
 									"fix_status": {
 										"class": "unknown"
 									},
-									"cpe": "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*",
+									"cpe": "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
 									"range": {
 										"type": "unconverted",
 										"published": {
@@ -62,7 +62,39 @@
 									"fix_status": {
 										"class": "unknown"
 									},
-									"cpe": "cpe:2.3:a:fortinet:fortisase:*:*:*:*:*:*:*:*",
+									"cpe": "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
+									"range": {
+										"type": "unconverted",
+										"published": {
+											"description": "FortiOS 7.0.x"
+										}
+									}
+								}
+							},
+							{
+								"type": "cpe",
+								"cpe": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "unknown"
+									},
+									"cpe": "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
+									"range": {
+										"type": "unconverted",
+										"published": {
+											"description": "FortiOS unknown"
+										}
+									}
+								}
+							},
+							{
+								"type": "cpe",
+								"cpe": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "unknown"
+									},
+									"cpe": "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
 									"range": {
 										"type": "unconverted",
 										"published": {
@@ -82,38 +114,6 @@
 									"cpe_matches": [
 										"cpe:2.3:o:fortinet:fortios:7.0.4:*:*:*:*:*:*:*"
 									]
-								}
-							},
-							{
-								"type": "cpe",
-								"cpe": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "unknown"
-									},
-									"cpe": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
-									"range": {
-										"type": "unconverted",
-										"published": {
-											"description": "FortiOS 7.0.x"
-										}
-									}
-								}
-							},
-							{
-								"type": "cpe",
-								"cpe": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "unknown"
-									},
-									"cpe": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
-									"range": {
-										"type": "unconverted",
-										"published": {
-											"description": "FortiOS unknown"
-										}
-									}
 								}
 							}
 						]

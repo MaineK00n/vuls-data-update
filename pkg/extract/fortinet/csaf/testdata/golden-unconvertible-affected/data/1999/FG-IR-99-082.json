@@ -59,11 +59,43 @@
 									"fix_status": {
 										"class": "unknown"
 									},
-									"cpe": "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*",
+									"cpe": "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
 									"range": {
 										"type": "unconverted",
 										"published": {
 											"description": "FortiExample 1.0.0"
+										}
+									}
+								}
+							},
+							{
+								"type": "cpe",
+								"cpe": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "unknown"
+									},
+									"cpe": "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
+									"range": {
+										"type": "unconverted",
+										"published": {
+											"description": "FortiOS 7.0.x"
+										}
+									}
+								}
+							},
+							{
+								"type": "cpe",
+								"cpe": {
+									"vulnerable": true,
+									"fix_status": {
+										"class": "unknown"
+									},
+									"cpe": "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
+									"range": {
+										"type": "unconverted",
+										"published": {
+											"description": "FortiOS >=7.2.0|<=7.2.x"
 										}
 									}
 								}
@@ -80,38 +112,6 @@
 										"type": "fortinet-fortios",
 										"ge": "7.0.0",
 										"le": "7.0.4"
-									}
-								}
-							},
-							{
-								"type": "cpe",
-								"cpe": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "unknown"
-									},
-									"cpe": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
-									"range": {
-										"type": "unconverted",
-										"published": {
-											"description": "FortiOS 7.0.x"
-										}
-									}
-								}
-							},
-							{
-								"type": "cpe",
-								"cpe": {
-									"vulnerable": true,
-									"fix_status": {
-										"class": "unknown"
-									},
-									"cpe": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
-									"range": {
-										"type": "unconverted",
-										"published": {
-											"description": "FortiOS >=7.2.0|<=7.2.x"
-										}
 									}
 								}
 							}

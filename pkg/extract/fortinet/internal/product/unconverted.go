@@ -10,21 +10,29 @@ import (
 	fixstatusTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/fixstatus"
 )
 
+// VendorCPE is the CPE of every unconverted criterion: Fortinet, with every
+// other attribute but the part ANY. A CPE 2.3 part must be a, o or h to bind
+// (go-cpe, cpecriterion), so it is "a"; the criterion never matches, so the
+// part decides nothing.
+const VendorCPE = "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*"
+
 // UnconvertedCriterion preserves an affected Fortinet product and its
 // published version expression for inspection. An unconverted range takes no
-// part in detection even when the product has a known CPE.
+// part in detection.
+//
+// Its CPE names the vendor only (VendorCPE), even for a product Resolve knows:
+// vuls collects the part:vendor:product of every CPE criterion of a verified
+// source as products the source has judged, and drops other sources' matches
+// on them for the same CVE, so the product's CPE here would suppress those
+// matches while this criterion matches nothing. Description holds the product
+// and its version as Fortinet publishes them.
 func UnconvertedCriterion(name, version string) criterionTypes.Criterion {
-	const vendorCPE = "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*"
-	cpe := vendorCPE
-	if cpes, _, _ := Resolve(name); len(cpes) > 0 {
-		cpe = cpes[0]
-	}
 	return criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeCPE,
 		CPE: &ccTypes.Criterion{
 			Vulnerable: true,
 			FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
-			CPE:        ccTypes.CPE(cpe),
+			CPE:        VendorCPE,
 			Range: &ccRangeTypes.Range{
 				Type:      ccRangeTypes.RangeTypeUnconverted,
 				Published: &affectedTypes.Published{Description: strings.TrimSpace(name + " " + version)},
