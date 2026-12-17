@@ -149,8 +149,8 @@ func Extract(args string, opts ...Option) error {
 
 // productRef is a product_tree leaf's ancestor product name plus the version
 // expression carried in its branch name (the part after "<product>/"). The name
-// is resolved to a CPE at the use site (toCriterions), which also enforces the
-// whitelist.
+// is resolved to a CPE at the use site (toCriterions), which also checks it
+// against the whitelist (see unconvertibleProductError).
 type productRef struct {
 	productName string
 	versionExp  string
@@ -564,8 +564,8 @@ func extract(fetched csafTypes.CSAF, raws []string) (dataTypes.Data, error) {
 // the exception is explicit and bounded, and have each dialect hard-error when
 // its assumption is violated — so Fortinet standardizing FG-IR-21-173, or a new
 // legacy-format advisory, surfaces loudly instead of being silently mis-parsed.
-// The name → CPE whitelist is resolved and enforced later, for each listed
-// product, at the use-site (toCriterions).
+// The name → CPE whitelist is resolved later, for each listed product, at the
+// use-site (toCriterions).
 func buildProductRefs(id string, branches []csafTypes.Branch) (map[string]productRef, error) {
 	switch id {
 	case "FG-IR-21-173":
@@ -658,7 +658,10 @@ func buildProductRefsLegacy(branches []csafTypes.Branch) (map[string]productRef,
 }
 
 // unconvertibleProductError marks a present product name or version the
-// extractor cannot compare. Only known_affected rows can use the fallback.
+// extractor cannot compare: a name missing from the whitelist, or a version
+// expression its checks reject. A known_affected row keeps the product and
+// expression in an unconverted criterion (product.UnconvertedCriterion), with
+// a warning; a known_not_affected row fails, as does every other error.
 type unconvertibleProductError struct{ error }
 
 func (e *unconvertibleProductError) Unwrap() error { return e.error }
@@ -748,7 +751,8 @@ func toCriterions(productID string, refMap map[string]productRef) ([]criterionTy
 		// FortiSASE-Sovereign) under the milestone scheme (which also accepts a
 		// single letter component, "25.2.a"). resolveVersion has already
 		// respelled the misspellings Fortinet is known to give such a product's
-		// releases (product.NormalizeVersion), so any other fails here.
+		// releases (product.NormalizeVersion), so any other is unconvertible
+		// here.
 		if err := product.ValidateVersion(rt, bakeVersion); err != nil {
 			return nil, &unconvertibleProductError{errors.Wrapf(err, "unexpected concrete version %q for %q (expr %q)", bakeVersion, productID, ref.versionExp)}
 		}
@@ -806,8 +810,9 @@ var wildcardTrainPattern = regexp.MustCompile(`^(\d+(?:\.\d+)*)\.[xX]$`)
 // "26.3.1_a" as 26.3.1.a. The whole-product outcome covers an empty/"all
 // versions" expression. A non-numeric "<x> all versions" (e.g. a product
 // name leaked into the version, "FortiClient iOS all versions") is not
-// silently widened to whole product — it hard-errors, since it never
-// legitimately appears in a listed product's version. The non-numeric
+// silently widened to whole product — it is unconvertible (see
+// unconvertibleProductError), since it never legitimately appears in a listed
+// product's version. The non-numeric
 // prefixes read are a numeric train with a wildcard last component, "6.X all
 // versions", which reads as that train, and a milestone of a
 // non-numeric-versioned product (rt, see product.NonNumericVersioned),
@@ -820,16 +825,16 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		// "<train> all versions" → the whole X.Y train (e.g. "7.0 all versions").
 		// The prefix must be a numeric train. Anything else — an empty prefix, or
 		// a product name leaked into the version like "FortiClient iOS all
-		// versions" — is unexpected in a listed product's version, so
-		// hard-error rather than silently widen to the whole product (which
+		// versions" — is unexpected in a listed product's version, so it is
+		// unconvertible rather than silently widened to the whole product (which
 		// would mask the leak).
 		train := strings.TrimSpace(strings.TrimSuffix(exp, "all versions"))
 		// Except a numeric train with a wildcard last component: FG-IR-26-180
 		// lists FortiSIEM "6.X all versions" as not affected, its vendor_fix
 		// reading "FortiSIEM 6.X: Not Applicable" beside the 7.x trains, so
 		// every 6.x release. It reads as the train the wildcard spans, 6. A
-		// wildcard after a concrete release ("7.0.1.X all versions") still
-		// hard-errors in TrainRange.
+		// wildcard after a concrete release ("7.0.1.X all versions") is still
+		// unconvertible, in TrainRange.
 		if m := wildcardTrainPattern.FindStringSubmatch(train); m != nil {
 			train = m[1]
 		}
@@ -841,7 +846,7 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		// not name; each of those advisories lists "25.1 all versions" as well,
 		// so their detection is unchanged. Only a numeric X.Y and one milestone
 		// letter reads so: "25.1.a.2 all versions" or a numeric-versioned
-		// product's "7.4.a all versions" still hard-errors below.
+		// product's "7.4.a all versions" is still unconvertible below.
 		if m := milestoneTrainPattern.FindStringSubmatch(train); m != nil && product.NonNumericVersioned(rt) {
 			train = m[1]
 		}

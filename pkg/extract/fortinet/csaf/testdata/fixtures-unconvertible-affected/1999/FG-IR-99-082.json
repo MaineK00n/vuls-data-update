@@ -42,6 +42,30 @@
 							"name": "FortiOS",
 							"product_id": "FortiOS/7.0.5"
 						}
+					},
+					{
+						"category": "product_version",
+						"name": "FortiOS/beta all versions",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/beta all versions"
+						}
+					},
+					{
+						"category": "product_version",
+						"name": "FortiOS/7.0.1.X all versions",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/7.0.1.X all versions"
+						}
+					},
+					{
+						"category": "product_version",
+						"name": "FortiOS/x",
+						"product": {
+							"name": "FortiOS",
+							"product_id": "FortiOS/x"
+						}
 					}
 				]
 			},
@@ -58,6 +82,34 @@
 						}
 					}
 				]
+			},
+			{
+				"category": "product",
+				"name": "FortiSASE",
+				"branches": [
+					{
+						"category": "product_version_range",
+						"name": "FortiSASE/>=25.1.0|<=25.2.1",
+						"product": {
+							"name": "FortiSASE",
+							"product_id": "FortiSASE/>=25.1.0|<=25.2.1"
+						}
+					}
+				]
+			},
+			{
+				"category": "product",
+				"name": "FortiUnknown",
+				"branches": [
+					{
+						"category": "product_version",
+						"name": "FortiUnknown/all versions",
+						"product": {
+							"name": "FortiUnknown",
+							"product_id": "FortiUnknown/all versions"
+						}
+					}
+				]
 			}
 		]
 	},
@@ -69,7 +121,12 @@
 					"FortiOS/>=7.0.0|<=7.0.4",
 					"FortiOS/>=7.2.0|<=7.2.x",
 					"FortiOS/7.0.x",
-					"FortiExample/1.0.0"
+					"FortiExample/1.0.0",
+					"FortiOS/beta all versions",
+					"FortiOS/7.0.1.X all versions",
+					"FortiOS/x",
+					"FortiSASE/>=25.1.0|<=25.2.1",
+					"FortiUnknown/all versions"
 				],
 				"known_not_affected": [
 					"FortiOS/7.0.5"

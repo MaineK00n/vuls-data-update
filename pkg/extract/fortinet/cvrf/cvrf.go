@@ -314,8 +314,11 @@ func buildProductMap(fetched cvrfTypes.CVRF) map[string]productVersion {
 // covers the rest.
 //
 // A named affected product or version this extractor cannot convert
-// is preserved as unconverted. Missing product references and invalid CPE
-// definitions still fail.
+// is preserved as unconverted. A version is checked before the train drop, so
+// one the product's comparator does not parse ("7.x", "unknown", or none
+// when the branch names only the product) is kept unconverted rather than
+// dropped as a train: it names no train either. Missing product references
+// and invalid CPE definitions still fail.
 func knownAffectedCriteria(advisoryID string, productIDs []string, prodMap map[string]productVersion) (criteriaTypes.Criteria, error) {
 	type product struct {
 		cpes     []string
