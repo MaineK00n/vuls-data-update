@@ -107,6 +107,11 @@ func TestScan(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name:    "data without an ID",
+			args:    filepath.Join("testdata", "fixtures", "no-id"),
+			wantErr: true,
+		},
+		{
 			name:    "not an extracted repository",
 			args:    filepath.Join("testdata", "fixtures", "not-extracted"),
 			wantErr: true,
@@ -180,7 +185,7 @@ func TestScan_extractorGoldens(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && d.Name() == "data" && strings.Contains(filepath.ToSlash(path), "/testdata/golden/") {
+		if d.IsDir() && d.Name() == "data" && strings.Contains(filepath.ToSlash(path), "/testdata/golden") {
 			roots = append(roots, filepath.Dir(path))
 			return filepath.SkipDir
 		}

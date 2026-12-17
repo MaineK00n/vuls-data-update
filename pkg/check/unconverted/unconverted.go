@@ -125,8 +125,9 @@ type Report struct {
 // datasource.json every extractor writes, so that a path to anything else (a
 // raw repository, the directory above) is an error rather than a repository
 // with nothing to fix. A repository with no data directory has no records, as
-// one of a source without criteria does. A file that cannot be read as data is
-// an error, and so is a symbolic link, as data/ or in it: WalkDir reads no
+// one of a source without criteria does. A file that cannot be read as data,
+// or that reads as a record without an ID, is an error, and so is a symbolic
+// link, as data/ or in it: WalkDir reads no
 // further than one, which would leave a repository with criteria to fix
 // reading as one with none, and no extractor writes one.
 func Scan(root string) (Report, error) {
@@ -177,6 +178,11 @@ func Scan(root string) (Report, error) {
 		var data dataTypes.Data
 		if err := json.UnmarshalRead(f, &data); err != nil {
 			return errors.Wrapf(err, "decode %s", path)
+		}
+		// null, {} or an object of other members decode as an empty record,
+		// which would count as read with nothing to check.
+		if data.ID == "" {
+			return errors.Errorf("unexpected ID of %s. expected: %q, actual: %q", path, "non-empty", data.ID)
 		}
 		r.Files++
 
