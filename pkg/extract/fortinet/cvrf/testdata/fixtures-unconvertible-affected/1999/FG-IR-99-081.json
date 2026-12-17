@@ -18,7 +18,9 @@
 					"FortiOS-unknown",
 					"FortiSASE-25.1.a10",
 					"FortiExample-1.0.0",
-					"FortiOS-none"
+					"FortiOS-none",
+					"FortiExample-2.0.0",
+					"FortiExample-1.0.0-again"
 				]
 			}
 		}
@@ -84,6 +86,20 @@
 							"type": "Product Version",
 							"full_product_name": {
 								"product_id": "FortiExample-1.0.0"
+							}
+						},
+						{
+							"name": "FortiExample 2.0.0",
+							"type": "Product Version",
+							"full_product_name": {
+								"product_id": "FortiExample-2.0.0"
+							}
+						},
+						{
+							"name": "1.0.0",
+							"type": "Product Version",
+							"full_product_name": {
+								"product_id": "FortiExample-1.0.0-again"
 							}
 						}
 					]

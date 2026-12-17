@@ -76,6 +76,12 @@ func TestKnownAffectedCriteriaProductReference(t *testing.T) {
 			prodMap:   map[string]cvrf.ProductVersion{},
 			wantErr:   true,
 		},
+		{
+			name:      "product_id under a product without a name → hard error",
+			productID: "FortiOS-7.4.3",
+			prodMap:   map[string]cvrf.ProductVersion{"FortiOS-7.4.3": cvrf.NewProductVersion("  ", "7.4.3")},
+			wantErr:   true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

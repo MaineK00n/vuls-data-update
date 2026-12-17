@@ -182,6 +182,10 @@ func TestToCriterions(t *testing.T) {
 		args    args
 		want    []criterionTypes.Criterion
 		wantErr bool
+		// wantUnconvertible is whether the error marks a product or version
+		// the extractor cannot compare, which a known_affected row keeps in
+		// an unconverted criterion, rather than one that fails the extract.
+		wantUnconvertible bool
 	}{
 		{
 			name: "concrete version baked",
@@ -358,6 +362,18 @@ func TestToCriterions(t *testing.T) {
 					CPE:        ccTypes.CPE("cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*"),
 				},
 			}},
+		},
+		{
+			// A leaf whose ancestor product has no name is a malformed tree,
+			// not a product to keep unconverted.
+			name: "blank product name rejected",
+			args: args{
+				productID: "FortiOS 7.4.3",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS 7.4.3": csaf.NewProductRef("  ", "7.4.3"),
+				},
+			},
+			wantErr: true,
 		},
 		{
 			name: "product_id not in tree map rejected",
@@ -688,104 +704,115 @@ func TestToCriterions(t *testing.T) {
 					"FortiSASE-Sovereign >=25.3.0|<=25.3.5": csaf.NewProductRef("FortiSASE-Sovereign", ">=25.3.0|<=25.3.5"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "product in tree but not whitelisted → hard error",
+			name: "product in tree but not whitelisted → unconvertible",
 			args: args{
 				productID: "FortiNonexistent >=1.0.0|<=2.0.0",
 				refMap: map[string]csaf.ProductRef{
 					"FortiNonexistent >=1.0.0|<=2.0.0": csaf.NewProductRef("FortiNonexistent", ">=1.0.0|<=2.0.0"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A product name leaked into the version ("<name> all versions") is a
-			// non-numeric train and must hard-error, not be widened to whole product.
-			name: "leaked product name all versions → hard error",
+			// non-numeric train and must be unconvertible, not be widened to whole
+			// product.
+			name: "leaked product name all versions → unconvertible",
 			args: args{
 				productID: "FortiOS FortiClient iOS all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS FortiClient iOS all versions": csaf.NewProductRef("FortiOS", "FortiClient iOS all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// Nor for a non-numeric-versioned product, whose milestone trains
 			// are read.
-			name: "non-numeric product leaked product name all versions → hard error",
+			name: "non-numeric product leaked product name all versions → unconvertible",
 			args: args{
 				productID: "FortiSASE FortiClient iOS all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE FortiClient iOS all versions": csaf.NewProductRef("FortiSASE", "FortiClient iOS all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A wildcard spans a train, not the releases of a concrete one.
-			name: "wildcard after a concrete release all versions → hard error",
+			name: "wildcard after a concrete release all versions → unconvertible",
 			args: args{
 				productID: "FortiOS 7.0.1.X all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS 7.0.1.X all versions": csaf.NewProductRef("FortiOS", "7.0.1.X all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "bare wildcard all versions → hard error",
+			name: "bare wildcard all versions → unconvertible",
 			args: args{
 				productID: "FortiOS X all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS X all versions": csaf.NewProductRef("FortiOS", "X all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A milestone train is read only for a non-numeric-versioned product.
-			name: "numeric product milestone all versions → hard error",
+			name: "numeric product milestone all versions → unconvertible",
 			args: args{
 				productID: "FortiOS 7.4.a all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS 7.4.a all versions": csaf.NewProductRef("FortiOS", "7.4.a all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// Only a numeric X.Y and one milestone letter reads as a train.
-			name: "non-numeric product milestone patch all versions → hard error",
+			name: "non-numeric product milestone patch all versions → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.1.a.2 all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 25.1.a.2 all versions": csaf.NewProductRef("FortiSASE", "25.1.a.2 all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product multi-letter milestone all versions → hard error",
+			name: "non-numeric product multi-letter milestone all versions → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.1.ab all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 25.1.ab all versions": csaf.NewProductRef("FortiSASE", "25.1.ab all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product milestone of a bare major all versions → hard error",
+			name: "non-numeric product milestone of a bare major all versions → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.a all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 25.a all versions": csaf.NewProductRef("FortiSASE", "25.a all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "non-numeric lower bound rejected",
@@ -795,7 +822,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiOS >=25.2.a|<=25.2.5": csaf.NewProductRef("FortiOS", ">=25.2.a|<=25.2.5"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "non-numeric upper bound rejected",
@@ -805,7 +833,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiOS >=25.2.0|<=25.2.c": csaf.NewProductRef("FortiOS", ">=25.2.0|<=25.2.c"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "non-numeric and above rejected",
@@ -815,7 +844,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiOS 25.2.a and above": csaf.NewProductRef("FortiOS", "25.2.a and above"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "build suffix bound rejected",
@@ -825,7 +855,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiOS >=7.1-b5955": csaf.NewProductRef("FortiOS", ">=7.1-b5955"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "non-numeric product multi-component range rejected",
@@ -835,7 +866,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiSASE >=25.2.0|<=25.2.5": csaf.NewProductRef("FortiSASE", ">=25.2.0|<=25.2.5"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "non-numeric product 3-component and-above rejected",
@@ -845,7 +877,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiSASE 25.2.0 and above": csaf.NewProductRef("FortiSASE", "25.2.0 and above"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// Empty bound after an operator would be silently treated as "no
@@ -891,7 +924,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiOS 7.0.x": csaf.NewProductRef("FortiOS", "7.0.x"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "concrete version with leading v rejected",
@@ -901,7 +935,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiOS v7.0.0": csaf.NewProductRef("FortiOS", "v7.0.0"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A stray non-numeric symbol (and no <> operator) is neither a range
@@ -914,12 +949,13 @@ func TestToCriterions(t *testing.T) {
 					"FortiOS 7.0.0$7.2.1": csaf.NewProductRef("FortiOS", "7.0.0$7.2.1"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A non-numeric-versioned product may bake a single-letter milestone
 			// (25.2.a), but an ambiguous multi-char component the comparator can't
-			// order (25.1.a10, 25.2.alpha) must hard-error, not be baked.
+			// order (25.1.a10, 25.2.alpha) must be unconvertible, not be baked.
 			name: "non-numeric product bogus milestone version rejected",
 			args: args{
 				productID: "FortiSASE 25.1.a10",
@@ -927,7 +963,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiSASE 25.1.a10": csaf.NewProductRef("FortiSASE", "25.1.a10"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// An underscore-joined letter is respelled only for a
@@ -939,7 +976,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiOS 7.4.1_a": csaf.NewProductRef("FortiOS", "7.4.1_a"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "non-numeric product multi-letter suffix rejected",
@@ -949,7 +987,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiSASE 26.3.1_ab": csaf.NewProductRef("FortiSASE", "26.3.1_ab"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "non-numeric product numeric suffix rejected",
@@ -959,7 +998,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiSASE 26.3.1_1": csaf.NewProductRef("FortiSASE", "26.3.1_1"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "non-numeric product suffix on a milestone rejected",
@@ -969,7 +1009,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiSASE 25.1.a_b": csaf.NewProductRef("FortiSASE", "25.1.a_b"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			name: "non-numeric product suffix on a four-component release rejected",
@@ -979,7 +1020,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiSASE 26.3.1.2_a": csaf.NewProductRef("FortiSASE", "26.3.1.2_a"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A lower bound above the upper bound can never match; reject it
@@ -1111,7 +1153,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiMail >= 7.6.0 and 7.6.6": csaf.NewProductRef("FortiMail", ">= 7.6.0 and 7.6.6"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// Mixing the two separators adds a third bound, so a side repeats.
@@ -1134,7 +1177,8 @@ func TestToCriterions(t *testing.T) {
 					"FortiMail >=7.6.0and<=7.6.6": csaf.NewProductRef("FortiMail", ">=7.6.0and<=7.6.6"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 	}
 	for _, tt := range tests {
@@ -1144,6 +1188,9 @@ func TestToCriterions(t *testing.T) {
 				t.Fatalf("ToCriterions(%q) error = %v, wantErr %v", tt.args.productID, err, tt.wantErr)
 			}
 			if tt.wantErr {
+				if got := csaf.IsUnconvertible(err); got != tt.wantUnconvertible {
+					t.Errorf("ToCriterions(%q) error = %v, unconvertible %v, want %v", tt.args.productID, err, got, tt.wantUnconvertible)
+				}
 				return
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {

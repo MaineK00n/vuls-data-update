@@ -659,9 +659,13 @@ func buildProductRefsLegacy(branches []csafTypes.Branch) (map[string]productRef,
 
 // unconvertibleProductError marks a present product name or version the
 // extractor cannot compare: a name missing from the whitelist, or a version
-// expression its checks reject. A known_affected row keeps the product and
-// expression in an unconverted criterion (product.UnconvertedCriterion), with
-// a warning; a known_not_affected row fails, as does every other error.
+// expression it cannot read or compare (a non-numeric train or bound, a
+// clause without a known operator, a concrete version its comparator does not
+// parse). A known_affected row keeps the product and expression in an
+// unconverted criterion (product.UnconvertedCriterion), with a warning; a
+// known_not_affected row fails. An expression that reads but contradicts
+// itself (an empty clause or bound, two bounds of a side, an inverted or
+// empty range) fails either way, as does every other error.
 type unconvertibleProductError struct{ error }
 
 func (e *unconvertibleProductError) Unwrap() error { return e.error }
@@ -691,18 +695,21 @@ func toCriterions(productID string, refMap map[string]productRef) ([]criterionTy
 			// Every bound is numeric across the whole corpus. A non-numeric
 			// bound (a version like "25.2.a", which only ever appears as an
 			// enumerated concrete version, never as a bound) signals an upstream
-			// format change or a parsing bug.
+			// format change or a parsing bug, so the row is unconvertible.
 			if _, err := numericVersion.NewVersion(b); err != nil {
 				return nil, &unconvertibleProductError{errors.Wrapf(err, "unexpected non-numeric range bound %q for %q (expr %q)", b, productID, ref.versionExp)}
 			}
 		}
 		// Reject a range no version can satisfy: extraction would succeed
-		// and the detector never match, a silent false negative. Two shapes: a
-		// lower bound above the upper one (">=7.2.7|<=7.2.0"), and equal bounds
-		// with an exclusive side (">7.2.0|<7.2.0", ">7.2.0|<=7.2.0"), since
-		// Range.Accept rejects the bound value itself for gt/lt. Equal inclusive
-		// bounds (">=7.2.0|<=7.2.0") are a one-version range and stay allowed.
-		// The CVRF supplement rejects the same shapes.
+		// and the detector never match, a silent false negative. Unlike an
+		// expression this extractor cannot read, which an affected row keeps
+		// unconverted with a warning, such a range reads as a comparable one,
+		// so nothing would report it. Two shapes: a lower bound above the
+		// upper one (">=7.2.7|<=7.2.0"), and equal bounds with an exclusive
+		// side (">7.2.0|<7.2.0", ">7.2.0|<=7.2.0"), since Range.Accept rejects
+		// the bound value itself for gt/lt. Equal inclusive bounds
+		// (">=7.2.0|<=7.2.0") are a one-version range and stay allowed. The
+		// CVRF supplement rejects the same shapes.
 		//
 		// resolveVersion sets at most one bound per side, so reading one field
 		// of each side is the whole range.
@@ -895,7 +902,14 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 			case strings.HasPrefix(part, "<"):
 				op, bound, side = "<", &r.LessThan, "upper"
 			default:
-				return nil, "", errors.Errorf("unexpected bound %q in %q", part, exp)
+				if part == "" {
+					// An empty clause (">=7.2.0|") is a malformed range, not
+					// a grammar to read.
+					return nil, "", errors.Errorf("unexpected bound %q in %q", part, exp)
+				}
+				// A clause without a known operator (">=7.0.0|!=7.0.3",
+				// ">=7.0.0|7.0.5") is a grammar this parser does not read.
+				return nil, "", &unconvertibleProductError{errors.Errorf("unexpected bound %q in %q", part, exp)}
 			}
 			if seen[side] {
 				return nil, "", errors.Errorf("more than one %s bound in %q", side, exp)
