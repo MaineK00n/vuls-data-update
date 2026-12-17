@@ -1,10 +1,12 @@
 package util_test
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -263,7 +265,15 @@ func TestMoveUnderRaw(t *testing.T) {
 		files []string
 		// link makes dir/raw a symbolic link to a directory beside dir that
 		// holds a file, which the call must leave.
-		link    bool
+		link bool
+		// locked are directories under dir taken write permission from once
+		// files are made, so that moving one to another parent fails: Linux
+		// asks for it to rewrite the directory's "..", unless the caller is
+		// root.
+		locked []string
+		// noRaw requires that dir/raw not be there after the call, which want
+		// cannot tell: an empty raw/ holds no file.
+		noRaw   bool
 		missing bool
 		want    map[string]string
 		wantErr bool
@@ -297,6 +307,25 @@ func TestMoveUnderRaw(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			// The extractor would read a raw/ left behind, empty, in place of
+			// the trees at the top.
+			name:    "a move that fails puts back the ones before it, and takes away the raw/ made for them",
+			names:   []string{"8", "9"},
+			files:   []string{"8/a.json", "9/c.json"},
+			locked:  []string{"9"},
+			want:    map[string]string{"8/a.json": "8/a.json", "9/c.json": "9/c.json"},
+			noRaw:   true,
+			wantErr: true,
+		},
+		{
+			name:    "a move that fails leaves a raw/ that was there",
+			names:   []string{"8", "9"},
+			files:   []string{"8/a.json", "9/c.json", "raw/23/d.json"},
+			locked:  []string{"9"},
+			want:    map[string]string{"8/a.json": "8/a.json", "9/c.json": "9/c.json", "raw/23/d.json": "raw/23/d.json"},
+			wantErr: true,
+		},
+		{
 			name:  "a name given twice",
 			names: []string{"8", "8"},
 			files: []string{"8/a.json"},
@@ -307,6 +336,7 @@ func TestMoveUnderRaw(t *testing.T) {
 			names: []string{"8"},
 			files: []string{"23/a.json"},
 			want:  map[string]string{"23/a.json": "23/a.json"},
+			noRaw: true,
 		},
 		{
 			name:    "a dir that does not exist",
@@ -344,6 +374,10 @@ func TestMoveUnderRaw(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.locked != nil && (runtime.GOOS != "linux" || os.Geteuid() == 0) {
+				t.Skip("a directory without write permission is refused a move to another parent only on Linux, and not to root")
+			}
+
 			parent := t.TempDir()
 			dir := filepath.Join(parent, "repository")
 			if !tt.missing {
@@ -358,6 +392,19 @@ func TestMoveUnderRaw(t *testing.T) {
 				if err := os.WriteFile(filepath.Join(dir, f), []byte(f), 0640); err != nil {
 					t.Fatal("unexpected error:", err)
 				}
+			}
+			for _, l := range tt.locked {
+				p := filepath.Join(dir, l)
+				if err := os.Chmod(p, 0550); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				// Before the cleanup of t.TempDir, which cannot remove what
+				// the directory holds without write permission on it.
+				t.Cleanup(func() {
+					if err := os.Chmod(p, 0750); err != nil {
+						t.Error("unexpected error:", err)
+					}
+				})
 			}
 			target := filepath.Join(parent, "target")
 			if tt.link {
@@ -389,6 +436,11 @@ func TestMoveUnderRaw(t *testing.T) {
 					t.Errorf("MoveUnderRaw() made %s", dir)
 				}
 				return
+			}
+			if tt.noRaw {
+				if _, err := os.Lstat(filepath.Join(dir, "raw")); !errors.Is(err, fs.ErrNotExist) {
+					t.Errorf("MoveUnderRaw() left %s. err: %v", filepath.Join(dir, "raw"), err)
+				}
 			}
 			if tt.want == nil {
 				return
