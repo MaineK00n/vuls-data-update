@@ -213,10 +213,11 @@ func extract(fetched fetchTypes.Advisory, raws []string) (dataTypes.Data, error)
 			return dataTypes.Data{}, errors.Wrapf(err, "convert product name %q", p)
 		}
 		if concrete == "" {
-			// A product family without a CPE mapping, or a version that
-			// does not parse, gets an unconverted criterion: it records the
-			// product as Cisco names it and takes no part in detection.
-			// A name that carries no product version ("Base") gets none.
+			// A product family without a CPE mapping, a family named
+			// without a version, or a version that does not parse gets an
+			// unconverted criterion: it records the product as Cisco names
+			// it and takes no part in detection. A placeholder ("Base")
+			// gets none.
 			if c, ok := unconvertedCriterion(p, fetched.PublicationURL); ok {
 				unconverted = append(unconverted, c)
 			}
@@ -305,9 +306,13 @@ func extract(fetched fetchTypes.Advisory, raws []string) (dataTypes.Data, error)
 
 type productConversion struct {
 	prefix string
-	skips  []string
-	cpe    string
-	parse  func(string) (string, error)
+	// skips are the rests of a name, after prefix, that carry no version to
+	// parse: the family alone (""), a variant ("for Firepower 1000/2100
+	// Series") or a placeholderProductVersion. They give no concrete CPE, and
+	// all but the placeholder get an unconverted criterion.
+	skips []string
+	cpe   string
+	parse func(string) (string, error)
 }
 
 // parseASAVersion parses an ASA release, ignoring the release designators
@@ -544,8 +549,9 @@ var productConversions = []productConversion{
 // the upstream data (a truncated version, a letter-suffixed build that the
 // parser does not model, a misspelled family-level entry carrying no version
 // at all, a package name or hotfix placeholder standing where a release
-// should be). These are skipped silently. Any OTHER parse failure is treated
-// as a hard error (see convertProductName) so that a newly introduced
+// should be). They give no concrete CPE, and an unconverted criterion records
+// each as Cisco names it (see unconvertedCriterion). Any OTHER parse failure is
+// treated as a hard error (see convertProductName) so that a newly introduced
 // malformed pattern surfaces loudly instead of being dropped. A recurring,
 // well-defined label that merely decorates a valid release belongs in the
 // family's parser instead (see parseASAVersion), not here.
@@ -590,11 +596,21 @@ var wfnVersionEscaper = strings.NewReplacer(".", "\\.", "-", "\\-", "(", "\\(", 
 // nothing.
 const vendorCPE = ccTypes.CPE("cpe:2.3:a:cisco:*:*:*:*:*:*:*:*:*")
 
+// placeholderProductVersion is the rest of a product name, after the prefix of
+// its productConversions entry, that stands for no product of its own:
+// "Cisco IOS XR Software Base", for example. Cisco lists it only beside named
+// releases of the same family (none of the 266 such names in the raw data of
+// 2026-12-16, 157 of them WLC, is an advisory's only name of its family), so a
+// record of it would add nothing those releases do not say.
+const placeholderProductVersion = "Base"
+
 // unconvertedCriterion returns the unconverted criterion of a product name that
 // convertProductName gives no concrete CPE for: a family without a CPE mapping
-// (e.g. "Cisco Catalyst SD-WAN Manager 20.9.1"), or a version of a mapped
-// family that does not parse (knownUnparseableProductNames). ok is false for a
-// name that names no product version (a skip of its productConversions entry).
+// (e.g. "Cisco Catalyst SD-WAN Manager 20.9.1"), a family named without a
+// version (e.g. "Cisco IOS XR Software ", or "Cisco Firepower Threat Defense
+// Software for Firepower 1000/2100 Series "), or a version of a mapped family
+// that does not parse (knownUnparseableProductNames). ok is false for a blank
+// name and for a placeholderProductVersion.
 //
 // Its CPE names the vendor only (vendorCPE), even for a mapped family: vuls
 // collects the part:vendor:product of every CPE criterion of a verified source
@@ -608,7 +624,7 @@ func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 	}
 	for _, c := range productConversions {
 		if s, ok := strings.CutPrefix(name, c.prefix); ok {
-			if slices.Contains(c.skips, strings.TrimSpace(s)) {
+			if strings.TrimSpace(s) == placeholderProductVersion {
 				return criterionTypes.Criterion{}, false
 			}
 			break
@@ -640,9 +656,11 @@ func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 // and collect the concrete CPEs into CPEMatches.
 //
 // It returns ("", "", nil) for product names that carry no detectable version
-// ("Base", etc.) or belong to product families without an established CPE
-// mapping. A version that fails to parse returns an error unless the product
-// name is in knownUnparseableProductNames, in which case it is skipped.
+// (the skips of their productConversions entry) or belong to product families
+// without an established CPE mapping. A version that fails to parse returns an
+// error unless the product name is in knownUnparseableProductNames, in which
+// case it also returns ("", "", nil). The caller records each of these in an
+// unconverted criterion (see unconvertedCriterion).
 func convertProductName(name string) (base, concrete string, err error) {
 	for _, c := range productConversions {
 		s, ok := strings.CutPrefix(name, c.prefix)

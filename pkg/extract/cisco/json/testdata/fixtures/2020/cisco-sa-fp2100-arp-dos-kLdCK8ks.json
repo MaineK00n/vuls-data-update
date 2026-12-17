@@ -1,0 +1,32 @@
+{
+	"advisoryId": "cisco-sa-fp2100-arp-dos-kLdCK8ks",
+	"advisoryTitle": "Cisco Firepower 2100 Series Security Appliances ARP Denial of Service Vulnerability",
+	"bugIDs": [
+		"CSCvq20910",
+		"CSCvr43476",
+		"CSCvr49833"
+	],
+	"csafUrl": "https://sec.cloudapps.cisco.com/security/center/contentjson/CiscoSecurityAdvisory/cisco-sa-fp2100-arp-dos-kLdCK8ks/csaf/cisco-sa-fp2100-arp-dos-kLdCK8ks.json",
+	"cves": [
+		"CVE-2020-3334"
+	],
+	"cvrfUrl": "https://sec.cloudapps.cisco.com/security/center/contentxml/CiscoSecurityAdvisory/cisco-sa-fp2100-arp-dos-kLdCK8ks/cvrf/cisco-sa-fp2100-arp-dos-kLdCK8ks_cvrf.xml",
+	"cvssBaseScore": "7.4",
+	"cwe": [
+		"CWE-399"
+	],
+	"firstPublished": "2020-05-06T16:00:00",
+	"ipsSignatures": [
+		"NA"
+	],
+	"lastUpdated": "2020-05-11T15:48:19",
+	"productNames": [
+		"Cisco Secure Firewall Adaptive Security Appliance (ASA) Software ",
+		"Cisco Firepower Threat Defense Software for Firepower 1000/2100 Series "
+	],
+	"publicationUrl": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fp2100-arp-dos-kLdCK8ks",
+	"sir": "Medium",
+	"status": "Final",
+	"summary": "\r\n<p>A vulnerability in the ARP packet processing of Cisco Adaptive Security Appliance (ASA) Software and Cisco Firepower Threat Defense (FTD) Software for Cisco Firepower 2100 Series Security Appliances could allow an unauthenticated, adjacent attacker to cause an affected device to reload, resulting in a denial of service (DoS) condition on an affected device.</p>\r\n<p>The vulnerability is due to incorrect processing of ARP packets received by the management interface of an affected device. An attacker could exploit this vulnerability by sending a series of unicast ARP packets in a short timeframe that would reach the management interface of an affected device. A successful exploit could allow the attacker to consume resources on an affected device, which would prevent the device from sending internal system keepalives and eventually cause the device to reload, resulting in a denial of service (DoS) condition.</p>\r\n<p>Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.</p>\r\n<p>This advisory is available at the following link:<br><a href=\"https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fp2100-arp-dos-kLdCK8ks\" target=\"_blank\" rel=\"noopener\">https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fp2100-arp-dos-kLdCK8ks</a></p>\r\n",
+	"version": "1.1"
+}
