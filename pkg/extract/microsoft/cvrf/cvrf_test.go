@@ -3054,8 +3054,70 @@ func TestExtractSQLServerGDRAliasCoverage(t *testing.T) {
 }
 
 func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
-	const filename = "CVE-2026-999996.json"
-	b, err := os.ReadFile(filepath.Join("testdata", "fixtures-hotpatch-missing-fixedbuild", "2026-May", "2026", filename))
+	tests := []struct {
+		name string
+		kbID string
+	}{
+		{
+			// An unorderable Hotpatch without a KB must fail rather than losing
+			// the Hotpatch gate and emitting an ungated cumulative build range.
+			name: "hotpatch without a KB",
+			kbID: "Release Notes",
+		},
+		{
+			// With a KB, the Hotpatch still cannot be placed among the
+			// cumulative update's comparable build, so its KB could not gate
+			// the right builds.
+			name: "hotpatch with a KB",
+			kbID: "5087423",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			const filename = "CVE-2026-999996.json"
+			b, err := os.ReadFile(filepath.Join("testdata", "fixtures-hotpatch-missing-fixedbuild", "2026-May", "2026", filename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var raw fetchcvrf.CVRF
+			if err := json.Unmarshal(b, &raw); err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			rs := raw.Vulnerability[0].Remediations.Remediation
+			for i, r := range rs {
+				if !cvrf.IsHotpatchSubType(r.SubType) {
+					continue
+				}
+				rs[i].Description = tt.kbID
+				rs[i].FixedBuild = "10.0.26100.bad"
+				found = true
+				break
+			}
+			if !found {
+				t.Fatal("fixture does not contain a hotpatch")
+			}
+			b, err = json.Marshal(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			input := t.TempDir()
+			if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), "cannot order FixedBuilds for a product offering a hotpatch") {
+				t.Errorf("Extract() error = %v, want a hotpatch FixedBuild ordering error", err)
+			}
+		})
+	}
+}
+
+// An Edge browser Vendor Fix carries no KB, so a FixedBuild that does not
+// convert leaves it without a criterion, as a missing one does, and both fail
+// the extraction alike.
+func TestExtractRejectsUnconvertibleEdgeBuild(t *testing.T) {
+	const filename = "CVE-2026-999999.json"
+	b, err := os.ReadFile(filepath.Join("testdata", "fixtures-edge-missing-fixedbuild", "2026-Jul", "2026", filename))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3066,18 +3128,14 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 	found := false
 	rs := raw.Vulnerability[0].Remediations.Remediation
 	for i, r := range rs {
-		if !cvrf.IsHotpatchSubType(r.SubType) {
+		if r.Type != "Vendor Fix" {
 			continue
 		}
-		// An unorderable Hotpatch without a KB must fail rather than losing
-		// the Hotpatch gate and emitting an ungated cumulative build range.
-		rs[i].Description = "Release Notes"
-		rs[i].FixedBuild = "10.0.26100.bad"
+		rs[i].FixedBuild = "150.0 4078.48"
 		found = true
-		break
 	}
 	if !found {
-		t.Fatal("fixture does not contain a hotpatch")
+		t.Fatal("fixture does not contain a Vendor Fix")
 	}
 	b, err = json.Marshal(raw)
 	if err != nil {
@@ -3087,7 +3145,7 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), "cannot order FixedBuilds for a product offering a hotpatch") {
-		t.Errorf("Extract() error = %v, want a hotpatch FixedBuild ordering error", err)
+	if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), `no usable FixedBuild for ["CVE-2026-999999 (Microsoft Edge (Chromium-based))"]`) {
+		t.Errorf("Extract() error = %v, want a missing FixedBuild error for the Edge Vendor Fix", err)
 	}
 }

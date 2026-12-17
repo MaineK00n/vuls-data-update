@@ -12,6 +12,10 @@
 			{
 				"text": ".NET 10.0 installed on Windows",
 				"productid": "3"
+			},
+			{
+				"text": "Windows Server 2099",
+				"productid": "4"
 			}
 		]
 	},
@@ -90,6 +94,41 @@
 					{
 						"title": "Customer Action Required",
 						"text": "No"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0004",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"4"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130002",
+						"product_id": [
+							"4"
+						],
+						"sub_type": "Security Update",
+						"fixed_build": "10.0.30000.1000",
+						"url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5130002"
+					},
+					{
+						"type": "Vendor Fix",
+						"description": "5130003",
+						"product_id": [
+							"4"
+						],
+						"sub_type": "Security Hotpatch Update",
+						"fixed_build": "10.0.30000.999",
+						"url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5130003"
 					}
 				]
 			}
