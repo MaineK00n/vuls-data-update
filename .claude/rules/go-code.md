@@ -30,6 +30,7 @@
   - Keep output stable/deterministic
   - Update `Sort()` and `Compare()` where applicable
   - Maintain backward compatibility (used by `filter-vuls-data-extracted-redhat` and `vuls2`)
+- A new `UnconvertedReason` goes into `UnconvertedReasons()` and into a group of `GroupOf` in `pkg/check/unconverted`, which `TestGroupOf` holds it to. An extractor sets one on every criterion it leaves unconverted
 
 ## Adding a New Data Source
 
