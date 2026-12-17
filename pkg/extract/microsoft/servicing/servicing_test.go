@@ -172,6 +172,11 @@ func TestProducts(t *testing.T) {
 			want:  []string{"2012 r2"},
 		},
 		{
+			name:  "and so is 2008 R2, beside 2008",
+			title: "Description of the Security Only update for .NET Framework 4.6, 4.6.1, 4.6.2, 4.7, 4.7.1, and 4.7.2 for Windows 7 SP1 and Server 2008 R2 SP1, and for .NET Framework 4.6 for Server 2008 SP2 (KB 4344167)",
+			want:  []string{"2008 r2", "2008"},
+		},
+		{
 			name:  "an OS title names none, and leaves the product to the directory",
 			title: "October 11, 2016 — KB3185330 (Monthly rollup)",
 			want:  nil,
@@ -421,7 +426,9 @@ func TestExtractBareLine(t *testing.T) {
 // looking like one, and the gap between them is all there is to tell. No
 // series on record has one, so the articles here are made up: a January
 // baseline and then hotpatches with no baseline after it. Two months apart is
-// let through; three is a quarter, and is left unlinked and reported.
+// let through; three is a quarter, and is left unlinked and reported. A
+// baseline whose date has a no-break space in it is read like any other, and
+// keeps the quarters either side of it apart.
 func TestExtractHotpatchGap(t *testing.T) {
 	type article struct {
 		name  string
@@ -451,6 +458,17 @@ func TestExtractHotpatchGap(t *testing.T) {
 			},
 			wantSupersedes: nil,
 			wantLog:        true,
+		},
+		{
+			name: "a baseline with a no-break space in its date",
+			articles: []article{
+				{name: "january-13-2026-baseline", title: "January 13, 2026—Hotpatch baseline for Windows 11 Enterprise"},
+				{name: "february-10-2026-hotpatch-kb5900001", title: "February 10, 2026—Hotpatch KB5900001 (OS Build 26100.7781)"},
+				{name: "april-14-2026-baseline", title: "April 14,\u00a02026—Hotpatch baseline for Windows 11 Enterprise"},
+				{name: "may-12-2026-hotpatch-kb5900002", title: "May 12, 2026—Hotpatch KB5900002 (OS Build 26100.8390)"},
+			},
+			wantSupersedes: nil,
+			wantLog:        false,
 		},
 	}
 	for _, tt := range tests {

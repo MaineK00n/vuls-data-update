@@ -116,9 +116,13 @@ var (
 	// An R2 is a release of its own, not the year it follows: Windows Server
 	// 2012 R2 is not 2012, and the bare dotnetframework line, which chains each
 	// release its titles name on its own (see chainLines), would otherwise chain
-	// the rollups of the two into each other. The title is read with each run
+	// the rollups of the two into each other. That holds wherever releases are
+	// read, so Windows Server 2008 R2 reads as 2008 r2 too. Every title on
+	// record writes the R2 after one space, and the title is read with each run
 	// of white space in it as one space (see read), so a no-break space before
-	// the R2 does not hide it.
+	// it does not hide it. Another spelling would: "2012-R2" would read as 2012
+	// and join the lines again, and "2012R2" as no release, which the bare line
+	// warns about.
 	//
 	// buildSuffixPattern is cut out first. "for Windows 11, version 26H1 (build
 	// 28000) and later" names one release and would otherwise yield two, the
@@ -495,30 +499,31 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 		}
 	}
 
-	ps := products(a.Title)
-	if line == bareDotNetLine && len(ps) == 0 && len(builds) == 0 {
+	parsed := article{
+		kbID:     m[1],
+		url:      a.URL,
+		date:     date,
+		line:     line,
+		track:    track(a.Title),
+		products: products(a.Title),
+		builds:   builds,
+		hotpatch: hotpatch(line, a.Title),
+		raw:      rel,
+	}
+	if len(parsed.chainLines()) == 0 && len(parsed.builds) == 0 {
 		// Every series but one names its product in the path. The exception is
 		// the bare dotnetframework line, whose path names no product, so the
 		// title alone says which product an article is for. Its dated articles
 		// are the Windows Server 2008 SP2 updates of 2025 and the Windows Server
 		// 2012 and 2012 R2 rollups of 2026, and each release their titles name
 		// is chained on its own (see chainLines). An article there whose title
-		// no release is read from is on no line anything says, and is left
-		// unchained rather than ordered by guesswork.
+		// no release is read from is on no line anything says, and unless its
+		// OS builds chain it, it is left unchained rather than ordered by
+		// guesswork.
 		slog.Warn("no product in path and no release read from title, article is left unchained", slog.String("path", rel), slog.String("title", a.Title))
 	}
 
-	return article{
-		kbID:     m[1],
-		url:      a.URL,
-		date:     date,
-		line:     line,
-		track:    track(a.Title),
-		products: ps,
-		builds:   builds,
-		hotpatch: hotpatch(line, a.Title),
-		raw:      rel,
-	}, true
+	return parsed, true
 }
 
 // hotpatch tells apart what a hotpatch series files, other than the baselines
