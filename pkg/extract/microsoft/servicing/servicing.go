@@ -112,9 +112,15 @@ var (
 	// productsPattern is what a .NET title names after its version list, the
 	// products the update is for: "for .NET Framework 3.5 and 4.8.1 for Windows
 	// 11, version 22H2 and Windows 11, version 23H2". versionPattern picks the
-	// releases out of that -- 22H2, 24H2, 1809, 2019 -- which is the part that
-	// tells two of one directory apart. The OS series name none: their titles
-	// carry the kind and leave the product to the directory.
+	// releases out of that -- 22H2, 24H2, 1809, 2019, 2012 R2 -- which is the
+	// part that tells two of one directory apart. The OS series name none: their
+	// titles carry the kind and leave the product to the directory.
+	//
+	// An R2 is a release of its own, not the year it follows. The bare
+	// dotnetframework line files a rollup for Windows Server 2012 and one for
+	// 2012 R2 on every date, and read as 2012 alike, each would supersede the
+	// other OS's rollup before it as well as its own: an update for a release it
+	// cannot be installed on.
 	//
 	// buildSuffixPattern is cut out first. "for Windows 11, version 26H1 (build
 	// 28000) and later" names one release and would otherwise yield two, the
@@ -123,7 +129,7 @@ var (
 	// join lines that should be apart, and would do it silently.
 	productsPattern    = regexp.MustCompile(`\.NET Framework .*? for (.*)`)
 	buildSuffixPattern = regexp.MustCompile(`(?i)\(build [^)]*\)`)
-	versionPattern     = regexp.MustCompile(`(?i)\b\d{2}h\d\b|\b\d{4}\b`)
+	versionPattern     = regexp.MustCompile(`(?i)\b\d{2}h\d\b|\b\d{4}(?: r2)?\b`)
 )
 
 // hotpatchPrefix is where Microsoft files the hotpatch series, one per product:
@@ -431,11 +437,12 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 
 	if !strings.Contains(line, "/") {
 		// Every series but one names its product in the path. The exception is
-		// the thirteen under dotnetframework/2026/07/, where Microsoft has
-		// dropped the product segment from the newer .NET URLs and the title
-		// alone says which line the article belongs to. They are recorded and
-		// left to chain among themselves, which -- sharing one release date --
-		// comes to nothing rather than to guesswork.
+		// the bare dotnetframework line, where Microsoft has dropped the product
+		// segment from the newer .NET URLs and the title alone says which
+		// product an article is for: the Windows Server 2008 SP2 rollups of 2025
+		// and the Windows Server 2012 and 2012 R2 rollups of 2026. They are
+		// recorded and chained among themselves by date, and where a date holds
+		// more than one, the products their titles name keep the OSes apart.
 		slog.Warn("no product in path, article is left to a series of its own", slog.String("path", rel), slog.String("title", a.Title))
 	}
 
