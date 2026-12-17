@@ -113,14 +113,16 @@ var (
 	// An R2 is a release of its own, not the year it follows: Windows Server
 	// 2012 R2 is not 2012, and the bare dotnetframework line, which chains each
 	// release its titles name on its own (see chainLines), would otherwise chain
-	// the rollups of the two into each other. A no-break space before it reads
-	// as a space.
+	// the rollups of the two into each other. A no-break space anywhere in the
+	// title reads as a space.
 	//
 	// buildSuffixPattern is cut out first. "for Windows 11, version 26H1 (build
 	// 28000) and later" names one release and would otherwise yield two, the
-	// second being the first four digits of a build number. Since two products
-	// count as one line on any overlap at all, a spurious release can only ever
-	// join lines that should be apart, and would do it silently.
+	// second being the first four digits of a build number. Two products count
+	// as one line on any overlap at all, so a spurious release would join lines
+	// that should be apart, and in the bare dotnetframework line, where the
+	// releases are the lines, it would make up a line of its own. Either way it
+	// would do it silently.
 	productsPattern    = regexp.MustCompile(`\.NET Framework .*? for (.*)`)
 	buildSuffixPattern = regexp.MustCompile(`(?i)\(build [^)]*\)`)
 	versionPattern     = regexp.MustCompile(`(?i)\b\d{2}h\d\b|\b\d{4}(?: r2)?\b`)
@@ -169,7 +171,8 @@ type article struct {
 	track string
 
 	// products are the OS releases the title names, which tell two lines apart
-	// where one directory holds both. Empty where the title names none.
+	// where one directory holds both, and are the lines themselves in the bare
+	// dotnetframework line (see chainLines). Empty where the title names none.
 	products []string
 
 	builds []build
@@ -189,10 +192,19 @@ type article struct {
 // product line. Chained by date as one, a release would supersede whatever
 // another shipped on the date before it, whenever the two did not ship on the
 // same dates -- a seed missing for one of them, or a release of one alone --
-// and would lose its own release before it.
+// and would lose its own release before it. An article there whose title names
+// no release is on none.
+//
+// A release is told by what products reads out of the title, its version
+// alone. That holds for the Windows Server releases the line holds, each its
+// own year, and would not for two products sharing a version: a Windows 10 and
+// a Windows 11 version 22H2 there would chain as one.
 func (a article) chainLines() []string {
-	if strings.Contains(a.line, "/") || len(a.products) == 0 {
+	switch {
+	case strings.Contains(a.line, "/"):
 		return []string{a.line}
+	case len(a.products) == 0:
+		return nil
 	}
 	ls := make([]string, 0, len(a.products))
 	for _, p := range a.products {
@@ -434,15 +446,18 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 		return article{}, false
 	}
 
-	if !strings.Contains(line, "/") {
+	ps := products(a.Title)
+	if !strings.Contains(line, "/") && len(ps) == 0 {
 		// Every series but one names its product in the path. The exception is
 		// the bare dotnetframework line, where Microsoft has dropped the product
 		// segment from the newer .NET URLs and the title alone says which
 		// product an article is for. Its dated articles are the Windows Server
 		// 2008 SP2 updates of 2025 and the Windows Server 2012 and 2012 R2
 		// rollups of 2026, and each release their titles name is chained on its
-		// own (see chainLines).
-		slog.Warn("no product in path, article is chained by the releases its title names", slog.String("path", rel), slog.String("title", a.Title))
+		// own (see chainLines). An article there whose title names no release is
+		// on no line anything says, and is left unchained rather than ordered by
+		// guesswork.
+		slog.Warn("no product in path or title, article is left unchained", slog.String("path", rel), slog.String("title", a.Title))
 	}
 
 	var builds []build
@@ -466,7 +481,7 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 		date:     date,
 		line:     line,
 		track:    track(a.Title),
-		products: products(a.Title),
+		products: ps,
 		builds:   builds,
 		hotpatch: hotpatch(line, a.Title),
 		raw:      rel,
@@ -499,11 +514,11 @@ const (
 // products are the OS releases a title names, lowercased. Nothing is returned
 // for the titles that name none.
 func products(title string) []string {
-	m := productsPattern.FindStringSubmatch(title)
+	m := productsPattern.FindStringSubmatch(strings.ReplaceAll(title, "\u00a0", " "))
 	if m == nil {
 		return nil
 	}
-	return versionPattern.FindAllString(strings.ToLower(buildSuffixPattern.ReplaceAllString(strings.ReplaceAll(m[1], "\u00a0", " "), " ")), -1)
+	return versionPattern.FindAllString(strings.ToLower(buildSuffixPattern.ReplaceAllString(m[1], " ")), -1)
 }
 
 // sameLine reports whether two articles of one date and one directory belong to
@@ -594,10 +609,10 @@ func series(rel string) string {
 // that the record contradicts.
 //
 // "Security and Quality Rollup" is the .NET legacy line's own name for its
-// cumulative track. Microsoft files the eight dated articles of that name in
-// the bare dotnetframework line: Windows Server 2008 SP2 rollups of January and
-// October 2025, and Windows Server 2012 and 2012 R2 rollups of April, May and
-// July 2026. Chained along each release, they make five pairs, and msuc and
+// cumulative track. Microsoft files the dated articles of that name in the bare
+// dotnetframework line, the Windows Server 2008 SP2 rollups of 2025 and the
+// Windows Server 2012 and 2012 R2 rollups of 2026. Chained along each release,
+// the eight on record when this was written make five pairs, and msuc and
 // wsusscn2 record all five.
 func track(title string) string {
 	switch {
@@ -651,8 +666,10 @@ func coreleased(as []article) map[string][]sameDay {
 		if len(a.builds) > 0 || a.track == trackUnknown {
 			continue
 		}
-		k := key{line: a.line, track: a.track, date: a.date}
-		days[k] = append(days[k], a)
+		for _, l := range a.chainLines() {
+			k := key{line: l, track: a.track, date: a.date}
+			days[k] = append(days[k], a)
+		}
 	}
 
 	out := make(map[string][]sameDay)

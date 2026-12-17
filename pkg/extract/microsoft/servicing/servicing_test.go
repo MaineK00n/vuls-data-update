@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -125,10 +124,11 @@ func TestExtract(t *testing.T) {
 	}
 }
 
-// The products a title names are only ever consulted to tell two articles of
-// one date and one directory apart, and two count as one line on any overlap at
-// all. So a release read out of a title that does not name one can only join
-// lines that should be apart, and would do it silently -- there is no output to
+// The products a title names tell two articles of one date and one directory
+// apart, two counting as one line on any overlap at all, and in the bare
+// dotnetframework line they are the lines it chains along. So a release read out
+// of a title that does not name one would join lines that should be apart, or
+// make up one of its own, and would do it silently -- there is no output to
 // notice it in. These are the shapes that decide it.
 func TestProducts(t *testing.T) {
 	tests := []struct {
@@ -177,6 +177,11 @@ func TestProducts(t *testing.T) {
 			want:  []string{"2012 r2"},
 		},
 		{
+			name:  "and one after the for",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for\u00a0Windows Server 2012 R2 (KB5102205)",
+			want:  []string{"2012 r2"},
+		},
+		{
 			name:  "an OS title names none, and leaves the product to the directory",
 			title: "October 11, 2016 — KB3185330 (Monthly rollup)",
 			want:  nil,
@@ -196,7 +201,9 @@ func TestProducts(t *testing.T) {
 // around it. These are the shapes that chaining the line by date as one gets
 // wrong: a release missing from a date, a release between two of another, and a
 // Security Only update in a month another release has a rollup in. A title
-// naming two releases chains along both.
+// naming two releases chains along both, and one naming none along nothing,
+// which is said. Two releases sharing a date is what the line is, and is not
+// said; one release shipping twice on a date is.
 func TestExtractBareLine(t *testing.T) {
 	type article struct {
 		month, name, title string
@@ -211,10 +218,15 @@ func TestExtractBareLine(t *testing.T) {
 		ws2012       = "Windows Server 2012"
 		ws2012R2     = "Windows Server 2012 R2"
 	)
+	const (
+		unchained = "no product in path or title, article is left unchained"
+		twice     = "a series released more than one article of a track on one date"
+	)
 	tests := []struct {
 		name     string
 		articles []article
 		want     map[string][]string
+		warnings []string
 	}{
 		{
 			name: "a release missing from a date",
@@ -256,6 +268,27 @@ func TestExtractBareLine(t *testing.T) {
 			},
 			want: map[string][]string{"5900031": nil, "5900032": nil, "5900033": {"5900031", "5900032"}, "5900034": {"5900033"}, "5900035": {"5900033"}},
 		},
+		{
+			name: "a title naming no release",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900041")},
+				{month: "2026/04", name: "april-14-2026-embedded", title: title("April 14, 2026", rollup, "Windows Embedded 8 Standard", "5900042")},
+				{month: "2026/05", name: "may-12-2026-embedded", title: title("May 12, 2026", rollup, "Windows Embedded 8 Standard", "5900043")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900044")},
+			},
+			want:     map[string][]string{"5900041": nil, "5900042": nil, "5900043": nil, "5900044": {"5900041"}},
+			warnings: []string{unchained},
+		},
+		{
+			name: "one release shipping twice on a date",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900051")},
+				{month: "2026/04", name: "april-14-2026-1", title: title("April 14, 2026", rollup, ws2012, "5900052")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900053")},
+			},
+			want:     map[string][]string{"5900051": nil, "5900052": nil, "5900053": {"5900051", "5900052"}},
+			warnings: []string{twice},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -277,13 +310,24 @@ func TestExtractBareLine(t *testing.T) {
 				}
 			}
 
+			var logs bytes.Buffer
 			prev := slog.Default()
-			slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 			t.Cleanup(func() { slog.SetDefault(prev) })
 
 			dir := t.TempDir()
 			if err := servicing.Extract(args, servicing.WithDir(dir)); err != nil {
 				t.Fatal("unexpected error:", err)
+			}
+
+			for _, w := range []string{unchained, twice} {
+				want := false
+				for _, tw := range tt.warnings {
+					want = want || tw == w
+				}
+				if got := strings.Contains(logs.String(), w); got != want {
+					t.Errorf("%q logged = %v, want %v, log:\n%s", w, got, want, logs.String())
+				}
 			}
 
 			got := make(map[string][]string, len(tt.want))
