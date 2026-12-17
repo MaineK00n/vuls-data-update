@@ -110,6 +110,8 @@ type Record struct {
 
 // Report is what Scan found in a repository.
 type Report struct {
+	// Files is the number of data files read.
+	Files int
 	// Counts is the number of unconverted records by reason, under the empty
 	// reason for those without one.
 	Counts map[affectedTypes.UnconvertedReason]int
@@ -119,11 +121,15 @@ type Report struct {
 }
 
 // Scan reads every data file of the extracted repository at root (the JSON
-// files under data/) and reports its unconverted records. A repository with no
-// data directory has none. A file that cannot be read as data is an error.
+// files under data/) and reports its unconverted records. root must hold the
+// datasource.json every extractor writes, so that a path to anything else (a
+// raw repository, the directory above) is an error rather than a repository
+// with nothing to fix. A repository with no data directory has no records, as
+// one of a source without criteria does. A file that cannot be read as data is
+// an error.
 func Scan(root string) (Report, error) {
-	if _, err := os.Stat(root); err != nil {
-		return Report{}, errors.Wrapf(err, "stat %s", root)
+	if _, err := os.Stat(filepath.Join(root, "datasource.json")); err != nil {
+		return Report{}, errors.Wrapf(err, "stat %s, which an extracted repository has", filepath.Join(root, "datasource.json"))
 	}
 
 	r := Report{Counts: make(map[affectedTypes.UnconvertedReason]int)}
@@ -153,6 +159,7 @@ func Scan(root string) (Report, error) {
 		if err != nil {
 			return errors.Wrapf(err, "read %s", path)
 		}
+		r.Files++
 
 		for _, det := range data.Detections {
 			for _, cond := range det.Conditions {
@@ -264,13 +271,16 @@ func packageName(p vcPackageTypes.Package) string {
 	}
 }
 
-// WriteMarkdown writes the report to w in Markdown: the number of unconverted
-// records by reason, then the records to fix, at most limit of them when limit
-// is positive.
+// WriteMarkdown writes the report to w in Markdown: the number of data files
+// read, the number of unconverted records by reason, then the records to fix,
+// at most limit of them when limit is positive. What a value of the data reads
+// as is put in a code span, so that it shows as it is: a CPE's asterisks are no
+// emphasis, and the vendor's text is no HTML or link.
 func (r Report) WriteMarkdown(w io.Writer, limit int) error {
 	var b strings.Builder
 
 	b.WriteString("## Unconverted criteria\n\n")
+	fmt.Fprintf(&b, "%d data files read.\n\n", r.Files)
 
 	if len(r.Counts) == 0 {
 		b.WriteString("No unconverted criteria.\n")
@@ -279,12 +289,12 @@ func (r Report) WriteMarkdown(w io.Writer, limit int) error {
 		for _, reason := range slices.SortedFunc(maps.Keys(r.Counts), compareReason) {
 			name, group := "(none)", "-"
 			if reason != "" {
-				name = string(reason)
+				name = code(string(reason))
 			}
 			if g, ok := GroupOf(reason); ok {
 				group = string(g)
 			}
-			fmt.Fprintf(&b, "| %s | %s | %d |\n", escape(name), group, r.Counts[reason])
+			fmt.Fprintf(&b, "| %s | %s | %d |\n", name, group, r.Counts[reason])
 		}
 	}
 
@@ -292,13 +302,13 @@ func (r Report) WriteMarkdown(w io.Writer, limit int) error {
 		b.WriteString("\nNo criteria to fix.\n")
 	} else {
 		fmt.Fprintf(&b, "\n%d criteria to fix in the extractor:\n\n", len(r.Problems))
-		b.WriteString("| Data | Ecosystem | Package | Reason | Published |\n| --- | --- | --- | --- | --- |\n")
+		b.WriteString("| ID | File | Ecosystem | Package | Reason | Published |\n| --- | --- | --- | --- | --- | --- |\n")
 		for i, rec := range r.Problems {
 			if limit > 0 && i == limit {
 				fmt.Fprintf(&b, "\nand %d more.\n", len(r.Problems)-limit)
 				break
 			}
-			fmt.Fprintf(&b, "| %s (%s) | %s | %s | %s | %s |\n", escape(string(rec.ID)), escape(rec.Path), escape(string(rec.Ecosystem)), escape(rec.Package), escape(reasonCell(rec)), escape(publishedCell(rec.Published)))
+			fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s |\n", code(string(rec.ID)), code(rec.Path), code(string(rec.Ecosystem)), code(rec.Package), reasonCell(rec), code(publishedText(rec.Published)))
 		}
 	}
 
@@ -328,15 +338,15 @@ func reasonCell(rec Record) string {
 	case ProblemNoReason:
 		return "(none)"
 	case ProblemUnknownReason:
-		return fmt.Sprintf("%s (unknown)", rec.Reason)
+		return fmt.Sprintf("%s (unknown)", code(string(rec.Reason)))
 	case ProblemNotUnconverted:
-		return fmt.Sprintf("%s (on a %q range)", rec.Reason, rec.RangeType)
+		return fmt.Sprintf("%s (on a %s range)", code(string(rec.Reason)), code(rec.RangeType))
 	default:
-		return string(rec.Reason)
+		return code(string(rec.Reason))
 	}
 }
 
-func publishedCell(p *affectedTypes.Published) string {
+func publishedText(p *affectedTypes.Published) string {
 	if p == nil {
 		return ""
 	}
@@ -353,8 +363,30 @@ func publishedCell(p *affectedTypes.Published) string {
 	return strings.Join(ss, "; ")
 }
 
-// escape keeps s within one cell of a Markdown table, and keeps what it holds
-// from reading as HTML.
-func escape(s string) string {
-	return strings.NewReplacer("|", `\|`, "\r\n", " ", "\n", " ", "\r", " ", "<", "&lt;", ">", "&gt;").Replace(s)
+// code puts s in a code span that stays within one cell of a Markdown table,
+// and returns nothing for an empty s. A line break would end the row, so it
+// becomes a space, and a pipe would end the cell, even in a code span, so it
+// is escaped. The span's backticks outnumber any run of them in s, with a space
+// inside them where s starts or ends with a backtick or a space, which the
+// span drops.
+func code(s string) string {
+	if s == "" {
+		return ""
+	}
+	s = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "|", `\|`).Replace(s)
+
+	longest, run := 0, 0
+	for _, c := range s {
+		if c != '`' {
+			run = 0
+			continue
+		}
+		run++
+		longest = max(longest, run)
+	}
+	fence := strings.Repeat("`", longest+1)
+	if strings.HasPrefix(s, "`") || strings.HasSuffix(s, "`") || strings.HasPrefix(s, " ") || strings.HasSuffix(s, " ") {
+		s = " " + s + " "
+	}
+	return fence + s + fence
 }

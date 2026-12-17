@@ -42,6 +42,7 @@ func TestScan(t *testing.T) {
 			name: "happy",
 			args: filepath.Join("testdata", "fixtures", "happy"),
 			want: unconverted.Report{
+				Files: 2,
 				Counts: map[affectedTypes.UnconvertedReason]int{
 					affectedTypes.UnconvertedReasonNoVersion:      1,
 					affectedTypes.UnconvertedReasonNoCPE:          1,
@@ -105,6 +106,11 @@ func TestScan(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name:    "not an extracted repository",
+			args:    filepath.Join("testdata", "fixtures", "not-extracted"),
+			wantErr: true,
+		},
+		{
 			name:    "no repository",
 			args:    filepath.Join("testdata", "fixtures", "nonexistent"),
 			wantErr: true,
@@ -164,6 +170,7 @@ func TestScan_extractorGoldens(t *testing.T) {
 
 func TestReport_WriteMarkdown(t *testing.T) {
 	report := unconverted.Report{
+		Files: 2,
 		Counts: map[affectedTypes.UnconvertedReason]int{
 			"":               1,
 			"a-newer-reason": 1,
@@ -180,7 +187,7 @@ func TestReport_WriteMarkdown(t *testing.T) {
 				Package:   "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
 				RangeType: "unconverted",
 				Reason:    affectedTypes.UnconvertedReasonUnknownProduct,
-				Published: &affectedTypes.Published{Fixed: "7.4.3", Description: "FortiExample | 7.4\nand later <b>", URL: "https://example.com/advisory"},
+				Published: &affectedTypes.Published{Fixed: "7.4.3", Description: "FortiExample | 7.4\nand later <b> `x`", URL: "https://example.com/advisory"},
 				Problem:   unconverted.ProblemUnexpected,
 			},
 			{
@@ -224,58 +231,67 @@ func TestReport_WriteMarkdown(t *testing.T) {
 		{
 			name:   "all",
 			report: report,
-			want: `## Unconverted criteria
-
-| Reason | Group | Criteria |
-| --- | --- | ---: |
-| no-version | vendor | 3 |
-| no-cpe | deferred | 2 |
-| unknown-product | unexpected | 1 |
-| a-newer-reason | - | 1 |
-| (none) | - | 1 |
-
-4 criteria to fix in the extractor:
-
-| Data | Ecosystem | Package | Reason | Published |
-| --- | --- | --- | --- | --- |
-| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | cpe | cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:* | unknown-product | fixed: 7.4.3; description: FortiExample \| 7.4 and later &lt;b&gt;; url: https://example.com/advisory |
-| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | redhat:9 | curl | (none) |  |
-| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | redhat:9 | openssl | a-newer-reason (unknown) |  |
-| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | redhat:9 | bash | no-version (on a "rpm" range) |  |
-`,
+			want: lines(
+				"## Unconverted criteria",
+				"",
+				"2 data files read.",
+				"",
+				"| Reason | Group | Criteria |",
+				"| --- | --- | ---: |",
+				"| `no-version` | vendor | 3 |",
+				"| `no-cpe` | deferred | 2 |",
+				"| `unknown-product` | unexpected | 1 |",
+				"| `a-newer-reason` | - | 1 |",
+				"| (none) | - | 1 |",
+				"",
+				"4 criteria to fix in the extractor:",
+				"",
+				"| ID | File | Ecosystem | Package | Reason | Published |",
+				"| --- | --- | --- | --- | --- | --- |",
+				"| `CVE-2026-0002` | `data/2026/CVE-2026-0002.json` | `cpe` | `cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*` | `unknown-product` | ``fixed: 7.4.3; description: FortiExample \\| 7.4 and later <b> `x`; url: https://example.com/advisory`` |",
+				"| `CVE-2026-0002` | `data/2026/CVE-2026-0002.json` | `redhat:9` | `curl` | (none) |  |",
+				"| `CVE-2026-0002` | `data/2026/CVE-2026-0002.json` | `redhat:9` | `openssl` | `a-newer-reason` (unknown) |  |",
+				"| `CVE-2026-0002` | `data/2026/CVE-2026-0002.json` | `redhat:9` | `bash` | `no-version` (on a `rpm` range) |  |",
+			),
 		},
 		{
 			name:   "limited",
 			report: report,
 			limit:  1,
-			want: `## Unconverted criteria
-
-| Reason | Group | Criteria |
-| --- | --- | ---: |
-| no-version | vendor | 3 |
-| no-cpe | deferred | 2 |
-| unknown-product | unexpected | 1 |
-| a-newer-reason | - | 1 |
-| (none) | - | 1 |
-
-4 criteria to fix in the extractor:
-
-| Data | Ecosystem | Package | Reason | Published |
-| --- | --- | --- | --- | --- |
-| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | cpe | cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:* | unknown-product | fixed: 7.4.3; description: FortiExample \| 7.4 and later &lt;b&gt;; url: https://example.com/advisory |
-
-and 3 more.
-`,
+			want: lines(
+				"## Unconverted criteria",
+				"",
+				"2 data files read.",
+				"",
+				"| Reason | Group | Criteria |",
+				"| --- | --- | ---: |",
+				"| `no-version` | vendor | 3 |",
+				"| `no-cpe` | deferred | 2 |",
+				"| `unknown-product` | unexpected | 1 |",
+				"| `a-newer-reason` | - | 1 |",
+				"| (none) | - | 1 |",
+				"",
+				"4 criteria to fix in the extractor:",
+				"",
+				"| ID | File | Ecosystem | Package | Reason | Published |",
+				"| --- | --- | --- | --- | --- | --- |",
+				"| `CVE-2026-0002` | `data/2026/CVE-2026-0002.json` | `cpe` | `cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*` | `unknown-product` | ``fixed: 7.4.3; description: FortiExample \\| 7.4 and later <b> `x`; url: https://example.com/advisory`` |",
+				"",
+				"and 3 more.",
+			),
 		},
 		{
 			name:   "none",
 			report: unconverted.Report{Counts: map[affectedTypes.UnconvertedReason]int{}},
-			want: `## Unconverted criteria
-
-No unconverted criteria.
-
-No criteria to fix.
-`,
+			want: lines(
+				"## Unconverted criteria",
+				"",
+				"0 data files read.",
+				"",
+				"No unconverted criteria.",
+				"",
+				"No criteria to fix.",
+			),
 		},
 	}
 	for _, tt := range tests {
@@ -289,4 +305,9 @@ No criteria to fix.
 			}
 		})
 	}
+}
+
+// lines joins the lines of a Markdown text, each ended by a line break.
+func lines(ss ...string) string {
+	return strings.Join(ss, "\n") + "\n"
 }
