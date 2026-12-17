@@ -220,7 +220,8 @@ type article struct {
 // no release is on none.
 //
 // A release's line is named "<series> <release>", "dotnetframework 2012 r2"
-// say, which is the series the warnings give for it. A release is told by what
+// say, which is the series the shipped-twice warning and the check for a series
+// with no supersedence at all give for it. A release is told by what
 // products reads out of the title, its version alone. That holds for the
 // Windows Server releases the line holds, each its own year, and would not for
 // two products sharing a version: a Windows 10 and a Windows 11 version 22H2
@@ -749,8 +750,9 @@ type sameDay struct {
 }
 
 // coreleased finds the dates a date-ordered series shipped more than one
-// article of one track on, by series and in date order. Articles carrying build
-// numbers are ordered by those and share a date freely, so they are not counted.
+// article of one track on, by the lines they chain along (see chainLines) and
+// in date order. Articles carrying build numbers are ordered by those and share
+// a date freely, so they are not counted.
 func coreleased(as []article) map[string][]sameDay {
 	type key struct {
 		line, track string
