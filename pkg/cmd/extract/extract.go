@@ -96,6 +96,7 @@ import (
 	nvdFeedCPEMATCHv2 "github.com/MaineK00n/vuls-data-update/pkg/extract/nvd/feed/cpematch/v2"
 	nvdFeedCVEv1 "github.com/MaineK00n/vuls-data-update/pkg/extract/nvd/feed/cve/v1"
 	nvdFeedCVEv2 "github.com/MaineK00n/vuls-data-update/pkg/extract/nvd/feed/cve/v2"
+	openbsdErrata "github.com/MaineK00n/vuls-data-update/pkg/extract/openbsd/errata"
 	opensshSecurity "github.com/MaineK00n/vuls-data-update/pkg/extract/openssh/security"
 	oracleLinux "github.com/MaineK00n/vuls-data-update/pkg/extract/oracle/linux"
 	ossFuzzOSV "github.com/MaineK00n/vuls-data-update/pkg/extract/oss-fuzz/osv"
@@ -195,6 +196,7 @@ func NewCmdExtract() *cobra.Command {
 		newCmdNugetGHSA(), newCmdNugetGLSA(), newCmdNugetOSV(),
 		newCmdNucleiRepository(),
 		newCmdNVDAPICVE(), newCmdNVDAPICPE(), newCmdNVDFeedCVEv1(), newCmdNVDFeedCPEv1(), newCmdNVDFeedCPEMATCHv1(), newCmdNVDFeedCVEv2(), newCmdNVDFeedCPEv2(), newCmdNVDFeedCPEMATCHv2(),
+		newCmdOpenBSDErrata(),
 		newCmdOpenSSHSecurity(),
 		newCmdOracleLinux(),
 		newCmdOSSFuzzOSV(),
@@ -2427,6 +2429,31 @@ func newCmdNVDFeedCPEMATCHv2() *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			if err := nvdFeedCPEMATCHv2.Extract(args[0], nvdFeedCPEMATCHv2.WithDir(options.dir)); err != nil {
 				return errors.Wrap(err, "failed to extract nvd cpematch feed v2")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output extract results to specified directory")
+
+	return cmd
+}
+
+func newCmdOpenBSDErrata() *cobra.Command {
+	options := &base{
+		dir: filepath.Join(util.CacheDir(), "extract", "openbsd", "errata"),
+	}
+
+	cmd := &cobra.Command{
+		Use:   "openbsd-errata <Raw OpenBSD Errata Repository PATH>",
+		Short: "Extract OpenBSD Errata data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update extract openbsd-errata vuls-data-raw-openbsd-errata
+		`),
+		Args: cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if err := openbsdErrata.Extract(args[0], openbsdErrata.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract openbsd errata")
 			}
 			return nil
 		},
