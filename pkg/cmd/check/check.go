@@ -40,7 +40,11 @@ func newCmdUnconverted() *cobra.Command {
 			for. Those are the criteria whose reason says the extractor met what it
 			does not know, the unconverted criteria without a reason, those with a
 			reason this build does not know, and the criteria with a reason that
-			are not unconverted. The command fails when there is any.
+			are not unconverted.
+
+			The command fails when there is any, after writing the report to
+			stdout, and when it cannot read the repository, before writing
+			anything. Its error says which.
 		`),
 		Example: heredoc.Doc(`
 			$ vuls-data-update check unconverted vuls-data-extracted-microsoft-cvrf
