@@ -754,10 +754,11 @@ var cvrfOverrides = []cvrfOverride{
 	// overrideFixedBuild / overrideNoFixedBuild: FixedBuild values CVRF gets
 	// wrong, keyed by the FixedBuild after the generic cleanup (cleanFixedBuild).
 	// overrideNoFixedBuild acknowledges the upstream data gap and skips the
-	// criterion. For a Microsoft Edge browser product, a Vendor Fix that yields
-	// no criterion, or a listing without any Vendor Fix, fails the extraction
-	// unless one of them names it (see buildDetections), because such CVEs would
-	// otherwise become silently undetectable or reported for good.
+	// criterion, including the unconverted one that otherwise keeps a fix
+	// without a usable build. For a Microsoft Edge browser product, a listing
+	// without any Vendor Fix fails the extraction unless one of them names it
+	// (see buildDetections), because such CVEs would otherwise be reported for
+	// good.
 	// .NET SDK, 2026-Oct: CVRF's FixedBuild names only some of the affected SDK
 	// feature bands (e.g. CVE-2026-70161 lists 10.0.402 only), and buildDotNetSDKCriterion
 	// bounds each fixed version to its own band, so the bands left out would go

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -3173,17 +3174,18 @@ func TestExtractEdgeNoFixedBuildOverride(t *testing.T) {
 
 // Every document listing a CVE is written in turn, and the record written last
 // is kept, so the documents must give an Edge browser product one kind of
-// record, whichever is walked last, and a document whose record of an Edge
-// browser product detects nothing must list each one that another detects.
+// record, whichever is walked last, and each must list every Edge browser
+// product that another detects.
 func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 	const (
 		filename   = "CVE-2026-999999.json"
 		cve        = "CVE-2026-999999"
 		chromium   = "Microsoft Edge (Chromium-based)"
 		android    = "Microsoft Edge for Android"
+		windows    = "Windows Server 2022"
 		fixedBuild = "150.0.4078.48"
 	)
-	pids := map[string]string{chromium: "11655", android: "99001"}
+	pids := map[string]string{chromium: "11655", android: "99001", windows: "99002"}
 	b, err := os.ReadFile(filepath.Join("testdata", "fixtures-edge-missing-fixedbuild", "2026-Jul", "2026", filename))
 	if err != nil {
 		t.Fatal(err)
@@ -3194,6 +3196,9 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 		fixedBuilds map[string][]string
 		// noAction makes the "Customer Action Required" note "No".
 		noAction bool
+		// vendorFixOnly leaves the products out of ProductStatuses: only
+		// their Vendor Fixes list them.
+		vendorFixOnly []string
 	}
 	chromiumOnly := func(fixedBuilds ...string) document {
 		return document{fixedBuilds: map[string][]string{chromium: fixedBuilds}}
@@ -3252,6 +3257,36 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideNoFixedBuild, Product: chromium}},
 			wantMixed: []string{chromium + ": unfixed, unlisted"},
 		},
+		{
+			name:      "a product listed only by its Vendor Fix",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       document{fixedBuilds: map[string][]string{chromium: {""}}, vendorFixOnly: []string{chromium}},
+			wantMixed: []string{chromium + ": comparable, neither"},
+		},
+		{
+			name:      "the document walked first gives another product no build and does not list this one",
+			jan:       document{fixedBuilds: map[string][]string{android: {""}}},
+			jun:       chromiumOnly(fixedBuild),
+			wantMixed: []string{chromium + ": comparable, unlisted"},
+		},
+		{
+			name:      "documents detect different products",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       document{fixedBuilds: map[string][]string{android: {fixedBuild}}},
+			wantMixed: []string{chromium + ": comparable, unlisted", android + ": comparable, unlisted"},
+		},
+		{
+			name:      "a document that requires no customer action does not list the product",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       document{fixedBuilds: map[string][]string{android: nil}, noAction: true},
+			wantMixed: []string{chromium + ": comparable, unlisted"},
+		},
+		{
+			name:      "a document lists no Edge browser product",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       document{fixedBuilds: map[string][]string{windows: nil}},
+			wantMixed: []string{chromium + ": comparable, unlisted"},
+		},
 		{name: "every document gives the build", jan: chromiumOnly(fixedBuild), jun: chromiumOnly(fixedBuild), wantKept: map[string]string{chromium: "comparable"}},
 		{name: "no document gives a build", jan: chromiumOnly(""), jun: chromiumOnly("150.0.4078.x")},
 		{name: "a document gives a comparable build beside one without", jan: chromiumOnly(fixedBuild), jun: chromiumOnly(fixedBuild, ""), wantKept: map[string]string{chromium: "comparable"}},
@@ -3295,6 +3330,22 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideAddProduct, Product: chromium, FixedBuild: fixedBuild}},
 			wantKept:  map[string]string{chromium: "comparable"},
 		},
+		{
+			name: "overrideAddProduct lists each product where a document omits it",
+			jan:  chromiumOnly(fixedBuild),
+			jun:  document{fixedBuilds: map[string][]string{android: {fixedBuild}}},
+			overrides: []cvrf.Override{
+				{CVE: cve, Kind: cvrf.OverrideAddProduct, Product: chromium, FixedBuild: fixedBuild},
+				{CVE: cve, Kind: cvrf.OverrideAddProduct, Product: android, FixedBuild: fixedBuild},
+			},
+			wantKept: map[string]string{chromium: "comparable", android: "comparable"},
+		},
+		{
+			name:      "an overrideUnconvertedFixedBuild keeps the build unconverted where a document that requires no customer action does not list the product",
+			jan:       chromiumOnly(fixedBuild),
+			jun:       document{fixedBuilds: map[string][]string{android: nil}, noAction: true},
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideUnconvertedFixedBuild, Product: chromium, From: fixedBuild}},
+		},
 		{name: "no document detects the product that another does not list", jan: chromiumOnly(""), jun: document{fixedBuilds: map[string][]string{android: {""}}}},
 	}
 	for _, tt := range tests {
@@ -3308,7 +3359,7 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 				if err := json.Unmarshal(b, &raw); err != nil {
 					t.Fatal(err)
 				}
-				raw.ProductTree.FullProductName = append(raw.ProductTree.FullProductName, fetchcvrf.FullProductName{Text: android, ProductID: pids[android]})
+				raw.ProductTree.FullProductName = append(raw.ProductTree.FullProductName, fetchcvrf.FullProductName{Text: android, ProductID: pids[android]}, fetchcvrf.FullProductName{Text: windows, ProductID: pids[windows]})
 				v := &raw.Vulnerability[0]
 				rs := v.Remediations.Remediation
 				i := -1
@@ -3333,12 +3384,14 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 					}
 				}
 				var listed []string
-				for _, product := range []string{chromium, android} {
+				for _, product := range []string{chromium, android, windows} {
 					fixedBuilds, ok := doc.fixedBuilds[product]
 					if !ok {
 						continue
 					}
-					listed = append(listed, pids[product])
+					if !slices.Contains(doc.vendorFixOnly, product) {
+						listed = append(listed, pids[product])
+					}
 					for _, fixedBuild := range fixedBuilds {
 						f := fix
 						f.ProductID = []string{pids[product]}

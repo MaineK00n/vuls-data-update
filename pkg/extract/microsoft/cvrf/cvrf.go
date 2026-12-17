@@ -100,9 +100,9 @@ type extractor struct {
 	inputDir  string
 	r         *utiljson.JSONReader
 	overrides *overrideUsage
-	// edgeRecords holds, per CVE ID, one map per document that lists the CVE
-	// with an Edge browser product: the kind of record that the document
-	// gives each Edge browser product it lists (see recordEdgeFixedBuilds).
+	// edgeRecords holds, per CVE ID, one map per document that lists the CVE:
+	// the kind of record that the document gives each Edge browser product it
+	// lists, none for a document that lists none (see recordEdgeFixedBuilds).
 	// The documents of one extraction share it.
 	edgeRecords map[string][]map[string]edgeFixedBuildKind
 }
@@ -256,7 +256,7 @@ func Extract(args string, opts ...Option) error {
 	// CVE, so an overrideFixedBuild from the FixedBuild each lists gives them
 	// all the same build.
 	if mixed := mixedEdgeRecords(edgeRecords); len(mixed) > 0 {
-		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (comparable, unfixed or neither) per product in every document that lists the CVE, and, in a document that gives an Edge browser product neither, each product that another document detects (else: unlisted), actual: %q, please check the documents and give each the same fixed build with an overrideFixedBuild from the FixedBuild it lists (\"\" for none), list a product that a document omits with an overrideAddProduct, or, where a document requires no customer action, keep the fixed builds of the others unconverted with an overrideUnconvertedFixedBuild", mixed)
+		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (comparable, unfixed or neither) per product in every document that lists the CVE, which lists each product that another document detects (else: unlisted), actual: %q, please check the documents: list a product where a document omits it with an overrideAddProduct, and give the documents of a product the same fixed build with an overrideFixedBuild from the FixedBuild each lists (\"\" for none); where a document requires no customer action, keep the fixed builds of the others unconverted with an overrideUnconvertedFixedBuild instead", mixed)
 	}
 
 	if unused := usage.unused(); len(unused) > 0 {
@@ -1056,8 +1056,8 @@ func (k edgeFixedBuildKind) String() string {
 // recordEdgeFixedBuilds records, in e.edgeRecords, the kind of record that
 // conditions, the Microsoft conditions of the entry o, give each Edge browser
 // product the entry lists in its ProductStatuses or a Vendor Fix (see
-// edgeFixedBuildKinds). Extract compares the documents (see
-// mixedEdgeRecords).
+// edgeFixedBuildKinds), none for an entry that lists none. Extract compares
+// the documents (see mixedEdgeRecords).
 func (e extractor) recordEdgeFixedBuilds(o overriddenVulnerability, conditions []conditionTypes.Condition) {
 	listed := make(map[string]struct{})
 	for _, pid := range o.v.ProductStatuses.Status.ProductID {
@@ -1073,26 +1073,24 @@ func (e extractor) recordEdgeFixedBuilds(o overriddenVulnerability, conditions [
 	}
 
 	kinds := edgeFixedBuildKinds(conditions)
-	doc := make(map[string]edgeFixedBuildKind)
+	var doc map[string]edgeFixedBuildKind
 	for product := range listed {
 		if isEdgeBrowserProduct(product) {
+			if doc == nil {
+				doc = make(map[string]edgeFixedBuildKind)
+			}
 			doc[product] = kinds[product]
 		}
 	}
-	if len(doc) > 0 {
-		e.edgeRecords[o.v.CVE] = append(e.edgeRecords[o.v.CVE], doc)
-	}
+	e.edgeRecords[o.v.CVE] = append(e.edgeRecords[o.v.CVE], doc)
 }
 
 // mixedEdgeRecords returns "<CVE ID> (<product>): <kinds>", sorted, for each
 // Edge browser product that the documents of records, per CVE ID, give more
 // than one kind of record. A document that lists the CVE but not the product
-// counts as unlisted when another document detects the product (comparable
-// or unfixed) and it gives an Edge browser product neither: it has no usable
-// build for that one and may miss more, and, written last, it would drop the
-// detection. A document that detects each product it lists is taken as it
-// stands, as the documents of any CVE are. Only the kinds are compared:
-// documents that give a product different comparable builds pass.
+// counts as unlisted when another document detects the product (comparable or
+// unfixed): written last, it would drop the detection. Only the kinds are
+// compared: documents that give a product different comparable builds pass.
 func mixedEdgeRecords(records map[string][]map[string]edgeFixedBuildKind) []string {
 	var mixed []string
 	for cve, docs := range records {
@@ -1112,7 +1110,7 @@ func mixedEdgeRecords(records map[string][]map[string]edgeFixedBuildKind) []stri
 				}
 			}
 			for _, doc := range docs {
-				if _, ok := doc[product]; detected && !ok && slices.Contains(slices.Collect(maps.Values(doc)), edgeFixedBuildNeither) {
+				if _, ok := doc[product]; detected && !ok {
 					kinds["unlisted"] = struct{}{}
 				}
 			}
