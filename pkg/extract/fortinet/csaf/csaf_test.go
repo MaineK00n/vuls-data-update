@@ -697,7 +697,7 @@ func TestToCriterions(t *testing.T) {
 			}},
 		},
 		{
-			name: "non-numeric Sovereign multi-component range rejected",
+			name: "non-numeric Sovereign multi-component range → unconvertible",
 			args: args{
 				productID: "FortiSASE-Sovereign >=25.3.0|<=25.3.5",
 				refMap: map[string]csaf.ProductRef{
@@ -815,7 +815,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric lower bound rejected",
+			name: "non-numeric lower bound → unconvertible",
 			args: args{
 				productID: "FortiOS >=25.2.a|<=25.2.5",
 				refMap: map[string]csaf.ProductRef{
@@ -826,7 +826,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric upper bound rejected",
+			name: "non-numeric upper bound → unconvertible",
 			args: args{
 				productID: "FortiOS >=25.2.0|<=25.2.c",
 				refMap: map[string]csaf.ProductRef{
@@ -837,7 +837,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric and above rejected",
+			name: "non-numeric and above → unconvertible",
 			args: args{
 				productID: "FortiOS 25.2.a and above",
 				refMap: map[string]csaf.ProductRef{
@@ -848,7 +848,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "build suffix bound rejected",
+			name: "build suffix bound → unconvertible",
 			args: args{
 				productID: "FortiOS >=7.1-b5955",
 				refMap: map[string]csaf.ProductRef{
@@ -859,7 +859,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product multi-component range rejected",
+			name: "non-numeric product multi-component range → unconvertible",
 			args: args{
 				productID: "FortiSASE >=25.2.0|<=25.2.5",
 				refMap: map[string]csaf.ProductRef{
@@ -870,7 +870,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product 3-component and-above rejected",
+			name: "non-numeric product 3-component and-above → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.2.0 and above",
 				refMap: map[string]csaf.ProductRef{
@@ -903,6 +903,18 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			// The tree builders trim the expression, so a leaf "FortiOS/ and
+			// above" arrives as "and above": an empty lower bound all the same.
+			name: "and above with no version, trimmed, rejected",
+			args: args{
+				productID: "FortiOS and above",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS and above": csaf.NewProductRef("FortiOS", "and above"),
+				},
+			},
+			wantErr: true,
+		},
+		{
 			// "and above" with no version before it would yield an empty lower
 			// bound (treated as no constraint) → reject.
 			name: "and above with no version rejected",
@@ -917,7 +929,7 @@ func TestToCriterions(t *testing.T) {
 		{
 			// Bogus concrete version that BakeVersion would otherwise accept (CPE
 			// legal but no scanner reports it) — a silent false-negative.
-			name: "bogus concrete version with letter component rejected",
+			name: "bogus concrete version with letter component → unconvertible",
 			args: args{
 				productID: "FortiOS 7.0.x",
 				refMap: map[string]csaf.ProductRef{
@@ -928,7 +940,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "concrete version with leading v rejected",
+			name: "concrete version with leading v → unconvertible",
 			args: args{
 				productID: "FortiOS v7.0.0",
 				refMap: map[string]csaf.ProductRef{
@@ -942,7 +954,7 @@ func TestToCriterions(t *testing.T) {
 			// A stray non-numeric symbol (and no <> operator) is neither a range
 			// nor a valid concrete version, so it falls through to the bake path,
 			// where numericBound rejects it.
-			name: "concrete version with stray symbol rejected",
+			name: "concrete version with stray symbol → unconvertible",
 			args: args{
 				productID: "FortiOS 7.0.0$7.2.1",
 				refMap: map[string]csaf.ProductRef{
@@ -956,7 +968,7 @@ func TestToCriterions(t *testing.T) {
 			// A non-numeric-versioned product may bake a single-letter milestone
 			// (25.2.a), but an ambiguous multi-char component the comparator can't
 			// order (25.1.a10, 25.2.alpha) must be unconvertible, not be baked.
-			name: "non-numeric product bogus milestone version rejected",
+			name: "non-numeric product bogus milestone version → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.1.a10",
 				refMap: map[string]csaf.ProductRef{
@@ -969,7 +981,7 @@ func TestToCriterions(t *testing.T) {
 		{
 			// An underscore-joined letter is respelled only for a
 			// non-numeric-versioned product, and only after a numeric X.Y.Z.
-			name: "numeric product letter-suffixed release rejected",
+			name: "numeric product letter-suffixed release → unconvertible",
 			args: args{
 				productID: "FortiOS 7.4.1_a",
 				refMap: map[string]csaf.ProductRef{
@@ -980,7 +992,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product multi-letter suffix rejected",
+			name: "non-numeric product multi-letter suffix → unconvertible",
 			args: args{
 				productID: "FortiSASE 26.3.1_ab",
 				refMap: map[string]csaf.ProductRef{
@@ -991,7 +1003,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product numeric suffix rejected",
+			name: "non-numeric product numeric suffix → unconvertible",
 			args: args{
 				productID: "FortiSASE 26.3.1_1",
 				refMap: map[string]csaf.ProductRef{
@@ -1002,7 +1014,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product suffix on a milestone rejected",
+			name: "non-numeric product suffix on a milestone → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.1.a_b",
 				refMap: map[string]csaf.ProductRef{
@@ -1013,7 +1025,7 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product suffix on a four-component release rejected",
+			name: "non-numeric product suffix on a four-component release → unconvertible",
 			args: args{
 				productID: "FortiSASE 26.3.1.2_a",
 				refMap: map[string]csaf.ProductRef{
@@ -1093,6 +1105,51 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			// A clause this parser does not read makes the row unconvertible
+			// wherever it sits, though the rest holds two lower bounds.
+			name: "unreadable clause after two lower bounds → unconvertible",
+			args: args{
+				productID: "FortiOS >=7.0.0|>=7.2.0|!=7.2.3",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS >=7.0.0|>=7.2.0|!=7.2.3": csaf.NewProductRef("FortiOS", ">=7.0.0|>=7.2.0|!=7.2.3"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			name: "non-numeric bound beside a second lower bound → unconvertible",
+			args: args{
+				productID: "FortiOS >=7.0.a|>=7.2.0",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS >=7.0.a|>=7.2.0": csaf.NewProductRef("FortiOS", ">=7.0.a|>=7.2.0"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			name: "unreadable clause before an empty clause → unconvertible",
+			args: args{
+				productID: "FortiOS >=7.0.0|foo|",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS >=7.0.0|foo|": csaf.NewProductRef("FortiOS", ">=7.0.0|foo|"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			name: "empty clause after two bounds rejected",
+			args: args{
+				productID: "FortiOS >=7.0.0|<=7.0.5|",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS >=7.0.0|<=7.0.5|": csaf.NewProductRef("FortiOS", ">=7.0.0|<=7.0.5|"),
+				},
+			},
+			wantErr: true,
+		},
+		{
 			// Without the one-bound-per-side check, the same operator twice would
 			// silently keep only the last value.
 			name: "two lower bounds of the same operator rejected",
@@ -1146,7 +1203,7 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name: "bare version joined with and rejected",
+			name: "bare version joined with and → unconvertible",
 			args: args{
 				productID: "FortiMail >= 7.6.0 and 7.6.6",
 				refMap: map[string]csaf.ProductRef{
@@ -1170,7 +1227,7 @@ func TestToCriterions(t *testing.T) {
 		{
 			// " and " separates only between bounds: one with no space around
 			// it is part of a bound, which then does not parse.
-			name: "and without spaces rejected",
+			name: "and without spaces → unconvertible",
 			args: args{
 				productID: "FortiMail >=7.6.0and<=7.6.6",
 				refMap: map[string]csaf.ProductRef{

@@ -659,13 +659,14 @@ func buildProductRefsLegacy(branches []csafTypes.Branch) (map[string]productRef,
 
 // unconvertibleProductError marks a present product name or version the
 // extractor cannot compare: a name missing from the whitelist, or a version
-// expression it cannot read or compare (a non-numeric train or bound, a
-// clause without a known operator, a concrete version its comparator does not
-// parse). A known_affected row keeps the product and expression in an
-// unconverted criterion (product.UnconvertedCriterion), with a warning; a
-// known_not_affected row fails. An expression that reads but contradicts
-// itself (an empty clause or bound, two bounds of a side, an inverted or
-// empty range) fails either way, as does every other error.
+// expression it cannot read or compare (a non-numeric train, a range clause
+// without a known operator or with a non-numeric bound, wherever it sits, or
+// a concrete version its comparator does not parse). A known_affected row
+// keeps the product and expression in an unconverted criterion
+// (product.UnconvertedCriterion), with a warning; a known_not_affected row
+// fails. An expression whose every clause reads but that contradicts itself
+// (an empty clause or bound, two bounds of a side, an inverted or empty
+// range) fails either way, as does every other error.
 type unconvertibleProductError struct{ error }
 
 func (e *unconvertibleProductError) Unwrap() error { return e.error }
@@ -803,6 +804,17 @@ var milestoneTrainPattern = regexp.MustCompile(`^(\d+\.\d+)\.[a-z]$`)
 // "6.X all versions"): a numeric train, which it captures, and "X" or "x".
 var wildcardTrainPattern = regexp.MustCompile(`^(\d+(?:\.\d+)*)\.[xX]$`)
 
+// boundOperator returns the comparison operator that a range clause starts
+// with, "" for none.
+func boundOperator(part string) string {
+	for _, op := range []string{">=", ">", "<=", "<"} {
+		if strings.HasPrefix(part, op) {
+			return op
+		}
+	}
+	return ""
+}
+
 // resolveVersion interprets a CSAF Fortinet version expression for the named
 // product and returns exactly one of three outcomes, so the caller never has
 // to guess:
@@ -865,9 +877,11 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 			return nil, "", &unconvertibleProductError{errors.Wrap(err, "train range")}
 		}
 		return &r, "", nil
-	case strings.HasSuffix(exp, " and above"):
-		// Open-ended lower bound, e.g. "7.0.6 and above" → ge 7.0.6.
-		ge := strings.TrimSpace(strings.TrimSuffix(exp, " and above"))
+	case strings.HasSuffix(" "+exp, " and above"):
+		// Open-ended lower bound, e.g. "7.0.6 and above" → ge 7.0.6. The tree
+		// builders trim the expression, so one without a version reads "and
+		// above".
+		ge := strings.TrimSpace(strings.TrimSuffix(" "+exp, " and above"))
 		if ge == "" {
 			// No version before "and above" → an empty bound would be treated as
 			// "no constraint" and widen to the whole product, so reject it.
@@ -888,7 +902,28 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		// both separate bounds alike and every check below holds for either.
 		// " and " separates only here, between bounds: "7.0.6 and above" took
 		// the case above.
-		for part := range strings.SplitSeq(strings.ReplaceAll(exp, " and ", "|"), "|") {
+		parts := strings.Split(strings.ReplaceAll(exp, " and ", "|"), "|")
+		// A clause this parser does not read makes the expression
+		// unconvertible wherever it sits, whatever else the expression holds:
+		// one without a known operator (">=7.0.0|!=7.0.3", ">=7.0.0|7.0.5"),
+		// or with a bound that is not numeric (">=7.0.0|<=7.0.a"). The checks
+		// below then judge an expression whose every clause reads.
+		for _, part := range parts {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				continue
+			}
+			op := boundOperator(part)
+			if op == "" {
+				return nil, "", &unconvertibleProductError{errors.Errorf("unexpected bound %q in %q", part, exp)}
+			}
+			if v := strings.TrimSpace(strings.TrimPrefix(part, op)); v != "" {
+				if _, err := numericVersion.NewVersion(v); err != nil {
+					return nil, "", &unconvertibleProductError{errors.Wrapf(err, "unexpected non-numeric range bound %q in %q", v, exp)}
+				}
+			}
+		}
+		for _, part := range parts {
 			part = strings.TrimSpace(part)
 			var bound *string
 			var op, side string
@@ -902,14 +937,9 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 			case strings.HasPrefix(part, "<"):
 				op, bound, side = "<", &r.LessThan, "upper"
 			default:
-				if part == "" {
-					// An empty clause (">=7.2.0|") is a malformed range, not
-					// a grammar to read.
-					return nil, "", errors.Errorf("unexpected bound %q in %q", part, exp)
-				}
-				// A clause without a known operator (">=7.0.0|!=7.0.3",
-				// ">=7.0.0|7.0.5") is a grammar this parser does not read.
-				return nil, "", &unconvertibleProductError{errors.Errorf("unexpected bound %q in %q", part, exp)}
+				// Only an empty clause (">=7.2.0|") is left: a malformed
+				// range, not a grammar to read.
+				return nil, "", errors.Errorf("unexpected bound %q in %q", part, exp)
 			}
 			if seen[side] {
 				return nil, "", errors.Errorf("more than one %s bound in %q", side, exp)

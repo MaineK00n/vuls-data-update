@@ -20,7 +20,9 @@
 					"FortiExample-1.0.0",
 					"FortiOS-none",
 					"FortiExample-2.0.0",
-					"FortiExample-1.0.0-again"
+					"FortiExample-1.0.0-again",
+					"FortiOS-7.0",
+					"FortiOS-6K7K-7.0.4"
 				]
 			}
 		}
@@ -60,6 +62,20 @@
 							"type": "Product Version",
 							"full_product_name": {
 								"product_id": "FortiOS-none"
+							}
+						},
+						{
+							"name": "7.0",
+							"type": "Product Version",
+							"full_product_name": {
+								"product_id": "FortiOS-7.0"
+							}
+						},
+						{
+							"name": "FortiOS-6K7K 7.0.4",
+							"type": "Product Version",
+							"full_product_name": {
+								"product_id": "FortiOS-6K7K-7.0.4"
 							}
 						}
 					]

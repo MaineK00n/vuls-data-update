@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/pkg/errors"
 
@@ -343,17 +344,29 @@ func knownAffectedCriteria(advisoryID string, productIDs []string, prodMap map[s
 			return criteriaTypes.Criteria{}, errors.Errorf("known affected %q has no product name in the tree", pid)
 		}
 
-		version := strings.TrimSpace(strings.TrimPrefix(pv.version, pv.productName))
+		// The version branch name occasionally carries the product name as a
+		// prefix (e.g. "FortiSandbox Cloud 24"); strip it to leave the bare
+		// version token. A branch that runs on past the name without a space
+		// ("FortiOS-6K7K 7.0.4", or "FortiSwitchManager 7.0.1" under
+		// FortiSwitch) is not the name and a version, so it is kept whole: an
+		// unconverted criterion records it as published, without the product
+		// name again.
+		name, version := pv.productName, strings.TrimSpace(pv.version)
+		if rest, ok := strings.CutPrefix(version, pv.productName); ok {
+			if rest == "" || unicode.IsSpace(rune(rest[0])) {
+				version = strings.TrimSpace(rest)
+			} else {
+				name = ""
+			}
+		}
 		cpes, rt, ok := productpkg.Resolve(pv.productName)
 		if !ok {
 			slog.Warn("could not convert affected Fortinet product", "advisory", advisoryID, "product_id", pid, "product", pv.productName, "version", version)
-			appendUnconverted(pv.productName, version)
+			appendUnconverted(name, version)
 			continue
 		}
 
-		// The version branch name occasionally carries the product name as a
-		// prefix (e.g. "FortiSandbox Cloud 24"); strip it to leave the bare
-		// version token, spelled as Fortinet's release notes spell it
+		// The version is spelled as Fortinet's release notes spell it
 		// (productpkg.NormalizeVersion): a baked version is matched by CPE
 		// name, so FortiSASE "26.3.1_a" baked as written would never match the
 		// 26.3.1.a a scanner reports.
@@ -368,7 +381,7 @@ func knownAffectedCriteria(advisoryID string, productIDs []string, prodMap map[s
 		// published in an unconverted criterion instead.
 		if err := productpkg.ValidateVersion(rt, ver); err != nil {
 			slog.Warn("could not convert affected Fortinet version", "advisory", advisoryID, "product_id", pid, "err", err.Error())
-			appendUnconverted(pv.productName, version)
+			appendUnconverted(name, version)
 			continue
 		}
 		if !productpkg.IsExactVersion(pv.productName, ver) {

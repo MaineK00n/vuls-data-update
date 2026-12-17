@@ -9,6 +9,7 @@ import (
 	"github.com/knqyf263/go-cpe/naming"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/fortinet/internal/product"
+	ccTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion"
 	ccRangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion/range"
 )
 
@@ -365,10 +366,14 @@ func TestTableCPEs(t *testing.T) {
 
 // The CPE of an unconverted criterion is never matched, but it is still a CPE
 // that the data carries, and cpecriterion unbinds it before it reads the
-// Range, so it has to bind like any other.
+// Range, so it has to bind like any other: Accept then takes no query, and
+// fails none.
 func TestVendorCPEBinds(t *testing.T) {
-	if _, err := naming.UnbindFS(product.VendorCPE); err != nil {
-		t.Errorf("unbind %q: %v", product.VendorCPE, err)
+	c := product.UnconvertedCriterion("FortiOS", "7.x")
+	for _, query := range []string{"cpe:2.3:o:fortinet:fortios:7.0.4:*:*:*:*:*:*:*", product.VendorCPE} {
+		if got, _, err := c.CPE.Accept(ccTypes.Query{CPE: query}); err != nil || got != ccTypes.MatchQualityNone {
+			t.Errorf("Accept(%q) = %v, %v, want %v, nil", query, got, err, ccTypes.MatchQualityNone)
+		}
 	}
 }
 

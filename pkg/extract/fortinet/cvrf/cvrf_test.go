@@ -104,6 +104,47 @@ func TestKnownAffectedCriteria(t *testing.T) {
 		want       criteriaTypes.Criteria
 	}{
 		{
+			// A version the product's comparator does not parse is kept as
+			// published, as is a product the whitelist does not name.
+			name:       "version that does not parse and unknown product kept unconverted",
+			productIDs: []string{"FortiOS-7.x", "FortiFoo-1.0"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiOS-7.x":  cvrf.NewProductVersion("FortiOS", "7.x"),
+				"FortiFoo-1.0": cvrf.NewProductVersion("FortiFoo", "1.0"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator:   criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{product.UnconvertedCriterion("FortiOS", "7.x"), product.UnconvertedCriterion("FortiFoo", "1.0")},
+			},
+		},
+		{
+			// Only a train that parses is dropped: one beside a version kept
+			// unconverted adds nothing.
+			name:       "train dropped beside a version kept unconverted",
+			productIDs: []string{"FortiOS-7.0", "FortiOS-unknown"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiOS-7.0":     cvrf.NewProductVersion("FortiOS", "7.0"),
+				"FortiOS-unknown": cvrf.NewProductVersion("FortiOS", "unknown"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator:   criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{product.UnconvertedCriterion("FortiOS", "unknown")},
+			},
+		},
+		{
+			// The product name is stripped only when a space follows it: a
+			// branch that runs on past it is recorded whole, as published.
+			name:       "branch that runs on past the product name kept whole",
+			productIDs: []string{"FortiOS-6K7K-7.0.4"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiOS-6K7K-7.0.4": cvrf.NewProductVersion("FortiOS", "FortiOS-6K7K 7.0.4"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator:   criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{product.UnconvertedCriterion("", "FortiOS-6K7K 7.0.4")},
+			},
+		},
+		{
 			name:       "FortiSASE misspellings respelled",
 			productIDs: []string{"FortiSASE-26.3.1_a", "FortiSASE-24.4.b1", "FortiSASE-25.2.a"},
 			prodMap: map[string]cvrf.ProductVersion{
