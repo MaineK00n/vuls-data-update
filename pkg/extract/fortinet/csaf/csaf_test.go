@@ -1150,6 +1150,40 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			// A lone "|" is empty clauses, which fail as ">=7.0.0|" does.
+			name: "lone pipe rejected",
+			args: args{
+				productID: "FortiOS |",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS |": csaf.NewProductRef("FortiOS", "|"),
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// A bound that a non-numeric-versioned product cannot order makes the
+			// row unconvertible, even where the bounds compare inverted.
+			name: "non-numeric product inverted range with a 3-component bound → unconvertible",
+			args: args{
+				productID: "FortiSASE >=25.3|<=25.2.1",
+				refMap: map[string]csaf.ProductRef{
+					"FortiSASE >=25.3|<=25.2.1": csaf.NewProductRef("FortiSASE", ">=25.3|<=25.2.1"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			name: "non-numeric product reversed train range rejected",
+			args: args{
+				productID: "FortiSASE >=25.3|<=25.2",
+				refMap: map[string]csaf.ProductRef{
+					"FortiSASE >=25.3|<=25.2": csaf.NewProductRef("FortiSASE", ">=25.3|<=25.2"),
+				},
+			},
+			wantErr: true,
+		},
+		{
 			// Without the one-bound-per-side check, the same operator twice would
 			// silently keep only the last value.
 			name: "two lower bounds of the same operator rejected",
