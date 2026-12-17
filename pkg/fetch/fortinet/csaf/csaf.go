@@ -1,13 +1,14 @@
 package csaf
 
 import (
-	"context"
 	"encoding/json/v2"
 	"encoding/xml"
+	stderrors "errors"
 	"fmt"
 	"html"
 	"io"
 	"log/slog"
+	"maps"
 	"mime"
 	"net/http"
 	"path/filepath"
@@ -108,9 +109,6 @@ func Fetch(args []string, opts ...Option) error {
 	given := make(map[string]string, len(args))
 	for _, arg := range args {
 		id, title, _ := strings.Cut(arg, "=")
-		if id == "" {
-			return errors.Errorf("unexpected argument. expected: %q, actual: %q", "<Fortinet Advisory ID>[=<title>]", arg)
-		}
 
 		// Fortinet writes its advisory IDs in upper case and so does everything
 		// keyed on one here: the file name, the list of names the title does not
@@ -118,6 +116,13 @@ func Fetch(args []string, opts ...Option) error {
 		// case once, so an ID typed in lower case is not told it tracks a
 		// different advisory.
 		id = strings.ToUpper(id)
+
+		// Whether an advisory that resolves to nothing fails the run is read off
+		// the year in its ID, so an ID mistyped after the year would come back as
+		// a CSAF to look for. Check the whole ID before anything is fetched.
+		if !advisoryID.MatchString(id) {
+			return errors.Errorf("unexpected argument. expected: %q, actual: %q", "FG-IR-yy-n[=<title>]", arg)
+		}
 
 		// Two mentions of one advisory can disagree on the title, and nothing
 		// here can tell which of them the caller meant. A caller assembling the
@@ -149,38 +154,137 @@ func (opts options) fetch(given map[string]string) error {
 
 	client := utilhttp.NewClient(utilhttp.WithClientRetryMax(opts.retry), utilhttp.WithClientHTTPClient(opts.httpClient))
 
-	bar := progressbar.Default(int64(len(given)))
-	g, _ := errgroup.WithContext(context.TODO())
+	// Every advisory is asked for whatever the others do, and the error names
+	// each one that failed, as PipelineDo does for a source's files. An
+	// advisory from 2024 on that resolves to no CSAF fails the run as well:
+	// each is a name to find by hand and to promote before the caller runs
+	// again, so one run names them all. errs and missing hold each advisory's
+	// outcome at its index, so the error lists them in the order of the IDs.
+	ids := slices.Sorted(maps.Keys(given))
+	errs := make([]error, len(ids))
+	missing := make([]bool, len(ids))
+
+	bar := progressbar.Default(int64(len(ids)))
+	var g errgroup.Group
 	g.SetLimit(opts.concurrency)
-	for id, title := range given {
+	for i, id := range ids {
 		g.Go(func() error {
 			defer func() {
 				time.Sleep(opts.wait)
 				_ = bar.Add(1)
 			}()
 
-			a, err := opts.fetchAdvisory(client, id, title)
-			if err != nil {
-				return errors.Wrapf(err, "fetch %s", id)
-			}
-			if a == nil {
-				slog.Warn("no CSAF found for the advisory. it either carries no CSAF or its CSAF has been renamed", "id", id)
-				return nil
-			}
-
-			if err := opts.write(*a); err != nil {
-				return errors.Wrapf(err, "write %s", id)
-			}
-
-			return nil
+			missing[i], errs[i] = opts.fetchOne(client, id, given[id])
+			return errs[i]
 		})
 	}
+
+	var es []error
+	// Wait returns only the first failure, but a Group without a context runs
+	// every advisory whatever the others do, so by now each one's error is in
+	// errs.
 	if err := g.Wait(); err != nil {
-		return errors.Wrap(err, "err in goroutine")
+		failures := slices.DeleteFunc(errs, func(err error) bool { return err == nil })
+		es = append(es, errors.Wrapf(stderrors.Join(failures...), "%d of %d advisories failed", len(failures), len(ids)))
+	}
+	var ms []string
+	for i, m := range missing {
+		if m {
+			ms = append(ms, ids[i])
+		}
+	}
+	if len(ms) > 0 {
+		es = append(es, errors.Errorf("no CSAF found for %q, though every advisory numbered from 2024 on but those in noCSAF carries one. find the name each CSAF is published under, or list in noCSAF the advisories that carry none", ms))
+	}
+	if len(es) > 0 {
+		return stderrors.Join(es...)
 	}
 	_ = bar.Close()
 
 	return nil
+}
+
+// fetchOne fetches the advisory's CSAF and writes it. It reports whether the
+// advisory is one from 2024 on that resolves to no CSAF.
+func (opts options) fetchOne(client *utilhttp.Client, id, title string) (bool, error) {
+	a, err := opts.fetchAdvisory(client, id, title)
+	if err != nil {
+		return false, errors.Wrapf(err, "fetch %s", id)
+	}
+	if a == nil {
+		carries, err := carriesCSAF(id)
+		if err != nil {
+			return false, errors.Wrapf(err, "check whether %s carries a CSAF", id)
+		}
+		if !carries {
+			slog.Warn("no CSAF found for the advisory. it either carries no CSAF or its CSAF has been renamed", "id", id)
+			return false, nil
+		}
+
+		// The advisory carries a CSAF, so no file answering means the name is
+		// wrong. A title given with the ID may be one the advisory has since
+		// been renamed from, its CSAF moved to the name the new title yields:
+		// the full refresh takes its titles from a copy of the CVRFs up to a
+		// day old. The CVRF carries the current title, so ask it before taking
+		// the advisory as missing. A title that slugs the same names the same
+		// files, which have been asked for already.
+		if title != "" {
+			t, err := opts.fetchCVRFTitle(client, id)
+			if err != nil {
+				return false, errors.Wrapf(err, "fetch the cvrf title of %s", id)
+			}
+			if t != "" && slug(t) != slug(title) {
+				a, err = opts.fetchByTitle(client, id, t)
+				if err != nil {
+					return false, errors.Wrapf(err, "fetch %s by its current title %q", id, t)
+				}
+			}
+		}
+		if a == nil {
+			return true, nil
+		}
+	}
+
+	if err := opts.write(*a); err != nil {
+		return false, errors.Wrapf(err, "write %s", id)
+	}
+
+	return false, nil
+}
+
+// noCSAF holds the advisories numbered from 2024 on that carry no CSAF: the
+// advisory page of each links none.
+var noCSAF = map[string]struct{}{
+	"FG-IR-25-501": {},
+}
+
+// carriesCSAF reports whether the advisory is one Fortinet publishes a CSAF
+// for, so that no file answering to the names asked for means a name got wrong
+// rather than an advisory without one.
+//
+// Fortinet published CVRF alone for years, and the CSAFs it added later reach
+// back only in part: 134 of the 162 advisories numbered 2023 carry one, 79 of
+// the 168 numbered 2022, and fewer before that. From 2024 on it publishes one
+// for every advisory but a few, which noCSAF lists. Of the 459 numbered from
+// 2024 on in the CVRF catalogue on 2026-12-14, 457 carry one, FG-IR-25-501 does
+// not, and FG-IR-26-274 had yet to be asked for.
+//
+// A name got wrong is otherwise skipped as an advisory without a CSAF, with a
+// warning nobody reads in a run that passes. Four of the 457 went that way,
+// their CSAFs published under the names of earlier titles: FG-IR-25-667 went
+// unfetched from the day the fetch began deriving names from titles, in
+// September 2026.
+func carriesCSAF(id string) (bool, error) {
+	if _, ok := noCSAF[id]; ok {
+		return false, nil
+	}
+
+	t, err := idYear(id)
+	if err != nil {
+		return false, errors.Wrap(err, "id year")
+	}
+
+	return t.Year() >= 2024, nil
 }
 
 // fetchAdvisory resolves the advisory's CSAF from its title, returning nil when
@@ -359,21 +463,9 @@ func (opts options) fetchCVRFTitle(client *utilhttp.Client, id string) (string, 
 }
 
 func (opts options) write(a CSAF) error {
-	ss, err := util.Split(a.Document.Tracking.ID, "-", "-", "-")
+	t, err := idYear(a.Document.Tracking.ID)
 	if err != nil {
-		return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", a.Document.Tracking.ID)
-	}
-	// The nine FG-IR-0yy-nnn advisories carry a three digit year; every other ID
-	// carries two. Trim the legacy form alone, so a two digit year is never cut
-	// down to a single digit that will not parse.
-	y := ss[2]
-	if len(y) == 3 {
-		y = strings.TrimPrefix(y, "0")
-	}
-
-	t, err := time.Parse("06", y)
-	if err != nil {
-		return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", a.Document.Tracking.ID)
+		return errors.Wrap(err, "id year")
 	}
 
 	p, err := utilfilepath.Join(opts.dir, t.Format("2006"), fmt.Sprintf("%s.json", a.Document.Tracking.ID))
@@ -386,6 +478,32 @@ func (opts options) write(a CSAF) error {
 	}
 
 	return nil
+}
+
+// advisoryID is the form of a Fortinet advisory ID, FG-IR-yy-n, with its year
+// captured. The nine advisories numbered before that form, of 2012 and 2013,
+// carry the year in three digits: FG-IR-012-nnn and FG-IR-013-nnn.
+var advisoryID = regexp.MustCompile(`^FG-IR-(\d{2}|01[23])-\d+$`)
+
+// idYear reads the year an advisory is numbered in out of its ID.
+func idYear(id string) (time.Time, error) {
+	m := advisoryID.FindStringSubmatch(id)
+	if m == nil {
+		return time.Time{}, errors.Errorf("unexpected ID format. expected: %q, actual: %q", advisoryID.String(), id)
+	}
+	// Trim the legacy form alone, so a two digit year is never cut down to a
+	// single digit that will not parse.
+	y := m[1]
+	if len(y) == 3 {
+		y = strings.TrimPrefix(y, "0")
+	}
+
+	t, err := time.Parse("06", y)
+	if err != nil {
+		return time.Time{}, errors.Wrapf(err, "parse the year of %s", id)
+	}
+
+	return t, nil
 }
 
 var nonAlphanumeric = regexp.MustCompile(`[^a-z0-9]+`)
