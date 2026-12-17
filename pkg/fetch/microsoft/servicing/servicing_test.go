@@ -223,6 +223,8 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		// spaces around the "=", or by its heading alone.
 		{name: "a section known by its id alone, spelled otherwise", kb: "KB5900020", wantErr: noList},
 		{name: "a section known by its heading alone", kb: "KB5900046", wantErr: noList},
+		// The sentence has to be the whole paragraph, the start of it too.
+		{name: "a sentence with something before it in its paragraph", kb: "KB5900121", wantErr: noList},
 		// Found and not read, a list stops the run whatever heads it: here a
 		// heading the section is known by neither by its id nor by its text.
 		{name: "a list with a list nested in an item under another heading", kb: "KB5900026", wantErr: nested},
