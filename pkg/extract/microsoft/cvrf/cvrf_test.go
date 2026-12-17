@@ -3057,12 +3057,17 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 	tests := []struct {
 		name string
 		kbID string
+		// cumulativeFixedBuild replaces the FixedBuild of the cumulative
+		// update, which converts, unless empty.
+		cumulativeFixedBuild string
+		want                 string
 	}{
 		{
 			// An unorderable Hotpatch without a KB must fail rather than losing
 			// the Hotpatch gate and emitting an ungated cumulative build range.
 			name: "hotpatch without a KB",
 			kbID: "Release Notes",
+			want: "cannot order FixedBuilds for a product offering a hotpatch",
 		},
 		{
 			// With a KB, the Hotpatch still cannot be placed among the
@@ -3070,6 +3075,15 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			// the right builds.
 			name: "hotpatch with a KB",
 			kbID: "5087423",
+			want: "cannot order FixedBuilds for a product offering a hotpatch",
+		},
+		{
+			// No build converts, so the KBs alone would gate, but the Hotpatch
+			// has none.
+			name:                 "hotpatch without a KB beside a cumulative update whose build does not convert either",
+			kbID:                 "Release Notes",
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			want:                 "unexpected Vendor Fix without a numeric KB ID for a product offering a hotpatch whose FixedBuilds do not convert",
 		},
 	}
 	for _, tt := range tests {
@@ -3086,13 +3100,18 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			found := false
 			rs := raw.Vulnerability[0].Remediations.Remediation
 			for i, r := range rs {
+				if r.Type != "Vendor Fix" {
+					continue
+				}
 				if !cvrf.IsHotpatchSubType(r.SubType) {
+					if tt.cumulativeFixedBuild != "" {
+						rs[i].FixedBuild = tt.cumulativeFixedBuild
+					}
 					continue
 				}
 				rs[i].Description = tt.kbID
 				rs[i].FixedBuild = "10.0.26100.bad"
 				found = true
-				break
 			}
 			if !found {
 				t.Fatal("fixture does not contain a hotpatch")
@@ -3105,8 +3124,8 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), "cannot order FixedBuilds for a product offering a hotpatch") {
-				t.Errorf("Extract() error = %v, want a hotpatch FixedBuild ordering error", err)
+			if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("Extract() error = %v, want %q", err, tt.want)
 			}
 		})
 	}
@@ -3147,5 +3166,55 @@ func TestExtractRejectsUnconvertibleEdgeBuild(t *testing.T) {
 	}
 	if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), `no usable FixedBuild for ["CVE-2026-999999 (Microsoft Edge (Chromium-based))"]`) {
 		t.Errorf("Extract() error = %v, want a missing FixedBuild error for the Edge Vendor Fix", err)
+	}
+}
+
+// An override gives a FixedBuild that must convert: unlike one CVRF lists,
+// which an unconverted criterion keeps, it is ours to correct.
+func TestExtractRejectsUnconvertibleOverride(t *testing.T) {
+	const (
+		sqlServer = "Microsoft SQL Server 2022 for x64-based Systems (GDR)"
+		dotnet    = ".NET 10.0 installed on Windows"
+	)
+	tests := []struct {
+		name      string
+		overrides []cvrf.Override
+		want      string
+	}{
+		{
+			name:      "an overrideFixedBuild that converts",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0002", Kind: cvrf.OverrideFixedBuild, Product: sqlServer, From: "16.0.1230.4", FixedBuild: "16.0.1230.5"}},
+		},
+		{
+			name:      "an overrideFixedBuild that does not convert",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0002", Kind: cvrf.OverrideFixedBuild, Product: sqlServer, From: "16.0.1230.4", FixedBuild: "16.0.bad"}},
+			want:      "build fixed build criterion",
+		},
+		{
+			name:      "an overrideFixedBuild that does not convert, for an entry that requires no customer action",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0003", Kind: cvrf.OverrideFixedBuild, Product: dotnet, From: "10.0.302, 10.0.bad", FixedBuild: "10.0.bad"}},
+			want:      "build fixed build criterion",
+		},
+		{
+			// The product's only Vendor Fix has neither a KB nor a build that
+			// converts, so the added fix would be its only criterion: the
+			// listed build wants an overrideFixedBuild instead.
+			name:      "an overrideAddVendorFix beside a Vendor Fix that yields no criterion",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0005", Kind: cvrf.OverrideAddVendorFix, Product: dotnet, KBID: "5130009"}},
+			want:      "expected: a product listed with a Vendor Fix that yields a criterion",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := cvrf.ExtractWithOverrides(tt.overrides, filepath.Join("testdata", "fixtures-unconvertible-fixed-build"), cvrf.WithDir(t.TempDir()))
+			switch {
+			case err != nil && tt.want == "":
+				t.Error("unexpected error:", err)
+			case err == nil && tt.want != "":
+				t.Errorf("expected error %q has not occurred", tt.want)
+			case err != nil && !strings.Contains(err.Error(), tt.want):
+				t.Errorf("Extract() error = %v, want %q", err, tt.want)
+			}
+		})
 	}
 }
