@@ -205,6 +205,7 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		between = "text stands between the sentence introducing a list and the list"
 		hidden  = "a list marked hidden, inside something so marked, or with something in it so marked"
 		hiddenS = "the sentence introducing a list is marked hidden or holds something so marked"
+		after   = "a list followed by another list with no text between them"
 		entry   = `unexpected entry in a list of individual updates. expected: "<number> Description of the ... (KB<the same number>)", actual: `
 	)
 	for _, tt := range []struct {
@@ -240,6 +241,16 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		{name: "a list with a label between it and the sentence", kb: "KB5900053", wantErr: between},
 		// Read as far as the first, it would leave out the second's updates.
 		{name: "a list parted into two, the second not read", kb: "KB5900058", wantErr: ol},
+		// So would one parted with no sentence before the second part: a list
+		// after the one read with no text between them stops the run, of any
+		// kind, inside something, or past what shows no text, a paragraph
+		// holding only a bookmark say, or text marked hidden.
+		{name: "a list directly after the list", kb: "KB5900124", wantErr: after},
+		{name: "an ordered list directly after the list", kb: "KB5900127", wantErr: after},
+		{name: "a description list directly after the list", kb: "KB5900130", wantErr: after},
+		{name: "a list after a paragraph holding only a bookmark", kb: "KB5900133", wantErr: after},
+		{name: "a list inside something after the list", kb: "KB5900136", wantErr: after},
+		{name: "a list after text marked hidden", kb: "KB5900139", wantErr: after},
 		// Whether the article lists what is hidden is not known.
 		{name: "a list with an item marked hidden", kb: "KB5900066", wantErr: hidden},
 		{name: "a list with text marked hidden in an item", kb: "KB5900069", wantErr: hidden},
@@ -262,6 +273,11 @@ func TestFetchIndividualUpdatesUnread(t *testing.T) {
 		{name: "an entry naming another KB as well", kb: "KB5900112", wantErr: entry + `"5900114 Description of the Cumulative Update replacing KB5900115 for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900114)"`},
 		{name: "an item with no text, a link drawn as an icon", kb: "KB5900116", wantErr: entry + `""`},
 		{name: "a list read", kb: "KB5139776"},
+		// A list after text, a label say, is that text's, and one past the end
+		// of the parent of the list read, in the page's footer say, is not the
+		// article's.
+		{name: "a list after a label after the list", kb: "KB5900142"},
+		{name: "a list past the end of the parent of the list", kb: "KB5900145"},
 		{name: "a bulletin under the same heading", kb: "KB2651019"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

@@ -897,6 +897,13 @@ func textAfter(p *goquery.Selection) bool {
 // whether the article lists it is not known, and taking it or leaving it out
 // would be a guess either way. None on record is any of these.
 //
+// So is a list with another after it and no text between them (see
+// listAfter): one list parted in two reads so, the second part introduced by
+// nothing, and would be read as far as the first. None on record is: what
+// follows the list is a heading on 291 of the 296 articles, 41 of them past a
+// paragraph holding only a bookmark, and a table or a paragraph of text on the
+// other five.
+//
 // So, last, is an entry not in the shape every one on record has (see
 // isEntry), an item with no text included, a link drawn as an icon say.
 func readList(ul *goquery.Selection) ([]string, error) {
@@ -912,6 +919,8 @@ func readList(ul *goquery.Selection) ([]string, error) {
 		return nil, errors.New("a list with something in it beside its items, or an item not its own")
 	case ul.Closest("[hidden]").Length() > 0, ul.Find("[hidden]").Length() > 0:
 		return nil, errors.New("a list marked hidden, inside something so marked, or with something in it so marked")
+	case listAfter(ul):
+		return nil, errors.New("a list followed by another list with no text between them")
 	}
 
 	entries := make([]string, 0, items.Length())
@@ -929,6 +938,50 @@ func readList(ul *goquery.Selection) ([]string, error) {
 		}
 	}
 	return entries, nil
+}
+
+// listAfter says whether another list of any kind follows ul in its parent
+// before any text does, the page read in order. What shows no text is passed
+// over -- white space, comments, and elements with none, the paragraph holding
+// only a bookmark say -- and so is text marked hidden, as a script may show it
+// or not; a list inside an element counts as one beside ul. The search ends at
+// the end of the parent, the body of the article on every one on record: what
+// comes after it is the page's, its footer, not the article's.
+func listAfter(ul *goquery.Selection) bool {
+	parent := ul.Get(0).Parent
+	// after is the node after n in the page, n's own children passed over,
+	// or nil where that is past the end of parent.
+	after := func(n *xhtml.Node) *xhtml.Node {
+		for ; n != parent; n = n.Parent {
+			if n.NextSibling != nil {
+				return n.NextSibling
+			}
+		}
+		return nil
+	}
+	for n := after(ul.Get(0)); n != nil; {
+		switch {
+		case n.Type == xhtml.ElementNode && slices.Contains([]string{"ul", "ol", "dl"}, n.Data):
+			return true
+		case n.Type == xhtml.TextNode && strings.TrimSpace(n.Data) != "" && !inHidden(n):
+			return false
+		case n.FirstChild != nil:
+			n = n.FirstChild
+		default:
+			n = after(n)
+		}
+	}
+	return false
+}
+
+// inHidden says whether n is inside an element marked hidden.
+func inHidden(n *xhtml.Node) bool {
+	for ; n != nil; n = n.Parent {
+		if n.Type == xhtml.ElementNode && slices.ContainsFunc(n.Attr, func(a xhtml.Attribute) bool { return a.Key == "hidden" }) {
+			return true
+		}
+	}
+	return false
 }
 
 // isEntry says whether e reads as every entry on record does -- all 571 of
