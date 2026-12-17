@@ -286,17 +286,18 @@ func TestExtractHotpatchGap(t *testing.T) {
 
 // An entry of an article's individual updates is read for its KB where it reads
 // as every entry on record does -- the number, "Description of the", the same
-// number as a KB in brackets at the end, and no other KB -- and any other entry
-// -- naming a KB one way only, a note among the entries say, or none, or two
-// that differ -- is left out and reported, an empty one too, as fetch keeps an
-// item it finds no text in. Every entry on record is of that shape, so the
-// article here is made up.
+// number as a KB in brackets at the end, and no other KB, white space of every
+// kind read as one space. The fetcher writes no other, so any other -- naming a
+// KB one way only, a note among the entries say, or none, or two that differ,
+// or an empty one -- is an error, each case missing one part of the shape.
+// Every entry on record is of that shape, so the article here is made up.
 func TestExtractIndividualUpdates(t *testing.T) {
+	const valid = "5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900004)"
 	tests := []struct {
 		name           string
 		entries        []string
 		wantSupersedes []microsoftkbSupersedesTypes.Supersedes
-		wantLog        bool
+		hasError       bool
 	}{
 		{
 			name: "one KB each",
@@ -316,58 +317,57 @@ func TestExtractIndividualUpdates(t *testing.T) {
 			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
 		},
 		{
-			// Read for the one KB each names, the notes would make
-			// prerequisites individual updates.
-			name: "entries naming a KB one way only, and notes",
+			name: "a KB after a no-break space",
 			entries: []string{
-				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022",
-				"Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900003)",
-				"Install KB5900005 first",
-				"5900006 Install KB5900006 first",
-				"5900007 Install the servicing stack update first (KB5900007)",
-				"5900010 Description of the servicing stack update (KB5900010), to install first",
-				"Prerequisite: 5900011 Description of the servicing stack update (KB5900011)",
-				"5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022, version 2 (KB5900004)",
+				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB 5900002)",
+				valid,
 			},
-			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900004"}},
-			wantLog:        true,
+			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}, {KBID: "5900004"}},
 		},
 		{
-			name: "an entry naming two KBs that differ, one after a no-break space",
-			entries: []string{
-				"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB\u00a05900002)",
-				"5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB\u00a05900004)",
-			},
-			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900004"}},
-			wantLog:        true,
+			name:     "an entry with no KB in brackets",
+			entries:  []string{"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022", valid},
+			hasError: true,
 		},
 		{
-			name: "an entry naming no KB",
-			entries: []string{
-				"Prerequisites",
-				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
-			},
-			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
-			wantLog:        true,
+			name:     "an entry with no number before it",
+			entries:  []string{"Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)", valid},
+			hasError: true,
 		},
 		{
-			name: "an empty entry",
-			entries: []string{
-				"",
-				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900002)",
-			},
-			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}},
-			wantLog:        true,
+			name:     "an entry not a description",
+			entries:  []string{"5900007 Install the servicing stack update first (KB5900007)", valid},
+			hasError: true,
 		},
 		{
-			name: "an entry naming two KBs that differ",
-			entries: []string{
-				"5900002 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900003)",
-				"5900008 Description of the Cumulative Update replacing KB5900009 for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900008)",
-				"5900004 Description of the Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows Server 2022 (KB5900004)",
-			},
-			wantSupersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900004"}},
-			wantLog:        true,
+			name:     "an entry going on after the KB in brackets",
+			entries:  []string{"5900010 Description of the servicing stack update (KB5900010), to install first", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry with something before the number",
+			entries:  []string{"Prerequisite: 5900011 Description of the servicing stack update (KB5900011)", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry whose number and KB differ, the KB after a no-break space",
+			entries:  []string{"5900003 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB 5900002)", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry naming another KB as well",
+			entries:  []string{"5900008 Description of the Cumulative Update replacing KB5900009 for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900008)", valid},
+			hasError: true,
+		},
+		{
+			name:     "an entry naming no KB",
+			entries:  []string{"Prerequisites", valid},
+			hasError: true,
+		},
+		{
+			name:     "an empty entry",
+			entries:  []string{"", valid},
+			hasError: true,
 		},
 	}
 	for _, tt := range tests {
@@ -389,14 +389,16 @@ func TestExtractIndividualUpdates(t *testing.T) {
 				t.Fatal("unexpected error:", err)
 			}
 
-			var logs bytes.Buffer
-			prev := slog.Default()
-			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
-			t.Cleanup(func() { slog.SetDefault(prev) })
-
 			dir := t.TempDir()
-			if err := servicing.Extract(args, servicing.WithDir(dir)); err != nil {
+			err = servicing.Extract(args, servicing.WithDir(dir))
+			switch {
+			case err != nil && !tt.hasError:
 				t.Fatal("unexpected error:", err)
+			case err == nil && tt.hasError:
+				t.Fatal("expected error has not occurred")
+			case err != nil && tt.hasError:
+				// error was expected and occurred, test passed
+				return
 			}
 
 			bs, err = os.ReadFile(filepath.Join(dir, "microsoftkb", "5900xxx", "5900001.json"))
@@ -420,18 +422,13 @@ func TestExtractIndividualUpdates(t *testing.T) {
 			if len(entries) != 1 {
 				t.Errorf("records = %d, want 1, the update's own", len(entries))
 			}
-
-			if got := strings.Contains(logs.String(), "an individual update not in the shape on record is left out"); got != tt.wantLog {
-				t.Errorf("warning logged = %v, want %v, log:\n%s", got, tt.wantLog, logs.String())
-			}
 		})
 	}
 }
 
-// A list of individual updates is left unlinked, and reported, where the edge it
-// gives cannot be taken at its word: on an article outside dotnetframework,
-// where no list on record is, and where an individual update with an article of
-// its own is newer than the update listing it -- dated later, or superseding it
+// A list of individual updates is left unlinked where the edge it gives cannot
+// be taken at its word: where an individual update with an article of its own
+// is newer than the update listing it -- dated later, or superseding it
 // already, through the series or a list read before. No article on record is
 // any of these, so the articles here are made up, each case caught by one check
 // alone. An individual update released again since is not newer for that: it
@@ -453,20 +450,7 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 		name     string
 		articles []article
 		want     map[string]edges
-		wantLog  string
 	}{
-		{
-			name: "an article outside dotnetframework",
-			articles: []article{
-				{
-					path:    "os/windows-11/2026/07/july-14-2026-kb5900001-os-build-28000-2525",
-					title:   "July 14, 2026—KB5900001 (OS Build 28000.2525)",
-					entries: []string{"5900002 Description of the update for Windows 11, version 26H1 (KB5900002)"},
-				},
-			},
-			want:    map[string]edges{"5900001": {}},
-			wantLog: "individual updates outside dotnetframework are left out",
-		},
 		{
 			// Filed under a series of its own, as KB5023324 is, so that only
 			// the dates tell the two apart.
@@ -482,8 +466,7 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 					title: "December 8, 2026-KB5900002 Cumulative Update for .NET Framework 4.8 for Azure Stack HCI, version 21H2",
 				},
 			},
-			want:    map[string]edges{"5900001": {}, "5900002": {}},
-			wantLog: "an individual update newer than the update listing it is left unlinked",
+			want: map[string]edges{"5900001": {}, "5900002": {}},
 		},
 		{
 			// The rollup of a month supersedes its Security-only update, and
@@ -504,7 +487,6 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				"5900001": {supersededBy: []microsoftkbSupersededByTypes.SupersededBy{{KBID: "5900002"}}},
 				"5900002": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900001"}}},
 			},
-			wantLog: "an individual update newer than the update listing it is left unlinked",
 		},
 		{
 			// The first list read is linked, and the second would close the
@@ -526,7 +508,6 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900002"}}},
 				"5900002": {},
 			},
-			wantLog: "an individual update newer than the update listing it is left unlinked",
 		},
 		{
 			// The loop runs through both edges linked before it.
@@ -553,7 +534,6 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				"5900002": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900003"}}},
 				"5900003": {},
 			},
-			wantLog: "an individual update newer than the update listing it is left unlinked",
 		},
 		{
 			name: "an individual update released again after the update listing it",
@@ -599,7 +579,6 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				"5900001": {},
 				"5900002": {},
 			},
-			wantLog: "an individual update newer than the update listing it is left unlinked",
 		},
 		{
 			name: "an update released again listing an individual update its first release does not",
@@ -621,7 +600,6 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 			want: map[string]edges{
 				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900003"}}},
 			},
-			wantLog: "an individual update not every release of the update lists is left unlinked",
 		},
 		{
 			name: "an update released again without an individual update its first release lists",
@@ -643,7 +621,6 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 			want: map[string]edges{
 				"5900001": {supersedes: []microsoftkbSupersedesTypes.Supersedes{{KBID: "5900003"}}},
 			},
-			wantLog: "an individual update not every release of the update lists is left unlinked",
 		},
 		{
 			name: "one release filed twice, each article with a list of its own",
@@ -682,7 +659,6 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 			want: map[string]edges{
 				"5900001": {},
 			},
-			wantLog: "an individual update not every release of the update lists is left unlinked",
 		},
 	}
 	for _, tt := range tests {
@@ -706,11 +682,6 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				}
 			}
 
-			var logs bytes.Buffer
-			prev := slog.Default()
-			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
-			t.Cleanup(func() { slog.SetDefault(prev) })
-
 			dir := t.TempDir()
 			if err := servicing.Extract(args, servicing.WithDir(dir)); err != nil {
 				t.Fatal("unexpected error:", err)
@@ -730,12 +701,6 @@ func TestExtractIndividualUpdatesLeftUnlinked(t *testing.T) {
 				}
 				if diff := cmp.Diff(want.supersededBy, kb.SupersededBy); diff != "" {
 					t.Errorf("KB%s superseded_by. (-expected +got):\n%s", id, diff)
-				}
-			}
-
-			for _, w := range []string{"individual updates outside dotnetframework are left out", "an individual update newer than the update listing it is left unlinked", "an individual update not every release of the update lists is left unlinked"} {
-				if got, want := strings.Contains(logs.String(), w), w == tt.wantLog; got != want {
-					t.Errorf("warning %q logged = %v, want %v, log:\n%s", w, got, want, logs.String())
 				}
 			}
 		})

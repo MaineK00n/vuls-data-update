@@ -380,6 +380,10 @@ func read(args string) ([]article, map[string][]time.Time, error) {
 			slog.Debug("not an update", slog.String("path", rel), slog.String("title", a.Title))
 			return nil
 		}
+		parsed.individual, err = individualUpdates(parsed.kbID, a.IndividualUpdates)
+		if err != nil {
+			return errors.Wrapf(err, "read the individual updates of %s", p)
+		}
 
 		as = append(as, parsed)
 
@@ -451,16 +455,15 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 	}
 
 	return article{
-		kbID:       m[1],
-		url:        a.URL,
-		date:       date,
-		line:       line,
-		track:      track(a.Title),
-		products:   products(a.Title),
-		builds:     builds,
-		hotpatch:   hotpatch(line, a.Title),
-		individual: individualUpdates(m[1], a.IndividualUpdates, rel),
-		raw:        rel,
+		kbID:     m[1],
+		url:      a.URL,
+		date:     date,
+		line:     line,
+		track:    track(a.Title),
+		products: products(a.Title),
+		builds:   builds,
+		hotpatch: hotpatch(line, a.Title),
+		raw:      rel,
 	}, true
 }
 
@@ -469,36 +472,18 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 //
 //	5137287 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5137287)
 //
-// All 571 entries on record read that way, the number they open with the one in
-// brackets, and an entry is read only where it does: the number, "Description
-// of the", and the same number as a KB in brackets at the end, with no other KB
-// in it. Any other -- one naming a KB one way only, a note such as "Install
-// KB5900054 first" or "5900054 Install (KB5900054) first" among the entries
-// say, or naming none, or two that differ -- is a shape this has not seen, and
-// is reported and left out rather than guessed at. What an entry of that shape
-// says is not looked into further: the list is the one Microsoft introduces as
-// the update's individual product versions. A no-break space, between KB and its number say, is read as a space, so
-// that a KB it holds counts for that.
+// The fetcher reads the lists of the .NET Framework articles alone, and writes
+// one only where every entry in it reads that way, as all 571 on record do: the
+// number, "Description of the", and the same number as a KB in brackets at the
+// end, with no other KB in it, white space of every kind read as one space. An
+// entry of any other shape is not one it wrote, and is an error rather than
+// guessed at.
 //
-// The update's own KB is left out as well. Three updates of 2022 for Windows 10
-// are a single package for every version they are for, and list that package
-// under their own KB -- KB5015730 once for each of the three versions -- and an
+// The update's own KB is left out. Three updates of 2022 for Windows 10 are a
+// single package for every version they are for, and list that package under
+// their own KB -- KB5015730 once for each of the three versions -- and an
 // update is not made of itself.
-//
-// Every list on record is on an article under dotnetframework, and one found
-// elsewhere is reported and left out rather than taken to mean the same there.
-// The security bulletins, which introduce their updates for each product in
-// nearly the same words, are kept out by the fetcher, not by this: two of them
-// are filed under dotnetframework/troubleshooting.
-func individualUpdates(kbID string, entries []string, rel string) []string {
-	if len(entries) == 0 {
-		return nil
-	}
-	if !strings.HasPrefix(rel, "dotnetframework/") {
-		slog.Warn("individual updates outside dotnetframework are left out", slog.String("path", rel))
-		return nil
-	}
-
+func individualUpdates(kbID string, entries []string) ([]string, error) {
 	kbs := make([]string, 0, len(entries))
 	for _, e := range entries {
 		e = strings.Join(strings.Fields(e), " ")
@@ -510,15 +495,14 @@ func individualUpdates(kbID string, entries []string, rel string) []string {
 		}
 		// The KB in brackets is one of those named, and so the one.
 		if m := entryPattern.FindStringSubmatch(e); m == nil || m[1] != m[2] || len(named) != 1 {
-			slog.Warn("an individual update not in the shape on record is left out", slog.String("path", rel), slog.String("entry", e))
-			continue
+			return nil, errors.Errorf("unexpected individual update entry. expected: %q, actual: %q", "<number> Description of the ... (KB<the same number>)", e)
 		}
 		if named[0] == kbID || slices.Contains(kbs, named[0]) {
 			continue
 		}
 		kbs = append(kbs, named[0])
 	}
-	return kbs
+	return kbs, nil
 }
 
 // hotpatch tells apart what a hotpatch series files, other than the baselines
@@ -1027,10 +1011,15 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 // again. For the same reason, an update gives an edge only to an individual
 // update every release of it lists, the articles of one date taken together:
 // one only a later release lists, or one a later release no longer does, or
-// lists nothing at all, is reported and left unlinked, whether it has an
-// article of its own or not. Every KB released again on record lists the
-// same updates each time; those whose lists differ are the same release filed
-// twice, under Windows Server 2022 and Azure Stack HCI, and give the union.
+// lists nothing at all, is left unlinked, whether it has an article of its own
+// or not. Every KB released again on record lists the same updates each time;
+// those whose lists differ are the same release filed twice, under Windows
+// Server 2022 and Azure Stack HCI, and give the union.
+//
+// Neither is reported. Both are what a KB's edge cannot say, not what was read
+// wrong -- the fetcher stops on a list it does not read whole -- and an
+// individual update left unlinked only stays missing on a machine that has
+// it, as every one did before the lists were read.
 func contain(kbs []microsoftkbTypes.KB, as []article) {
 	index := make(map[string]int, len(kbs))
 	for i, kb := range kbs {
@@ -1065,11 +1054,9 @@ func contain(kbs []microsoftkbTypes.KB, as []article) {
 		}
 		for _, part := range a.individual {
 			if !listedByEvery(listed[a.kbID], part) {
-				slog.Warn("an individual update not every release of the update lists is left unlinked", slog.String("path", a.raw), slog.String("individual", part))
 				continue
 			}
 			if d, ok := first[part]; ok && (d.After(first[a.kbID]) || supersedes(kbs, index, part, a.kbID)) {
-				slog.Warn("an individual update newer than the update listing it is left unlinked", slog.String("path", a.raw), slog.String("individual", part))
 				continue
 			}
 
