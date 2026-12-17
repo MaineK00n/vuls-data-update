@@ -4,7 +4,10 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/pkg/errors"
+
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
+	segmentTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/cvrf"
 )
 
@@ -147,4 +150,45 @@ func BuildUnconvertedCriterion(cve, product, rawFixedBuild, description, url str
 		fixedBuild = fb
 	}
 	return buildUnconvertedCriterion(cve, product, fixedBuild, rawFixedBuild, description, url)
+}
+
+// HotpatchFix is a Vendor Fix of a HotpatchEntry: whether it is a hotpatch,
+// its KB IDs and its FixedBuild.
+type HotpatchFix struct {
+	Hotpatch   bool
+	KBIDs      []string
+	FixedBuild string
+}
+
+// HotpatchEntry is the Vendor Fixes that the entry CVE lists for Product.
+type HotpatchEntry struct {
+	CVE     string
+	Product string
+	Fixes   []HotpatchFix
+}
+
+// CheckHotpatchBaselines is checkHotpatchBaselines of the listings that
+// entries make, each recorded as buildDetections records a detection tag.
+func CheckHotpatchBaselines(entries []HotpatchEntry, reviewed map[[2]string]struct{}) ([]string, error) {
+	l := newHotpatchListings()
+	for _, e := range entries {
+		fixes := make([]vendorFix, 0, len(e.Fixes))
+		for _, f := range e.Fixes {
+			version, err := buildFixedBuildCriterion(e.CVE, e.Product, f.FixedBuild)
+			if err != nil {
+				return nil, errors.Wrapf(err, "build fixed build criterion of %s (%s)", e.CVE, e.Product)
+			}
+			vf := vendorFix{hotpatch: f.Hotpatch, version: version}
+			for _, kbID := range f.KBIDs {
+				if kb := buildKBCriterion(e.Product, kbID); kb != nil {
+					vf.kbs = append(vf.kbs, *kb)
+				}
+			}
+			fixes = append(fixes, vf)
+		}
+		if err := l.add(e.CVE, segmentTypes.DetectionTag(e.Product), fixes); err != nil {
+			return nil, errors.Wrapf(err, "add %s (%s)", e.CVE, e.Product)
+		}
+	}
+	return checkHotpatchBaselines(*l, reviewed), nil
 }
