@@ -106,7 +106,7 @@ func Fetch(opts ...Option) error {
 						return errors.Errorf("unexpected ID format. expected: %q, actual: %q", []string{"CVE-yyyy-\\d{4,}", "BDSA-yyyy-\\d{4,}"}, c.CVEID)
 					}
 
-					p, err := utilfilepath.Join(options.dir, v, c.Pkg, splitted[1], fmt.Sprintf("%s.json", c.CVEID))
+					p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), v, c.Pkg, splitted[1], fmt.Sprintf("%s.json", c.CVEID))
 					if err != nil {
 						return errors.Wrap(err, "join")
 					}
@@ -115,7 +115,7 @@ func Fetch(opts ...Option) error {
 						return errors.Wrapf(err, "write %s", p)
 					}
 				case strings.HasPrefix(c.CVEID, "UNK-"), c.CVEID == "Re":
-					p, err := utilfilepath.Join(options.dir, v, c.Pkg, "Others", fmt.Sprintf("%s.json", c.CVEID))
+					p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), v, c.Pkg, "Others", fmt.Sprintf("%s.json", c.CVEID))
 					if err != nil {
 						return errors.Wrap(err, "join")
 					}

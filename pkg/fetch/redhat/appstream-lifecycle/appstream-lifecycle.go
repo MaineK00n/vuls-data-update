@@ -143,7 +143,7 @@ func (opts options) extractAppStream(client *utilhttp.Client) error {
 				return errors.Wrapf(err, "extract %s", title)
 			}
 
-			p, err := utilfilepath.Join(opts.dir, "Application-Streams", fmt.Sprintf("%s.json", ss[1]))
+			p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "Application-Streams", fmt.Sprintf("%s.json", ss[1]))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -157,7 +157,7 @@ func (opts options) extractAppStream(client *utilhttp.Client) error {
 				return errors.Wrapf(err, "extract %s", title)
 			}
 
-			p, err := utilfilepath.Join(opts.dir, "Full-Life-Application-Streams", fmt.Sprintf("%s.json", ss[1]))
+			p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "Full-Life-Application-Streams", fmt.Sprintf("%s.json", ss[1]))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -171,7 +171,7 @@ func (opts options) extractAppStream(client *utilhttp.Client) error {
 				return errors.Wrapf(err, "extract %s", title)
 			}
 
-			p, err := utilfilepath.Join(opts.dir, "Rolling-Application-Streams", fmt.Sprintf("%s.json", ss[1]))
+			p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "Rolling-Application-Streams", fmt.Sprintf("%s.json", ss[1]))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -185,7 +185,7 @@ func (opts options) extractAppStream(client *utilhttp.Client) error {
 				return errors.Wrapf(err, "extract %s", title)
 			}
 
-			p, err := utilfilepath.Join(opts.dir, "Dependent-Application-Streams", fmt.Sprintf("%s.json", ss[1]))
+			p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "Dependent-Application-Streams", fmt.Sprintf("%s.json", ss[1]))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -400,7 +400,7 @@ func (opts options) extractRetiredRollingAppStream(client *utilhttp.Client) erro
 				return errors.Wrapf(err, "extract %s", title)
 			}
 
-			p, err := utilfilepath.Join(opts.dir, "Retired-Rolling-Application-Streams", fmt.Sprintf("%s.json", ss[1]))
+			p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "Retired-Rolling-Application-Streams", fmt.Sprintf("%s.json", ss[1]))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

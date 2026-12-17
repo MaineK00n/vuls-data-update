@@ -327,8 +327,8 @@
 	"data_source": {
 		"id": "redhat-csaf",
 		"raws": [
-			"csaf_rhel_a_cpe/2023/RHSA-2023:7207.json",
-			"repository2cpe/repository-to-cpe.json"
+			"csaf_rhel_a_cpe/raw/2023/RHSA-2023:7207.json",
+			"repository2cpe/raw/repository-to-cpe.json"
 		]
 	}
 }

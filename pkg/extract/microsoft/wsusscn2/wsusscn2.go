@@ -58,7 +58,11 @@ func Extract(args string, opts ...Option) error {
 	}
 
 	slog.Info("Extract Microsoft WSUSSCN2")
-	if err := options.extract(args); err != nil {
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+	if err := options.extract(args, root); err != nil {
 		return errors.Wrapf(err, "extract")
 	}
 
@@ -82,10 +86,11 @@ func Extract(args string, opts ...Option) error {
 
 type extractor struct {
 	baseDir string
+	root    string
 	r       *utiljson.JSONReader
 }
 
-func (o options) extract(root string) error {
+func (o options) extract(args, root string) error {
 	revIDToUpdateID, err := buildRevIDtoUpdateID(root)
 	if err != nil {
 		return errors.Wrapf(err, "build revisionID to updateID mapping")
@@ -105,7 +110,8 @@ func (o options) extract(root string) error {
 		}
 
 		kb, err := (extractor{
-			baseDir: root,
+			baseDir: args,
+			root:    root,
 			r:       utiljson.NewJSONReader(),
 		}).extract(path, revIDToUpdateID)
 		if err != nil {
@@ -273,8 +279,8 @@ func (e extractor) extract(path string, revIDToUpdateID map[string]string) (*mic
 	}
 
 	var rawX wsusscn2.X
-	if err := e.r.Read(filepath.Join(e.baseDir, "x", fmt.Sprintf("%s.json", rawU.RevisionID)), e.baseDir, &rawX); err != nil {
-		return nil, errors.Wrapf(err, "read %s", filepath.Join(e.baseDir, "x", fmt.Sprintf("%s.json", rawU.RevisionID)))
+	if err := e.r.Read(filepath.Join(e.root, "x", fmt.Sprintf("%s.json", rawU.RevisionID)), e.baseDir, &rawX); err != nil {
+		return nil, errors.Wrapf(err, "read %s", filepath.Join(e.root, "x", fmt.Sprintf("%s.json", rawU.RevisionID)))
 	}
 
 	if rawX.KBArticleID.Text == "" {
@@ -287,8 +293,8 @@ func (e extractor) extract(path string, revIDToUpdateID map[string]string) (*mic
 	u.SupportURL = rawX.SupportUrl.Text
 
 	var rawL wsusscn2.L
-	if err := e.r.Read(filepath.Join(e.baseDir, "l", fmt.Sprintf("%s.json", rawU.RevisionID)), e.baseDir, &rawL); err != nil {
-		return nil, errors.Wrapf(err, "read %s", filepath.Join(e.baseDir, "l", fmt.Sprintf("%s.json", rawU.RevisionID)))
+	if err := e.r.Read(filepath.Join(e.root, "l", fmt.Sprintf("%s.json", rawU.RevisionID)), e.baseDir, &rawL); err != nil {
+		return nil, errors.Wrapf(err, "read %s", filepath.Join(e.root, "l", fmt.Sprintf("%s.json", rawU.RevisionID)))
 	}
 
 	u.Title = rawL.Title.Text
@@ -303,8 +309,8 @@ func (e extractor) extract(path string, revIDToUpdateID map[string]string) (*mic
 		su := microsoftkbSupersededByTypes.SupersededBy{UpdateID: updateID}
 
 		var rawSX wsusscn2.X
-		if err := e.r.Read(filepath.Join(e.baseDir, "x", fmt.Sprintf("%s.json", rev.ID)), e.baseDir, &rawSX); err != nil {
-			return nil, errors.Wrapf(err, "read %s", filepath.Join(e.baseDir, "x", fmt.Sprintf("%s.json", rev.ID)))
+		if err := e.r.Read(filepath.Join(e.root, "x", fmt.Sprintf("%s.json", rev.ID)), e.baseDir, &rawSX); err != nil {
+			return nil, errors.Wrapf(err, "read %s", filepath.Join(e.root, "x", fmt.Sprintf("%s.json", rev.ID)))
 		}
 
 		if rawSX.KBArticleID.Text != "" {

@@ -589,21 +589,21 @@
 	"data_source": {
 		"id": "redhat-ovalv1",
 		"raws": [
-			"repository2cpe/repository-to-cpe.json",
-			"v1/7/definitions/oval:com.redhat.rhsa:def:20190679.json",
-			"v1/7/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20152140001.json",
-			"v1/7/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20152140002.json",
-			"v1/7/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20152140003.json",
-			"v1/7/states/rpminfo_state/oval:com.redhat.rhsa:ste:20190679001.json",
-			"v1/7/states/rpminfo_state/oval:com.redhat.rhsa:ste:20190679003.json",
-			"v1/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20152140002.json",
-			"v1/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20152140004.json",
-			"v1/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20152140006.json",
-			"v1/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190679001.json",
-			"v1/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190679003.json",
-			"v1/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190679005.json",
-			"v1/7/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20150364027.json",
-			"v1/7/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20150364028.json"
+			"repository2cpe/raw/repository-to-cpe.json",
+			"v1/raw/7/definitions/oval:com.redhat.rhsa:def:20190679.json",
+			"v1/raw/7/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20152140001.json",
+			"v1/raw/7/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20152140002.json",
+			"v1/raw/7/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20152140003.json",
+			"v1/raw/7/states/rpminfo_state/oval:com.redhat.rhsa:ste:20190679001.json",
+			"v1/raw/7/states/rpminfo_state/oval:com.redhat.rhsa:ste:20190679003.json",
+			"v1/raw/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20152140002.json",
+			"v1/raw/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20152140004.json",
+			"v1/raw/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20152140006.json",
+			"v1/raw/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190679001.json",
+			"v1/raw/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190679003.json",
+			"v1/raw/7/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190679005.json",
+			"v1/raw/7/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20150364027.json",
+			"v1/raw/7/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20150364028.json"
 		]
 	}
 }

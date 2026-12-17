@@ -105,6 +105,11 @@ func Extract(inputDir string, opts ...Option) error {
 
 	slog.Info("Extract SUSE OVAL")
 
+	root, err := util.RawDir(inputDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", inputDir)
+	}
+
 	type osver struct {
 		osname  string
 		version string
@@ -112,9 +117,9 @@ func Extract(inputDir string, opts ...Option) error {
 
 	ovs, err := func() ([]osver, error) {
 		var ovs []osver
-		osDirs, err := os.ReadDir(inputDir)
+		osDirs, err := os.ReadDir(root)
 		if err != nil {
-			return nil, errors.Wrapf(err, "read os directories. path: %s", inputDir)
+			return nil, errors.Wrapf(err, "read os directories. path: %s", root)
 		}
 
 		for _, osDir := range osDirs {
@@ -129,9 +134,9 @@ func Extract(inputDir string, opts ...Option) error {
 					osname: "opensuse.tumbleweed",
 				})
 			default:
-				versionDirs, err := os.ReadDir(filepath.Join(inputDir, osDir.Name()))
+				versionDirs, err := os.ReadDir(filepath.Join(root, osDir.Name()))
 				if err != nil {
-					return nil, errors.Wrapf(err, "read version directories. path: %s", filepath.Join(inputDir, osDir.Name()))
+					return nil, errors.Wrapf(err, "read version directories. path: %s", filepath.Join(root, osDir.Name()))
 				}
 				for _, versionDir := range versionDirs {
 					if !versionDir.IsDir() {
@@ -147,11 +152,11 @@ func Extract(inputDir string, opts ...Option) error {
 		return ovs, nil
 	}()
 	if err != nil {
-		return errors.Wrapf(err, " os/version directories. path: %s", inputDir)
+		return errors.Wrapf(err, " os/version directories. path: %s", root)
 	}
 
 	for _, ov := range ovs {
-		baseDir := filepath.Join(inputDir, ov.osname, ov.version, "vulnerability")
+		baseDir := filepath.Join(root, ov.osname, ov.version, "vulnerability")
 		slog.Info("extract OVAL files", slog.String("dir", baseDir))
 
 		g, ctx := errgroup.WithContext(context.Background())

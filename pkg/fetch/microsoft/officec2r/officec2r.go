@@ -110,7 +110,7 @@ func Fetch(opts ...Option) error {
 		}
 		seen[name] = r.ID
 
-		p, err := utilfilepath.Join(options.dir, d.Format("2006"), fmt.Sprintf("%s.json", name))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), d.Format("2006"), fmt.Sprintf("%s.json", name))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

@@ -84,7 +84,7 @@ func Fetch(opts ...Option) error {
 	}
 
 	for _, item := range doc.Items {
-		p, err := utilfilepath.Join(options.dir, "items", fmt.Sprintf("%s.json", item.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "items", fmt.Sprintf("%s.json", item.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -94,7 +94,7 @@ func Fetch(opts ...Option) error {
 		}
 	}
 	for _, template := range doc.Templates {
-		p, err := utilfilepath.Join(options.dir, "templates", fmt.Sprintf("%s.json", template.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), "templates", fmt.Sprintf("%s.json", template.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

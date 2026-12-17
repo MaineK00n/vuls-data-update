@@ -48,8 +48,8 @@ func WithDir(dir string) Option {
 	return dirOption(dir)
 }
 
-// Fetch writes the tables of the package manifest pages in origin/ under the
-// output directory.
+// Fetch writes the tables of the package manifest pages in origin/ under raw/
+// in the output directory.
 //
 // docs.redhat.com answers 403 to a client it does not take for a browser, and
 // its robots.txt disallows the single-page manifests of RHEL 8 and 9, so the
@@ -142,7 +142,7 @@ func Fetch(opts ...Option) error {
 	}
 
 	for _, t := range tables {
-		path, err := utilfilepath.Join(options.dir, t.name)
+		path, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), t.name)
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -154,7 +154,7 @@ func Fetch(opts ...Option) error {
 	// The README is written whatever the fetch got, and origin/ is kept, so
 	// the tables are what must be there: a page whose tables are no longer
 	// recognized would otherwise leave only those.
-	if err := util.EnsureWritten(options.dir, util.WithRequire("package", "module")); err != nil {
+	if err := util.EnsureWritten(options.dir, util.WithRequire(filepath.Join("raw", "package"), filepath.Join("raw", "module"))); err != nil {
 		return errors.Wrapf(err, "ensure written %s", options.dir)
 	}
 
@@ -262,7 +262,7 @@ func comparePages(a, b page) int {
 }
 
 // table is a table read from a page: the name of the file it is written to,
-// relative to the output directory, and what is written there.
+// relative to raw/ in the output directory, and what is written there.
 type table struct {
 	name  string
 	value any
@@ -301,7 +301,7 @@ All the data in this repository are read from the following pages by Red Hat, In
 		fmt.Fprintf(&b, "- %s%s (origin/%s)\n", baseURL, strings.TrimSuffix(p.path, ".html"), p.path)
 	}
 	b.WriteString(`
-docs.redhat.com refuses automated clients, so the pages are saved from a browser by hand, and origin/ keeps each as saved. The tables in package/ and module/ are read from them.
+docs.redhat.com refuses automated clients, so the pages are saved from a browser by hand, and origin/ keeps each as saved. The tables in raw/package/ and raw/module/ are read from them.
 
 To update the tables, save each page above again from a browser, in a private window so that nothing of your account is saved with it ("Save Page As", HTML only), and put it over the one at its path in origin/. Put a page that is new at the path of its URL with ".html" added, such as a page RHEL 10 adds for a repository (https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/plan-repositories lists them), and delete from origin/ a page Red Hat no longer publishes. Then run in this repository:
 
@@ -321,7 +321,7 @@ The pages in origin/ are the documents above, as saved from docs.redhat.com. Tho
 }
 
 // readTable reads a table into the name of the file it is written to, relative
-// to the output directory, and what is written there.
+// to raw/ in the output directory, and what is written there.
 func readTable(major string, s *goquery.Selection) (string, any, error) {
 	ref, err := findReference(s)
 	if err != nil {

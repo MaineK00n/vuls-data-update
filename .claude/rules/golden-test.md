@@ -7,6 +7,7 @@
 - Fixtures (input data): `testdata/fixtures/`
 - Golden output (expected results): `testdata/golden/`
 - Both directories are committed to git
+- Both are laid out as a raw repository is (see Raw Repository Layout in the Go conventions): a fetch golden tree holds the data under `raw/` (and `origin/`), with a `README.md` at its top, and an extract fixture passed as `args` holds its data under `raw/`. A fixture with its data at the top would still pass through the fallback of `util.RawDir`, and then so would an extractor that reads `args` itself
 
 ### Test Helpers
 

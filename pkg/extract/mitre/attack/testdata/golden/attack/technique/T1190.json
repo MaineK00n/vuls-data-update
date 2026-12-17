@@ -80,7 +80,7 @@
 	"data_source": {
 		"id": "mitre-attack",
 		"raws": [
-			"fixtures/enterprise/attack-pattern/attack-pattern--3f886f2a-874f-4333-b794-aa6075009b1c.json"
+			"fixtures/raw/enterprise/attack-pattern/attack-pattern--3f886f2a-874f-4333-b794-aa6075009b1c.json"
 		]
 	}
 }

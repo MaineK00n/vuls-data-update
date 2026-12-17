@@ -41,7 +41,7 @@
 	"data_source": {
 		"id": "enisa-kev",
 		"raws": [
-			"happy/2023/CVE-2023-41266.json"
+			"happy/raw/2023/CVE-2023-41266.json"
 		]
 	}
 }

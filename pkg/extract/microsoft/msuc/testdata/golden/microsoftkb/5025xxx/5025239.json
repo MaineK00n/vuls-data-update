@@ -40,10 +40,10 @@
 	"data_source": {
 		"id": "microsoft-msuc",
 		"raws": [
-			"happy/0b97c243-5833-4bf3-bcf8-77063e53c42a.json",
-			"happy/23e2eefb-e159-41df-8918-7994eee5b6f2.json",
-			"happy/acbe4fd0-394e-40e8-a96b-c4facae62c8b.json",
-			"happy/f39d68ab-1519-4df8-85c1-d985be7f49c3.json"
+			"happy/raw/0b97c243-5833-4bf3-bcf8-77063e53c42a.json",
+			"happy/raw/23e2eefb-e159-41df-8918-7994eee5b6f2.json",
+			"happy/raw/acbe4fd0-394e-40e8-a96b-c4facae62c8b.json",
+			"happy/raw/f39d68ab-1519-4df8-85c1-d985be7f49c3.json"
 		]
 	}
 }

@@ -252,6 +252,102 @@ func TestRemoveAll(t *testing.T) {
 	}
 }
 
+func TestRawDir(t *testing.T) {
+	tests := []struct {
+		name string
+		// entries are created under the repository root before the call; each
+		// is a directory when it ends in "/" and a file otherwise.
+		entries []string
+		// missing leaves the repository root uncreated.
+		missing bool
+		// link makes raw a symbolic link to a directory beside the repository
+		// root that holds data.
+		link bool
+		// want is relative to the repository root.
+		want    string
+		wantErr bool
+	}{
+		{
+			name:    "raw",
+			entries: []string{".git/", "README.md", "origin/", "origin/a.html", "raw/", "raw/a.json"},
+			want:    "raw",
+		},
+		{
+			// A repository written before the fetchers wrote under raw/.
+			name:    "no raw",
+			entries: []string{".git/", "2025/", "2025/a.json"},
+			want:    ".",
+		},
+		{
+			// The walk of root that follows is what fails, as it did before.
+			name:    "root that does not exist",
+			missing: true,
+			want:    ".",
+		},
+		{
+			// Falling back to root would read the repository around raw.
+			name:    "raw that is a file",
+			entries: []string{"raw"},
+			wantErr: true,
+		},
+		{
+			// filepath.WalkDir does not follow a link at its root, so the
+			// repository would be read as holding nothing.
+			name:    "raw that is a link to a directory",
+			entries: []string{".git/"},
+			link:    true,
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			parent := t.TempDir()
+			root := filepath.Join(parent, "repository")
+			if !tt.missing {
+				if err := os.Mkdir(root, 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, e := range tt.entries {
+				p := filepath.Join(root, e)
+				if strings.HasSuffix(e, "/") {
+					if err := os.MkdirAll(p, 0o755); err != nil {
+						t.Fatal(err)
+					}
+					continue
+				}
+				if err := os.WriteFile(p, nil, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tt.link {
+				target := filepath.Join(parent, "target")
+				if err := os.MkdirAll(filepath.Join(target, "2025"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(target, "2025", "a.json"), nil, 0o644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(target, filepath.Join(root, "raw")); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			got, err := util.RawDir(root)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("RawDir() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if tt.wantErr {
+				return
+			}
+			if want := filepath.Join(root, tt.want); got != want {
+				t.Errorf("RawDir() = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 func TestSplit(t *testing.T) {
 	type args struct {
 		str        string

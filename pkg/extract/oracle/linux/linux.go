@@ -67,6 +67,7 @@ func WithDir(dir string) Option {
 
 type extractor struct {
 	inputDir string
+	root     string
 	r        *utiljson.JSONReader
 }
 
@@ -85,9 +86,14 @@ func Extract(inputDir string, opts ...Option) error {
 
 	slog.Info("Extract Oracle Linux")
 
+	root, err := util.RawDir(inputDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", inputDir)
+	}
+
 	uek := newUEKIndex()
 
-	if err := filepath.WalkDir(filepath.Join(inputDir, "definitions"), func(path string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(filepath.Join(root, "definitions"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -98,6 +104,7 @@ func Extract(inputDir string, opts ...Option) error {
 
 		e := extractor{
 			inputDir: inputDir,
+			root:     root,
 			r:        utiljson.NewJSONReader(),
 		}
 		var def linux.Definition
@@ -139,7 +146,7 @@ func Extract(inputDir string, opts ...Option) error {
 			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "(ELSA|ELBA|ELEA)-<year>-<ID>", data.ID)
 		}
 	}); err != nil {
-		return errors.Wrapf(err, "walk %s", inputDir)
+		return errors.Wrapf(err, "walk %s", filepath.Join(root, "definitions"))
 	}
 
 	if err := uek.apply(); err != nil {
@@ -511,7 +518,7 @@ func (e extractor) evalCriterions(pkgs []ovalPackage, criterions []linux.Criteri
 }
 
 func (e extractor) readRpminfoTest(id string) (linux.RpminfoTest, error) {
-	path := filepath.Join(e.inputDir, "tests", "rpminfo_test", fmt.Sprintf("%s.json", id))
+	path := filepath.Join(e.root, "tests", "rpminfo_test", fmt.Sprintf("%s.json", id))
 	var test linux.RpminfoTest
 	if err := e.r.Read(path, e.inputDir, &test); err != nil {
 		return linux.RpminfoTest{}, errors.Wrapf(err, "read rpminfo_test json. path: %s", path)
@@ -520,7 +527,7 @@ func (e extractor) readRpminfoTest(id string) (linux.RpminfoTest, error) {
 }
 
 func (e extractor) readTextfilecontent54Test(id string) (linux.Textfilecontent54Test, error) {
-	path := filepath.Join(e.inputDir, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", id))
+	path := filepath.Join(e.root, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", id))
 	var test linux.Textfilecontent54Test
 	if err := e.r.Read(path, e.inputDir, &test); err != nil {
 		return linux.Textfilecontent54Test{}, errors.Wrapf(err, "read textfilecontent54_test json. path: %s", path)
@@ -529,7 +536,7 @@ func (e extractor) readTextfilecontent54Test(id string) (linux.Textfilecontent54
 }
 
 func (e extractor) readRpminfoObj(id string) (linux.RpminfoObject, error) {
-	path := filepath.Join(e.inputDir, "objects", "rpminfo_object", fmt.Sprintf("%s.json", id))
+	path := filepath.Join(e.root, "objects", "rpminfo_object", fmt.Sprintf("%s.json", id))
 	var obj linux.RpminfoObject
 	if err := e.r.Read(path, e.inputDir, &obj); err != nil {
 		return linux.RpminfoObject{}, errors.Wrapf(err, "read rpminfo_object json. path: %s", path)
@@ -538,7 +545,7 @@ func (e extractor) readRpminfoObj(id string) (linux.RpminfoObject, error) {
 }
 
 func (e extractor) readTextfilecontent54Obj(id string) (linux.Textfilecontent54Object, error) {
-	path := filepath.Join(e.inputDir, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", id))
+	path := filepath.Join(e.root, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", id))
 	var obj linux.Textfilecontent54Object
 	if err := e.r.Read(path, e.inputDir, &obj); err != nil {
 		return linux.Textfilecontent54Object{}, errors.Wrapf(err, "read textfilecontent54_object json. path: %s", path)
@@ -547,7 +554,7 @@ func (e extractor) readTextfilecontent54Obj(id string) (linux.Textfilecontent54O
 }
 
 func (e extractor) readRpminfoState(id string) (linux.RpminfoState, error) {
-	path := filepath.Join(e.inputDir, "states", "rpminfo_state", fmt.Sprintf("%s.json", id))
+	path := filepath.Join(e.root, "states", "rpminfo_state", fmt.Sprintf("%s.json", id))
 	var state linux.RpminfoState
 	if err := e.r.Read(path, e.inputDir, &state); err != nil {
 		return linux.RpminfoState{}, errors.Wrapf(err, "read rpminfo_state json. path: %s", path)
@@ -556,7 +563,7 @@ func (e extractor) readRpminfoState(id string) (linux.RpminfoState, error) {
 }
 
 func (e extractor) readTextfilecontent54OState(id string) (linux.Textfilecontent54State, error) {
-	path := filepath.Join(e.inputDir, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", id))
+	path := filepath.Join(e.root, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", id))
 	var obj linux.Textfilecontent54State
 	if err := e.r.Read(path, e.inputDir, &obj); err != nil {
 		return linux.Textfilecontent54State{}, errors.Wrapf(err, "read textfilecontent54_state json. path: %s", path)

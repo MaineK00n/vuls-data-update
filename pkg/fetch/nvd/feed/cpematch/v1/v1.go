@@ -89,7 +89,7 @@ func Fetch(opts ...Option) error {
 			d = hash32(fmt.Appendf(nil, "%s:%s", wfn.GetString(common.AttributeVendor), wfn.GetString(common.AttributeProduct)))
 		}
 
-		p, err := utilfilepath.Join(options.dir, fmt.Sprintf("%x", d), fmt.Sprintf("%x.json", hash64([]byte(cpe))))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fmt.Sprintf("%x", d), fmt.Sprintf("%x.json", hash64([]byte(cpe))))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

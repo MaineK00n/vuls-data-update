@@ -170,7 +170,7 @@
 	"data_source": {
 		"id": "fortinet-csaf",
 		"raws": [
-			"fixtures/1999/FG-IR-99-001.json"
+			"fixtures/raw/1999/FG-IR-99-001.json"
 		]
 	}
 }

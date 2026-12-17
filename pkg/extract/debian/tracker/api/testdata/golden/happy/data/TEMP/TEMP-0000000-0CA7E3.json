@@ -93,8 +93,8 @@
 	"data_source": {
 		"id": "debian-security-tracker-api",
 		"raws": [
-			"happy/bullseye/TEMP/TEMP-0000000-0CA7E3.json",
-			"happy/sid/TEMP/TEMP-0000000-0CA7E3.json"
+			"happy/raw/bullseye/TEMP/TEMP-0000000-0CA7E3.json",
+			"happy/raw/sid/TEMP/TEMP-0000000-0CA7E3.json"
 		]
 	}
 }

@@ -133,7 +133,7 @@
 	"data_source": {
 		"id": "cisco-json",
 		"raws": [
-			"fixtures/2025/cisco-sa-snort3-mime-vulns-tTL8PgVH.json"
+			"fixtures/raw/2025/cisco-sa-snort3-mime-vulns-tTL8PgVH.json"
 		]
 	}
 }

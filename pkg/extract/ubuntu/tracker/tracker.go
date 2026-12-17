@@ -72,8 +72,12 @@ func Extract(args string, opts ...Option) error {
 	}
 
 	slog.Info("Extract Ubuntu CVE Tracker")
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
 	for _, target := range []string{"active", "retired"} {
-		if err := filepath.WalkDir(filepath.Join(args, target), func(path string, d fs.DirEntry, err error) error {
+		if err := filepath.WalkDir(filepath.Join(root, target), func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -109,7 +113,7 @@ func Extract(args string, opts ...Option) error {
 
 			return nil
 		}); err != nil {
-			return errors.Wrapf(err, "walk %s", args)
+			return errors.Wrapf(err, "walk %s", root)
 		}
 	}
 

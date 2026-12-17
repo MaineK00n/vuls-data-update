@@ -193,6 +193,36 @@ func RemoveAll(root string, opts ...RemoveOption) error {
 	return nil
 }
 
+// RawDir returns where in the raw repository at dir the data its extractor
+// reads is: dir/raw, where the fetchers write it. A repository last fetched
+// before they did holds the data at dir itself, which is returned while there
+// is no dir/raw. Once every raw repository has been fetched since, this is
+// filepath.Join(dir, "raw").
+//
+// dir/raw has to be a directory, and not a link to one: filepath.WalkDir does
+// not follow a link at the root it is given, so an extractor walking it would
+// read the repository as holding nothing, and clear what it extracted before.
+// Anything else there is an error.
+//
+// dir is still what names the repository: the origin and commit
+// utilgit.GetDataSourceRepository reads, and the prefix of the paths
+// utiljson.JSONReader records.
+func RawDir(dir string) (string, error) {
+	raw := filepath.Join(dir, "raw")
+	switch fi, err := os.Lstat(raw); {
+	case errors.Is(err, fs.ErrNotExist):
+		return dir, nil
+	case err != nil:
+		return "", errors.Wrapf(err, "lstat %s", raw)
+	case fi.Mode()&fs.ModeSymlink != 0:
+		return "", errors.Errorf("unexpected %s. expected: %s, actual: %s", raw, "a directory", "a symbolic link")
+	case !fi.IsDir():
+		return "", errors.Errorf("unexpected %s. expected: %s, actual: %s", raw, "a directory", "a file")
+	default:
+		return raw, nil
+	}
+}
+
 // Split divides the input string by delimiters in order from the front.
 // The return value has n+1 elements exactly, where n is len(delimiters).
 func Split(str string, delimiters ...string) ([]string, error) {

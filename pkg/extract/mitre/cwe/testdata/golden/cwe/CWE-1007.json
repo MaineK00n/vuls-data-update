@@ -125,7 +125,7 @@
 	"data_source": {
 		"id": "mitre-cwe",
 		"raws": [
-			"fixtures/weakness/1007.json"
+			"fixtures/raw/weakness/1007.json"
 		]
 	}
 }

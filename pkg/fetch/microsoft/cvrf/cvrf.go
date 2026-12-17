@@ -226,7 +226,7 @@ func writeCVRF(dir string, c *CVRF) error {
 			d = splitted[1]
 		}
 
-		p, err := utilfilepath.Join(dir, c.DocumentTracking.Identification.ID, d, fmt.Sprintf("%s.json", vc.DocumentTracking.Identification.ID))
+		p, err := utilfilepath.Join(filepath.Join(dir, "raw"), c.DocumentTracking.Identification.ID, d, fmt.Sprintf("%s.json", vc.DocumentTracking.Identification.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

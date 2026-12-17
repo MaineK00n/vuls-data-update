@@ -86,7 +86,7 @@ func Fetch(opts ...Option) error {
 	for distro, data := range feed {
 		for _, d := range data {
 			for _, p := range d.Packages {
-				dst, err := utilfilepath.Join(options.dir, distro, d.DistroVersion, fmt.Sprintf("%s.json", p.Pkg.Name))
+				dst, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), distro, d.DistroVersion, fmt.Sprintf("%s.json", p.Pkg.Name))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}

@@ -73,7 +73,7 @@
 	"data_source": {
 		"id": "jvn-feed-rss",
 		"raws": [
-			"fixtures/2022/JVNDB-2022-000001.json"
+			"fixtures/raw/2022/JVNDB-2022-000001.json"
 		]
 	}
 }

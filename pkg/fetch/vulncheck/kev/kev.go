@@ -142,7 +142,7 @@ Notably, you must show "prominent attribution" to show the data is from VulnChec
 
 		bar := progressbar.Default(int64(len(ks)))
 		for _, k := range ks {
-			p, err := utilfilepath.Join(options.dir, k.DateAdded.Format("2006"), fmt.Sprintf("%x.json", md5.Sum(fmt.Appendf(nil, "%s %q", k.Name, k.CVE))))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), k.DateAdded.Format("2006"), fmt.Sprintf("%x.json", md5.Sum(fmt.Appendf(nil, "%s %q", k.Name, k.CVE))))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

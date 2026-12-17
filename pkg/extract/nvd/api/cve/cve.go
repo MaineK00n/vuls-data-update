@@ -77,9 +77,10 @@ func WithConcurrency(concurrency int) Option {
 }
 
 type extractor struct {
-	cpematchDir string
-	outputDir   string
-	r           *utiljson.JSONReader
+	cpematchDir  string
+	cpematchRoot string
+	outputDir    string
+	r            *utiljson.JSONReader
 }
 
 func Extract(cveDir, cpematchDir string, opts ...Option) error {
@@ -98,13 +99,22 @@ func Extract(cveDir, cpematchDir string, opts ...Option) error {
 
 	slog.Info("Extract NVD API CVE")
 
+	cveRoot, err := util.RawDir(cveDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", cveDir)
+	}
+	cpematchRoot, err := util.RawDir(cpematchDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", cpematchDir)
+	}
+
 	g, ctx := errgroup.WithContext(context.Background())
 	g.SetLimit(options.concurrency)
 
 	reqChan := make(chan string)
 	g.Go(func() error {
 		defer close(reqChan)
-		if err := filepath.WalkDir(cveDir, func(path string, d fs.DirEntry, err error) error {
+		if err := filepath.WalkDir(cveRoot, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -127,7 +137,7 @@ func Extract(cveDir, cpematchDir string, opts ...Option) error {
 			}
 			return nil
 		}); err != nil {
-			return errors.Wrapf(err, "walk %s", cveDir)
+			return errors.Wrapf(err, "walk %s", cveRoot)
 		}
 		return nil
 	})
@@ -135,7 +145,7 @@ func Extract(cveDir, cpematchDir string, opts ...Option) error {
 	for i := 0; i < options.concurrency; i++ {
 		g.Go(func() error {
 			for path := range reqChan {
-				if err := extract(path, cveDir, cpematchDir, options.dir); err != nil {
+				if err := extract(path, cveDir, cpematchDir, cpematchRoot, options.dir); err != nil {
 					return errors.Wrapf(err, "extract %s", path)
 				}
 			}
@@ -170,11 +180,12 @@ func Extract(cveDir, cpematchDir string, opts ...Option) error {
 	return nil
 }
 
-func extract(cvePath, cveDir, cpematchDir, outputDir string) error {
+func extract(cvePath, cveDir, cpematchDir, cpematchRoot, outputDir string) error {
 	e := extractor{
-		cpematchDir: cpematchDir,
-		outputDir:   outputDir,
-		r:           utiljson.NewJSONReader(),
+		cpematchDir:  cpematchDir,
+		cpematchRoot: cpematchRoot,
+		outputDir:    outputDir,
+		r:            utiljson.NewJSONReader(),
 	}
 
 	var fetched cveTypes.CVE
@@ -457,7 +468,7 @@ func (e extractor) cpeNamesFromCpematch(wfn common.WellFormedName, matchCriteria
 	if _, err := fmt.Fprintf(h, "%s:%s", wfn.GetString(common.AttributeVendor), wfn.GetString(common.AttributeProduct)); err != nil {
 		return nil, errors.Wrap(err, "print vendor and product")
 	}
-	path := filepath.Join(e.cpematchDir, fmt.Sprintf("%x", h.Sum32()), fmt.Sprintf("%s.json", matchCriteriaId))
+	path := filepath.Join(e.cpematchRoot, fmt.Sprintf("%x", h.Sum32()), fmt.Sprintf("%s.json", matchCriteriaId))
 
 	var cpeMatch cpematch.MatchCriteria
 	if err := e.r.Read(path, e.cpematchDir, &cpeMatch); err != nil {

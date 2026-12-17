@@ -112,7 +112,7 @@
 	"data_source": {
 		"id": "cisco-json",
 		"raws": [
-			"fixtures/2025/cisco-sa-3100_4200_tlsdos-2yNSCd54.json"
+			"fixtures/raw/2025/cisco-sa-3100_4200_tlsdos-2yNSCd54.json"
 		]
 	}
 }

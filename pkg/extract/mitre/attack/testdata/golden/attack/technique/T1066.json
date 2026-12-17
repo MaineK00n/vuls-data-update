@@ -42,7 +42,7 @@
 	"data_source": {
 		"id": "mitre-attack",
 		"raws": [
-			"fixtures/enterprise/attack-pattern/attack-pattern--00d0b012-8a03-410e-95de-5826bf542de6.json"
+			"fixtures/raw/enterprise/attack-pattern/attack-pattern--00d0b012-8a03-410e-95de-5826bf542de6.json"
 		]
 	}
 }

@@ -128,7 +128,7 @@ func Fetch(opts ...Option) error {
 			return errors.Wrapf(err, "failed to parse InitialReleaseDate option. expected: %q, actual: %q", time.RFC3339, vex.Document.Tracking.InitialReleaseDate)
 		}
 
-		p, err := utilfilepath.Join(options.dir, fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", vex.Document.Tracking.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fmt.Sprintf("%d", t.Year()), fmt.Sprintf("%s.json", vex.Document.Tracking.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

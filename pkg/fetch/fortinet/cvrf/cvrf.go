@@ -154,7 +154,7 @@ func Fetch(args []string, opts ...Option) error {
 			return errors.Errorf("no DocumentTitle in the CVRF for %s, which CVRF requires", a.DocumentTracking.Identification.ID)
 		}
 
-		p, err := utilfilepath.Join(options.dir, t.Format("2006"), fmt.Sprintf("%s.json", a.DocumentTracking.Identification.ID))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), t.Format("2006"), fmt.Sprintf("%s.json", a.DocumentTracking.Identification.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

@@ -75,7 +75,7 @@
 	"data_source": {
 		"id": "paloalto-json",
 		"raws": [
-			"fixtures/2025/PAN-SA-2025-0007.json"
+			"fixtures/raw/2025/PAN-SA-2025-0007.json"
 		]
 	}
 }

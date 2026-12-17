@@ -1541,7 +1541,7 @@
 	"data_source": {
 		"id": "fortinet-csaf",
 		"raws": [
-			"fixtures/2023/FG-IR-23-001.json"
+			"fixtures/raw/2023/FG-IR-23-001.json"
 		]
 	}
 }

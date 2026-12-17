@@ -1,9 +1,12 @@
 package util_test
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -247,6 +250,225 @@ func TestRemoveAll(t *testing.T) {
 
 			if diff := cmp.Diff(tt.want, got, cmpopts.SortSlices(func(x, y string) bool { return x < y })); diff != "" {
 				t.Errorf("RemoveAll(). (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestMoveUnderRaw(t *testing.T) {
+	tests := []struct {
+		name  string
+		names []string
+		// files are created under dir, each holding its own path, and want
+		// lists every file under dir after the call with what it holds; an
+		// error case without want leaves the tree unchecked.
+		files []string
+		// link makes dir/raw a symbolic link to a directory beside dir that
+		// holds a file, which the call must leave.
+		link bool
+		// locked are directories under dir taken write permission from once
+		// files are made, so that moving one to another parent fails: Linux
+		// asks for it to rewrite the directory's "..", unless the caller is
+		// root.
+		locked []string
+		// noRaw requires that dir/raw not be there after the call, which want
+		// cannot tell: an empty raw/ holds no file.
+		noRaw   bool
+		missing bool
+		want    map[string]string
+		wantErr bool
+	}{
+		{
+			name:  "a tree at the top goes under raw/, which is made for it",
+			names: []string{"2022"},
+			files: []string{"2022/core/a.json", "2/b.json"},
+			want:  map[string]string{"raw/2022/core/a.json": "2022/core/a.json", "2/b.json": "2/b.json"},
+		},
+		{
+			// Which of the two is whole cannot be told, and the sweep after
+			// would take away the one at the top.
+			name:    "a tree at both places is an error, and nothing moves",
+			names:   []string{"2022"},
+			files:   []string{"2022/old.json", "raw/2022/new.json"},
+			want:    map[string]string{"2022/old.json": "2022/old.json", "raw/2022/new.json": "raw/2022/new.json"},
+			wantErr: true,
+		},
+		{
+			name:  "each name is moved",
+			names: []string{"8", "9"},
+			files: []string{"8/a.json", "9/c.json", "raw/23/d.json"},
+			want:  map[string]string{"raw/8/a.json": "8/a.json", "raw/9/c.json": "9/c.json", "raw/23/d.json": "raw/23/d.json"},
+		},
+		{
+			name:    "a tree at both places keeps the others from moving too",
+			names:   []string{"8", "9"},
+			files:   []string{"8/a.json", "9/c.json", "raw/9/b.json"},
+			want:    map[string]string{"8/a.json": "8/a.json", "9/c.json": "9/c.json", "raw/9/b.json": "raw/9/b.json"},
+			wantErr: true,
+		},
+		{
+			// The extractor would read a raw/ left behind, empty, in place of
+			// the trees at the top.
+			name:    "a move that fails puts back the ones before it, and takes away the raw/ made for them",
+			names:   []string{"8", "9"},
+			files:   []string{"8/a.json", "9/c.json"},
+			locked:  []string{"9"},
+			want:    map[string]string{"8/a.json": "8/a.json", "9/c.json": "9/c.json"},
+			noRaw:   true,
+			wantErr: true,
+		},
+		{
+			name:    "a move that fails leaves a raw/ that was there",
+			names:   []string{"8", "9"},
+			files:   []string{"8/a.json", "9/c.json", "raw/23/d.json"},
+			locked:  []string{"9"},
+			want:    map[string]string{"8/a.json": "8/a.json", "9/c.json": "9/c.json", "raw/23/d.json": "raw/23/d.json"},
+			wantErr: true,
+		},
+		{
+			name:  "a name given twice",
+			names: []string{"8", "8"},
+			files: []string{"8/a.json"},
+			want:  map[string]string{"raw/8/a.json": "8/a.json"},
+		},
+		{
+			name:  "a name that is nowhere makes no raw/",
+			names: []string{"8"},
+			files: []string{"23/a.json"},
+			want:  map[string]string{"23/a.json": "23/a.json"},
+			noRaw: true,
+		},
+		{
+			name:    "a dir that does not exist",
+			names:   []string{"2022"},
+			missing: true,
+		},
+		{
+			name:    "raw that is a symbolic link",
+			names:   []string{"2022"},
+			files:   []string{"2022/a.json"},
+			link:    true,
+			wantErr: true,
+		},
+		{
+			name:    "raw that is a file",
+			names:   []string{"2022"},
+			files:   []string{"raw", "2022/a.json"},
+			wantErr: true,
+		},
+		{
+			name:    "a name outside the directory",
+			names:   []string{"../2022"},
+			wantErr: true,
+		},
+		{
+			name:    "a name below the top",
+			names:   []string{"a/2022"},
+			wantErr: true,
+		},
+		{
+			name:    "raw itself",
+			names:   []string{"raw"},
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.locked != nil && (runtime.GOOS != "linux" || os.Geteuid() == 0) {
+				t.Skip("a directory without write permission is refused a move to another parent only on Linux, and not to root")
+			}
+
+			parent := t.TempDir()
+			dir := filepath.Join(parent, "repository")
+			if !tt.missing {
+				if err := os.Mkdir(dir, 0750); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+			}
+			for _, f := range tt.files {
+				if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, f)), 0750); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, f), []byte(f), 0640); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+			}
+			for _, l := range tt.locked {
+				p := filepath.Join(dir, l)
+				if err := os.Chmod(p, 0550); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				// Before the cleanup of t.TempDir, which cannot remove what
+				// the directory holds without write permission on it.
+				t.Cleanup(func() {
+					if err := os.Chmod(p, 0750); err != nil {
+						t.Error("unexpected error:", err)
+					}
+				})
+			}
+			target := filepath.Join(parent, "target")
+			if tt.link {
+				if err := os.MkdirAll(filepath.Join(target, "2024"), 0750); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if err := os.WriteFile(filepath.Join(target, "2024", "a.json"), []byte("target"), 0640); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if err := os.Symlink(target, filepath.Join(dir, "raw")); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+			}
+
+			if err := util.MoveUnderRaw(dir, tt.names...); (err != nil) != tt.wantErr {
+				t.Errorf("MoveUnderRaw() error = %v, wantErr %v", err, tt.wantErr)
+			}
+
+			if tt.link {
+				if _, err := os.Stat(filepath.Join(target, "2024", "a.json")); err != nil {
+					t.Errorf("MoveUnderRaw() reached through raw/ to %s. err: %v", target, err)
+				}
+				if _, err := os.Stat(filepath.Join(target, "2022")); err == nil {
+					t.Errorf("MoveUnderRaw() moved 2022/ through raw/ to %s", target)
+				}
+			}
+			if tt.missing {
+				if _, err := os.Lstat(dir); err == nil {
+					t.Errorf("MoveUnderRaw() made %s", dir)
+				}
+				return
+			}
+			if tt.noRaw {
+				if _, err := os.Lstat(filepath.Join(dir, "raw")); !errors.Is(err, fs.ErrNotExist) {
+					t.Errorf("MoveUnderRaw() left %s. err: %v", filepath.Join(dir, "raw"), err)
+				}
+			}
+			if tt.want == nil {
+				return
+			}
+
+			got := make(map[string]string)
+			if err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+				if err != nil {
+					return err
+				}
+				if d.IsDir() {
+					return nil
+				}
+				bs, err := os.ReadFile(path)
+				if err != nil {
+					return err
+				}
+				rel, err := filepath.Rel(dir, path)
+				if err != nil {
+					return err
+				}
+				got[filepath.ToSlash(rel)] = string(bs)
+				return nil
+			}); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("MoveUnderRaw(). (-expected +got):\n%s", diff)
 			}
 		})
 	}

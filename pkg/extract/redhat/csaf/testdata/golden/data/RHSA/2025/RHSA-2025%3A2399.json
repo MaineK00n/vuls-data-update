@@ -6293,8 +6293,8 @@
 	"data_source": {
 		"id": "redhat-csaf",
 		"raws": [
-			"csaf/2025/RHSA-2025:2399.json",
-			"repository2cpe/repository-to-cpe.json"
+			"csaf/raw/2025/RHSA-2025:2399.json",
+			"repository2cpe/raw/repository-to-cpe.json"
 		]
 	}
 }

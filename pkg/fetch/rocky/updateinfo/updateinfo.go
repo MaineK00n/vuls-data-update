@@ -441,7 +441,7 @@ func (o options) fetchUpdateinfo(client *utilhttp.Client, u string) error {
 			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "<prefix>-yyyy:<sequence>", u.ID)
 		}
 
-		p, err := utilfilepath.Join(o.dir, d, splitted[0], splitted[1], fmt.Sprintf("%s.json", u.ID))
+		p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), d, splitted[0], splitted[1], fmt.Sprintf("%s.json", u.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -498,7 +498,7 @@ func (o options) fetchModules(client *utilhttp.Client, u string) error {
 						return errors.Wrap(err, "decode yaml")
 					}
 
-					p, err := utilfilepath.Join(o.dir, d, fmt.Sprintf("%s-%s-%d.%s.json", md.Name, md.Stream, md.Version, md.Context))
+					p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), d, fmt.Sprintf("%s-%s-%d.%s.json", md.Name, md.Stream, md.Version, md.Context))
 					if err != nil {
 						return errors.Wrap(err, "join")
 					}

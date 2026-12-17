@@ -23,7 +23,7 @@
 	"data_source": {
 		"id": "microsoft-cvrf",
 		"raws": [
-			"fixtures/2022-Jun/others/ADV220002.json"
+			"fixtures/raw/2022-Jun/others/ADV220002.json"
 		]
 	}
 }

@@ -76,15 +76,20 @@ func Extract(args string, opts ...Option) error {
 	}
 
 	slog.Info("Extract MITRE CWE")
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+
 	// Derive ranking placements (CWE Top 25 / OWASP Top Ten / CWE/SANS Top 25)
 	// up front, keyed by ranked weakness CWE ID, so each weakness can carry its
 	// placements as it is extracted below.
-	rankings, err := buildRankings(args)
+	rankings, err := buildRankings(args, root)
 	if err != nil {
-		return errors.Wrapf(err, "build rankings from %s", args)
+		return errors.Wrapf(err, "build rankings from %s", root)
 	}
 
-	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -110,7 +115,7 @@ func Extract(args string, opts ...Option) error {
 			return errors.Errorf("unexpected kind %q in %s", kind, path)
 		}
 	}); err != nil {
-		return errors.Wrapf(err, "walk %s", args)
+		return errors.Wrapf(err, "walk %s", root)
 	}
 
 	if err := util.Write(filepath.Join(options.dir, "datasource.json"), datasourceTypes.DataSource{
@@ -172,7 +177,7 @@ type rankingIndex struct {
 //
 // The raw path of every view/category actually read is recorded against each
 // ranked weakness so the placement's provenance lands in the weakness's Raws.
-func buildRankings(args string) (rankingIndex, error) {
+func buildRankings(args, root string) (rankingIndex, error) {
 	idx := rankingIndex{
 		placements: make(map[string][]rankingTypes.Ranking),
 		rawPaths:   make(map[string][]string),
@@ -181,7 +186,7 @@ func buildRankings(args string) (rankingIndex, error) {
 		idx.placements[cweID] = append(idx.placements[cweID], r)
 		idx.rawPaths[cweID] = append(idx.rawPaths[cweID], raws...)
 	}
-	if err := filepath.WalkDir(filepath.Join(args, "view"), func(path string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(filepath.Join(root, "view"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -219,7 +224,7 @@ func buildRankings(args string) (rankingIndex, error) {
 			// Members are the "A0N" tier categories; read each on demand for its
 			// rank (the A number) and the weaknesses that inherit it.
 			for _, m := range v.Members {
-				categoryPath := filepath.Join(args, "category", fmt.Sprintf("%s.json", m.CWEID))
+				categoryPath := filepath.Join(root, "category", fmt.Sprintf("%s.json", m.CWEID))
 				cr := utiljson.NewJSONReader()
 				var c cwe.Category
 				if err := cr.Read(categoryPath, args, &c); err != nil {
@@ -244,7 +249,7 @@ func buildRankings(args string) (rankingIndex, error) {
 		}
 		return nil
 	}); err != nil {
-		return rankingIndex{}, errors.Wrapf(err, "walk %s", filepath.Join(args, "view"))
+		return rankingIndex{}, errors.Wrapf(err, "walk %s", filepath.Join(root, "view"))
 	}
 	return idx, nil
 }

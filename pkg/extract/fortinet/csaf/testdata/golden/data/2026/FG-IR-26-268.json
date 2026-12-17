@@ -434,7 +434,7 @@
 	"data_source": {
 		"id": "fortinet-csaf",
 		"raws": [
-			"fixtures/2026/FG-IR-26-268.json"
+			"fixtures/raw/2026/FG-IR-26-268.json"
 		]
 	}
 }

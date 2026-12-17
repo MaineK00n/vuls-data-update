@@ -82,12 +82,17 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract Microsoft MSUC")
 
-	uidm, err := buildUpdateIDMap(args)
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+
+	uidm, err := buildUpdateIDMap(root)
 	if err != nil {
 		return errors.Wrapf(err, "build updateID to KB mapping")
 	}
 
-	if err := options.extract(args, uidm); err != nil {
+	if err := options.extract(args, root, uidm); err != nil {
 		return errors.Wrapf(err, "extract")
 	}
 
@@ -160,7 +165,7 @@ type extractor struct {
 	r       *utiljson.JSONReader
 }
 
-func (o options) extract(root string, updateIDMap map[string]string) error {
+func (o options) extract(args, root string, updateIDMap map[string]string) error {
 	eg, ctx := errgroup.WithContext(context.TODO())
 	eg.SetLimit(1 + o.concurrency)
 
@@ -199,7 +204,7 @@ func (o options) extract(root string, updateIDMap map[string]string) error {
 		eg.Go(func() error {
 			for path := range reqChan {
 				kb, ok, err := (extractor{
-					baseDir: root,
+					baseDir: args,
 					r:       utiljson.NewJSONReader(),
 				}).extract(path, updateIDMap)
 				if err != nil {

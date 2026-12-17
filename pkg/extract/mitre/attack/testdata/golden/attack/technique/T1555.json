@@ -46,7 +46,7 @@
 	"data_source": {
 		"id": "mitre-attack",
 		"raws": [
-			"fixtures/enterprise/attack-pattern/attack-pattern--3fc9b85a-2862-4363-a64d-d692e3ffbee0.json"
+			"fixtures/raw/enterprise/attack-pattern/attack-pattern--3fc9b85a-2862-4363-a64d-d692e3ffbee0.json"
 		]
 	}
 }

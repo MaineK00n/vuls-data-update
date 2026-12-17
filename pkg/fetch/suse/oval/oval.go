@@ -138,7 +138,7 @@ func Fetch(opts ...Option) error {
 		}
 
 		for _, def := range root.Definitions.Definition {
-			p, err := utilfilepath.Join(options.dir, fn.os, fn.version, fn.ovalType(), "definitions", fmt.Sprintf("%s.json", def.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fn.os, fn.version, fn.ovalType(), "definitions", fmt.Sprintf("%s.json", def.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -149,7 +149,7 @@ func Fetch(opts ...Option) error {
 		}
 
 		for _, test := range root.Tests.RpminfoTest {
-			p, err := utilfilepath.Join(options.dir, fn.os, fn.version, fn.ovalType(), "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fn.os, fn.version, fn.ovalType(), "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -159,7 +159,7 @@ func Fetch(opts ...Option) error {
 			}
 		}
 		for _, test := range root.Tests.UnameTest {
-			p, err := utilfilepath.Join(options.dir, fn.os, fn.version, fn.ovalType(), "tests", "uname_test", fmt.Sprintf("%s.json", test.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fn.os, fn.version, fn.ovalType(), "tests", "uname_test", fmt.Sprintf("%s.json", test.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -170,7 +170,7 @@ func Fetch(opts ...Option) error {
 		}
 
 		for _, object := range root.Objects.RpminfoObject {
-			p, err := utilfilepath.Join(options.dir, fn.os, fn.version, fn.ovalType(), "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fn.os, fn.version, fn.ovalType(), "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -180,7 +180,7 @@ func Fetch(opts ...Option) error {
 			}
 		}
 		if root.Objects.UnameObject.ID != "" {
-			p, err := utilfilepath.Join(options.dir, fn.os, fn.version, fn.ovalType(), "objects", "uname_object", fmt.Sprintf("%s.json", root.Objects.UnameObject.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fn.os, fn.version, fn.ovalType(), "objects", "uname_object", fmt.Sprintf("%s.json", root.Objects.UnameObject.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -191,7 +191,7 @@ func Fetch(opts ...Option) error {
 		}
 
 		for _, state := range root.States.RpminfoState {
-			p, err := utilfilepath.Join(options.dir, fn.os, fn.version, fn.ovalType(), "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fn.os, fn.version, fn.ovalType(), "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -201,7 +201,7 @@ func Fetch(opts ...Option) error {
 			}
 		}
 		for _, state := range root.States.UnameState {
-			p, err := utilfilepath.Join(options.dir, fn.os, fn.version, fn.ovalType(), "states", "uname_state", fmt.Sprintf("%s.json", state.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fn.os, fn.version, fn.ovalType(), "states", "uname_state", fmt.Sprintf("%s.json", state.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

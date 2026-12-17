@@ -1747,7 +1747,7 @@
 	"data_source": {
 		"id": "apple-security-releases",
 		"raws": [
-			"happy/advisories/HT213488.json"
+			"happy/raw/advisories/HT213488.json"
 		]
 	}
 }

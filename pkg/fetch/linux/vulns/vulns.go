@@ -99,7 +99,7 @@ func Fetch(opts ...Option) error {
 				return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "CVE-yyyy-\\d{4,}", c.ID)
 			}
 
-			p, err := utilfilepath.Join(options.dir, state, splitted[1], fmt.Sprintf("%s.json", c.ID))
+			p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), state, splitted[1], fmt.Sprintf("%s.json", c.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -114,7 +114,7 @@ func Fetch(opts ...Option) error {
 		}
 	}
 
-	if err := util.EnsureWritten(options.dir, util.WithRequire("published", "rejected")); err != nil {
+	if err := util.EnsureWritten(options.dir, util.WithRequire(filepath.Join("raw", "published"), filepath.Join("raw", "rejected"))); err != nil {
 		return errors.Wrapf(err, "ensure written %s", options.dir)
 	}
 
