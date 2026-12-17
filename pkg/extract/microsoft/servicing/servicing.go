@@ -119,10 +119,9 @@ var (
 	// the rollups of the two into each other. That holds wherever releases are
 	// read, so Windows Server 2008 R2 reads as 2008 r2 too. Every title on
 	// record writes the R2 after one space, and the title is read with each run
-	// of white space in it as one space (see read), so a no-break space before
-	// it does not hide it. Another spelling would: "2012-R2" would read as 2012
-	// and join the lines again, and "2012R2" as no release, which the bare line
-	// warns about.
+	// of white space in it as one space (see read). A hyphen, a non-breaking
+	// hyphen or nothing at all before it reads the same (see products): a
+	// spelling read as the year would join the two lines again, silently.
 	//
 	// buildSuffixPattern is cut out first. "for Windows 11, version 26H1 (build
 	// 28000) and later" names one release and would otherwise yield two, the
@@ -133,7 +132,7 @@ var (
 	// would do it silently.
 	productsPattern    = regexp.MustCompile(`\.NET Framework .*? for (.*)`)
 	buildSuffixPattern = regexp.MustCompile(`(?i)\(build [^)]*\)`)
-	versionPattern     = regexp.MustCompile(`(?i)\b\d{2}h\d\b|\b\d{4}(?: r2)?\b`)
+	versionPattern     = regexp.MustCompile(`(?i)\b\d{2}h\d\b|\b\d{4}(?:[ \x{2011}-]?r2)?\b`)
 )
 
 // hotpatchPrefix is where Microsoft files the hotpatch series, one per product:
@@ -317,6 +316,9 @@ func Extract(args string, opts ...Option) error {
 	// An article is counted on the lines it chains along (see chainLines), so
 	// that in the bare .NET line a release that chains to nothing is not hidden
 	// by another that does. One there on no line is counted under the series.
+	// Whether an article is linked is asked of its KB, so one whose title names
+	// two releases and links along one counts as linked on the other too; no
+	// title in the line names two.
 	linked := make(map[string]bool, len(kbs))
 	for _, kb := range kbs {
 		if len(kb.Supersedes) > 0 || len(kb.SupersededBy) > 0 {
@@ -557,7 +559,14 @@ func products(title string) []string {
 	if m == nil {
 		return nil
 	}
-	return versionPattern.FindAllString(strings.ToLower(buildSuffixPattern.ReplaceAllString(m[1], " ")), -1)
+	vs := versionPattern.FindAllString(strings.ToLower(buildSuffixPattern.ReplaceAllString(m[1], " ")), -1)
+	for i, v := range vs {
+		// "2012 R2", "2012-R2" and "2012R2" are one release.
+		if strings.HasSuffix(v, "r2") {
+			vs[i] = v[:4] + " r2"
+		}
+	}
+	return vs
 }
 
 // sameLine reports whether two articles of one date and one directory belong to
