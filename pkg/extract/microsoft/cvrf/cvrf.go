@@ -2410,9 +2410,10 @@ func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string)
 // The Reason says what keeps the fix from comparison, the FixedBuild first:
 //   - UnconvertedReasonNoVersion for a FixedBuild that names no version (see
 //     namesNoVersion), including the one an overrideUnconvertedFixedBuild blanks,
-//     and for one of a .NET SDK product whose bands buildDotNetSDKCriterion has
-//     read and found none that a range could be built for (e.g. "8.0.200,
-//     9.0.200");
+//     and for a list of a .NET SDK product's bands in which buildDotNetSDKCriterion
+//     found none that a range could be built for (e.g. "8.0.200, 9.0.200" or
+//     "11.0 RC1, 11.0 RC2"): a list keeps its record, as a lone prerelease tag
+//     does, though a lone band without a range gives none (above);
 //   - UnconvertedReasonNoComparator for any other FixedBuild of a product without
 //     a range type;
 //   - UnconvertedReasonUnparseableVersion for any other FixedBuild of a product
