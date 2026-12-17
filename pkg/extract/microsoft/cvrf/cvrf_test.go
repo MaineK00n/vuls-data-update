@@ -2082,6 +2082,11 @@ func TestBuildUnconvertedCriterion(t *testing.T) {
 			args: args{cveID: "CVE-2026-00000", productName: ".NET 10.0 installed on Windows", rawFixedBuild: "10.0.200"},
 		},
 		{
+			name: ".NET SDK feature bands that cover no released band, listed together",
+			args: args{cveID: "CVE-2026-00000", productName: ".NET 8.0 installed on Linux", rawFixedBuild: "8.0.200, 9.0.200"},
+			want: unconverted(".NET 8.0 installed on Linux", affectedTypes.UnconvertedReasonNoVersion, "8.0.200, 9.0.200", "", ""),
+		},
+		{
 			name: "fixedBuildOverrides entry of \"\" acknowledges the gap",
 			args: args{cveID: "CVE-2026-32077", productName: "Windows Server 2012 R2", rawFixedBuild: "1.000"},
 		},

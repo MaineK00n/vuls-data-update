@@ -2409,7 +2409,10 @@ func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string)
 //
 // The Reason says what keeps the fix from comparison, the FixedBuild first:
 //   - UnconvertedReasonNoVersion for a FixedBuild that names no version (see
-//     namesNoVersion), including the one an overrideUnconvertedFixedBuild blanks;
+//     namesNoVersion), including the one an overrideUnconvertedFixedBuild blanks,
+//     and for one of a .NET SDK product whose bands buildDotNetSDKCriterion has
+//     read and found none that a range could be built for (e.g. "8.0.200,
+//     9.0.200");
 //   - UnconvertedReasonNoComparator for any other FixedBuild of a product without
 //     a range type;
 //   - UnconvertedReasonUnparseableVersion for any other FixedBuild of a product
@@ -2446,9 +2449,14 @@ func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild,
 		if err != nil {
 			return nil, errors.Wrapf(err, "classify %s (%s)", cveID, productName)
 		}
-		reason = affectedTypes.UnconvertedReasonUnparseableVersion
-		if rt == rangeTypes.RangeTypeUnknown {
+		switch rt {
+		case rangeTypes.RangeTypeMicrosoftDotNetCoreSDK:
+			// buildDotNetSDKCriterion has read every band of it, and fails on
+			// one it cannot, so it has none to range over.
+		case rangeTypes.RangeTypeUnknown:
 			reason = affectedTypes.UnconvertedReasonNoComparator
+		default:
+			reason = affectedTypes.UnconvertedReasonUnparseableVersion
 		}
 	}
 
