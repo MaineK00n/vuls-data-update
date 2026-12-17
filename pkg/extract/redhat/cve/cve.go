@@ -327,10 +327,7 @@ func rhelMajor(cpe string) (string, error) {
 		return "", nil
 	}
 
-	switch ss[3] {
-	case "enterprise_linux", "rhel_els",
-		"enterprise_linux_eus", "rhel_eus", "rhel_eus_long_life", "rhel_aus", "rhel_e4s", "rhel_tus", "rhel_mission_critical":
-	default:
+	if ss[3] != "enterprise_linux" && ss[3] != "rhel_els" && !isUpdateStreamProduct(ss[3]) {
 		return "", nil
 	}
 
@@ -461,10 +458,14 @@ func errataURL(advisory string) string {
 // than the mainline or ELS.
 func isUpdateStream(cpe string) bool {
 	ss := strings.Split(cpe, ":")
-	if len(ss) < 4 {
-		return false
-	}
-	switch ss[3] {
+	return len(ss) >= 4 && isUpdateStreamProduct(ss[3])
+}
+
+// isUpdateStreamProduct reports whether the product of a RHEL CPE is an update
+// stream. rhelMajor accepts these, the mainline and ELS, so that a stream added
+// here is both accepted and told apart from the mainline.
+func isUpdateStreamProduct(product string) bool {
+	switch product {
 	case "enterprise_linux_eus", "rhel_eus", "rhel_eus_long_life", "rhel_aus", "rhel_e4s", "rhel_tus", "rhel_mission_critical":
 		return true
 	default:
