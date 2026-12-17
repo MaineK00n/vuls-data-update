@@ -100,6 +100,10 @@ type extractor struct {
 	inputDir  string
 	r         *utiljson.JSONReader
 	overrides *overrideUsage
+	// edgeFixedBuilds holds, per CVE ID and Edge browser product, the kinds
+	// of record that the documents listing the CVE give the product (see
+	// recordEdgeFixedBuilds), shared by the documents of one extraction.
+	edgeFixedBuilds map[[2]string][]edgeFixedBuildKind
 }
 
 func Extract(args string, opts ...Option) error {
@@ -117,10 +121,7 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract Microsoft CVRF")
 	var missingFixedBuilds []string
-	// edgeFixedBuilds records, per CVE ID and Edge browser product, the kinds
-	// of fixed build that the records written for the CVE give the product
-	// (see edgeFixedBuildKinds).
-	edgeFixedBuilds := make(map[[2]string]edgeFixedBuildSeen)
+	edgeFixedBuilds := make(map[[2]string][]edgeFixedBuildKind)
 	usage := newOverrideUsage()
 	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -139,9 +140,10 @@ func Extract(args string, opts ...Option) error {
 		}
 
 		e := extractor{
-			inputDir:  args,
-			r:         utiljson.NewJSONReader(),
-			overrides: usage,
+			inputDir:        args,
+			r:               utiljson.NewJSONReader(),
+			overrides:       usage,
+			edgeFixedBuilds: edgeFixedBuilds,
 		}
 
 		var c cvrf.CVRF
@@ -160,17 +162,6 @@ func Extract(args string, opts ...Option) error {
 		missingFixedBuilds = append(missingFixedBuilds, missing...)
 
 		for _, data := range datas {
-			for product, comparable := range edgeFixedBuildKinds(data) {
-				k := [2]string{string(data.ID), product}
-				seen := edgeFixedBuilds[k]
-				if comparable {
-					seen.comparable = true
-				} else {
-					seen.unconverted = true
-				}
-				edgeFixedBuilds[k] = seen
-			}
-
 			var dir string
 			switch {
 			case strings.HasPrefix(string(data.ID), "CVE-"):
@@ -257,19 +248,27 @@ func Extract(args string, opts ...Option) error {
 	}
 
 	// A CVE that several documents list is written once per document, and
-	// the record written last is kept. One that keeps an Edge browser
-	// product's fix only unconverted would replace the comparable fixed build
-	// another gives the product, or be replaced by it, as the walk order of
-	// the documents falls.
-	var replaced []string
-	for k, seen := range edgeFixedBuilds {
-		if seen.comparable && seen.unconverted {
-			replaced = append(replaced, fmt.Sprintf("%s (%s)", k[0], k[1]))
+	// the record written last is kept, as the walk order of the documents
+	// falls. The documents must give each Edge browser product of the CVE one
+	// kind of record (see edgeFixedBuildKind), or the record kept would
+	// replace what another detects. Overrides apply to every document of the
+	// CVE, so an overrideFixedBuild from the FixedBuild each lists gives them
+	// all the same build.
+	var mixed []string
+	for k, kinds := range edgeFixedBuilds {
+		if len(kinds) < 2 {
+			continue
 		}
+		ss := make([]string, 0, len(kinds))
+		for _, kind := range kinds {
+			ss = append(ss, kind.String())
+		}
+		slices.Sort(ss)
+		mixed = append(mixed, fmt.Sprintf("%s (%s): %s", k[0], k[1], strings.Join(ss, ", ")))
 	}
-	if len(replaced) > 0 {
-		slices.Sort(replaced)
-		return errors.Errorf("unexpected Edge fixed builds across documents for %q. expected: a comparable fixed build in every document or in none, actual: in some, please add an overrideFixedBuild from \"\" to cvrfOverrides", replaced)
+	if len(mixed) > 0 {
+		slices.Sort(mixed)
+		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (comparable, unfixed or neither) per product in every document that lists the CVE, actual: %q, please check the documents and give each the same fixed build with an overrideFixedBuild from the FixedBuild it lists (\"\" for none)", mixed)
 	}
 
 	if unused := usage.unused(); len(unused) > 0 {
@@ -343,6 +342,7 @@ func (e extractor) extract(c cvrf.CVRF) ([]dataTypes.Data, []microsoftkbTypes.KB
 			return nil, nil, nil, errors.Wrapf(err, "build detections for %s", v.CVE)
 		}
 		missingFixedBuilds = append(missingFixedBuilds, missing...)
+		e.recordEdgeFixedBuilds(o, conditionsByEcosystem[ecosystemTypes.EcosystemTypeMicrosoft])
 
 		if err := e.collectKBs(o, kbm); err != nil {
 			return nil, nil, nil, errors.Wrapf(err, "collect KBs for %s", v.CVE)
@@ -848,7 +848,7 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 					// (e.g. the 2026-Jul document, 79 Chromium CVEs), which an
 					// overrideFixedBuild can restore. Extract fails when another
 					// document gives the CVE's product a comparable build that
-					// this record would replace (see edgeFixedBuildKinds).
+					// this record would replace (see recordEdgeFixedBuilds).
 					if isEdgeBrowserProduct(criterionProductName) {
 						slog.Warn("Edge Vendor Fix has no usable FixedBuild or KB",
 							slog.String("cve", v.CVE), slog.String("product", criterionProductName))
@@ -1039,39 +1039,87 @@ func unconvertedVendorFixURL(v cvrf.Vulnerability, pid, productName, vendorFixUR
 	return url
 }
 
-// edgeFixedBuildSeen records the kinds of fixed build that the records of one
-// CVE give one Edge browser product (see edgeFixedBuildKinds).
-type edgeFixedBuildSeen struct {
-	comparable  bool
-	unconverted bool
+// edgeFixedBuildKind is the kind of record that a document gives an Edge
+// browser product it lists for a CVE. Each kind detects differently: a
+// comparable fixed build the versions below it, an unfixed product every
+// version, and neither (the fix kept unconverted, or dropped by an
+// overrideNoFixedBuild) no version.
+type edgeFixedBuildKind int
+
+const (
+	edgeFixedBuildNeither edgeFixedBuildKind = iota
+	edgeFixedBuildComparable
+	edgeFixedBuildUnfixed
+)
+
+func (k edgeFixedBuildKind) String() string {
+	switch k {
+	case edgeFixedBuildComparable:
+		return "comparable"
+	case edgeFixedBuildUnfixed:
+		return "unfixed"
+	default:
+		return "neither"
+	}
 }
 
-// edgeFixedBuildKinds returns, for each Edge browser product that a version
-// criterion of data names with an Affected, whether one of them compares a
-// fixed build (true) or all of them keep the fix unconverted (false). A
-// product registered as unfixed has no Affected and is left out.
-func edgeFixedBuildKinds(data dataTypes.Data) map[string]bool {
-	m := make(map[string]bool)
+// recordEdgeFixedBuilds records, in e.edgeFixedBuilds, the kind of record
+// that conditions, the Microsoft conditions of the entry o, give each Edge
+// browser product the entry lists in its ProductStatuses or a Vendor Fix (see
+// edgeFixedBuildKinds). Extract compares the kinds across the documents.
+func (e extractor) recordEdgeFixedBuilds(o overriddenVulnerability, conditions []conditionTypes.Condition) {
+	listed := make(map[string]struct{})
+	for _, pid := range o.v.ProductStatuses.Status.ProductID {
+		listed[microsoftutil.NormalizeProductName(o.products[pid])] = struct{}{}
+	}
+	for _, r := range o.v.Remediations.Remediation {
+		if r.Type != "Vendor Fix" {
+			continue
+		}
+		for _, pid := range r.ProductID {
+			listed[microsoftutil.NormalizeProductName(o.products[pid])] = struct{}{}
+		}
+	}
+
+	kinds := edgeFixedBuildKinds(conditions)
+	for product := range listed {
+		if !isEdgeBrowserProduct(product) {
+			continue
+		}
+		k := [2]string{o.v.CVE, product}
+		if !slices.Contains(e.edgeFixedBuilds[k], kinds[product]) {
+			e.edgeFixedBuilds[k] = append(e.edgeFixedBuilds[k], kinds[product])
+		}
+	}
+}
+
+// edgeFixedBuildKinds returns the kind of record that conditions give each
+// Edge browser product a version criterion of them names: comparable when one
+// compares a fixed build, otherwise unfixed when one registers it as unfixed.
+// A product whose criteria keep its fix unconverted is left out, as is one
+// without any: both are neither, the zero value.
+func edgeFixedBuildKinds(conditions []conditionTypes.Condition) map[string]edgeFixedBuildKind {
+	m := make(map[string]edgeFixedBuildKind)
 	var walk func(ca criteriaTypes.Criteria)
 	walk = func(ca criteriaTypes.Criteria) {
 		for _, sub := range ca.Criterias {
 			walk(sub)
 		}
 		for _, cn := range ca.Criterions {
-			if cn.Type != criterionTypes.CriterionTypeVersion || cn.Version == nil || cn.Version.Package.Binary == nil || cn.Version.Affected == nil {
+			if cn.Type != criterionTypes.CriterionTypeVersion || cn.Version == nil || cn.Version.Package.Binary == nil || !isEdgeBrowserProduct(cn.Version.Package.Binary.Name) {
 				continue
 			}
 			name := cn.Version.Package.Binary.Name
-			if !isEdgeBrowserProduct(name) {
-				continue
+			switch {
+			case cn.Version.Affected != nil && cn.Version.Affected.Type != rangeTypes.RangeTypeUnconverted:
+				m[name] = edgeFixedBuildComparable
+			case cn.Version.Affected == nil && cn.Version.FixStatus != nil && cn.Version.FixStatus.Class == fixstatusTypes.ClassUnfixed && m[name] != edgeFixedBuildComparable:
+				m[name] = edgeFixedBuildUnfixed
 			}
-			m[name] = m[name] || cn.Version.Affected.Type != rangeTypes.RangeTypeUnconverted
 		}
 	}
-	for _, d := range data.Detections {
-		for _, c := range d.Conditions {
-			walk(c.Criteria)
-		}
+	for _, c := range conditions {
+		walk(c.Criteria)
 	}
 	return m
 }

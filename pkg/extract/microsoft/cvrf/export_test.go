@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 
+	conditionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition"
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/cvrf"
 )
@@ -82,6 +83,15 @@ type AppliedOverrides struct {
 	Unfixed      []string
 	// Unused lists the overrides that took effect nowhere.
 	Unused []string
+}
+
+// EdgeFixedBuildKinds is edgeFixedBuildKinds, with each kind as its String.
+func EdgeFixedBuildKinds(conditions []conditionTypes.Condition) map[string]string {
+	m := make(map[string]string)
+	for product, kind := range edgeFixedBuildKinds(conditions) {
+		m[product] = kind.String()
+	}
+	return m
 }
 
 // ExtractWithOverrides runs Extract with overrides in place of cvrfOverrides.

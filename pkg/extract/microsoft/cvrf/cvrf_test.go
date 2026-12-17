@@ -2,8 +2,10 @@ package cvrf_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -3157,11 +3159,12 @@ func TestExtractEdgeNoFixedBuildOverride(t *testing.T) {
 }
 
 // Every document listing a CVE is written in turn, and the record written last
-// is kept, so an Edge browser product given a comparable fixed build by one
-// document and none by another fails, whichever is walked last.
+// is kept, so the documents must give an Edge browser product one kind of
+// record, whichever is walked last.
 func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 	const (
 		filename   = "CVE-2026-999999.json"
+		product    = "Microsoft Edge (Chromium-based)"
 		fixedBuild = "150.0.4078.48"
 	)
 	b, err := os.ReadFile(filepath.Join("testdata", "fixtures-edge-missing-fixedbuild", "2026-Jul", "2026", filename))
@@ -3169,41 +3172,77 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 		t.Fatal(err)
 	}
 	tests := []struct {
-		name      string
-		jan, jun  string // the FixedBuild of the Vendor Fix in each document
+		name string
+		// jan and jun are the FixedBuilds of the Vendor Fixes each document
+		// lists for the product, none for a product listed without one.
+		jan, jun  []string
 		overrides []cvrf.Override
-		wantErr   bool
+		// wantKinds is the kinds the error reports, none for no error.
+		wantKinds string
 	}{
-		{name: "the document walked last gives no build", jan: fixedBuild, jun: "", wantErr: true},
-		{name: "the document walked first gives no build", jan: "", jun: fixedBuild, wantErr: true},
-		{name: "every document gives the build", jan: fixedBuild, jun: fixedBuild},
-		{name: "no document gives a build", jan: "", jun: ""},
+		{name: "the document walked last gives no build", jan: []string{fixedBuild}, jun: []string{""}, wantKinds: "comparable, neither"},
+		{name: "the document walked first gives no build", jan: []string{""}, jun: []string{fixedBuild}, wantKinds: "comparable, neither"},
+		{name: "a versionless FixedBuild", jan: []string{fixedBuild}, jun: []string{"150.0.4078.x"}, wantKinds: "comparable, neither"},
+		{
+			name:      "an overrideNoFixedBuild drops the fix without a build",
+			jan:       []string{fixedBuild},
+			jun:       []string{""},
+			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideNoFixedBuild, Product: product}},
+			wantKinds: "comparable, neither",
+		},
+		{
+			name:      "an overrideNoFixedBuild from \"\" registers the product listed without a Vendor Fix as unfixed",
+			jan:       []string{fixedBuild},
+			jun:       nil,
+			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideNoFixedBuild, Product: product}},
+			wantKinds: "comparable, unfixed",
+		},
+		{name: "every document gives the build", jan: []string{fixedBuild}, jun: []string{fixedBuild}},
+		{name: "no document gives a build", jan: []string{""}, jun: []string{"150.0.4078.x"}},
+		{name: "a document gives a comparable build beside one without", jan: []string{fixedBuild}, jun: []string{fixedBuild, ""}},
 		{
 			name:      "an overrideFixedBuild from \"\" gives the build to the document without",
-			jan:       fixedBuild,
-			jun:       "",
-			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideFixedBuild, Product: "Microsoft Edge (Chromium-based)", FixedBuild: fixedBuild}},
+			jan:       []string{fixedBuild},
+			jun:       []string{""},
+			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideFixedBuild, Product: product, FixedBuild: fixedBuild}},
+		},
+		{
+			name:      "an overrideFixedBuild from the versionless FixedBuild",
+			jan:       []string{fixedBuild},
+			jun:       []string{"150.0.4078.x"},
+			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideFixedBuild, Product: product, From: "150.0.4078.x", FixedBuild: fixedBuild}},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			in := t.TempDir()
-			for _, doc := range []struct{ month, fixedBuild string }{{"2026-Jan", tt.jan}, {"2026-Jun", tt.jun}} {
+			for _, doc := range []struct {
+				month       string
+				fixedBuilds []string
+			}{{"2026-Jan", tt.jan}, {"2026-Jun", tt.jun}} {
 				var raw fetchcvrf.CVRF
 				if err := json.Unmarshal(b, &raw); err != nil {
 					t.Fatal(err)
 				}
-				raw.Vulnerability = raw.Vulnerability[:1]
-				found := false
-				for i, r := range raw.Vulnerability[0].Remediations.Remediation {
+				rs := raw.Vulnerability[0].Remediations.Remediation
+				i := -1
+				for j, r := range rs {
 					if r.Type == "Vendor Fix" {
-						raw.Vulnerability[0].Remediations.Remediation[i].FixedBuild = doc.fixedBuild
-						found = true
+						i = j
+						break
 					}
 				}
-				if !found {
+				if i == -1 {
 					t.Fatal("fixture does not contain a Vendor Fix")
 				}
+				fix := rs[i]
+				rs = slices.Delete(rs, i, i+1)
+				for _, fixedBuild := range doc.fixedBuilds {
+					f := fix
+					f.FixedBuild = fixedBuild
+					rs = append(rs, f)
+				}
+				raw.Vulnerability[0].Remediations.Remediation = rs
 				bs, err := json.Marshal(raw)
 				if err != nil {
 					t.Fatal(err)
@@ -3218,12 +3257,86 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 			}
 			err := cvrf.ExtractWithOverrides(tt.overrides, in, cvrf.WithDir(t.TempDir()))
 			switch {
-			case err != nil && !tt.wantErr:
+			case err != nil && tt.wantKinds == "":
 				t.Error("unexpected error:", err)
-			case err == nil && tt.wantErr:
+			case err == nil && tt.wantKinds != "":
 				t.Error("expected error has not occurred")
-			case err != nil && !strings.Contains(err.Error(), `unexpected Edge fixed builds across documents for ["CVE-2026-999999 (Microsoft Edge (Chromium-based))"]`):
-				t.Errorf("Extract() error = %v, want an Edge fixed build conflict across documents", err)
+			case err != nil && !strings.Contains(err.Error(), fmt.Sprintf("%q", fmt.Sprintf("CVE-2026-999999 (%s): %s", product, tt.wantKinds))):
+				t.Errorf("Extract() error = %v, want the kinds %q across documents", err, tt.wantKinds)
+			}
+		})
+	}
+}
+
+func TestEdgeFixedBuildKinds(t *testing.T) {
+	const edge = "Microsoft Edge (Chromium-based)"
+	version := func(name string, affected *affectedTypes.Affected, class fixstatusTypes.Class) criterionTypes.Criterion {
+		return criterionTypes.Criterion{
+			Type: criterionTypes.CriterionTypeVersion,
+			Version: &vcTypes.Criterion{
+				Vulnerable: true,
+				FixStatus:  &fixstatusTypes.FixStatus{Class: class},
+				Package:    packageTypes.Package{Type: packageTypes.PackageTypeBinary, Binary: &binaryTypes.Package{Name: name}},
+				Affected:   affected,
+			},
+		}
+	}
+	comparable := func(name string) criterionTypes.Criterion {
+		return version(name, &affectedTypes.Affected{Type: affectedrangeTypes.RangeTypeMicrosoftEdge, Range: []affectedrangeTypes.Range{{LessThan: "150.0.4078.48"}}, Fixed: []string{"150.0.4078.48"}}, fixstatusTypes.ClassFixed)
+	}
+	unconverted := func(name string) criterionTypes.Criterion {
+		return version(name, &affectedTypes.Affected{Type: affectedrangeTypes.RangeTypeUnconverted, Published: &affectedTypes.Published{Description: "Release Notes"}}, fixstatusTypes.ClassFixed)
+	}
+	unfixed := func(name string) criterionTypes.Criterion {
+		return version(name, nil, fixstatusTypes.ClassUnfixed)
+	}
+	condition := func(ca criteriaTypes.Criteria) []conditionTypes.Condition {
+		return []conditionTypes.Condition{{Criteria: ca, Tag: edge}}
+	}
+	tests := []struct {
+		name       string
+		conditions []conditionTypes.Condition
+		want       map[string]string
+	}{
+		{
+			name:       "comparable",
+			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{comparable(edge)}}),
+			want:       map[string]string{edge: "comparable"},
+		},
+		{
+			name:       "unconverted is neither",
+			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{unconverted(edge)}}),
+			want:       map[string]string{},
+		},
+		{
+			name:       "unfixed",
+			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{unfixed(edge)}}),
+			want:       map[string]string{edge: "unfixed"},
+		},
+		{
+			name: "comparable in a nested criteria beside unconverted",
+			conditions: condition(criteriaTypes.Criteria{
+				Operator:   criteriaTypes.CriteriaOperatorTypeOR,
+				Criterias:  []criteriaTypes.Criteria{{Operator: criteriaTypes.CriteriaOperatorTypeAND, Criterions: []criterionTypes.Criterion{comparable(edge)}}},
+				Criterions: []criterionTypes.Criterion{unconverted(edge)},
+			}),
+			want: map[string]string{edge: "comparable"},
+		},
+		{
+			name:       "comparable wins over unfixed",
+			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{comparable(edge), unfixed(edge)}}),
+			want:       map[string]string{edge: "comparable"},
+		},
+		{
+			name:       "a product other than an Edge browser product",
+			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{comparable("Microsoft Edge (Chromium-based) Updater"), unfixed("Microsoft Teams for Desktop")}}),
+			want:       map[string]string{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if diff := cmp.Diff(tt.want, cvrf.EdgeFixedBuildKinds(tt.conditions)); diff != "" {
+				t.Errorf("EdgeFixedBuildKinds() mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
