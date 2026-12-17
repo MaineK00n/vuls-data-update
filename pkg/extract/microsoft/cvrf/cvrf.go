@@ -901,7 +901,7 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 		}) {
 			continue
 		}
-		return nil, nil, errors.Errorf("unexpected overrideExcludeVendorFix for %s (%s). expected: at least one Vendor Fix kept, or each excluded KB moved by an overrideAddVendorFix to a product of the same name after microsoftutil.NormalizeProductName, actual: all excluded", v.CVE, tag)
+		return nil, nil, errors.Errorf("unexpected overrideExcludeVendorFix for %s (%s). expected: at least one Vendor Fix kept with a KB or a comparable fixed build, or each excluded KB moved by an overrideAddVendorFix to a product of the same name after microsoftutil.NormalizeProductName, actual: none (each excluded, or kept without either)", v.CVE, tag)
 	}
 
 	for _, tag := range tags {
@@ -1655,10 +1655,10 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 	if err != nil {
 		err = errors.Wrapf(err, "unexpected FixedBuild format for %s (%s): %q", cveID, productName, fixedBuild)
 		if isEdgeBrowserFamily(productName) {
-			// An Edge browser product carries no KB, so an unconverted
-			// criterion would be all that is left of the fix: an unlisted
-			// one fails, as a listed one without a usable build does (see
-			// buildDetections).
+			// An Edge browser product fails without a usable build rather
+			// than being kept unconverted (see buildDetections), as the Edge
+			// release notes give every fixed build: a product named as one
+			// that productRangeType does not list yet fails alike.
 			return nil, err
 		}
 		return nil, &fixedBuildConversionError{err}
@@ -1765,8 +1765,10 @@ func isEdgeBrowserProduct(productName string) bool {
 // productRangeType returns the range type that the FixedBuild of productName is
 // compared with. RangeTypeUnknown means the product is not version-compared: a tool,
 // an extension, a mobile app, or a product outside the detection families below.
-// A product in those families that has no mapping returns an error so the
-// extractor can preserve the build as unconverted and flag it for classification.
+// A product in those families that has no mapping returns an error, to be
+// classified: meanwhile the extractor keeps the build unconverted with a warning,
+// except an Edge browser product's (see buildFixedBuildCriterion), and an
+// override's build fails on it outright.
 func productRangeType(productName string) (rangeTypes.RangeType, error) {
 	if isEdgeBrowserProduct(productName) {
 		return rangeTypes.RangeTypeMicrosoftEdge, nil

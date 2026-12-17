@@ -2,6 +2,7 @@ package cvrf_test
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -2354,6 +2355,12 @@ func TestValidateOverride(t *testing.T) {
 			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Windows Server 2012R2", RenameTo: "Windows Server 2012 R2"},
 		},
 		{
+			// productRangeType lists the name as the criteria take it, after
+			// microsoftutil.NormalizeProductName.
+			name: "rename to a product as CVRF spells it",
+			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Microsoft Visual Studio 2022 v17.14", RenameTo: "Microsoft Visual Studio 2022 version 17.14"},
+		},
+		{
 			// A misspelt name of a detection family would leave the
 			// product's FixedBuild unconverted, as if CVRF named it so.
 			name:     "rename to a product productRangeType does not list",
@@ -2930,7 +2937,7 @@ func TestExtract(t *testing.T) {
 			name:          "overrideExcludeVendorFix leaving only an unconvertible fix",
 			args:          "./testdata/fixtures-hotpatch-all-excluded",
 			hasError:      true,
-			errorContains: "actual: all excluded",
+			errorContains: "actual: none (each excluded, or kept without either)",
 		},
 		{
 			name:     "hotpatch product with a Vendor Fix without FixedBuild",
@@ -3250,12 +3257,12 @@ func TestExtractRejectsUnconvertibleOverride(t *testing.T) {
 		{
 			name:      "an overrideFixedBuild that does not convert",
 			overrides: []cvrf.Override{{CVE: "CVE-2099-0002", Kind: cvrf.OverrideFixedBuild, Product: sqlServer, From: "16.0.1230.4", FixedBuild: "16.0.bad"}},
-			want:      "build fixed build criterion",
+			want:      `"16.0.bad"`,
 		},
 		{
 			name:      "an overrideFixedBuild that does not convert, for an entry that requires no customer action",
 			overrides: []cvrf.Override{{CVE: "CVE-2099-0003", Kind: cvrf.OverrideFixedBuild, Product: dotnet, From: "10.0.302, 10.0.bad", FixedBuild: "10.0.bad"}},
-			want:      "build fixed build criterion",
+			want:      `"10.0.bad"`,
 		},
 		{
 			// The product's only Vendor Fix has neither a KB nor a build that
@@ -3278,5 +3285,16 @@ func TestExtractRejectsUnconvertibleOverride(t *testing.T) {
 				t.Errorf("Extract() error = %v, want %q", err, tt.want)
 			}
 		})
+	}
+}
+
+// buildFixedBuildCriterion handles the range types that validateFixedBuild does
+// not know before it is called. Any other is a bug of ours, which fails the
+// extraction even for a FixedBuild CVRF lists rather than being kept unconverted.
+func TestValidateFixedBuildUnhandledRangeType(t *testing.T) {
+	for _, rt := range []affectedrangeTypes.RangeType{affectedrangeTypes.RangeTypeUnknown, affectedrangeTypes.RangeTypeMicrosoftDotNetCoreSDK} {
+		if err := cvrf.ValidateFixedBuild(rt, "Microsoft Example", "1.0.0"); !errors.Is(err, cvrf.ErrUnhandledFixedBuildRangeType) {
+			t.Errorf("ValidateFixedBuild(%q) error = %v, want %v", rt, err, cvrf.ErrUnhandledFixedBuildRangeType)
+		}
 	}
 }

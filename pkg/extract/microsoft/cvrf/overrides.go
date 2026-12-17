@@ -155,10 +155,12 @@ func (o cvrfOverride) validate() error {
 		if o.renameTo == o.product {
 			return errors.Errorf("unexpected %s. expected: a different name, actual: %q", o.kind, o.renameTo)
 		}
-		// The name is ours, so one productRangeType does not classify, e.g.
-		// a misspelt one, is ours to correct: buildDetections would keep the
-		// FixedBuild of such a product unconverted, as if CVRF named it.
-		if _, err := productRangeType(o.renameTo); err != nil {
+		// The name is ours, so one that productRangeType rejects, e.g. a
+		// misspelt one under a known prefix, is ours to correct: buildDetections
+		// would keep the FixedBuild of such a product unconverted, as if CVRF
+		// named it. It is classified as the criteria name it (see
+		// vendorFixProductName).
+		if _, err := productRangeType(microsoftutil.NormalizeProductName(o.renameTo)); err != nil {
 			return errors.Wrapf(err, "unexpected %s", o.kind)
 		}
 	case overrideFixedBuild:
