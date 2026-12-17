@@ -132,6 +132,53 @@
 					}
 				]
 			}
+		},
+		{
+			"cve": "CVE-2099-0005",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"3"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"3"
+						],
+						"fixed_build": "10.0.302, 10.0.bad"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0006",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"3"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130004",
+						"product_id": [
+							"3"
+						],
+						"fixed_build": "10.0.302, 10.0.bad",
+						"url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5130004"
+					}
+				]
+			}
 		}
 	]
 }
