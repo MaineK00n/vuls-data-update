@@ -183,9 +183,9 @@ func TestProducts(t *testing.T) {
 			want:  []string{"2012 r2"},
 		},
 		{
-			name:  "and after a non-breaking hyphen",
-			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012\u2011R2 (KB5102205)",
-			want:  []string{"2012 r2"},
+			name:  "and after any other dash, spaced or not",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 \u2013 R2 and Windows Server 2012\u2010R2 (KB5102205)",
+			want:  []string{"2012 r2", "2012 r2"},
 		},
 		{
 			name:  "and run into the year",
@@ -319,6 +319,17 @@ func TestExtractBareLine(t *testing.T) {
 				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900114")},
 			},
 			want:     map[string][]string{"5900111": nil, "5900112": nil, "5900113": nil, "5900114": {"5900111"}},
+			warnings: []string{twice, held},
+			logged:   []string{`msg="` + held + `" series="dotnetframework 2012 r2" count=2`},
+		},
+		{
+			name: "a release that chains to nothing beside one that does, through a title naming both",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012+" and "+ws2012R2, "5900121")},
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900122")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900123")},
+			},
+			want:     map[string][]string{"5900121": nil, "5900122": nil, "5900123": {"5900121"}},
 			warnings: []string{twice, held},
 			logged:   []string{`msg="` + held + `" series="dotnetframework 2012 r2" count=2`},
 		},

@@ -119,8 +119,8 @@ var (
 	// the rollups of the two into each other. That holds wherever releases are
 	// read, so Windows Server 2008 R2 reads as 2008 r2 too. Every title on
 	// record writes the R2 after one space, and the title is read with each run
-	// of white space in it as one space (see read). A hyphen, a non-breaking
-	// hyphen or nothing at all before it reads the same (see products): a
+	// of white space in it as one space (see read). A dash of any kind, spaced
+	// or not, or nothing at all before it reads the same (see products): a
 	// spelling read as the year would join the two lines again, silently.
 	//
 	// buildSuffixPattern is cut out first. "for Windows 11, version 26H1 (build
@@ -132,7 +132,7 @@ var (
 	// would do it silently.
 	productsPattern    = regexp.MustCompile(`\.NET Framework .*? for (.*)`)
 	buildSuffixPattern = regexp.MustCompile(`(?i)\(build [^)]*\)`)
-	versionPattern     = regexp.MustCompile(`(?i)\b\d{2}h\d\b|\b\d{4}(?:[ \x{2011}-]?r2)?\b`)
+	versionPattern     = regexp.MustCompile(`(?i)\b\d{2}h\d\b|\b\d{4}(?: ?\p{Pd}? ?r2)?\b`)
 )
 
 // hotpatchPrefix is where Microsoft files the hotpatch series, one per product:
@@ -214,7 +214,10 @@ type article struct {
 // products reads out of the title, its version alone. That holds for the
 // Windows Server releases the line holds, each its own year, and would not for
 // two products sharing a version: a Windows 10 and a Windows 11 version 22H2
-// there would chain as one. A title can name one version twice -- "Windows 11,
+// there would chain as one. Those two file their .NET articles under paths of
+// their own, dotnetframework/windows-10/<version> and
+// dotnetframework/windows-11/<version>, where the path is the line, and none is
+// in the bare line. A title can name one version twice -- "Windows 11,
 // version 24H2, Windows 11, version 25H2 and Microsoft server operating system
 // 24H2" -- and its article is on that line once.
 func (a article) chainLines() []string {
@@ -316,13 +319,13 @@ func Extract(args string, opts ...Option) error {
 	// An article is counted on the lines it chains along (see chainLines), so
 	// that in the bare .NET line a release that chains to nothing is not hidden
 	// by another that does. One there on no line is counted under the series.
-	// Whether an article is linked is asked of its KB, so one whose title names
-	// two releases and links along one counts as linked on the other too; no
-	// title in the line names two.
-	linked := make(map[string]bool, len(kbs))
+	// A line is linked when one of its articles supersedes another of them, so
+	// that an edge an article has along another line, as one whose title names
+	// two releases can, does not count for this one.
+	supersedes := make(map[string][]string, len(kbs))
 	for _, kb := range kbs {
-		if len(kb.Supersedes) > 0 || len(kb.SupersededBy) > 0 {
-			linked[kb.KBID] = true
+		for _, sup := range kb.Supersedes {
+			supersedes[kb.KBID] = append(supersedes[kb.KBID], sup.KBID)
 		}
 	}
 	held := make(map[string]map[string]struct{})
@@ -342,7 +345,13 @@ func Extract(args string, opts ...Option) error {
 		if len(held[line]) < 2 {
 			continue
 		}
-		if slices.ContainsFunc(slices.Collect(maps.Keys(held[line])), func(k string) bool { return linked[k] }) {
+		linked := func(k string) bool {
+			return slices.ContainsFunc(supersedes[k], func(older string) bool {
+				_, ok := held[line][older]
+				return ok
+			})
+		}
+		if slices.ContainsFunc(slices.Collect(maps.Keys(held[line])), linked) {
 			continue
 		}
 		slog.Warn("a series of several articles came out with no supersedence at all", slog.String("series", line), slog.Int("count", len(held[line])))
@@ -561,7 +570,7 @@ func products(title string) []string {
 	}
 	vs := versionPattern.FindAllString(strings.ToLower(buildSuffixPattern.ReplaceAllString(m[1], " ")), -1)
 	for i, v := range vs {
-		// "2012 R2", "2012-R2" and "2012R2" are one release.
+		// "2012 R2", "2012-R2", "2012 – R2" and "2012R2" are one release.
 		if strings.HasSuffix(v, "r2") {
 			vs[i] = v[:4] + " r2"
 		}
