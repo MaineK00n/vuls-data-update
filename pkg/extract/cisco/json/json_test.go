@@ -4,10 +4,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/knqyf263/go-cpe/naming"
-
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/cisco/json"
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
+	ccTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion"
 	ccRangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion/range"
 	utiltest "github.com/MaineK00n/vuls-data-update/pkg/extract/util/test"
 )
@@ -79,9 +78,8 @@ func TestConvertProductName(t *testing.T) {
 			product: "Cisco NX-OS Software",
 		},
 		{
-			name:     "family under the Cisco IOS catch-all without the trailing space is an error",
-			product:  "Cisco IOS XR Software",
-			hasError: true,
+			name:    "family under the Cisco IOS catch-all without the trailing space yields empty",
+			product: "Cisco IOS XR Software",
 		},
 		{
 			name:    "unknown family yields empty",
@@ -163,11 +161,18 @@ func TestConvertProductName(t *testing.T) {
 	}
 }
 
-// The CPE of an unconverted criterion is never matched, but it is still a CPE
-// that the data carries, so it has to bind like any other.
+// The CPE of an unconverted criterion is never matched, but cpecriterion
+// unbinds it before it reads the unconverted Range, so it has to bind like any
+// other: Accept then takes no query, and fails none.
 func TestVendorCPEBinds(t *testing.T) {
-	if _, err := naming.UnbindFS(string(json.VendorCPE)); err != nil {
-		t.Errorf("unbind %q: %v", json.VendorCPE, err)
+	c, ok := json.UnconvertedCriterion("Cisco Catalyst SD-WAN Manager 20.9.1", "NA")
+	if !ok {
+		t.Fatal("no unconverted criterion")
+	}
+	for _, query := range []string{"cpe:2.3:a:cisco:catalyst_sd-wan_manager:20.9.1:*:*:*:*:*:*:*", string(json.VendorCPE)} {
+		if got, _, err := c.CPE.Accept(ccTypes.Query{CPE: query}); err != nil || got != ccTypes.MatchQualityNone {
+			t.Errorf("Accept(%q) = %v, %v, want %v, nil", query, got, err, ccTypes.MatchQualityNone)
+		}
 	}
 }
 
@@ -190,9 +195,13 @@ func TestUnconvertedCriterion(t *testing.T) {
 		{name: "mapped family, version does not parse", product: "Cisco IOS XR Software 6.0.2.01", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XR Software 6.0.2.01", wantURL: url},
 		{name: "mapped family without a version", product: "Cisco IOS XR Software ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XR Software", wantURL: url},
 		{name: "mapped family without a version or the trailing space", product: "Cisco NX-OS Software", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco NX-OS Software", wantURL: url},
+		{name: "mapped family under the Cisco IOS catch-all without a version or the trailing space", product: "Cisco IOS XR Software", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XR Software", wantURL: url},
+		{name: "placeholder of a mapped family with surrounding spaces", product: " Cisco IOS XR Software Base ", url: url},
 		{name: "mapped family variant without a version", product: "Cisco Firepower Threat Defense Software for Firepower 1000/2100 Series ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Firepower Threat Defense Software for Firepower 1000/2100 Series", wantURL: url},
 		{name: "mapped prefix, rest names no version", product: "Cisco IOS XG Software ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XG Software", wantURL: url},
 		{name: "publication URL NA", product: "Cisco Cyber Vision", url: "NA", wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Cyber Vision"},
+		{name: "publication URL with surrounding spaces", product: "Cisco Cyber Vision", url: " " + url + " ", wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Cyber Vision", wantURL: url},
+		{name: "publication URL NA with surrounding spaces", product: "Cisco Cyber Vision", url: " NA ", wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Cyber Vision"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
