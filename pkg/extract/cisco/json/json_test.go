@@ -73,6 +73,15 @@ func TestConvertProductName(t *testing.T) {
 			product: "Cisco Adaptive Security Appliance (ASA) Software Base",
 		},
 		{
+			name:    "family without a version or the trailing space yields empty",
+			product: "Cisco NX-OS Software",
+		},
+		{
+			name:     "family under the Cisco IOS catch-all without the trailing space is an error",
+			product:  "Cisco IOS XR Software",
+			hasError: true,
+		},
+		{
 			name:    "unknown family yields empty",
 			product: "Cisco Identity Services Engine 3.1.0",
 		},
@@ -178,7 +187,7 @@ func TestUnconvertedCriterion(t *testing.T) {
 		{name: "unmapped family, trailing space trimmed", product: "Cisco Cyber Vision ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Cyber Vision", wantURL: url},
 		{name: "mapped family, version does not parse", product: "Cisco IOS XR Software 6.0.2.01", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XR Software 6.0.2.01", wantURL: url},
 		{name: "mapped family without a version", product: "Cisco IOS XR Software ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XR Software", wantURL: url},
-		{name: "mapped family without a version or the trailing space", product: "Cisco IOS XR Software", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XR Software", wantURL: url},
+		{name: "mapped family without a version or the trailing space", product: "Cisco NX-OS Software", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco NX-OS Software", wantURL: url},
 		{name: "mapped family variant without a version", product: "Cisco Firepower Threat Defense Software for Firepower 1000/2100 Series ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Firepower Threat Defense Software for Firepower 1000/2100 Series", wantURL: url},
 		{name: "mapped prefix, rest names no version", product: "Cisco IOS XG Software ", url: url, wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco IOS XG Software", wantURL: url},
 		{name: "publication URL NA", product: "Cisco Cyber Vision", url: "NA", wantOK: true, wantCPE: string(json.VendorCPE), wantDsc: "Cisco Cyber Vision"},
