@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>   
+<VULDEF-Document 
+version="3.2" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xmlns="http://jvn.jp/vuldef/" 
+xmlns:vuldef="http://jvn.jp/vuldef/" 
+xmlns:status="http://jvndb.jvn.jp/myjvn/Status" 
+xmlns:sec="http://jvn.jp/rss/mod_sec/3.0/" 
+xmlns:marking="http://data-marking.mitre.org/Marking-1" 
+xmlns:tlpMarking="http://data-marking.mitre.org/extensions/MarkingStructure#TLP-1" 
+xsi:schemaLocation="http://jvn.jp/vuldef/ https://jvndb.jvn.jp/schema/vuldef_3.2.xsd http://jvn.jp/rss/mod_sec/3.0/ https://jvndb.jvn.jp/schema/mod_sec_3.0.xsd http://data-marking.mitre.org/extensions/MarkingStructure#TLP-1 https://jvndb.jvn.jp/schema/tlp_marking.xsd http://jvndb.jvn.jp/myjvn/Status https://jvndb.jvn.jp/schema/status_3.3.xsd" 
+xml:lang="en">
+    <Vulinfo>
+      <VulinfoID>JVNDB-2024-000001</VulinfoID>
+      <VulinfoData>
+        <Title>Improper input validation vulnerability in WordPress Plugin "WordPress Quiz Maker Plugin"</Title>
+        <VulinfoDescription>
+          <Overview>WordPress Plugin "WordPress Quiz Maker Plugin" provided by AYS Pro Plugins contains an improper input validation vulnerability (CWE-20).  Shogo Kumamaru of LAC CyberLink Co., Ltd. reported this vulnerability to IPA. JPCERT/CC coordinated with the developer under Information Security Early Warning Partnership.</Overview>
+        </VulinfoDescription>
+        <Affected>
+          <AffectedItem>
+            <Name>AYS Pro Plugins</Name>
+            <ProductName>WordPress Quiz Maker</ProductName>
+            <Cpe version="2.2">cpe:/a:ays-pro_plugins:quiz_maker</Cpe>
+            <VersionNumber>Plugin prior to 6.5.0.6</VersionNumber>
+          </AffectedItem>
+        </Affected>
+        <Impact>
+          <Cvss version="2.0">
+            <Severity type="Base">Medium</Severity>
+            <Base>4</Base>
+            <Vector>AV:N/AC:L/Au:S/C:N/I:P/A:N</Vector>
+          </Cvss>
+          <Cvss version="3.0">
+            <Severity type="Base">Medium</Severity>
+            <Base>5</Base>
+            <Vector>CVSS:3.0/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:L/A:N</Vector>
+          </Cvss>
+          <ImpactItem>
+            <Description>A user of the product may use the product to perform a Denial of Service (DoS) attack against external services.</Description>
+          </ImpactItem>
+        </Impact>
+        <Solution>
+          <SolutionItem>
+            <Description>[Update the plugin] Update the plugin according to the information provided by the developer.</Description>
+          </SolutionItem>
+        </Solution>
+        <Related>
+          <RelatedItem type="vendor">
+            <Name>AYS Pro Plugins</Name>
+            <VulinfoID>Quiz Maker - WordPress plugin | WordPress.org</VulinfoID>
+            <URL>https://wordpress.org/plugins/quiz-maker/</URL>
+          </RelatedItem>
+          <RelatedItem type="advisory">
+            <Name>Common Vulnerabilities and Exposures (CVE)</Name>
+            <VulinfoID>CVE-2024-22027</VulinfoID>
+            <URL>https://www.cve.org/CVERecord?id=CVE-2024-22027</URL>
+          </RelatedItem>
+          <RelatedItem type="advisory">
+            <Name>JVN</Name>
+            <VulinfoID>JVN#37326856</VulinfoID>
+            <URL>https://jvn.jp/en/jp/JVN37326856/index.html</URL>
+          </RelatedItem>
+          <RelatedItem type="advisory">
+            <Name>National Vulnerability Database (NVD)</Name>
+            <VulinfoID>CVE-2024-22027</VulinfoID>
+            <URL>https://nvd.nist.gov/vuln/detail/CVE-2024-22027</URL>
+          </RelatedItem>
+          <RelatedItem type="cwe">
+            <Name>JVNDB</Name>
+            <VulinfoID>CWE-20</VulinfoID>
+            <Title>Improper Input Validation</Title>
+            <URL>https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html</URL>
+          </RelatedItem>
+        </Related>
+        <History>
+          <HistoryItem>
+            <HistoryNo>1</HistoryNo>
+            <DateTime>2024-01-12T12:39:56+09:00</DateTime>
+            <Description>[2024/01/24]\n  Web page was published</Description>
+          </HistoryItem>
+          <HistoryItem>
+            <HistoryNo>2</HistoryNo>
+            <DateTime>2024-03-13T18:03:22+09:00</DateTime>
+            <Description>[2024/03/13]\n  References : Content was added</Description>
+          </HistoryItem>
+        </History>
+        <DateFirstPublished>2024-01-12T13:51:23+09:00</DateFirstPublished>
+        <DateLastUpdated>2024-03-14T12:28:53+09:00</DateLastUpdated>
+        <DatePublic>2024-01-12T00:00:00+09:00</DatePublic>
+      </VulinfoData>
+    </Vulinfo>
+    <sec:handling>
+      <marking:Marking>
+        <marking:Marking_Structure xsi:type="tlpMarking:TLPMarkingStructureType" marking_model_name="TLP" marking_model_ref="http://www.us-cert.gov/tlp/" color="WHITE"/>
+      </marking:Marking>
+    </sec:handling>
+    <status:Status version="3.3" method="getVulnDetailInfo" lang="en" retCd="0" retMax="" errCd="" errMsg="" totalRes="1" totalResRet="1" firstRes="" feed="hnd" lt="1"/>
+  </VULDEF-Document>
+

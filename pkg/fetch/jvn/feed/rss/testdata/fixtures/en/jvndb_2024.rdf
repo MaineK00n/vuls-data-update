@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:sec="http://jvn.jp/rss/mod_sec/" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xsi:schemaLocation="http://purl.org/rss/1.0/ https://jvndb.jvn.jp/schema/jvnrss_2.0.xsd" xml:lang="ja">
+  <channel rdf:about="https://jvndb.jvn.jp/en/rss/years/jvndb_2024.rdf">
+    <title>JVNDB RSS Feed - 2024 Years Entry</title>
+    <link>https://jvndb.jvn.jp/en/</link>
+    <description>JVN iPedia Yearly Entry</description>
+    <dc:creator></dc:creator>
+    <dc:date>2026-12-06T09:17:07+09:00</dc:date>
+    <dcterms:modified>2026-12-06T09:17:07+09:00</dcterms:modified>
+    <items>
+      <rdf:Seq>
+        <rdf:li rdf:resource="https://jvndb.jvn.jp/en/contents/2024/JVNDB-2024-000001.html"/>
+      </rdf:Seq>
+    </items>
+  </channel>
+  <item rdf:about="https://jvndb.jvn.jp/en/contents/2024/JVNDB-2024-000001.html">
+    <title>Improper input validation vulnerability in WordPress Plugin &quot;WordPress Quiz Maker Plugin&quot;</title>
+    <link>https://jvndb.jvn.jp/en/contents/2024/JVNDB-2024-000001.html</link>
+    <description>WordPress Plugin &quot;WordPress Quiz Maker Plugin&quot; provided by AYS Pro Plugins contains an improper input validation vulnerability (CWE-20).&#13;
+&#13;
+Shogo Kumamaru of LAC CyberLink Co., Ltd. reported this vulnerability to IPA.&#13;
+JPCERT/CC coordinated with the developer under Information Security Early Warning Partnership.</description>
+    <sec:identifier>JVNDB-2024-000001</sec:identifier>
+    <sec:references source="JVN" id="JVN#37326856">https://jvn.jp/en/jp/JVN37326856/index.html</sec:references>
+    <sec:references source="CVE" id="CVE-2024-22027">https://www.cve.org/CVERecord?id=CVE-2024-22027</sec:references>
+    <sec:references source="NVD" id="CVE-2024-22027">https://nvd.nist.gov/vuln/detail/CVE-2024-22027</sec:references>
+    <sec:references title="Improper Input Validation(CWE-20)" id="CWE-20">https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html</sec:references>
+    <sec:cpe version="2.2" vendor="AYS Pro Plugins" product="WordPress Quiz Maker">cpe:/a:ays-pro_plugins:quiz_maker</sec:cpe>
+    <sec:cvss version="2.0" score="4.0" type="Base" severity="Medium" vector="AV:N/AC:L/Au:S/C:N/I:P/A:N"/>
+    <sec:cvss version="3.0" score="5.0" type="Base" severity="Medium" vector="CVSS:3.0/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:L/A:N"/>
+    <dc:date>2024-03-14T12:28+09:00</dc:date>
+    <dcterms:issued>2024-01-12T13:51+09:00</dcterms:issued>
+    <dcterms:modified>2024-03-14T12:28+09:00</dcterms:modified>
+  </item>
+</rdf:RDF>

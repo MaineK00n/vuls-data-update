@@ -1,0 +1,94 @@
+{
+	"vulinfoid": "JVNDB-2026-000008",
+	"vulinfodata": {
+		"title": "Ruijie Networks AP180 series vulnerable to OS command injection",
+		"vulinfodescription": {
+			"overview": "AP180 series provided by Ruijie Networks Co., Ltd. contains the following vulnerability.<ul><li>OS command injection (CWE-78) - CVE-2026-23699</li></ul>Thanh Do of BabyPhD reported this vulnerability to IPA. JPCERT/CC coordinated with the developer under Information Security Early Warning Partnership."
+		},
+		"affected": {
+			"affecteditem": [
+				{
+					"name": "Ruijie Networks",
+					"productname": "AP180",
+					"cpe": {
+						"text": "cpe:/o:ruijie:ap180",
+						"version": "2.2"
+					},
+					"versionnumber": [
+						"(JA) V1.xx",
+						"(JA) V2.xx",
+						"(JP) V1.xx",
+						"-AC V1.xx",
+						"-AC V2.xx",
+						"-AC V3.xx",
+						"-PE V1.xx",
+						"-PE V2.xx",
+						"-PE V3.xx"
+					]
+				}
+			]
+		},
+		"impact": {
+			"cvss": [
+				{
+					"version": "3.0",
+					"severity": {
+						"text": "High",
+						"type": "Base"
+					},
+					"base": "7.2",
+					"vector": "CVSS:3.0/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H"
+				}
+			],
+			"impactitem": {
+				"description": "If a logged-in user with an administrative privilege sends a specially crafted request to the affected product, an arbitrary OS command could be executed."
+			}
+		},
+		"solution": {
+			"solutionitem": {
+				"description": "[Update the Firmware] Apply the appropriate update according to the information provided by the developer.  [Apply the workaround] The developer recommends the below if the update cannot be applied. <ul> <li>Restrict web access to trusted source IP addresses using ACL/whitelist configuration.</li> </ul> For more details, refer to the information provided by the developer."
+			}
+		},
+		"related": {
+			"relateditem": [
+				{
+					"type": "vendor",
+					"name": "Ruijie Networks Co., Ltd.",
+					"vulinfoid": "Download",
+					"url": "https://www.ruijie.co.jp/products/rg-ap180-pe_p432111650928590848.html#productDocument"
+				},
+				{
+					"type": "advisory",
+					"name": "Common Vulnerabilities and Exposures (CVE)",
+					"vulinfoid": "CVE-2026-23699",
+					"url": "https://www.cve.org/CVERecord?id=CVE-2026-23699"
+				},
+				{
+					"type": "advisory",
+					"name": "JVN",
+					"vulinfoid": "JVN#86850670",
+					"url": "https://jvn.jp/en/jp/JVN86850670/index.html"
+				},
+				{
+					"type": "cwe",
+					"name": "JVNDB",
+					"vulinfoid": "CWE-78",
+					"url": "https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html",
+					"title": "OS Command Injection"
+				}
+			]
+		},
+		"history": {
+			"historyitem": [
+				{
+					"historyno": "1",
+					"datetime": "2026-01-21T15:17:10+09:00",
+					"description": "[2026/01/21]\\n  Web page was published"
+				}
+			]
+		},
+		"datefirstpublished": "2026-01-21T15:17:10+09:00",
+		"datelastupdated": "2026-01-21T15:17:10+09:00",
+		"datepublic": "2026-01-21T00:00:00+09:00"
+	}
+}

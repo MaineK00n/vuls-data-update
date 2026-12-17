@@ -184,7 +184,7 @@ func NewCmdExtract() *cobra.Command {
 		newCmdGitOSV(),
 		newCmdGolangGHSA(), newCmdGolangGLSA(), newCmdGolangOSV(), newCmdGolangDB(), newCmdGolangVulnDB(),
 		newCmdHaskellOSV(),
-		newCmdJVNFeedDetail(), newCmdJVNFeedProduct(), newCmdJVNFeedRSS(),
+		newCmdJVNFeedDetailJa(), newCmdJVNFeedDetailEn(), newCmdJVNFeedProductJa(), newCmdJVNFeedRSSJa(), newCmdJVNFeedRSSEn(),
 		newCmdLinuxOSV(),
 		newCmdMavenGHSA(), newCmdMavenGLSA(), newCmdMavenOSV(),
 		newCmdMicrosoftBulletin(), newCmdMicrosoftCVRF(), newCmdMicrosoftMSUC(), newCmdMicrosoftOfficeC2R(), newCmdMicrosoftReleaseInfo(), newCmdMicrosoftServicing(), newCmdMicrosoftWSUSSCN2(),
@@ -1472,21 +1472,21 @@ func newCmdHaskellOSV() *cobra.Command {
 	return cmd
 }
 
-func newCmdJVNFeedDetail() *cobra.Command {
+func newCmdJVNFeedDetailJa() *cobra.Command {
 	options := &base{
-		dir: filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "detail"),
+		dir: filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "detail", "ja"),
 	}
 
 	cmd := &cobra.Command{
-		Use:   "jvn-feed-detail <Raw JVN Feed Detail Repository PATH>",
-		Short: "Extract JVN Feed Detail data source",
+		Use:   "jvn-feed-detail-ja <Raw JVN Feed Detail (Japanese) Repository PATH>",
+		Short: "Extract JVN Feed Detail (Japanese) data source",
 		Example: heredoc.Doc(`
-			$ vuls-data-update extract jvn-feed-detail vuls-data-raw-jvn-feed-detail
+			$ vuls-data-update extract jvn-feed-detail-ja vuls-data-raw-jvn-feed-detail-ja
 		`),
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			if err := jvnFeedDetail.Extract(args[0], jvnFeedDetail.WithDir(options.dir)); err != nil {
-				return errors.Wrap(err, "failed to extract jvn feed detail")
+			if err := jvnFeedDetail.Extract(args[0], jvnFeedDetail.WithLang("ja"), jvnFeedDetail.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract jvn feed detail (ja)")
 			}
 			return nil
 		},
@@ -1497,21 +1497,46 @@ func newCmdJVNFeedDetail() *cobra.Command {
 	return cmd
 }
 
-func newCmdJVNFeedProduct() *cobra.Command {
+func newCmdJVNFeedDetailEn() *cobra.Command {
 	options := &base{
-		dir: filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "product"),
+		dir: filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "detail", "en"),
 	}
 
 	cmd := &cobra.Command{
-		Use:   "jvn-feed-product <Raw JVN Feed Product Repository PATH>",
-		Short: "Extract JVN Feed Product data source",
+		Use:   "jvn-feed-detail-en <Raw JVN Feed Detail (English) Repository PATH>",
+		Short: "Extract JVN Feed Detail (English) data source",
 		Example: heredoc.Doc(`
-			$ vuls-data-update extract jvn-feed-product vuls-data-raw-jvn-feed-product
+			$ vuls-data-update extract jvn-feed-detail-en vuls-data-raw-jvn-feed-detail-en
+		`),
+		Args: cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if err := jvnFeedDetail.Extract(args[0], jvnFeedDetail.WithLang("en"), jvnFeedDetail.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract jvn feed detail (en)")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output extract results to specified directory")
+
+	return cmd
+}
+
+func newCmdJVNFeedProductJa() *cobra.Command {
+	options := &base{
+		dir: filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "product", "ja"),
+	}
+
+	cmd := &cobra.Command{
+		Use:   "jvn-feed-product-ja <Raw JVN Feed Product (Japanese) Repository PATH>",
+		Short: "Extract JVN Feed Product (Japanese) data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update extract jvn-feed-product-ja vuls-data-raw-jvn-feed-product-ja
 		`),
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			if err := jvnFeedProduct.Extract(args[0], jvnFeedProduct.WithDir(options.dir)); err != nil {
-				return errors.Wrap(err, "failed to extract jvn feed product")
+				return errors.Wrap(err, "failed to extract jvn feed product (ja)")
 			}
 			return nil
 		},
@@ -1522,21 +1547,46 @@ func newCmdJVNFeedProduct() *cobra.Command {
 	return cmd
 }
 
-func newCmdJVNFeedRSS() *cobra.Command {
+func newCmdJVNFeedRSSJa() *cobra.Command {
 	options := &base{
-		dir: filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "rss"),
+		dir: filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "rss", "ja"),
 	}
 
 	cmd := &cobra.Command{
-		Use:   "jvn-feed-rss <Raw JVN Feed RSS Repository PATH>",
-		Short: "Extract JVN Feed RSS data source",
+		Use:   "jvn-feed-rss-ja <Raw JVN Feed RSS (Japanese) Repository PATH>",
+		Short: "Extract JVN Feed RSS (Japanese) data source",
 		Example: heredoc.Doc(`
-			$ vuls-data-update extract jvn-feed-rss vuls-data-raw-jvn-feed-rss
+			$ vuls-data-update extract jvn-feed-rss-ja vuls-data-raw-jvn-feed-rss-ja
 		`),
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			if err := jvnFeedRSS.Extract(args[0], jvnFeedRSS.WithDir(options.dir)); err != nil {
-				return errors.Wrap(err, "failed to extract jvn feed rss")
+			if err := jvnFeedRSS.Extract(args[0], jvnFeedRSS.WithLang("ja"), jvnFeedRSS.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract jvn feed rss (ja)")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output extract results to specified directory")
+
+	return cmd
+}
+
+func newCmdJVNFeedRSSEn() *cobra.Command {
+	options := &base{
+		dir: filepath.Join(util.CacheDir(), "extract", "jvn", "feed", "rss", "en"),
+	}
+
+	cmd := &cobra.Command{
+		Use:   "jvn-feed-rss-en <Raw JVN Feed RSS (English) Repository PATH>",
+		Short: "Extract JVN Feed RSS (English) data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update extract jvn-feed-rss-en vuls-data-raw-jvn-feed-rss-en
+		`),
+		Args: cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if err := jvnFeedRSS.Extract(args[0], jvnFeedRSS.WithLang("en"), jvnFeedRSS.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract jvn feed rss (en)")
 			}
 			return nil
 		},

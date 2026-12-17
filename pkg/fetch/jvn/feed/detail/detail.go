@@ -20,12 +20,13 @@ import (
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
 )
 
-const dataURL = "https://jvndb.jvn.jp/ja/feed/checksum.txt"
+const dataURL = "https://jvndb.jvn.jp/%s/feed/checksum.txt"
 
 type options struct {
-	dataURL string
-	dir     string
-	retry   int
+	lang     string
+	dir      string
+	dirGiven bool // WithDir was given, so WithLang leaves dir alone
+	retry    int
 
 	// httpClient is only ever set by WithHTTPClient, which lives in
 	// export_test.go and is therefore absent from the production build.
@@ -40,6 +41,7 @@ type dirOption string
 
 func (d dirOption) apply(opts *options) {
 	opts.dir = string(d)
+	opts.dirGiven = true
 }
 
 func WithDir(dir string) Option {
@@ -56,23 +58,45 @@ func WithRetry(retry int) Option {
 	return retryOption(retry)
 }
 
+type langOption string
+
+func (l langOption) apply(opts *options) {
+	opts.lang = string(l)
+	if !opts.dirGiven {
+		opts.dir = filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "detail", string(l))
+	}
+}
+
+// WithLang picks the language of the feeds: "ja", the default, or "en". Unless
+// WithDir is given, the output goes to that language's default directory,
+// <CacheDir>/fetch/jvn/feed/detail/<lang>.
+func WithLang(lang string) Option {
+	return langOption(lang)
+}
+
 func Fetch(opts ...Option) error {
 	options := &options{
-		dataURL: dataURL,
-		dir:     filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "detail"),
-		retry:   3,
+		lang:  "ja",
+		dir:   filepath.Join(util.CacheDir(), "fetch", "jvn", "feed", "detail", "ja"),
+		retry: 3,
 	}
 
 	for _, o := range opts {
 		o.apply(options)
 	}
 
+	switch options.lang {
+	case "ja", "en":
+	default:
+		return errors.Errorf("unexpected lang. expected: %q, actual: %q", []string{"ja", "en"}, options.lang)
+	}
+
 	if err := util.RemoveAll(options.dir); err != nil {
 		return errors.Wrapf(err, "remove %s", options.dir)
 	}
 
-	slog.Info("Fetch JVNDB Detail")
-	resp, err := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient), utilhttp.WithClientCheckRetry(jvnutil.CheckRetry)).Get(options.dataURL)
+	slog.Info("Fetch JVNDB Detail", slog.String("lang", options.lang))
+	resp, err := utilhttp.NewClient(utilhttp.WithClientRetryMax(options.retry), utilhttp.WithClientHTTPClient(options.httpClient), utilhttp.WithClientCheckRetry(jvnutil.CheckRetry)).Get(fmt.Sprintf(dataURL, options.lang))
 	if err != nil {
 		return errors.Wrap(err, "get checksum")
 	}

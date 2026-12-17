@@ -1,0 +1,9 @@
+{
+	"id": "jvn-feed-detail-en",
+	"name": "Japan Vulnerability Notes: JVN Feed Detail (English)",
+	"extracted": {
+		"builds": [
+			"vuls-data-update (devel)"
+		]
+	}
+}
