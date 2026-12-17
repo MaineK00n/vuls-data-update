@@ -1,0 +1,292 @@
+package unconverted_test
+
+import (
+	"io/fs"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/MaineK00n/vuls-data-update/pkg/check/unconverted"
+	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
+	affectedTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected"
+)
+
+func TestGroupOf(t *testing.T) {
+	for _, r := range affectedTypes.UnconvertedReasons() {
+		t.Run(string(r), func(t *testing.T) {
+			if _, ok := unconverted.GroupOf(r); !ok {
+				t.Errorf("GroupOf(%q) has no group: every known reason needs one", r)
+			}
+		})
+	}
+
+	for _, r := range []affectedTypes.UnconvertedReason{"", "a-newer-reason"} {
+		t.Run(string(r), func(t *testing.T) {
+			if g, ok := unconverted.GroupOf(r); ok {
+				t.Errorf("GroupOf(%q) = %q, want none", r, g)
+			}
+		})
+	}
+}
+
+func TestScan(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    string
+		want    unconverted.Report
+		wantErr bool
+	}{
+		{
+			name: "happy",
+			args: filepath.Join("testdata", "fixtures", "happy"),
+			want: unconverted.Report{
+				Counts: map[affectedTypes.UnconvertedReason]int{
+					affectedTypes.UnconvertedReasonNoVersion:      1,
+					affectedTypes.UnconvertedReasonNoCPE:          1,
+					affectedTypes.UnconvertedReasonUnknownProduct: 1,
+					"a-newer-reason": 1,
+					"":               1,
+				},
+				Problems: []unconverted.Record{
+					{
+						Path:      "data/2026/CVE-2026-0002.json",
+						ID:        "CVE-2026-0002",
+						Ecosystem: "cpe",
+						Criterion: criterionTypes.CriterionTypeCPE,
+						Package:   "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
+						RangeType: "unconverted",
+						Reason:    affectedTypes.UnconvertedReasonUnknownProduct,
+						Published: &affectedTypes.Published{Description: "FortiExample | 7.4.3\nand later <b>"},
+						Problem:   unconverted.ProblemUnexpected,
+					},
+					{
+						Path:      "data/2026/CVE-2026-0002.json",
+						ID:        "CVE-2026-0002",
+						Ecosystem: "redhat:9",
+						Criterion: criterionTypes.CriterionTypeVersion,
+						Package:   "curl",
+						RangeType: "unconverted",
+						Published: &affectedTypes.Published{Fixed: "0:8.6.0-3.el9"},
+						Problem:   unconverted.ProblemNoReason,
+					},
+					{
+						Path:      "data/2026/CVE-2026-0002.json",
+						ID:        "CVE-2026-0002",
+						Ecosystem: "redhat:9",
+						Criterion: criterionTypes.CriterionTypeVersion,
+						Package:   "openssl",
+						RangeType: "unconverted",
+						Reason:    "a-newer-reason",
+						Problem:   unconverted.ProblemUnknownReason,
+					},
+					{
+						Path:      "data/2026/CVE-2026-0002.json",
+						ID:        "CVE-2026-0002",
+						Ecosystem: "redhat:9",
+						Criterion: criterionTypes.CriterionTypeVersion,
+						Package:   "bash",
+						RangeType: "rpm",
+						Reason:    affectedTypes.UnconvertedReasonNoVersion,
+						Problem:   unconverted.ProblemNotUnconverted,
+					},
+				},
+			},
+		},
+		{
+			name: "no data directory",
+			args: filepath.Join("testdata", "fixtures", "no-data"),
+			want: unconverted.Report{Counts: map[affectedTypes.UnconvertedReason]int{}},
+		},
+		{
+			name:    "malformed data",
+			args:    filepath.Join("testdata", "fixtures", "malformed"),
+			wantErr: true,
+		},
+		{
+			name:    "no repository",
+			args:    filepath.Join("testdata", "fixtures", "nonexistent"),
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := unconverted.Scan(tt.args)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("Scan() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("Scan(). (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// TestScan_extractorGoldens holds the output of every extractor's golden test
+// to what the check of an extracted repository asks of it, apart from the
+// records of GroupUnexpected, which a test of that case writes on purpose: an
+// unconverted record without a reason, or with a reason this build does not
+// know, means an extractor leaves it unconverted without saying why.
+func TestScan_extractorGoldens(t *testing.T) {
+	var roots []string
+	if err := filepath.WalkDir(filepath.Join("..", "..", "extract"), func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && d.Name() == "data" && strings.Contains(filepath.ToSlash(path), "/testdata/golden/") {
+			roots = append(roots, filepath.Dir(path))
+			return filepath.SkipDir
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("walk extractor goldens: %v", err)
+	}
+	if len(roots) == 0 {
+		t.Fatal("no extractor golden has a data directory")
+	}
+
+	for _, root := range roots {
+		t.Run(filepath.ToSlash(root), func(t *testing.T) {
+			r, err := unconverted.Scan(root)
+			if err != nil {
+				t.Fatalf("Scan() error = %v", err)
+			}
+			for _, rec := range r.Problems {
+				if rec.Problem != unconverted.ProblemUnexpected {
+					t.Errorf("%s: %s criterion of %q in %s: %s (reason %q)", rec.Path, rec.Criterion, rec.Package, rec.Ecosystem, rec.Problem, rec.Reason)
+				}
+			}
+		})
+	}
+}
+
+func TestReport_WriteMarkdown(t *testing.T) {
+	report := unconverted.Report{
+		Counts: map[affectedTypes.UnconvertedReason]int{
+			"":               1,
+			"a-newer-reason": 1,
+			affectedTypes.UnconvertedReasonUnknownProduct: 1,
+			affectedTypes.UnconvertedReasonNoCPE:          2,
+			affectedTypes.UnconvertedReasonNoVersion:      3,
+		},
+		Problems: []unconverted.Record{
+			{
+				Path:      "data/2026/CVE-2026-0002.json",
+				ID:        "CVE-2026-0002",
+				Ecosystem: "cpe",
+				Criterion: criterionTypes.CriterionTypeCPE,
+				Package:   "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
+				RangeType: "unconverted",
+				Reason:    affectedTypes.UnconvertedReasonUnknownProduct,
+				Published: &affectedTypes.Published{Fixed: "7.4.3", Description: "FortiExample | 7.4\nand later <b>", URL: "https://example.com/advisory"},
+				Problem:   unconverted.ProblemUnexpected,
+			},
+			{
+				Path:      "data/2026/CVE-2026-0002.json",
+				ID:        "CVE-2026-0002",
+				Ecosystem: "redhat:9",
+				Criterion: criterionTypes.CriterionTypeVersion,
+				Package:   "curl",
+				RangeType: "unconverted",
+				Problem:   unconverted.ProblemNoReason,
+			},
+			{
+				Path:      "data/2026/CVE-2026-0002.json",
+				ID:        "CVE-2026-0002",
+				Ecosystem: "redhat:9",
+				Criterion: criterionTypes.CriterionTypeVersion,
+				Package:   "openssl",
+				RangeType: "unconverted",
+				Reason:    "a-newer-reason",
+				Problem:   unconverted.ProblemUnknownReason,
+			},
+			{
+				Path:      "data/2026/CVE-2026-0002.json",
+				ID:        "CVE-2026-0002",
+				Ecosystem: "redhat:9",
+				Criterion: criterionTypes.CriterionTypeVersion,
+				Package:   "bash",
+				RangeType: "rpm",
+				Reason:    affectedTypes.UnconvertedReasonNoVersion,
+				Problem:   unconverted.ProblemNotUnconverted,
+			},
+		},
+	}
+
+	tests := []struct {
+		name   string
+		report unconverted.Report
+		limit  int
+		want   string
+	}{
+		{
+			name:   "all",
+			report: report,
+			want: `## Unconverted criteria
+
+| Reason | Group | Criteria |
+| --- | --- | ---: |
+| no-version | vendor | 3 |
+| no-cpe | deferred | 2 |
+| unknown-product | unexpected | 1 |
+| a-newer-reason | - | 1 |
+| (none) | - | 1 |
+
+4 criteria to fix in the extractor:
+
+| Data | Ecosystem | Package | Reason | Published |
+| --- | --- | --- | --- | --- |
+| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | cpe | cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:* | unknown-product | fixed: 7.4.3; description: FortiExample \| 7.4 and later &lt;b&gt;; url: https://example.com/advisory |
+| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | redhat:9 | curl | (none) |  |
+| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | redhat:9 | openssl | a-newer-reason (unknown) |  |
+| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | redhat:9 | bash | no-version (on a "rpm" range) |  |
+`,
+		},
+		{
+			name:   "limited",
+			report: report,
+			limit:  1,
+			want: `## Unconverted criteria
+
+| Reason | Group | Criteria |
+| --- | --- | ---: |
+| no-version | vendor | 3 |
+| no-cpe | deferred | 2 |
+| unknown-product | unexpected | 1 |
+| a-newer-reason | - | 1 |
+| (none) | - | 1 |
+
+4 criteria to fix in the extractor:
+
+| Data | Ecosystem | Package | Reason | Published |
+| --- | --- | --- | --- | --- |
+| CVE-2026-0002 (data/2026/CVE-2026-0002.json) | cpe | cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:* | unknown-product | fixed: 7.4.3; description: FortiExample \| 7.4 and later &lt;b&gt;; url: https://example.com/advisory |
+
+and 3 more.
+`,
+		},
+		{
+			name:   "none",
+			report: unconverted.Report{Counts: map[affectedTypes.UnconvertedReason]int{}},
+			want: `## Unconverted criteria
+
+No unconverted criteria.
+
+No criteria to fix.
+`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var b strings.Builder
+			if err := tt.report.WriteMarkdown(&b, tt.limit); err != nil {
+				t.Fatalf("WriteMarkdown() error = %v", err)
+			}
+			if diff := cmp.Diff(tt.want, b.String()); diff != "" {
+				t.Errorf("WriteMarkdown(). (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}

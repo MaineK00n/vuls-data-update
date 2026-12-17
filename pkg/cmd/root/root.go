@@ -4,6 +4,7 @@ import (
 	"github.com/MakeNowJust/heredoc"
 	"github.com/spf13/cobra"
 
+	checkCmd "github.com/MaineK00n/vuls-data-update/pkg/cmd/check"
 	dotgitCmd "github.com/MaineK00n/vuls-data-update/pkg/cmd/dotgit"
 	extractCmd "github.com/MaineK00n/vuls-data-update/pkg/cmd/extract"
 	fetchCmd "github.com/MaineK00n/vuls-data-update/pkg/cmd/fetch"
@@ -21,10 +22,11 @@ func NewCmdRoot() *cobra.Command {
 			$ vuls-data-update fetch debian-security-tracker-salsa
 			$ vuls-data-update extract debian-security-tracker-salsa vuls-data-raw-debian-security-tracker-salsa
 			$ vuls-data-update dotgit pull ghcr.io/vulsio/vuls-data-db:vuls-data-raw-debian-security-tracker-salsa
+			$ vuls-data-update check unconverted vuls-data-extracted-debian-security-tracker-salsa
 		`),
 	}
 
-	cmd.AddCommand(fetchCmd.NewCmdFetch(), extractCmd.NewCmdExtract(), dotgitCmd.NewCmdDotGit(), versionCmd.NewCmdVersion())
+	cmd.AddCommand(fetchCmd.NewCmdFetch(), extractCmd.NewCmdExtract(), dotgitCmd.NewCmdDotGit(), checkCmd.NewCmdCheck(), versionCmd.NewCmdVersion())
 
 	return cmd
 }

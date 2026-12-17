@@ -1,0 +1,360 @@
+// Package unconverted checks the unconverted records of an extracted
+// repository: the criteria an extractor recorded without being able to convert
+// them, each with the reason it gave (affected.UnconvertedReason).
+//
+// A record whose reason says the extractor met what it does not know, a record
+// without a reason, and a reason this build does not know are what the
+// extractor has to be fixed for: Scan lists them, so that a check run after
+// every extract keeps failing until they are converted or given a reason. The
+// others are only counted.
+package unconverted
+
+import (
+	"cmp"
+	"encoding/json/v2"
+	"fmt"
+	"io"
+	"io/fs"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/pkg/errors"
+
+	dataTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data"
+	criteriaTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria"
+	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
+	ccRangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion/range"
+	affectedTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected"
+	affectedrangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected/range"
+	vcPackageTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package"
+	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
+)
+
+// Group is the group of an UnconvertedReason, which says who can convert the
+// record (see affected.UnconvertedReason).
+type Group string
+
+const (
+	// GroupVendor: the vendor publishes nothing that converts.
+	GroupVendor Group = "vendor"
+	// GroupDeferred: the extractor does not convert the product yet.
+	GroupDeferred Group = "deferred"
+	// GroupUnexpected: the extractor met what it does not know, and has to be
+	// fixed.
+	GroupUnexpected Group = "unexpected"
+)
+
+// GroupOf returns the group of reason, and false for a reason this build does
+// not know, the empty one included.
+func GroupOf(reason affectedTypes.UnconvertedReason) (Group, bool) {
+	switch reason {
+	case affectedTypes.UnconvertedReasonNoVersion,
+		affectedTypes.UnconvertedReasonNoActionRequired,
+		affectedTypes.UnconvertedReasonNoBinaryPackage,
+		affectedTypes.UnconvertedReasonNoModuleStream,
+		affectedTypes.UnconvertedReasonNoRepository:
+		return GroupVendor, true
+	case affectedTypes.UnconvertedReasonNoComparator,
+		affectedTypes.UnconvertedReasonNoCPE:
+		return GroupDeferred, true
+	case affectedTypes.UnconvertedReasonUnknownProduct,
+		affectedTypes.UnconvertedReasonUnparseableVersion,
+		affectedTypes.UnconvertedReasonMissingVersion:
+		return GroupUnexpected, true
+	default:
+		return "", false
+	}
+}
+
+// Problem says why a record has to be fixed.
+type Problem string
+
+const (
+	// ProblemUnexpected: the reason is of GroupUnexpected.
+	ProblemUnexpected Problem = "unexpected"
+	// ProblemNoReason: the record is unconverted without a reason.
+	ProblemNoReason Problem = "no-reason"
+	// ProblemUnknownReason: the reason is not one this build knows.
+	ProblemUnknownReason Problem = "unknown-reason"
+	// ProblemNotUnconverted: the record has a reason but is not unconverted.
+	ProblemNotUnconverted Problem = "not-unconverted"
+)
+
+// Record is a criterion of a data file that is unconverted or has a reason.
+type Record struct {
+	// Path is the data file, relative to the root of the repository.
+	Path string
+	// ID is the data's ID.
+	ID dataTypes.RootID
+	// Ecosystem is the ecosystem of the criterion's detection.
+	Ecosystem ecosystemTypes.Ecosystem
+	// Criterion is the type of the criterion: version or cpe.
+	Criterion criterionTypes.CriterionType
+	// Package is the package name of a version criterion, or the CPE of a cpe
+	// criterion.
+	Package string
+	// RangeType is the type of the affected range of a version criterion, or
+	// of the range of a cpe criterion.
+	RangeType string
+	// Reason is the reason the criterion gives.
+	Reason affectedTypes.UnconvertedReason
+	// Published is what the vendor published, as the criterion records it.
+	Published *affectedTypes.Published
+	// Problem says why the record has to be fixed, and is empty for a record
+	// that does not have to be.
+	Problem Problem
+}
+
+// Report is what Scan found in a repository.
+type Report struct {
+	// Counts is the number of unconverted records by reason, under the empty
+	// reason for those without one.
+	Counts map[affectedTypes.UnconvertedReason]int
+	// Problems are the records that have to be fixed, in the order of the
+	// data files and of the criteria in them.
+	Problems []Record
+}
+
+// Scan reads every data file of the extracted repository at root (the JSON
+// files under data/) and reports its unconverted records. A repository with no
+// data directory has none. A file that cannot be read as data is an error.
+func Scan(root string) (Report, error) {
+	if _, err := os.Stat(root); err != nil {
+		return Report{}, errors.Wrapf(err, "stat %s", root)
+	}
+
+	r := Report{Counts: make(map[affectedTypes.UnconvertedReason]int)}
+
+	dir := filepath.Join(root, "data")
+	if _, err := os.Stat(dir); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return r, nil
+		}
+		return Report{}, errors.Wrapf(err, "stat %s", dir)
+	}
+
+	if err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || filepath.Ext(path) != ".json" {
+			return nil
+		}
+
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return errors.Wrapf(err, "rel %s", path)
+		}
+
+		data, err := read(path)
+		if err != nil {
+			return errors.Wrapf(err, "read %s", path)
+		}
+
+		for _, det := range data.Detections {
+			for _, cond := range det.Conditions {
+				walk(cond.Criteria, func(c criterionTypes.Criterion) {
+					rec, ok := record(c)
+					if !ok {
+						return
+					}
+					rec.Path = filepath.ToSlash(rel)
+					rec.ID = data.ID
+					rec.Ecosystem = det.Ecosystem
+					if rec.Problem != ProblemNotUnconverted {
+						r.Counts[rec.Reason]++
+					}
+					if rec.Problem != "" {
+						r.Problems = append(r.Problems, rec)
+					}
+				})
+			}
+		}
+		return nil
+	}); err != nil {
+		return Report{}, errors.Wrapf(err, "walk %s", dir)
+	}
+
+	return r, nil
+}
+
+func read(path string) (dataTypes.Data, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return dataTypes.Data{}, errors.Wrapf(err, "open %s", path)
+	}
+	defer f.Close()
+
+	var data dataTypes.Data
+	if err := json.UnmarshalRead(f, &data); err != nil {
+		return dataTypes.Data{}, errors.Wrapf(err, "decode %s", path)
+	}
+	return data, nil
+}
+
+func walk(ca criteriaTypes.Criteria, fn func(criterionTypes.Criterion)) {
+	for _, c := range ca.Criterias {
+		walk(c, fn)
+	}
+	for _, c := range ca.Criterions {
+		fn(c)
+	}
+}
+
+// record returns the Record of a criterion that is unconverted or has a
+// reason, without its location, and false for any other.
+func record(c criterionTypes.Criterion) (Record, bool) {
+	var (
+		rec         Record
+		unconverted bool
+	)
+	switch {
+	case c.Version != nil && c.Version.Affected != nil:
+		rec = Record{
+			Criterion: criterionTypes.CriterionTypeVersion,
+			Package:   packageName(c.Version.Package),
+			RangeType: string(c.Version.Affected.Type),
+			Reason:    c.Version.Affected.Reason,
+			Published: c.Version.Affected.Published,
+		}
+		unconverted = c.Version.Affected.Type == affectedrangeTypes.RangeTypeUnconverted
+	case c.CPE != nil && c.CPE.Range != nil:
+		rec = Record{
+			Criterion: criterionTypes.CriterionTypeCPE,
+			Package:   string(c.CPE.CPE),
+			RangeType: string(c.CPE.Range.Type),
+			Reason:    c.CPE.Range.Reason,
+			Published: c.CPE.Range.Published,
+		}
+		unconverted = c.CPE.Range.Type == ccRangeTypes.RangeTypeUnconverted
+	default:
+		return Record{}, false
+	}
+
+	if !unconverted && rec.Reason == "" {
+		return Record{}, false
+	}
+
+	switch g, ok := GroupOf(rec.Reason); {
+	case !unconverted:
+		rec.Problem = ProblemNotUnconverted
+	case rec.Reason == "":
+		rec.Problem = ProblemNoReason
+	case !ok:
+		rec.Problem = ProblemUnknownReason
+	case g == GroupUnexpected:
+		rec.Problem = ProblemUnexpected
+	}
+	return rec, true
+}
+
+func packageName(p vcPackageTypes.Package) string {
+	switch {
+	case p.Binary != nil:
+		return p.Binary.Name
+	case p.Source != nil:
+		return p.Source.Name
+	case p.Language != nil:
+		return p.Language.Name
+	default:
+		return ""
+	}
+}
+
+// WriteMarkdown writes the report to w in Markdown: the number of unconverted
+// records by reason, then the records to fix, at most limit of them when limit
+// is positive.
+func (r Report) WriteMarkdown(w io.Writer, limit int) error {
+	var b strings.Builder
+
+	b.WriteString("## Unconverted criteria\n\n")
+
+	if len(r.Counts) == 0 {
+		b.WriteString("No unconverted criteria.\n")
+	} else {
+		b.WriteString("| Reason | Group | Criteria |\n| --- | --- | ---: |\n")
+		for _, reason := range slices.SortedFunc(maps.Keys(r.Counts), compareReason) {
+			name, group := "(none)", "-"
+			if reason != "" {
+				name = string(reason)
+			}
+			if g, ok := GroupOf(reason); ok {
+				group = string(g)
+			}
+			fmt.Fprintf(&b, "| %s | %s | %d |\n", escape(name), group, r.Counts[reason])
+		}
+	}
+
+	if len(r.Problems) == 0 {
+		b.WriteString("\nNo criteria to fix.\n")
+	} else {
+		fmt.Fprintf(&b, "\n%d criteria to fix in the extractor:\n\n", len(r.Problems))
+		b.WriteString("| Data | Ecosystem | Package | Reason | Published |\n| --- | --- | --- | --- | --- |\n")
+		for i, rec := range r.Problems {
+			if limit > 0 && i == limit {
+				fmt.Fprintf(&b, "\nand %d more.\n", len(r.Problems)-limit)
+				break
+			}
+			fmt.Fprintf(&b, "| %s (%s) | %s | %s | %s | %s |\n", escape(string(rec.ID)), escape(rec.Path), escape(string(rec.Ecosystem)), escape(rec.Package), escape(reasonCell(rec)), escape(publishedCell(rec.Published)))
+		}
+	}
+
+	if _, err := io.WriteString(w, b.String()); err != nil {
+		return errors.Wrap(err, "write report")
+	}
+	return nil
+}
+
+// compareReason orders the reasons as the vocabulary does, the empty one last.
+func compareReason(x, y affectedTypes.UnconvertedReason) int {
+	return cmp.Or(
+		cmp.Compare(boolInt(x == ""), boolInt(y == "")),
+		x.Compare(y),
+	)
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func reasonCell(rec Record) string {
+	switch rec.Problem {
+	case ProblemNoReason:
+		return "(none)"
+	case ProblemUnknownReason:
+		return fmt.Sprintf("%s (unknown)", rec.Reason)
+	case ProblemNotUnconverted:
+		return fmt.Sprintf("%s (on a %q range)", rec.Reason, rec.RangeType)
+	default:
+		return string(rec.Reason)
+	}
+}
+
+func publishedCell(p *affectedTypes.Published) string {
+	if p == nil {
+		return ""
+	}
+	var ss []string
+	if p.Fixed != "" {
+		ss = append(ss, fmt.Sprintf("fixed: %s", p.Fixed))
+	}
+	if p.Description != "" {
+		ss = append(ss, fmt.Sprintf("description: %s", p.Description))
+	}
+	if p.URL != "" {
+		ss = append(ss, fmt.Sprintf("url: %s", p.URL))
+	}
+	return strings.Join(ss, "; ")
+}
+
+// escape keeps s within one cell of a Markdown table, and keeps what it holds
+// from reading as HTML.
+func escape(s string) string {
+	return strings.NewReplacer("|", `\|`, "\r\n", " ", "\n", " ", "\r", " ", "<", "&lt;", ">", "&gt;").Replace(s)
+}
