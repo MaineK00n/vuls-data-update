@@ -126,7 +126,9 @@ type Report struct {
 // raw repository, the directory above) is an error rather than a repository
 // with nothing to fix. A repository with no data directory has no records, as
 // one of a source without criteria does. A file that cannot be read as data is
-// an error.
+// an error, and so is a symbolic link, as data/ or in it: WalkDir reads no
+// further than one, which would leave a repository with criteria to fix
+// reading as one with none, and no extractor writes one.
 func Scan(root string) (Report, error) {
 	if _, err := os.Stat(filepath.Join(root, "datasource.json")); err != nil {
 		return Report{}, errors.Wrapf(err, "stat %s, which an extracted repository has", filepath.Join(root, "datasource.json"))
@@ -142,8 +144,6 @@ func Scan(root string) (Report, error) {
 		}
 		return Report{}, errors.Wrapf(err, "lstat %s", dir)
 	}
-	// WalkDir reads no further than a symbolic link, which would leave a
-	// repository with criteria to fix reading as one with none.
 	if !info.IsDir() {
 		kind := "file"
 		if info.Mode()&fs.ModeSymlink != 0 {
@@ -156,6 +156,9 @@ func Scan(root string) (Report, error) {
 		if err != nil {
 			return err
 		}
+		if d.Type()&fs.ModeSymlink != 0 {
+			return errors.Errorf("unexpected type of %s. expected: %q, actual: %q", path, []string{"directory", "file"}, "symbolic link")
+		}
 		if d.IsDir() || filepath.Ext(path) != ".json" {
 			return nil
 		}
@@ -165,9 +168,15 @@ func Scan(root string) (Report, error) {
 			return errors.Wrapf(err, "rel %s", path)
 		}
 
-		data, err := read(path)
+		f, err := os.Open(path)
 		if err != nil {
-			return errors.Wrapf(err, "read %s", path)
+			return errors.Wrapf(err, "open %s", path)
+		}
+		defer f.Close()
+
+		var data dataTypes.Data
+		if err := json.UnmarshalRead(f, &data); err != nil {
+			return errors.Wrapf(err, "decode %s", path)
 		}
 		r.Files++
 
@@ -196,20 +205,6 @@ func Scan(root string) (Report, error) {
 	}
 
 	return r, nil
-}
-
-func read(path string) (dataTypes.Data, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return dataTypes.Data{}, errors.Wrapf(err, "open %s", path)
-	}
-	defer f.Close()
-
-	var data dataTypes.Data
-	if err := json.UnmarshalRead(f, &data); err != nil {
-		return dataTypes.Data{}, errors.Wrapf(err, "decode %s", path)
-	}
-	return data, nil
 }
 
 func walk(ca criteriaTypes.Criteria, fn func(criterionTypes.Criterion)) {
@@ -377,7 +372,7 @@ func publishedText(p *affectedTypes.Published) string {
 	if p == nil {
 		return ""
 	}
-	var ss []string
+	ss := make([]string, 0, 3)
 	if p.Fixed != "" {
 		ss = append(ss, fmt.Sprintf("fixed: %s", p.Fixed))
 	}

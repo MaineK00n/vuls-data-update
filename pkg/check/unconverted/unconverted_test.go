@@ -131,21 +131,41 @@ func TestScan(t *testing.T) {
 	}
 }
 
-func TestScan_symlinkedData(t *testing.T) {
-	data, err := filepath.Abs(filepath.Join("testdata", "fixtures", "happy", "data"))
+// TestScan_symbolicLink links the happy fixture's data into a repository, as
+// data/ itself or as a directory or a file in it. git would not carry the link
+// in a fixture, so the test makes it.
+func TestScan_symbolicLink(t *testing.T) {
+	happy, err := filepath.Abs(filepath.Join("testdata", "fixtures", "happy", "data"))
 	if err != nil {
 		t.Fatalf("abs: %v", err)
 	}
-	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "datasource.json"), []byte("{}\n"), 0o644); err != nil {
-		t.Fatalf("write datasource.json: %v", err)
-	}
-	if err := os.Symlink(data, filepath.Join(root, "data")); err != nil {
-		t.Fatalf("symlink data: %v", err)
-	}
 
-	if _, err := unconverted.Scan(root); err == nil {
-		t.Error("Scan() of a repository whose data is a symbolic link: expected error has not occurred")
+	tests := []struct {
+		name   string
+		link   string
+		target string
+	}{
+		{name: "data", link: "data", target: "."},
+		{name: "a directory in data", link: filepath.Join("data", "2026"), target: "2026"},
+		{name: "a file in data", link: filepath.Join("data", "CVE-2026-0001.json"), target: filepath.Join("2026", "CVE-2026-0001.json")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, "datasource.json"), []byte("{}\n"), 0o644); err != nil {
+				t.Fatalf("write datasource.json: %v", err)
+			}
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(root, tt.link)), 0o755); err != nil {
+				t.Fatalf("mkdir: %v", err)
+			}
+			if err := os.Symlink(filepath.Join(happy, tt.target), filepath.Join(root, tt.link)); err != nil {
+				t.Fatalf("symlink: %v", err)
+			}
+
+			if _, err := unconverted.Scan(root); err == nil {
+				t.Error("expected error has not occurred")
+			}
+		})
 	}
 }
 
