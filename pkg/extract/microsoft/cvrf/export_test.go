@@ -4,6 +4,8 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/pkg/errors"
+
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/cvrf"
 )
@@ -19,6 +21,14 @@ var (
 	KBCumulativeTwins        = kbCumulativeTwins
 	VendorFixProductName     = vendorFixProductName
 )
+
+// IsFixedBuildConversionError reports whether err marks a FixedBuild CVRF lists
+// that does not convert, which buildDetections keeps unconverted, rather than
+// an error that fails the extract.
+func IsFixedBuildConversionError(err error) bool {
+	var conversionErr *fixedBuildConversionError
+	return errors.As(err, &conversionErr)
+}
 
 func (o cvrfOverride) Validate() error {
 	return o.validate()
@@ -82,7 +92,8 @@ type AppliedOverrides struct {
 	Unused []string
 }
 
-// ExtractWithOverrides runs Extract with overrides in place of cvrfOverrides.
+// ExtractWithOverrides runs Extract with overrides in place of cvrfOverrides,
+// which it swaps for the call: a test using it must not run in parallel.
 func ExtractWithOverrides(overrides []Override, args string, opts ...Option) error {
 	saved, savedIndex := cvrfOverrides, cvrfOverrideIndex
 	defer func() { cvrfOverrides, cvrfOverrideIndex = saved, savedIndex }()

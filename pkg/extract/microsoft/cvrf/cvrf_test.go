@@ -37,6 +37,10 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 		args    args
 		want    *criterionTypes.Criterion
 		wantErr bool
+		// wantHardErr is whether the error fails the extract even for a
+		// FixedBuild CVRF lists, which is otherwise kept unconverted (see
+		// fixedBuildConversionError).
+		wantHardErr bool
 	}{
 		{
 			name: "SQL Server 2022 CU 24",
@@ -609,7 +613,8 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 				productName:   "Microsoft Edge for ChromeOS",
 				rawFixedBuild: "152.0.4191.53",
 			},
-			wantErr: true,
+			wantErr:     true,
+			wantHardErr: true,
 		},
 		{
 			name: "space typo without an override is not skipped",
@@ -1726,6 +1731,9 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 				t.Errorf("BuildFixedBuildCriterion() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
+			if err != nil && cvrf.IsFixedBuildConversionError(err) == tt.wantHardErr {
+				t.Errorf("BuildFixedBuildCriterion() error = %v, wantHardErr %v", err, tt.wantHardErr)
+			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("BuildFixedBuildCriterion() mismatch (-want +got):\n%s", diff)
 			}
@@ -2340,6 +2348,17 @@ func TestValidateOverride(t *testing.T) {
 		{
 			name: "fixed build",
 			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "1.000", FixedBuild: "6.3.9600.22080"},
+		},
+		{
+			name: "rename to a listed product",
+			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Windows Server 2012R2", RenameTo: "Windows Server 2012 R2"},
+		},
+		{
+			// A misspelt name of a detection family would leave the
+			// product's FixedBuild unconverted, as if CVRF named it so.
+			name:     "rename to a product productRangeType does not list",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Windows Server 2012R2", RenameTo: "Windows Server 2012 R2z"},
+			hasError: true,
 		},
 		{
 			name: "add vendor fix with a KB only",
@@ -3133,39 +3152,82 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 
 // An Edge browser Vendor Fix carries no KB, so a FixedBuild that does not
 // convert leaves it without a criterion, as a missing one does, and both fail
-// the extraction alike.
+// the extraction alike, as does a product named as an Edge browser product that
+// productRangeType does not list yet.
 func TestExtractRejectsUnconvertibleEdgeBuild(t *testing.T) {
 	const filename = "CVE-2026-999999.json"
-	b, err := os.ReadFile(filepath.Join("testdata", "fixtures-edge-missing-fixedbuild", "2026-Jul", "2026", filename))
-	if err != nil {
-		t.Fatal(err)
+	tests := []struct {
+		name       string
+		product    string
+		fixedBuild string
+		want       string
+	}{
+		{
+			name:       "a listed Edge browser product with a FixedBuild that does not convert",
+			fixedBuild: "150.0 4078.48",
+			want:       `no usable FixedBuild for ["CVE-2026-999999 (Microsoft Edge (Chromium-based), listed FixedBuild: 150.0 4078.48)"]`,
+		},
+		{
+			name:       "an Edge browser product productRangeType does not list",
+			product:    "Microsoft Edge for ChromeOS",
+			fixedBuild: "150.0.4078.48",
+			want:       `unknown product "Microsoft Edge for ChromeOS" (matches prefix "Microsoft Edge for ") not listed in productRangeType`,
+		},
 	}
-	var raw fetchcvrf.CVRF
-	if err := json.Unmarshal(b, &raw); err != nil {
-		t.Fatal(err)
-	}
-	found := false
-	rs := raw.Vulnerability[0].Remediations.Remediation
-	for i, r := range rs {
-		if r.Type != "Vendor Fix" {
-			continue
-		}
-		rs[i].FixedBuild = "150.0 4078.48"
-		found = true
-	}
-	if !found {
-		t.Fatal("fixture does not contain a Vendor Fix")
-	}
-	b, err = json.Marshal(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	input := t.TempDir()
-	if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), `no usable FixedBuild for ["CVE-2026-999999 (Microsoft Edge (Chromium-based))"]`) {
-		t.Errorf("Extract() error = %v, want a missing FixedBuild error for the Edge Vendor Fix", err)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			b, err := os.ReadFile(filepath.Join("testdata", "fixtures-edge-missing-fixedbuild", "2026-Jul", "2026", filename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var raw fetchcvrf.CVRF
+			if err := json.Unmarshal(b, &raw); err != nil {
+				t.Fatal(err)
+			}
+			if tt.product != "" {
+				// The product tree names the product at its top and in a
+				// branch.
+				rename := func(ps []fetchcvrf.FullProductName) {
+					for i, p := range ps {
+						if p.Text == "Microsoft Edge (Chromium-based)" {
+							ps[i].Text = tt.product
+						}
+					}
+				}
+				var walk func(b *fetchcvrf.Branch)
+				walk = func(b *fetchcvrf.Branch) {
+					rename(b.FullProductName)
+					for i := range b.Branch {
+						walk(&b.Branch[i])
+					}
+				}
+				rename(raw.ProductTree.FullProductName)
+				walk(&raw.ProductTree.Branch)
+			}
+			found := false
+			rs := raw.Vulnerability[0].Remediations.Remediation
+			for i, r := range rs {
+				if r.Type != "Vendor Fix" {
+					continue
+				}
+				rs[i].FixedBuild = tt.fixedBuild
+				found = true
+			}
+			if !found {
+				t.Fatal("fixture does not contain a Vendor Fix")
+			}
+			b, err = json.Marshal(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			input := t.TempDir()
+			if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("Extract() error = %v, want %q", err, tt.want)
+			}
+		})
 	}
 }
 
