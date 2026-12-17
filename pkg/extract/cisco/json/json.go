@@ -624,20 +624,21 @@ const placeholderProductVersion = "Base"
 // sources' matches on them for the same CVE, so the family CPE here would
 // suppress those matches while this criterion matches nothing (vuls leaves
 // unconverted criteria out since future-architect/vuls#2730). Description
-// holds the product as Cisco names it, family included.
+// holds the product as Cisco names it, family included. It and the URL are
+// trimmed, and a URL of "NA" is left out.
 func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 	if strings.TrimSpace(name) == "" {
 		return criterionTypes.Criterion{}, false
 	}
 	for _, c := range productConversions {
-		if s, ok := strings.CutPrefix(name, c.prefix); ok {
+		if s, ok := strings.CutPrefix(strings.TrimSpace(name)+" ", c.prefix); ok {
 			if strings.TrimSpace(s) == placeholderProductVersion {
 				return criterionTypes.Criterion{}, false
 			}
 			break
 		}
 	}
-	if url == "NA" {
+	if url = strings.TrimSpace(url); url == "NA" {
 		url = ""
 	}
 	return criterionTypes.Criterion{
@@ -670,13 +671,13 @@ func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 // unconverted criterion (see unconvertedCriterion), except a
 // placeholderProductVersion.
 //
-// A prefix ends in a space, so a family named without a version must keep the
-// space Cisco gives it ("Cisco IOS XR Software "). Without it, a name under the
-// "Cisco IOS " catch-all ("Cisco IOS XR Software") reaches that entry and its
-// rest fails to parse as an IOS version.
+// A prefix ends in a space, and a name is matched trimmed and followed by one
+// space, so a family named without a version reaches its own entry whether or
+// not Cisco gives the trailing space ("Cisco IOS XR Software " or "Cisco IOS XR
+// Software"), rather than the "Cisco IOS " catch-all, whose parse would fail.
 func convertProductName(name string) (base, concrete string, err error) {
 	for _, c := range productConversions {
-		s, ok := strings.CutPrefix(name, c.prefix)
+		s, ok := strings.CutPrefix(strings.TrimSpace(name)+" ", c.prefix)
 		if !ok {
 			continue
 		}
