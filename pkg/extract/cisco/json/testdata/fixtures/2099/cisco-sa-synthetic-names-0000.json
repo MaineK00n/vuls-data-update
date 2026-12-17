@@ -1,0 +1,34 @@
+{
+	"advisoryId": "cisco-sa-synthetic-names-0000",
+	"advisoryTitle": "Synthetic advisory: names equal after trimming, publication URL NA",
+	"bugIDs": [
+		"CSCxx00000"
+	],
+	"csafUrl": "NA",
+	"cves": [
+		"CVE-2099-0001"
+	],
+	"cvrfUrl": "NA",
+	"cvssBaseScore": "5.0",
+	"cwe": [
+		"CWE-20"
+	],
+	"firstPublished": "2099-01-01T00:00:00",
+	"ipsSignatures": [
+		"NA"
+	],
+	"lastUpdated": "2099-01-01T00:00:00",
+	"productNames": [
+		"Cisco Cyber Vision 4.1",
+		"Cisco Cyber Vision 4.1 ",
+		" Cisco Cyber Vision 4.1",
+		"Cisco IOS XR Software Base",
+		"Cisco IOS XR Software 7.0.1",
+		"NA"
+	],
+	"publicationUrl": "NA",
+	"sir": "Medium",
+	"status": "Final",
+	"summary": "<p>A synthetic advisory for the extractor tests.</p>",
+	"version": "1.0"
+}

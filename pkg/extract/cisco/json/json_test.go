@@ -7,6 +7,8 @@ import (
 	"github.com/knqyf263/go-cpe/naming"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/cisco/json"
+	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
+	ccRangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion/range"
 	utiltest "github.com/MaineK00n/vuls-data-update/pkg/extract/util/test"
 )
 
@@ -201,11 +203,14 @@ func TestUnconvertedCriterion(t *testing.T) {
 			if !ok {
 				return
 			}
+			if c.Type != criterionTypes.CriterionTypeCPE || c.CPE == nil || !c.CPE.Vulnerable {
+				t.Fatalf("criterion = %+v, want a vulnerable CPE criterion", c)
+			}
 			if got := string(c.CPE.CPE); got != tt.wantCPE {
 				t.Errorf("CPE = %q, want %q", got, tt.wantCPE)
 			}
-			if c.CPE.Range == nil || c.CPE.Range.Published == nil {
-				t.Fatalf("Range.Published is nil: %+v", c.CPE.Range)
+			if c.CPE.Range == nil || c.CPE.Range.Type != ccRangeTypes.RangeTypeUnconverted || c.CPE.Range.Published == nil {
+				t.Fatalf("Range = %+v, want an unconverted range with Published", c.CPE.Range)
 			}
 			if got := c.CPE.Range.Published.Description; got != tt.wantDsc {
 				t.Errorf("Description = %q, want %q", got, tt.wantDsc)

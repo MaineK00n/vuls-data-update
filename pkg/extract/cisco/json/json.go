@@ -216,8 +216,9 @@ func extract(fetched fetchTypes.Advisory, raws []string) (dataTypes.Data, error)
 			// A product family without a CPE mapping, a family named
 			// without a version, or a version that does not parse gets an
 			// unconverted criterion: it records the product as Cisco names
-			// it and takes no part in detection. A placeholder ("Base")
-			// gets none.
+			// it and takes no part in detection. The placeholder of a
+			// mapped family ("Base") gets none (see
+			// placeholderProductVersion).
 			if c, ok := unconvertedCriterion(p, fetched.PublicationURL); ok {
 				unconverted = append(unconverted, c)
 			}
@@ -602,9 +603,11 @@ const vendorCPE = ccTypes.CPE("cpe:2.3:a:cisco:*:*:*:*:*:*:*:*:*")
 // placeholderProductVersion is the rest of a product name, after the prefix of
 // its productConversions entry, that stands for no product of its own:
 // "Cisco IOS XR Software Base", for example. Cisco lists it only beside named
-// releases of the same family (none of the 266 such names in the raw data of
-// 2026-12-16, 157 of them WLC, is an advisory's only name of its family), so a
-// record of it would add nothing those releases do not say.
+// releases of the same family (in the raw data of 2026-12-16, it is never an
+// advisory's only name of its family), so a record of it would add nothing
+// those releases do not say. Only a mapped family's prefix tells that the
+// rest is a version: a name of an unmapped family that ends in "Base" (e.g.
+// "Cisco Secure Email Base") is recorded like any other.
 const placeholderProductVersion = "Base"
 
 // unconvertedCriterion returns the unconverted criterion of a product name that
@@ -613,7 +616,7 @@ const placeholderProductVersion = "Base"
 // version (e.g. "Cisco IOS XR Software ", or "Cisco Firepower Threat Defense
 // Software for Firepower 1000/2100 Series "), or a version of a mapped family
 // that does not parse (knownUnparseableProductNames). ok is false for a blank
-// name and for a placeholderProductVersion.
+// name and for the placeholderProductVersion of a mapped family.
 //
 // Its CPE names the vendor only (vendorCPE), even for a mapped family: vuls
 // v0.43.0 and earlier collect the part:vendor:product of every CPE criterion
