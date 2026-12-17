@@ -188,13 +188,19 @@ func RemoveAll(root string, opts ...RemoveOption) error {
 // then nothing is moved: which of the two is whole cannot be told, and the
 // sweep would take away the one at the top.
 //
+// A move that fails puts back the ones before it, and takes away the raw/ made
+// for them, so the error leaves dir as it was: the extractor reads raw/ once
+// there is one, an empty one included, in place of the trees at the top.
+//
 // dir/raw has to be a directory, and not a link to one: the second sweep would
 // read through a link and empty what it points to. Anything else there is an
 // error.
 func MoveUnderRaw(dir string, names ...string) error {
 	raw := filepath.Join(dir, "raw")
+	existed := true
 	switch fi, err := os.Lstat(raw); {
 	case errors.Is(err, fs.ErrNotExist):
+		existed = false
 	case err != nil:
 		return errors.Wrapf(err, "lstat %s", raw)
 	case fi.Mode()&fs.ModeSymlink != 0:
@@ -234,10 +240,22 @@ func MoveUnderRaw(dir string, names ...string) error {
 	if err := os.MkdirAll(raw, 0755); err != nil {
 		return errors.Wrapf(err, "mkdir %s", raw)
 	}
-	for _, name := range moves {
+	for i, name := range moves {
 		from, to := filepath.Join(dir, name), filepath.Join(raw, name)
 		if err := os.Rename(from, to); err != nil {
-			return errors.Wrapf(err, "rename %s to %s", from, to)
+			err = errors.Wrapf(err, "rename %s to %s", from, to)
+			for _, moved := range moves[:i] {
+				back, top := filepath.Join(raw, moved), filepath.Join(dir, moved)
+				if uerr := os.Rename(back, top); uerr != nil {
+					return errors.Wrapf(uerr, "%v, then rename %s back to %s", err, back, top)
+				}
+			}
+			if !existed {
+				if uerr := os.Remove(raw); uerr != nil {
+					return errors.Wrapf(uerr, "%v, then remove %s", err, raw)
+				}
+			}
+			return err
 		}
 	}
 	return nil
