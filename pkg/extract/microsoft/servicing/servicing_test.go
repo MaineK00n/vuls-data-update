@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -46,6 +47,14 @@ import (
 // os/windows-server is there for the build number that is not unique: Windows
 // Server 2025 is 26100 as Windows 11 24H2 is, with its own KB at a revision
 // Windows 11 also ships. It belongs to neither of the other chains.
+//
+// The bare dotnetframework line has no product in its path. It holds the
+// Windows Server 2008 SP2 updates of 2025, a rollup in January and a rollup and
+// a Security Only update in October, and the Windows Server 2012 and 2012 R2
+// rollups of 2026 side by side, May's and July's here. Each release is chained
+// on its own, by the release its title names: each rollup supersedes the one
+// before it of its own release, and October's 2008 SP2 rollup the Security
+// Only update of its month.
 //
 // os/windows-10 holds the two titles that are punctuated like no others, "KB
 // 3216755" spaced and "March 18 2021" without its comma, both of which read as
@@ -116,10 +125,11 @@ func TestExtract(t *testing.T) {
 	}
 }
 
-// The products a title names are only ever consulted to tell two articles of
-// one date and one directory apart, and two count as one line on any overlap at
-// all. So a release read out of a title that does not name one can only join
-// lines that should be apart, and would do it silently -- there is no output to
+// The products a title names tell two articles of one date and one directory
+// apart, two counting as one line on any overlap at all, and in the bare
+// dotnetframework line they are the lines it chains along. So a release read out
+// of a title that does not name one would join lines that should be apart, or
+// make up one of its own, and would do it silently -- there is no output to
 // notice it in. These are the shapes that decide it.
 func TestProducts(t *testing.T) {
 	tests := []struct {
@@ -154,8 +164,33 @@ func TestProducts(t *testing.T) {
 		},
 		{
 			name:  "the version list is not the product list",
-			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 R2 (KB5102205)",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 (KB5102204)",
 			want:  []string{"2012"},
+		},
+		{
+			name:  "an R2 is a release of its own, filed beside the year it follows",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 R2 (KB5102205)",
+			want:  []string{"2012 r2"},
+		},
+		{
+			name:  "and so is 2008 R2, beside 2008",
+			title: "Description of the Security Only update for .NET Framework 4.6, 4.6.1, 4.6.2, 4.7, 4.7.1, and 4.7.2 for Windows 7 SP1 and Server 2008 R2 SP1, and for .NET Framework 4.6 for Server 2008 SP2 (KB 4344167)",
+			want:  []string{"2008 r2", "2008"},
+		},
+		{
+			name:  "an R2 after a hyphen is the same release",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012-R2 (KB5102205)",
+			want:  []string{"2012 r2"},
+		},
+		{
+			name:  "and after any other dash, spaced or not",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 \u2013 R2 and Windows Server 2012\u2010R2 (KB5102205)",
+			want:  []string{"2012 r2", "2012 r2"},
+		},
+		{
+			name:  "and run into the year",
+			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012R2 (KB5102205)",
+			want:  []string{"2012 r2"},
 		},
 		{
 			name:  "an OS title names none, and leaves the product to the directory",
@@ -172,11 +207,261 @@ func TestProducts(t *testing.T) {
 	}
 }
 
+// The bare dotnetframework line names no product in its path, so each release
+// its titles name is chained on its own, whatever the others ship on the dates
+// around it. These are the shapes that chaining the line by date as one gets
+// wrong: a release missing from a date, a release between two of another, and a
+// Security Only update in a month another release has a rollup in. A title
+// naming two releases chains along both, one naming a version twice along it
+// once, and one naming none along nothing, which is said. Two releases sharing
+// a date is what the line is, and is not said; one release shipping twice on a
+// date is, and so is a release that comes out with no supersedence at all
+// beside one that does. An article whose title names OS builds is chained by
+// them, as in any series, and is counted where they chain it. A series filed under nothing but its product's name,
+// such as office, names its product, and is chained by date as one.
+func TestExtractBareLine(t *testing.T) {
+	type article struct {
+		series, month, name, title string
+	}
+	title := func(date, kind, release, kb string) string {
+		return fmt.Sprintf("%s-%s for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for %s (KB%s)", date, kind, release, kb)
+	}
+	const (
+		rollup       = "Security and Quality Rollup"
+		securityOnly = "Security Only Update"
+		preview      = "Preview of Quality Rollup"
+		cumulative   = "Cumulative Update"
+		ws2008       = "Windows Server 2008 SP2"
+		ws2012       = "Windows Server 2012"
+		ws2012R2     = "Windows Server 2012 R2"
+	)
+	const (
+		unchained = "no product in path and no release read from title, article is left unchained"
+		twice     = "a series released more than one article of a track on one date"
+		held      = "a series of several articles came out with no supersedence at all"
+	)
+	tests := []struct {
+		name     string
+		articles []article
+		want     map[string][]string
+		warnings []string
+		logged   []string
+	}{
+		{
+			name: "a release missing from a date",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900001")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900002")},
+				{month: "2026/05", name: "may-12-2026-r2", title: title("May 12, 2026", rollup, ws2012R2, "5900003")},
+				{month: "2026/07", name: "july-14-2026", title: title("July 14, 2026", rollup, ws2012, "5900004")},
+				{month: "2026/08", name: "august-11-2026-r2", title: title("August 11, 2026", rollup, ws2012R2, "5900005")},
+			},
+			want: map[string][]string{"5900001": nil, "5900002": nil, "5900003": {"5900001"}, "5900004": {"5900002"}, "5900005": {"5900003"}},
+		},
+		{
+			name: "a release between two of another",
+			articles: []article{
+				{month: "2025/10", name: "october-14-2025", title: title("October 14, 2025", rollup, ws2008, "5900011")},
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900012")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2008, "5900013")},
+			},
+			want: map[string][]string{"5900011": nil, "5900012": nil, "5900013": {"5900011"}},
+		},
+		{
+			name: "a Security Only update in a month another release has a rollup in",
+			articles: []article{
+				{month: "2025/10", name: "october-14-2025-security-only", title: title("October 14, 2025", securityOnly, ws2008, "5900021")},
+				{month: "2025/10", name: "october-14-2025", title: title("October 14, 2025", rollup, ws2008, "5900022")},
+				{month: "2025/10", name: "october-14-2025-2012", title: title("October 14, 2025", rollup, ws2012, "5900023")},
+			},
+			want: map[string][]string{"5900021": nil, "5900022": {"5900021"}, "5900023": nil},
+		},
+		{
+			name: "a title naming two releases",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900031")},
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900032")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012+" and "+ws2012R2, "5900033")},
+				{month: "2026/07", name: "july-14-2026", title: title("July 14, 2026", rollup, ws2012, "5900034")},
+				{month: "2026/07", name: "july-14-2026-r2", title: title("July 14, 2026", rollup, ws2012R2, "5900035")},
+			},
+			want: map[string][]string{"5900031": nil, "5900032": nil, "5900033": {"5900031", "5900032"}, "5900034": {"5900033"}, "5900035": {"5900033"}},
+		},
+		{
+			name: "a title naming no release",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900041")},
+				{month: "2026/04", name: "april-14-2026-embedded", title: title("April 14, 2026", rollup, "Windows Embedded 8 Standard", "5900042")},
+				{month: "2026/05", name: "may-12-2026-embedded", title: title("May 12, 2026", rollup, "Windows Embedded 8 Standard", "5900043")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900044")},
+			},
+			want:     map[string][]string{"5900041": nil, "5900042": nil, "5900043": nil, "5900044": {"5900041"}},
+			warnings: []string{unchained, held},
+			logged:   []string{`msg="` + held + `" series=dotnetframework count=2`},
+		},
+		{
+			name: "one release shipping twice on a date",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900051")},
+				{month: "2026/04", name: "april-14-2026-1", title: title("April 14, 2026", rollup, ws2012, "5900052")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900053")},
+			},
+			want:     map[string][]string{"5900051": nil, "5900052": nil, "5900053": {"5900051", "5900052"}},
+			warnings: []string{twice},
+			logged:   []string{`series="dotnetframework 2012"`},
+		},
+		{
+			name: "a release that chains to nothing beside one that does",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900111")},
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900112")},
+				{month: "2026/04", name: "april-14-2026-r2-1", title: title("April 14, 2026", rollup, ws2012R2, "5900113")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900114")},
+			},
+			want:     map[string][]string{"5900111": nil, "5900112": nil, "5900113": nil, "5900114": {"5900111"}},
+			warnings: []string{twice, held},
+			logged:   []string{`msg="` + held + `" series="dotnetframework 2012 r2" count=2`},
+		},
+		{
+			name: "a release that chains to nothing beside one that does, through a title naming both",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012+" and "+ws2012R2, "5900121")},
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900122")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900123")},
+			},
+			want:     map[string][]string{"5900121": nil, "5900122": nil, "5900123": {"5900121"}},
+			warnings: []string{twice, held},
+			logged:   []string{`msg="` + held + `" series="dotnetframework 2012 r2" count=2`},
+		},
+		{
+			name: "a Preview taken up by its own release's rollup of the month after",
+			articles: []article{
+				{month: "2026/04", name: "april-28-2026-preview", title: title("April 28, 2026", preview, ws2012, "5900061")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900062")},
+				{month: "2026/05", name: "may-12-2026-r2", title: title("May 12, 2026", rollup, ws2012R2, "5900063")},
+			},
+			want: map[string][]string{"5900061": nil, "5900062": {"5900061"}, "5900063": nil},
+		},
+		{
+			name: "a title naming one version twice",
+			articles: []article{
+				{month: "2025/09", name: "september-9-2025", title: title("September 9, 2025", cumulative, "Windows 11, version 24H2, Windows 11, version 25H2 and Microsoft server operating system 24H2", "5900071")},
+				{month: "2025/10", name: "october-14-2025", title: title("October 14, 2025", cumulative, "Windows 11, version 24H2, Windows 11, version 25H2 and Microsoft server operating system 24H2", "5900072")},
+			},
+			want: map[string][]string{"5900071": nil, "5900072": {"5900071"}},
+		},
+		{
+			name: "no-break spaces read as spaces",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900081")},
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900082")},
+				{month: "2026/05", name: "may-12-2026-r2", title: "May 12,\u00a02026-Security and\u00a0Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for\u00a0Windows Server 2012\u00a0R2 (KB5900083)"},
+				{month: "2026/07", name: "july-14-2026-r2", title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012 \u00a0R2 (KB5900084)"},
+			},
+			want: map[string][]string{"5900081": nil, "5900082": nil, "5900083": {"5900082"}, "5900084": {"5900083"}},
+		},
+		{
+			name: "a title naming builds and no release",
+			articles: []article{
+				{month: "2025/09", name: "september-9-2025", title: "September 9, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 (OS Build 26100.6584) (KB5900101)"},
+				{month: "2025/10", name: "october-14-2025", title: "October 14, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 (OS Build 26100.6899) (KB5900102)"},
+			},
+			want: map[string][]string{"5900101": nil, "5900102": {"5900101"}},
+		},
+		{
+			name: "a release its OS builds chain, around an article naming none",
+			articles: []article{
+				{month: "2025/09", name: "september-9-2025", title: "September 9, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows 11, version 24H2 (OS Build 26100.10001) (KB5900131)"},
+				{month: "2025/10", name: "october-14-2025", title: "October 14, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 (OS Build 26100.10002) (KB5900132)"},
+				{month: "2025/11", name: "november-11-2025", title: "November 11, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 for Windows 11, version 24H2 (OS Build 26100.10003) (KB5900133)"},
+			},
+			want: map[string][]string{"5900131": nil, "5900132": {"5900131"}, "5900133": {"5900132"}},
+		},
+		{
+			name: "a series filed under its product's name alone",
+			articles: []article{
+				{series: "office", month: "2026/09", name: "september-8-2026", title: "September 8, 2026-Cumulative Update for Office Online Server (KB5900091)"},
+				{series: "office", month: "2026/10", name: "october-13-2026", title: "October 13, 2026-Cumulative Update for Office Online Server (KB5900092)"},
+			},
+			want: map[string][]string{"5900091": nil, "5900092": {"5900091"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			args := t.TempDir()
+			for _, a := range tt.articles {
+				s := a.series
+				if s == "" {
+					s = "dotnetframework"
+				}
+				p := filepath.Join(args, "raw", s, filepath.FromSlash(a.month), a.name+".json")
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				bs, err := json.Marshal(map[string]string{
+					"url":   "https://support.microsoft.com/en-us/servicing/" + s + "/" + a.month + "/" + a.name,
+					"title": a.title,
+				})
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				if err := os.WriteFile(p, bs, 0o644); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+			}
+
+			var logs bytes.Buffer
+			prev := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+			t.Cleanup(func() { slog.SetDefault(prev) })
+
+			dir := t.TempDir()
+			if err := servicing.Extract(args, servicing.WithDir(dir)); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+
+			for _, w := range []string{unchained, twice, held} {
+				want := slices.Contains(tt.warnings, w)
+				if got := strings.Contains(logs.String(), w); got != want {
+					t.Errorf("%q logged = %v, want %v, log:\n%s", w, got, want, logs.String())
+				}
+			}
+			for _, l := range tt.logged {
+				if !strings.Contains(logs.String(), l) {
+					t.Errorf("%q not logged, log:\n%s", l, logs.String())
+				}
+			}
+
+			got := make(map[string][]string, len(tt.want))
+			for kbID := range tt.want {
+				bs, err := os.ReadFile(filepath.Join(dir, "microsoftkb", "5900xxx", kbID+".json"))
+				if err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				var kb microsoftkbTypes.KB
+				if err := json.Unmarshal(bs, &kb); err != nil {
+					t.Fatal("unexpected error:", err)
+				}
+				var supersedes []string
+				for _, s := range kb.Supersedes {
+					supersedes = append(supersedes, s.KBID)
+				}
+				got[kbID] = supersedes
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("supersedes. (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 // A baseline that went unread leaves two hotpatches of different quarters
 // looking like one, and the gap between them is all there is to tell. No
 // series on record has one, so the articles here are made up: a January
 // baseline and then hotpatches with no baseline after it. Two months apart is
-// let through; three is a quarter, and is left unlinked and reported.
+// let through; three is a quarter, and is left unlinked and reported. A
+// baseline whose date has a no-break space in it is read like any other, and
+// keeps the quarters either side of it apart.
 func TestExtractHotpatchGap(t *testing.T) {
 	type article struct {
 		name  string
@@ -206,6 +491,17 @@ func TestExtractHotpatchGap(t *testing.T) {
 			},
 			wantSupersedes: nil,
 			wantLog:        true,
+		},
+		{
+			name: "a baseline with a no-break space in its date",
+			articles: []article{
+				{name: "january-13-2026-baseline", title: "January 13, 2026—Hotpatch baseline for Windows 11 Enterprise"},
+				{name: "february-10-2026-hotpatch-kb5900001", title: "February 10, 2026—Hotpatch KB5900001 (OS Build 26100.7781)"},
+				{name: "april-14-2026-baseline", title: "April 14,\u00a02026—Hotpatch baseline for Windows 11 Enterprise"},
+				{name: "may-12-2026-hotpatch-kb5900002", title: "May 12, 2026—Hotpatch KB5900002 (OS Build 26100.8390)"},
+			},
+			wantSupersedes: nil,
+			wantLog:        false,
 		},
 	}
 	for _, tt := range tests {
