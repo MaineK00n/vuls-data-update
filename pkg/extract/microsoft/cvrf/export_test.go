@@ -17,6 +17,7 @@ var (
 	IsHotpatchSubType        = isHotpatchSubType
 	IsKBCriteria             = isKBCriteria
 	KBCumulativeTwins        = kbCumulativeTwins
+	UnconvertedVendorFixURL  = unconvertedVendorFixURL
 	VendorFixProductName     = vendorFixProductName
 )
 
@@ -81,6 +82,18 @@ type AppliedOverrides struct {
 	Unfixed      []string
 	// Unused lists the overrides that took effect nowhere.
 	Unused []string
+}
+
+// ExtractWithOverrides runs Extract with overrides in place of cvrfOverrides.
+func ExtractWithOverrides(overrides []Override, args string, opts ...Option) error {
+	saved, savedIndex := cvrfOverrides, cvrfOverrideIndex
+	defer func() { cvrfOverrides, cvrfOverrideIndex = saved, savedIndex }()
+	cvrfOverrides, cvrfOverrideIndex = nil, make(map[string][]int)
+	for i, o := range overrides {
+		cvrfOverrides = append(cvrfOverrides, o.cvrfOverride())
+		cvrfOverrideIndex[o.CVE] = append(cvrfOverrideIndex[o.CVE], i)
+	}
+	return Extract(args, opts...)
 }
 
 // ApplyOverrides applies os, in place of cvrfOverrides, to the entry v of a

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -3065,6 +3066,164 @@ func TestExtractSQLServerGDRAliasCoverage(t *testing.T) {
 				if affected != tt.affected {
 					t.Errorf("SQL Server GDR %s affected = %t, want %t", tt.version, affected, tt.affected)
 				}
+			}
+		})
+	}
+}
+
+func TestUnconvertedVendorFixURL(t *testing.T) {
+	const (
+		edge     = "Microsoft Edge (Chromium-based)"
+		relnotes = "https://docs.microsoft.com/en-us/DeployEdge/microsoft-edge-relnotes-security"
+		other    = "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-relnotes-security"
+	)
+	tests := []struct {
+		name         string
+		entry        string
+		productName  string
+		vendorFixURL string
+		want         string
+	}{
+		{
+			name:        "one Release Notes link for the product ID",
+			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Vendor Fix","description":"Release Notes","product_id":["11655"]},{"type":"Release Notes","url":"` + relnotes + `","product_id":["11655"]}]}}`,
+			productName: edge,
+			want:        relnotes,
+		},
+		{
+			name:        "one link listed by two Release Notes",
+			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["11655"]},{"type":"Release Notes","url":" ` + relnotes + ` ","product_id":["11655","21955"]}]}}`,
+			productName: edge,
+			want:        relnotes,
+		},
+		{
+			name:        "several distinct links fill none",
+			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["11655"]},{"type":"Release Notes","url":"` + other + `","product_id":["11655"]}]}}`,
+			productName: edge,
+			want:        "",
+		},
+		{
+			name:         "a Vendor Fix with its own URL keeps it",
+			entry:        `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["11655"]}]}}`,
+			productName:  edge,
+			vendorFixURL: other,
+			want:         other,
+		},
+		{
+			name:        "Release Notes of another product ID",
+			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["21955"]}]}}`,
+			productName: edge,
+			want:        "",
+		},
+		{
+			name:        "a product other than an Edge browser product",
+			entry:       `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Release Notes","url":"` + relnotes + `","product_id":["11655"]}]}}`,
+			productName: "Microsoft Edge (Chromium-based) Updater",
+			want:        "",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var v fetchcvrf.Vulnerability
+			if err := json.Unmarshal([]byte(tt.entry), &v); err != nil {
+				t.Fatal("unexpected error:", err)
+			}
+			if got := cvrf.UnconvertedVendorFixURL(v, "11655", tt.productName, tt.vendorFixURL); got != tt.want {
+				t.Errorf("UnconvertedVendorFixURL() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// An overrideNoFixedBuild drops an Edge browser Vendor Fix without a usable
+// FixedBuild altogether, the unconverted criterion that keeps it otherwise
+// included.
+func TestExtractEdgeNoFixedBuildOverride(t *testing.T) {
+	out := t.TempDir()
+	if err := cvrf.ExtractWithOverrides([]cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideNoFixedBuild, Product: "Microsoft Edge (Chromium-based)"}}, "./testdata/fixtures-edge-missing-fixedbuild", cvrf.WithDir(out)); err != nil {
+		t.Fatal("unexpected error:", err)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "data", "CVE", "2026", "CVE-2026-999999.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var data dataTypes.Data
+	if err := json.Unmarshal(b, &data); err != nil {
+		t.Fatal(err)
+	}
+	if len(data.Detections) != 0 {
+		t.Errorf("Detections = %+v, want none", data.Detections)
+	}
+}
+
+// Every document listing a CVE is written in turn, and the record written last
+// is kept, so an Edge browser product given a comparable fixed build by one
+// document and none by another fails, whichever is walked last.
+func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
+	const (
+		filename   = "CVE-2026-999999.json"
+		fixedBuild = "150.0.4078.48"
+	)
+	b, err := os.ReadFile(filepath.Join("testdata", "fixtures-edge-missing-fixedbuild", "2026-Jul", "2026", filename))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name      string
+		jan, jun  string // the FixedBuild of the Vendor Fix in each document
+		overrides []cvrf.Override
+		wantErr   bool
+	}{
+		{name: "the document walked last gives no build", jan: fixedBuild, jun: "", wantErr: true},
+		{name: "the document walked first gives no build", jan: "", jun: fixedBuild, wantErr: true},
+		{name: "every document gives the build", jan: fixedBuild, jun: fixedBuild},
+		{name: "no document gives a build", jan: "", jun: ""},
+		{
+			name:      "an overrideFixedBuild from \"\" gives the build to the document without",
+			jan:       fixedBuild,
+			jun:       "",
+			overrides: []cvrf.Override{{CVE: "CVE-2026-999999", Kind: cvrf.OverrideFixedBuild, Product: "Microsoft Edge (Chromium-based)", FixedBuild: fixedBuild}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := t.TempDir()
+			for _, doc := range []struct{ month, fixedBuild string }{{"2026-Jan", tt.jan}, {"2026-Jun", tt.jun}} {
+				var raw fetchcvrf.CVRF
+				if err := json.Unmarshal(b, &raw); err != nil {
+					t.Fatal(err)
+				}
+				raw.Vulnerability = raw.Vulnerability[:1]
+				found := false
+				for i, r := range raw.Vulnerability[0].Remediations.Remediation {
+					if r.Type == "Vendor Fix" {
+						raw.Vulnerability[0].Remediations.Remediation[i].FixedBuild = doc.fixedBuild
+						found = true
+					}
+				}
+				if !found {
+					t.Fatal("fixture does not contain a Vendor Fix")
+				}
+				bs, err := json.Marshal(raw)
+				if err != nil {
+					t.Fatal(err)
+				}
+				dir := filepath.Join(in, doc.month, "2026")
+				if err := os.MkdirAll(dir, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, filename), bs, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			err := cvrf.ExtractWithOverrides(tt.overrides, in, cvrf.WithDir(t.TempDir()))
+			switch {
+			case err != nil && !tt.wantErr:
+				t.Error("unexpected error:", err)
+			case err == nil && tt.wantErr:
+				t.Error("expected error has not occurred")
+			case err != nil && !strings.Contains(err.Error(), `unexpected Edge fixed builds across documents for ["CVE-2026-999999 (Microsoft Edge (Chromium-based))"]`):
+				t.Errorf("Extract() error = %v, want an Edge fixed build conflict across documents", err)
 			}
 		})
 	}

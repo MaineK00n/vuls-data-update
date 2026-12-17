@@ -117,6 +117,10 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract Microsoft CVRF")
 	var missingFixedBuilds []string
+	// edgeFixedBuilds records, per CVE ID and Edge browser product, the kinds
+	// of fixed build that the records written for the CVE give the product
+	// (see edgeFixedBuildKinds).
+	edgeFixedBuilds := make(map[[2]string]edgeFixedBuildSeen)
 	usage := newOverrideUsage()
 	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -156,6 +160,17 @@ func Extract(args string, opts ...Option) error {
 		missingFixedBuilds = append(missingFixedBuilds, missing...)
 
 		for _, data := range datas {
+			for product, comparable := range edgeFixedBuildKinds(data) {
+				k := [2]string{string(data.ID), product}
+				seen := edgeFixedBuilds[k]
+				if comparable {
+					seen.comparable = true
+				} else {
+					seen.unconverted = true
+				}
+				edgeFixedBuilds[k] = seen
+			}
+
 			var dir string
 			switch {
 			case strings.HasPrefix(string(data.ID), "CVE-"):
@@ -238,7 +253,23 @@ func Extract(args string, opts ...Option) error {
 
 	if len(missingFixedBuilds) > 0 {
 		slices.Sort(missingFixedBuilds)
-		return errors.Errorf("no usable FixedBuild for %q, please add an overrideFixedBuild to cvrfOverrides (or an overrideNoFixedBuild to intentionally skip a Vendor Fix, or to register a product listed without one as unfixed)", slices.Compact(missingFixedBuilds))
+		return errors.Errorf("no Vendor Fix for the Edge browser products of %q, please add an overrideFixedBuild from \"\" to cvrfOverrides (or an overrideNoFixedBuild from \"\" to register the product as unfixed)", slices.Compact(missingFixedBuilds))
+	}
+
+	// A CVE that several documents list is written once per document, and
+	// the record written last is kept. One that keeps an Edge browser
+	// product's fix only unconverted would replace the comparable fixed build
+	// another gives the product, or be replaced by it, as the walk order of
+	// the documents falls.
+	var replaced []string
+	for k, seen := range edgeFixedBuilds {
+		if seen.comparable && seen.unconverted {
+			replaced = append(replaced, fmt.Sprintf("%s (%s)", k[0], k[1]))
+		}
+	}
+	if len(replaced) > 0 {
+		slices.Sort(replaced)
+		return errors.Errorf("unexpected Edge fixed builds across documents for %q. expected: a comparable fixed build in every document or in none, actual: in some, please add an overrideFixedBuild from \"\" to cvrfOverrides", replaced)
 	}
 
 	if unused := usage.unused(); len(unused) > 0 {
@@ -769,11 +800,10 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	// nor a fixed build criterion (see buildUnconvertedCriterion).
 	unconvertedByTag := make(map[segmentTypes.DetectionTag][]criterionTypes.Criterion)
 
-	for ri, remediation := range v.Remediations.Remediation {
-		switch remediation.Type {
+	for ri, r := range v.Remediations.Remediation {
+		switch r.Type {
 		case "Vendor Fix":
-			for _, pid := range remediation.ProductID {
-				r := remediation
+			for _, pid := range r.ProductID {
 				productName, ok := products[pid]
 				if !ok {
 					return nil, nil, errors.Errorf("product ID %q not found in product tree for %s", pid, v.CVE)
@@ -798,7 +828,6 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 					continue
 				}
 
-				r.URL = unconvertedVendorFixURL(v, pid, criterionProductName, r.URL)
 				kbCriterion := buildKBCriterion(criterionProductName, r.Description)
 				fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
 				if err != nil {
@@ -809,15 +838,22 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 					// The covered mark above suppresses the ProductStatuses
 					// unfixed fallback, so a Vendor Fix that yields no criterion
 					// would leave the CVE silently undetectable on the product.
-					// Preserve the published fix unless an override drops it.
+					// The fix is kept as published in an unconverted criterion,
+					// unless an overrideNoFixedBuild drops it.
 					if _, ok := o.noFixedBuild[ri]; ok {
 						continue
 					}
+					// The Edge release notes give the fixed builds of the Edge
+					// browser products, and CVRF has shipped them without one
+					// (e.g. the 2026-Jul document, 79 Chromium CVEs), which an
+					// overrideFixedBuild can restore. Extract fails when another
+					// document gives the CVE's product a comparable build that
+					// this record would replace (see edgeFixedBuildKinds).
 					if isEdgeBrowserProduct(criterionProductName) {
 						slog.Warn("Edge Vendor Fix has no usable FixedBuild or KB",
 							slog.String("cve", v.CVE), slog.String("product", criterionProductName))
 					}
-					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, r.URL)
+					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, unconvertedVendorFixURL(v, pid, criterionProductName, r.URL))
 					if err != nil {
 						return nil, nil, errors.Wrap(err, "build unconverted criterion")
 					}
@@ -845,7 +881,7 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 			}
 		case "Release Notes", "Known Issue", "Mitigation", "Workaround":
 		default:
-			return nil, nil, errors.Errorf("unexpected remediation type. expected: %q, actual: %q", []string{"Vendor Fix", "Release Notes", "Known Issue", "Mitigation", "Workaround"}, remediation.Type)
+			return nil, nil, errors.Errorf("unexpected remediation type. expected: %q, actual: %q", []string{"Vendor Fix", "Release Notes", "Known Issue", "Mitigation", "Workaround"}, r.Type)
 		}
 	}
 
@@ -951,9 +987,8 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 		// Affected and attach the Vendor Fix only to the platform products), and
 		// registering it as unfixed reports every Edge host for good. Fail unless
 		// an overrideFixedBuild from "" gave the product its fixed build (then it
-		// is covered and does not get here), or an
-		// overrideNoFixedBuild from "" acknowledges that it has none, which is
-		// registered as unfixed.
+		// is covered and does not get here), or an overrideNoFixedBuild from ""
+		// acknowledges that it has none, which is registered as unfixed.
 		if isEdgeBrowserProduct(criterionProductName) {
 			if _, ok := o.unfixed[pid]; !ok {
 				missingFixedBuilds = append(missingFixedBuilds, fmt.Sprintf("%s (%s)", v.CVE, criterionProductName))
@@ -977,8 +1012,12 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	return conditionsByEcosystem, missingFixedBuilds, nil
 }
 
-// unconvertedVendorFixURL fills an Edge fix's missing URL when the document
-// lists exactly one distinct Release Notes link for the same product ID.
+// unconvertedVendorFixURL returns the URL that the unconverted criterion of a
+// Vendor Fix of productName, listed for the product ID pid, keeps: the fix's
+// own URL, or, for an Edge browser product's fix without one, the link of the
+// Release Notes that the entry lists for pid, when they give exactly one
+// distinct link. Several distinct links do not tell which one is the fix's, so
+// none is filled.
 func unconvertedVendorFixURL(v cvrf.Vulnerability, pid, productName, vendorFixURL string) string {
 	if strings.TrimSpace(vendorFixURL) != "" || !isEdgeBrowserProduct(productName) {
 		return vendorFixURL
@@ -998,6 +1037,43 @@ func unconvertedVendorFixURL(v cvrf.Vulnerability, pid, productName, vendorFixUR
 		url = link
 	}
 	return url
+}
+
+// edgeFixedBuildSeen records the kinds of fixed build that the records of one
+// CVE give one Edge browser product (see edgeFixedBuildKinds).
+type edgeFixedBuildSeen struct {
+	comparable  bool
+	unconverted bool
+}
+
+// edgeFixedBuildKinds returns, for each Edge browser product that a version
+// criterion of data names with an Affected, whether one of them compares a
+// fixed build (true) or all of them keep the fix unconverted (false). A
+// product registered as unfixed has no Affected and is left out.
+func edgeFixedBuildKinds(data dataTypes.Data) map[string]bool {
+	m := make(map[string]bool)
+	var walk func(ca criteriaTypes.Criteria)
+	walk = func(ca criteriaTypes.Criteria) {
+		for _, sub := range ca.Criterias {
+			walk(sub)
+		}
+		for _, cn := range ca.Criterions {
+			if cn.Type != criterionTypes.CriterionTypeVersion || cn.Version == nil || cn.Version.Package.Binary == nil || cn.Version.Affected == nil {
+				continue
+			}
+			name := cn.Version.Package.Binary.Name
+			if !isEdgeBrowserProduct(name) {
+				continue
+			}
+			m[name] = m[name] || cn.Version.Affected.Type != rangeTypes.RangeTypeUnconverted
+		}
+	}
+	for _, d := range data.Detections {
+		for _, c := range d.Conditions {
+			walk(c.Criteria)
+		}
+	}
+	return m
 }
 
 // vendorFixCoverageName identifies when a Vendor Fix for one product ID also
@@ -1025,12 +1101,11 @@ const noCustomerActionDescription = "Customer Action Required: No"
 func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, o overriddenVulnerability) error {
 	v, products := o.v, o.products
 	coveredProductNames := make(map[string]struct{})
-	for ri, remediation := range v.Remediations.Remediation {
-		if remediation.Type != "Vendor Fix" {
+	for ri, r := range v.Remediations.Remediation {
+		if r.Type != "Vendor Fix" {
 			continue
 		}
-		for _, pid := range remediation.ProductID {
-			r := remediation
+		for _, pid := range r.ProductID {
 			productName, ok := products[pid]
 			if !ok {
 				return errors.Errorf("product ID %q not found in product tree", pid)
@@ -1041,7 +1116,6 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 			coveredProductNames[vendorFixCoverageName(productName)] = struct{}{}
 
 			criterionProductName := o.vendorFixProductName(ri, productName)
-			r.URL = unconvertedVendorFixURL(v, pid, criterionProductName, r.URL)
 			fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
 			if err != nil {
 				return errors.Wrap(err, "build fixed build criterion")
@@ -1052,7 +1126,7 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 			if _, ok := o.noFixedBuild[ri]; ok {
 				continue
 			}
-			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, r.URL)
+			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, unconvertedVendorFixURL(v, pid, criterionProductName, r.URL))
 			if err != nil {
 				return errors.Wrap(err, "build unconverted criterion")
 			}
