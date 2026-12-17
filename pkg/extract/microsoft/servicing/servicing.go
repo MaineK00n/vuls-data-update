@@ -36,7 +36,10 @@
 // Server 2022" in the titles of dotnetframework/microsoft-server/2022 -- and
 // widens and narrows the list of products a .NET article names while the line
 // runs on. Reading the line out of the title instead loses those, so the path
-// is what is read and the title is what is measured against.
+// is what is read and the title is what is measured against. The one exception
+// is the bare dotnetframework line, whose path names no product: there the
+// releases its titles name are the lines (see chainLines), and a release
+// renamed in its titles would start a line of its own.
 //
 // Articles naming no KB are not updates and are skipped: the "Windows 10 update
 // history" and "Windows 11, version NNHN update history" hub pages, "End of
@@ -113,8 +116,9 @@ var (
 	// An R2 is a release of its own, not the year it follows: Windows Server
 	// 2012 R2 is not 2012, and the bare dotnetframework line, which chains each
 	// release its titles name on its own (see chainLines), would otherwise chain
-	// the rollups of the two into each other. A no-break space anywhere in the
-	// title reads as a space.
+	// the rollups of the two into each other. The title is read with its
+	// no-break spaces as spaces (see parse), so one before the R2 does not hide
+	// it.
 	//
 	// buildSuffixPattern is cut out first. "for Windows 11, version 26H1 (build
 	// 28000) and later" names one release and would otherwise yield two, the
@@ -131,6 +135,12 @@ var (
 // hotpatchPrefix is where Microsoft files the hotpatch series, one per product:
 // os/hotpatch/windows-11, os/hotpatch/windows-server-2025 and the rest.
 const hotpatchPrefix = "os/hotpatch/"
+
+// bareDotNetLine is the series of the .NET articles Microsoft files with no
+// product in their path, dotnetframework/YYYY/MM/<article>. Every other series
+// names its product in its path, even the few, such as office and sql, that
+// file an article under nothing but the product's name.
+const bareDotNetLine = "dotnetframework"
 
 type options struct {
 	dir string
@@ -195,20 +205,26 @@ type article struct {
 // and would lose its own release before it. An article there whose title names
 // no release is on none.
 //
-// A release is told by what products reads out of the title, its version
-// alone. That holds for the Windows Server releases the line holds, each its
-// own year, and would not for two products sharing a version: a Windows 10 and
-// a Windows 11 version 22H2 there would chain as one.
+// A release's line is named "<series> <release>", "dotnetframework 2012 r2"
+// say, which is the series the warnings give for it. A release is told by what
+// products reads out of the title, its version alone. That holds for the
+// Windows Server releases the line holds, each its own year, and would not for
+// two products sharing a version: a Windows 10 and a Windows 11 version 22H2
+// there would chain as one. A title can name one release twice -- "Windows 11,
+// version 24H2, Windows 11, version 25H2 and Microsoft server operating system
+// 24H2" -- and its article is on that line once.
 func (a article) chainLines() []string {
 	switch {
-	case strings.Contains(a.line, "/"):
+	case a.line != bareDotNetLine:
 		return []string{a.line}
 	case len(a.products) == 0:
 		return nil
 	}
 	ls := make([]string, 0, len(a.products))
 	for _, p := range a.products {
-		ls = append(ls, a.line+" "+p)
+		if l := a.line + " " + p; !slices.Contains(ls, l) {
+			ls = append(ls, l)
+		}
 	}
 	return ls
 }
@@ -282,9 +298,10 @@ func Extract(args string, opts ...Option) error {
 
 	// A series of several articles that comes out with no supersedence at all is
 	// the failure this cannot otherwise see. The warnings above catch an article
-	// whose kind is unrecognised and a path that names no product, but an
-	// article can be read perfectly and still chain to nothing -- by being filed
-	// away from the rest of its line, where there is nothing to chain it to.
+	// whose kind is unrecognised and a bare .NET article that names no release,
+	// but an article can be read perfectly and still chain to nothing -- by
+	// being filed away from the rest of its line, where there is nothing to
+	// chain it to.
 	// os/windows holds two, KB5070882 at 14393.8524 and KB5070883 at 17763.7922,
 	// while os/windows-10 runs 191 articles of one build and 164 of the other.
 	// Nothing about either article is wrong, so nothing else reports them.
@@ -431,12 +448,17 @@ func releaseDate(title string) (time.Time, bool) {
 // parse reads an article for what decides its place in a chain, reporting false
 // for the pages that are not updates.
 func parse(a servicing.Article, rel, line string) (article, bool) {
-	m := kbPattern.FindStringSubmatch(a.Title)
+	// The title is read with its no-break spaces as spaces. No title an update
+	// is read from has one on record, but every reader below takes a space for
+	// one, and one before an R2 would leave Windows Server 2012 R2 read as 2012.
+	title := strings.ReplaceAll(a.Title, "\u00a0", " ")
+
+	m := kbPattern.FindStringSubmatch(title)
 	if m == nil {
 		return article{}, false
 	}
 
-	date, ok := releaseDate(a.Title)
+	date, ok := releaseDate(title)
 	if !ok {
 		// Every article naming a KB carries a date -- 2,550 of 2,550 -- so one
 		// without is a title shape this has not seen rather than an update that
@@ -446,22 +468,8 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 		return article{}, false
 	}
 
-	ps := products(a.Title)
-	if !strings.Contains(line, "/") && len(ps) == 0 {
-		// Every series but one names its product in the path. The exception is
-		// the bare dotnetframework line, where Microsoft has dropped the product
-		// segment from the newer .NET URLs and the title alone says which
-		// product an article is for. Its dated articles are the Windows Server
-		// 2008 SP2 updates of 2025 and the Windows Server 2012 and 2012 R2
-		// rollups of 2026, and each release their titles name is chained on its
-		// own (see chainLines). An article there whose title names no release is
-		// on no line anything says, and is left unchained rather than ordered by
-		// guesswork.
-		slog.Warn("no product in path or title, article is left unchained", slog.String("path", rel), slog.String("title", a.Title))
-	}
-
 	var builds []build
-	if bm := buildsPattern.FindStringSubmatch(a.Title); bm != nil {
+	if bm := buildsPattern.FindStringSubmatch(title); bm != nil {
 		for _, b := range buildPattern.FindAllStringSubmatch(bm[1], -1) {
 			major, err := strconv.Atoi(b[1])
 			if err != nil {
@@ -475,15 +483,29 @@ func parse(a servicing.Article, rel, line string) (article, bool) {
 		}
 	}
 
+	ps := products(title)
+	if line == bareDotNetLine && len(ps) == 0 && len(builds) == 0 {
+		// Every series but one names its product in the path. The exception is
+		// the bare dotnetframework line, where Microsoft has dropped the product
+		// segment from the newer .NET URLs and the title alone says which
+		// product an article is for. Its dated articles are the Windows Server
+		// 2008 SP2 updates of 2025 and the Windows Server 2012 and 2012 R2
+		// rollups of 2026, and each release their titles name is chained on its
+		// own (see chainLines). An article there whose title names no release is
+		// on no line anything says, and is left unchained rather than ordered by
+		// guesswork.
+		slog.Warn("no product in path or title, article is left unchained", slog.String("path", rel), slog.String("title", a.Title))
+	}
+
 	return article{
 		kbID:     m[1],
 		url:      a.URL,
 		date:     date,
 		line:     line,
-		track:    track(a.Title),
+		track:    track(title),
 		products: ps,
 		builds:   builds,
-		hotpatch: hotpatch(line, a.Title),
+		hotpatch: hotpatch(line, title),
 		raw:      rel,
 	}, true
 }
@@ -514,7 +536,7 @@ const (
 // products are the OS releases a title names, lowercased. Nothing is returned
 // for the titles that name none.
 func products(title string) []string {
-	m := productsPattern.FindStringSubmatch(strings.ReplaceAll(title, "\u00a0", " "))
+	m := productsPattern.FindStringSubmatch(title)
 	if m == nil {
 		return nil
 	}
@@ -852,7 +874,10 @@ func chain(as []article, baselines map[string][]time.Time) []microsoftkbTypes.KB
 		// is the line and the title drifts along it -- "Microsoft server
 		// operating system version 21H2" became "Windows Server 2022" between
 		// two consecutive articles of one chain, an edge msuc records and
-		// comparing products would refuse.
+		// comparing products would refuse. The bare dotnetframework line, whose
+		// directory names no product, is grouped by the releases its titles name
+		// instead (see chainLines), so there every article of a group names its
+		// release.
 		days := dates(group)
 		for i := 1; i < len(days); i++ {
 			prev, cur := days[i-1], days[i]

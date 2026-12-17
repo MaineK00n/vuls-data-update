@@ -172,16 +172,6 @@ func TestProducts(t *testing.T) {
 			want:  []string{"2012 r2"},
 		},
 		{
-			name:  "a no-break space before the R2 is a space",
-			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for Windows Server 2012\u00a0R2 (KB5102205)",
-			want:  []string{"2012 r2"},
-		},
-		{
-			name:  "and one after the for",
-			title: "July 14, 2026-Security and Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for\u00a0Windows Server 2012 R2 (KB5102205)",
-			want:  []string{"2012 r2"},
-		},
-		{
 			name:  "an OS title names none, and leaves the product to the directory",
 			title: "October 11, 2016 — KB3185330 (Monthly rollup)",
 			want:  nil,
@@ -201,12 +191,15 @@ func TestProducts(t *testing.T) {
 // around it. These are the shapes that chaining the line by date as one gets
 // wrong: a release missing from a date, a release between two of another, and a
 // Security Only update in a month another release has a rollup in. A title
-// naming two releases chains along both, and one naming none along nothing,
-// which is said. Two releases sharing a date is what the line is, and is not
-// said; one release shipping twice on a date is.
+// naming two releases chains along both, one naming a release twice along it
+// once, and one naming none along nothing, which is said. Two releases sharing
+// a date is what the line is, and is not said; one release shipping twice on a
+// date is. An article whose title names OS builds is chained by them, as in
+// any series. A series filed under nothing but its product's name, such as
+// office, names its product, and is chained by date as one.
 func TestExtractBareLine(t *testing.T) {
 	type article struct {
-		month, name, title string
+		series, month, name, title string
 	}
 	title := func(date, kind, release, kb string) string {
 		return fmt.Sprintf("%s-%s for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for %s (KB%s)", date, kind, release, kb)
@@ -214,6 +207,8 @@ func TestExtractBareLine(t *testing.T) {
 	const (
 		rollup       = "Security and Quality Rollup"
 		securityOnly = "Security Only Update"
+		preview      = "Preview of Quality Rollup"
+		cumulative   = "Cumulative Update"
 		ws2008       = "Windows Server 2008 SP2"
 		ws2012       = "Windows Server 2012"
 		ws2012R2     = "Windows Server 2012 R2"
@@ -227,6 +222,7 @@ func TestExtractBareLine(t *testing.T) {
 		articles []article
 		want     map[string][]string
 		warnings []string
+		logged   []string
 	}{
 		{
 			name: "a release missing from a date",
@@ -288,18 +284,65 @@ func TestExtractBareLine(t *testing.T) {
 			},
 			want:     map[string][]string{"5900051": nil, "5900052": nil, "5900053": {"5900051", "5900052"}},
 			warnings: []string{twice},
+			logged:   []string{`series="dotnetframework 2012"`},
+		},
+		{
+			name: "a Preview taken up by its own release's rollup of the month after",
+			articles: []article{
+				{month: "2026/04", name: "april-28-2026-preview", title: title("April 28, 2026", preview, ws2012, "5900061")},
+				{month: "2026/05", name: "may-12-2026", title: title("May 12, 2026", rollup, ws2012, "5900062")},
+				{month: "2026/05", name: "may-12-2026-r2", title: title("May 12, 2026", rollup, ws2012R2, "5900063")},
+			},
+			want: map[string][]string{"5900061": nil, "5900062": {"5900061"}, "5900063": nil},
+		},
+		{
+			name: "a title naming one release twice",
+			articles: []article{
+				{month: "2025/09", name: "september-9-2025", title: title("September 9, 2025", cumulative, "Windows 11, version 24H2, Windows 11, version 25H2 and Microsoft server operating system 24H2", "5900071")},
+				{month: "2025/10", name: "october-14-2025", title: title("October 14, 2025", cumulative, "Windows 11, version 24H2, Windows 11, version 25H2 and Microsoft server operating system 24H2", "5900072")},
+			},
+			want: map[string][]string{"5900071": nil, "5900072": {"5900071"}},
+		},
+		{
+			name: "no-break spaces read as spaces",
+			articles: []article{
+				{month: "2026/04", name: "april-14-2026", title: title("April 14, 2026", rollup, ws2012, "5900081")},
+				{month: "2026/04", name: "april-14-2026-r2", title: title("April 14, 2026", rollup, ws2012R2, "5900082")},
+				{month: "2026/05", name: "may-12-2026-r2", title: "May 12,\u00a02026-Security and\u00a0Quality Rollup for .NET Framework 3.5, 4.6.2, 4.7, 4.7.1, 4.7.2, 4.8 for\u00a0Windows Server 2012\u00a0R2 (KB5900083)"},
+			},
+			want: map[string][]string{"5900081": nil, "5900082": nil, "5900083": {"5900082"}},
+		},
+		{
+			name: "a title naming builds and no release",
+			articles: []article{
+				{month: "2025/09", name: "september-9-2025", title: "September 9, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 (OS Build 26100.6584) (KB5900101)"},
+				{month: "2025/10", name: "october-14-2025", title: "October 14, 2025-Cumulative Update for .NET Framework 3.5 and 4.8.1 (OS Build 26100.6899) (KB5900102)"},
+			},
+			want: map[string][]string{"5900101": nil, "5900102": {"5900101"}},
+		},
+		{
+			name: "a series filed under its product's name alone",
+			articles: []article{
+				{series: "office", month: "2026/09", name: "september-8-2026", title: "September 8, 2026-Cumulative Update for Office Online Server (KB5900091)"},
+				{series: "office", month: "2026/10", name: "october-13-2026", title: "October 13, 2026-Cumulative Update for Office Online Server (KB5900092)"},
+			},
+			want: map[string][]string{"5900091": nil, "5900092": {"5900091"}},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			args := t.TempDir()
 			for _, a := range tt.articles {
-				p := filepath.Join(args, "raw", "dotnetframework", filepath.FromSlash(a.month), a.name+".json")
+				s := a.series
+				if s == "" {
+					s = "dotnetframework"
+				}
+				p := filepath.Join(args, "raw", s, filepath.FromSlash(a.month), a.name+".json")
 				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 					t.Fatal("unexpected error:", err)
 				}
 				bs, err := json.Marshal(map[string]string{
-					"url":   "https://support.microsoft.com/en-us/servicing/dotnetframework/" + a.month + "/" + a.name,
+					"url":   "https://support.microsoft.com/en-us/servicing/" + s + "/" + a.month + "/" + a.name,
 					"title": a.title,
 				})
 				if err != nil {
@@ -327,6 +370,11 @@ func TestExtractBareLine(t *testing.T) {
 				}
 				if got := strings.Contains(logs.String(), w); got != want {
 					t.Errorf("%q logged = %v, want %v, log:\n%s", w, got, want, logs.String())
+				}
+			}
+			for _, l := range tt.logged {
+				if !strings.Contains(logs.String(), l) {
+					t.Errorf("%q not logged, log:\n%s", l, logs.String())
 				}
 			}
 
