@@ -55,8 +55,8 @@ func newCmdUnconverted() *cobra.Command {
 			if err := r.WriteMarkdown(os.Stdout, options.limit); err != nil {
 				return errors.Wrap(err, "failed to check unconverted criteria")
 			}
-			if len(r.Problems) > 0 {
-				return errors.Errorf("failed to check unconverted criteria. %d criteria to fix in the extractor", len(r.Problems))
+			if err := r.Err(); err != nil {
+				return errors.Wrap(err, "failed to check unconverted criteria")
 			}
 			return nil
 		},

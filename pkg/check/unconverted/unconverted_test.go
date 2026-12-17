@@ -326,6 +326,44 @@ func TestReport_WriteMarkdown(t *testing.T) {
 	}
 }
 
+func TestReport_Err(t *testing.T) {
+	problem := unconverted.Record{Path: "data/2026/CVE-2026-0002.json", ID: "CVE-2026-0002", Problem: unconverted.ProblemNoReason}
+
+	tests := []struct {
+		name   string
+		report unconverted.Report
+		want   string
+	}{
+		{
+			name:   "none",
+			report: unconverted.Report{Counts: map[affectedTypes.UnconvertedReason]int{"no-version": 1}},
+		},
+		{
+			name:   "one",
+			report: unconverted.Report{Problems: []unconverted.Record{problem}},
+			want:   "1 criterion to fix in the extractor",
+		},
+		{
+			name:   "two",
+			report: unconverted.Report{Problems: []unconverted.Record{problem, problem}},
+			want:   "2 criteria to fix in the extractor",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.report.Err()
+			switch {
+			case tt.want == "" && err != nil:
+				t.Errorf("Err() = %v, want nil", err)
+			case tt.want != "" && err == nil:
+				t.Errorf("Err() = nil, want %q", tt.want)
+			case tt.want != "" && err.Error() != tt.want:
+				t.Errorf("Err() = %q, want %q", err.Error(), tt.want)
+			}
+		})
+	}
+}
+
 // lines joins the lines of a Markdown text, each ended by a line break.
 func lines(ss ...string) string {
 	return strings.Join(ss, "\n") + "\n"

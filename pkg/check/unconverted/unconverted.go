@@ -281,6 +281,23 @@ func packageName(p vcPackageTypes.Package) string {
 	}
 }
 
+// Err returns an error saying how many criteria the extractor has to be fixed
+// for, and nil when there are none.
+func (r Report) Err() error {
+	if len(r.Problems) == 0 {
+		return nil
+	}
+	return errors.Errorf("%d %s to fix in the extractor", len(r.Problems), criteria(len(r.Problems)))
+}
+
+// criteria is the noun for n criteria.
+func criteria(n int) string {
+	if n == 1 {
+		return "criterion"
+	}
+	return "criteria"
+}
+
 // WriteMarkdown writes the report to w in Markdown: the number of data files
 // read, the number of unconverted records by reason, then the records to fix,
 // at most limit of them when limit is positive. What a value of the data reads
@@ -311,7 +328,7 @@ func (r Report) WriteMarkdown(w io.Writer, limit int) error {
 	if len(r.Problems) == 0 {
 		b.WriteString("\nNo criteria to fix.\n")
 	} else {
-		fmt.Fprintf(&b, "\n%d criteria to fix in the extractor:\n\n", len(r.Problems))
+		fmt.Fprintf(&b, "\n%d %s to fix in the extractor:\n\n", len(r.Problems), criteria(len(r.Problems)))
 		b.WriteString("| ID | File | Ecosystem | Package | Reason | Published |\n| --- | --- | --- | --- | --- | --- |\n")
 		for i, rec := range r.Problems {
 			if limit > 0 && i == limit {
