@@ -385,6 +385,7 @@
 									},
 									"affected": {
 										"type": "unconverted",
+										"reason": "no-module-stream",
 										"published": {
 											"fixed": "0:26.4.27-1.module+el9.8.0+40229+87be66a2"
 										}
@@ -409,6 +410,7 @@
 									},
 									"affected": {
 										"type": "unconverted",
+										"reason": "no-module-stream",
 										"published": {
 											"fixed": "0:26.4.27-1.module+el9.8.0+40229+87be66a2"
 										}
@@ -433,6 +435,7 @@
 									},
 									"affected": {
 										"type": "unconverted",
+										"reason": "no-module-stream",
 										"published": {
 											"fixed": "0:26.4.27-1.module+el9.8.0+40229+87be66a2"
 										}

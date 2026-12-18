@@ -1190,6 +1190,7 @@
 											},
 											"affected": {
 												"type": "unconverted",
+												"reason": "no-binary-package",
 												"published": {
 													"fixed": "2:16.2.7-98.el8cp"
 												}
@@ -1343,6 +1344,7 @@
 											},
 											"affected": {
 												"type": "unconverted",
+												"reason": "no-binary-package",
 												"published": {
 													"fixed": "2:16.2.7-98.el8cp"
 												}

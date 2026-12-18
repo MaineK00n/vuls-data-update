@@ -14,9 +14,11 @@ Examples:
 $ vuls-data-update fetch debian-security-tracker-salsa
 $ vuls-data-update extract debian-security-tracker-salsa vuls-data-raw-debian-security-tracker-salsa
 $ vuls-data-update dotgit pull ghcr.io/vulsio/vuls-data-db:vuls-data-raw-debian-security-tracker-salsa
+$ vuls-data-update check unconverted vuls-data-extracted-debian-security-tracker-salsa
 
 
 Available Commands:
+  check       Check extracted data
   completion  Generate the autocompletion script for the specified shell
   dotgit      Operate vuls-data-* dotgit
   extract     Extract data source

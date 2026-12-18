@@ -16,26 +16,18 @@ type Affected struct {
 	Type  rangeTypes.RangeType `json:"type,omitempty"`
 	Range []rangeTypes.Range   `json:"range,omitempty"`
 	Fixed []string             `json:"fixed,omitempty"`
+	// Reason is set with Type RangeTypeUnconverted, and only then: why the
+	// extractor cannot turn what the vendor publishes for the package into a
+	// criterion that compares correctly, or why there is nothing on a host to
+	// compare. See UnconvertedReason for the cases.
+	Reason UnconvertedReason `json:"reason,omitempty"`
 	// Published is set only with Type RangeTypeUnconverted and no Range or
 	// Fixed, when the vendor lists the package for the vulnerability but the
-	// extractor cannot turn what it publishes into a criterion that compares
-	// correctly, or there is nothing on a host to compare:
-	//   - the fix gives no version to build a range from: a link, a release
-	//     tag, a version without a comparator, or none (microsoft-cvrf);
-	//   - the vendor states that no customer action is required, so a host has
-	//     no fix to lack; Description holds that note (microsoft-cvrf);
-	//   - the package is not identified as a host sees it: a module package
-	//     without its module:stream (rocky-errata), a source RPM listed without
-	//     a binary RPM of the same name and version (redhat-csaf, redhat-vex), a
-	//     source RPM whose binary RPMs may carry another epoch, or a module build
-	//     whose RPMs the vendor does not list (redhat-cve);
-	//   - the fix is for a repository the data does not name, so it cannot be
-	//     limited to the hosts it applies to (redhat-cve update streams, besides
-	//     the epoch case above).
-	// It records what the vendor published, for a reader of the data; detection
-	// does not evaluate it (see Accept). It may be absent when the vendor
-	// publishes nothing to keep; the Type alone then marks the record, as for
-	// cpecriterion's range.Range.Published.
+	// extractor cannot convert it (see Reason). It records what the vendor
+	// published, for a reader of the data; detection does not evaluate it (see
+	// Accept). It may be absent when the vendor publishes nothing to keep; the
+	// Type and the Reason alone then mark the record, as for cpecriterion's
+	// range.Range.Published.
 	Published *Published `json:"published,omitempty"`
 }
 
@@ -54,8 +46,9 @@ type Published struct {
 	// Description is the vendor's own text about the fix, or about there being
 	// none to apply, e.g. "Click to Run", "Release Notes", "Customer Action
 	// Required: No", or the product the fix is for ("Red Hat Enterprise Linux
-	// 9.4 Extended Update Support"). A reason the extractor could not convert
-	// the fix goes in the extractor's code comment, not here.
+	// 9.4 Extended Update Support"). Why the extractor could not convert the fix
+	// is not here: it is the record's Reason, and its details are in the
+	// extractor's code comment.
 	Description string `json:"description,omitempty"`
 	// URL is the link for the fix, as the vendor gives it or written from the
 	// vendor's identifier, e.g. an advisory page.
@@ -72,6 +65,7 @@ func Compare(x, y Affected) int {
 		x.Type.Compare(y.Type),
 		slices.CompareFunc(x.Range, y.Range, rangeTypes.Compare),
 		slices.Compare(x.Fixed, y.Fixed),
+		x.Reason.Compare(y.Reason),
 		func() int {
 			switch {
 			case x.Published == nil && y.Published == nil:

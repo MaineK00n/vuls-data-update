@@ -11,7 +11,8 @@ go test ./...
 
 ## Architecture
 
-- Cobra command tree: root in `pkg/cmd/root/root.go` → `fetch`, `extract`, `dotgit`
+- Cobra command tree: root in `pkg/cmd/root/root.go` → `fetch`, `extract`, `dotgit`, `check`
+- Checks of extracted data: `check unconverted` (`pkg/check/unconverted`) reports the unconverted criteria of an extracted repository by reason, and fails on those the extractor has to be fixed for
 - Data-source subcommands are registered in `pkg/cmd/fetch/fetch.go` and `pkg/cmd/extract/extract.go`
 - Fetchers live in `pkg/fetch/<domain>/<name>/`, extractors in `pkg/extract/<domain>/<name>/`
 

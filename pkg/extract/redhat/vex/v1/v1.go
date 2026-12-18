@@ -1096,7 +1096,8 @@ func buildVersionCriterion(p2 product2, assessment assessment) ([]vcTypes.Criter
 					},
 				},
 				Affected: &affectedTypes.Affected{
-					Type: rangeTypes.RangeTypeUnconverted,
+					Type:   rangeTypes.RangeTypeUnconverted,
+					Reason: affectedTypes.UnconvertedReasonNoBinaryPackage,
 					Published: &affectedTypes.Published{
 						Fixed: p2.version,
 					},

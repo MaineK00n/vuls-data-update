@@ -461,8 +461,9 @@ func detections(fetched security.Advisory, fixed []string) ([]detectionTypes.Det
 // CVE, so a:openbsd:openssh here would suppress those matches while this
 // criterion matches nothing. Description holds the product as the entry names
 // it ("OpenSSH" or "Portable OpenSSH"; empty for an entry with no element) and
-// Fixed the fixed releases, which the criterion's Fixed does not repeat. The reason stays here, since Published carries
-// only what the vendor publishes.
+// Fixed the fixed releases, which the criterion's Fixed does not repeat. Its
+// Reason is UnconvertedReasonNoVersion, and the details stay here, since
+// Published carries only what the vendor publishes.
 func unconvertedCriterion(product string, fixed []string) criterionTypes.Criterion {
 	return criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeCPE,
@@ -471,7 +472,8 @@ func unconvertedCriterion(product string, fixed []string) criterionTypes.Criteri
 			FixStatus:  fixStatus(fixed),
 			CPE:        vendorCPE,
 			Range: &ccRangeTypes.Range{
-				Type: ccRangeTypes.RangeTypeUnconverted,
+				Type:   ccRangeTypes.RangeTypeUnconverted,
+				Reason: affectedTypes.UnconvertedReasonNoVersion,
 				Published: func() *affectedTypes.Published {
 					if product == "" && len(fixed) == 0 {
 						return nil
