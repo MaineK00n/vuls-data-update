@@ -1667,10 +1667,12 @@ func namesNoVersion(fixedBuild string) bool {
 }
 
 // isLink reports whether a FixedBuild is a URL alone, e.g.
-// "https://aka.ms/OfficeSecurityReleases". A build beside one, whether a space
-// or a mark parts them ("25060.212.643;https://..."), is not: it names a version.
+// "https://aka.ms/OfficeSecurityReleases". A build beside one, parted by a space
+// or by the ";" or "," that parts a list (see isVersionlessFixedBuild), before or
+// after it ("25060.212.643;https://...", "https://...;25060.212.643"), is not: it
+// names a version.
 func isLink(fixedBuild string) bool {
-	if strings.ContainsFunc(fixedBuild, unicode.IsSpace) {
+	if strings.ContainsFunc(fixedBuild, unicode.IsSpace) || strings.ContainsAny(fixedBuild, ";,") {
 		return false
 	}
 	u, err := url.Parse(fixedBuild)
