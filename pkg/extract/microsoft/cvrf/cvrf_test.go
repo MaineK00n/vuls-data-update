@@ -3212,6 +3212,9 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 		// vendorFixOnly leaves the products out of ProductStatuses: only
 		// their Vendor Fixes list them.
 		vendorFixOnly []string
+		// kbID replaces the Description of each Vendor Fix, the fixture's
+		// "Release Notes", unless empty.
+		kbID string
 	}
 	chromiumOnly := func(fixedBuilds ...string) document {
 		return document{fixedBuilds: map[string][]string{chromium: fixedBuilds}}
@@ -3303,6 +3306,11 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 		{name: "every document gives the build", jan: chromiumOnly(fixedBuild), jun: chromiumOnly(fixedBuild), wantKept: map[string]string{chromium: "comparable"}},
 		{name: "no document gives a build", jan: chromiumOnly(""), jun: chromiumOnly("150.0.4078.x")},
 		{name: "a document gives a comparable build beside one without", jan: chromiumOnly(fixedBuild), jun: chromiumOnly(fixedBuild, ""), wantKept: map[string]string{chromium: "comparable"}},
+		// A KB detects the hosts without it, so a document that gives one
+		// without a build disagrees with one that gives neither.
+		{name: "the document walked last gives neither a KB nor a build", jan: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, jun: chromiumOnly(""), wantMixed: []string{chromium + ": kb, neither"}},
+		{name: "the document walked first gives neither a KB nor a build", jan: chromiumOnly(""), jun: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, wantMixed: []string{chromium + ": kb, neither"}},
+		{name: "every document gives the KB without a build", jan: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, jun: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, wantKept: map[string]string{chromium: "kb"}},
 		{
 			name:      "an overrideFixedBuild from \"\" gives the build to the document without",
 			jan:       chromiumOnly(fixedBuild),
@@ -3422,6 +3430,9 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 						f := fix
 						f.ProductID = []string{pids[product]}
 						f.FixedBuild = fixedBuild
+						if doc.kbID != "" {
+							f.Description = doc.kbID
+						}
 						kept = append(kept, f)
 					}
 				}
@@ -3503,6 +3514,9 @@ func TestEdgeFixedBuildKinds(t *testing.T) {
 	unfixed := func(name string) criterionTypes.Criterion {
 		return version(name, nil, fixstatusTypes.ClassUnfixed)
 	}
+	kb := func(name string) criterionTypes.Criterion {
+		return criterionTypes.Criterion{Type: criterionTypes.CriterionTypeKB, KB: &kbcTypes.Criterion{Product: name, KBID: "5000001"}}
+	}
 	condition := func(ca criteriaTypes.Criteria) []conditionTypes.Condition {
 		return []conditionTypes.Condition{{Criteria: ca, Tag: edge}}
 	}
@@ -3536,13 +3550,28 @@ func TestEdgeFixedBuildKinds(t *testing.T) {
 			want: map[string]string{edge: "comparable"},
 		},
 		{
+			name:       "a KB without a comparable build",
+			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{kb(edge), unconverted(edge)}}),
+			want:       map[string]string{edge: "kb"},
+		},
+		{
+			name:       "comparable wins over a KB",
+			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeAND, Criterions: []criterionTypes.Criterion{kb(edge), comparable(edge)}}),
+			want:       map[string]string{edge: "comparable"},
+		},
+		{
+			name:       "a KB wins over unfixed",
+			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{unfixed(edge), kb(edge)}}),
+			want:       map[string]string{edge: "kb"},
+		},
+		{
 			name:       "comparable wins over unfixed",
 			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{comparable(edge), unfixed(edge)}}),
 			want:       map[string]string{edge: "comparable"},
 		},
 		{
 			name:       "a product other than an Edge browser product",
-			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{comparable("Microsoft Edge (Chromium-based) Updater"), unfixed("Microsoft Teams for Desktop")}}),
+			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{comparable("Microsoft Edge (Chromium-based) Updater"), unfixed("Microsoft Teams for Desktop"), kb("Windows Server 2022")}}),
 			want:       map[string]string{},
 		},
 	}
