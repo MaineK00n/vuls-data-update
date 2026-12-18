@@ -3131,6 +3131,24 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			wantKBs:              []string{"5087423", "5087539"},
 		},
 		{
+			// A hotpatch that gives neither a KB nor a FixedBuild still makes
+			// the product one offering a hotpatch, so the KB of the cumulative
+			// update cannot stand in for it.
+			name:                 "a hotpatch without a KB or a FixedBuild beside a cumulative update whose build does not convert",
+			kbID:                 "Release Notes",
+			hotpatchWithoutBuild: true,
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			want:                 `unexpected Vendor Fix without a numeric KB ID or a usable FixedBuild for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for the fix that lists FixedBuild ""`,
+		},
+		{
+			// With a comparable build, the hotpatch gates nothing, as on
+			// nightly.
+			name:                 "a hotpatch without a KB or a FixedBuild beside a cumulative update whose build converts",
+			kbID:                 "Release Notes",
+			hotpatchWithoutBuild: true,
+			wantKBs:              []string{"5087539"},
+		},
+		{
 			// A fix that gives no FixedBuild gives no comparable build either.
 			name:                 "hotpatch with a KB and no FixedBuild beside a cumulative update whose build does not convert",
 			kbID:                 "5087423",
