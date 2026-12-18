@@ -1259,6 +1259,17 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			// A lone "and" is empty clauses, as a lone "|" is.
+			name: "lone and rejected",
+			args: args{
+				productID: "FortiMail and",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail and": csaf.NewProductRef("FortiMail", "and"),
+				},
+			},
+			wantErr: true,
+		},
+		{
 			// Two "and" in a row leave an empty clause between them, as "||"
 			// does.
 			name: "and and rejected",
