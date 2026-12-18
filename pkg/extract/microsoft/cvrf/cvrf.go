@@ -1313,9 +1313,13 @@ const kblessHotpatchFixRemedy = "please drop the fix via an overrideNoFixedBuild
 // tag that give neither a KB nor a fixed build, which fixes leaves out.
 //
 // Without a hotpatch, every version criterion goes directly under the
-// top-level OR, as before. A product offers a hotpatch when one of its fixes
-// is one, a bare one included: without it, the KBs of the others would stand
-// in for a hotpatch that gives no KB.
+// top-level OR, as before. A bare hotpatch gates nothing, so it makes the
+// product one offering a hotpatch only where no fix gives a comparable build.
+// There the KBs alone are the condition, and the cumulative update's KB would
+// stand in for the hotpatch's, so the fixes take the path with a hotpatch,
+// whose KB-only condition fails on it. Beside a comparable build they take
+// the path without one, as on nightly and as needsHotpatchReview, which sees
+// only fixes, counts them.
 //
 // With a hotpatch, a host is fixed by whichever servicing track it follows:
 // a hotpatch-enrolled host sits at the hotpatch build, which is below the
@@ -1337,7 +1341,11 @@ const kblessHotpatchFixRemedy = "please drop the fix via an overrideNoFixedBuild
 // Microsoft has shipped hotpatches whose build is above the cumulative
 // update's (e.g. Windows Server 2022 in 2022-Feb: 10.0.20348.525 vs .524).
 func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, tag segmentTypes.DetectionTag, fixes []vendorFix, bareFixes []bareFix) error {
-	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.hotpatch }) && !slices.ContainsFunc(bareFixes, func(b bareFix) bool { return b.hotpatch }) {
+	hotpatch := slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.hotpatch })
+	if !hotpatch && slices.ContainsFunc(bareFixes, func(b bareFix) bool { return b.hotpatch }) {
+		hotpatch = !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.version != nil })
+	}
+	if !hotpatch {
 		for _, f := range fixes {
 			cns := slices.Clone(f.kbs)
 			if f.version != nil {
