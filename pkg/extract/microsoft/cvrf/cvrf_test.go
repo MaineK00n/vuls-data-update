@@ -2058,6 +2058,11 @@ func TestBuildUnconvertedCriterion(t *testing.T) {
 			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonUnparseableVersion, "https://docs.microsoft.com/en-us/microsoftteams/teams-client-update;25060.212.643", "Release Notes", ""),
 		},
 		{
+			name: "link with a list in its query on a version-compared product",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Teams for Desktop", rawFixedBuild: "https://example.com/notes?products=office,office365", description: "Release Notes"},
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonNoVersion, "https://example.com/notes?products=office,office365", "Release Notes", ""),
+		},
+		{
 			name: "placeholder FixedBuild on a version-compared product",
 			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Teams for Desktop", rawFixedBuild: "25060.212.x", description: "Release Notes"},
 			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonNoVersion, "25060.212.x", "Release Notes", ""),

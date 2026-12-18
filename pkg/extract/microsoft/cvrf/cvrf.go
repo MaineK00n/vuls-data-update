@@ -1667,17 +1667,31 @@ func namesNoVersion(fixedBuild string) bool {
 }
 
 // isLink reports whether a FixedBuild is a URL alone, e.g.
-// "https://aka.ms/OfficeSecurityReleases". A build beside one, parted by a space
-// or by the ";" or "," that parts a list (see isVersionlessFixedBuild), before or
-// after it ("25060.212.643;https://...", "https://...;25060.212.643"), is not: it
-// names a version.
+// "https://aka.ms/OfficeSecurityReleases". A build beside one is not, as it names
+// a version: parted by a space, or listed before it ("25060.212.643;https://..."),
+// it keeps the value from parsing as one URL; listed after it with the ";" or ","
+// that parts a list (see isVersionlessFixedBuild), it would parse as part of the
+// URL ("https://...;25060.212.643"), so a part of the list that is a build (see
+// buildRE) keeps it from being a link. A ";" or "," of the URL's own, as in
+// "?products=office,office365", does not.
 func isLink(fixedBuild string) bool {
-	if strings.ContainsFunc(fixedBuild, unicode.IsSpace) || strings.ContainsAny(fixedBuild, ";,") {
+	if strings.ContainsFunc(fixedBuild, unicode.IsSpace) {
 		return false
 	}
-	u, err := url.Parse(fixedBuild)
-	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+	if u, err := url.Parse(fixedBuild); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return false
+	}
+	for part := range strings.FieldsFuncSeq(fixedBuild, func(r rune) bool { return r == ';' || r == ',' }) {
+		if buildRE.MatchString(part) {
+			return false
+		}
+	}
+	return true
 }
+
+// buildRE matches a build listed beside a URL, e.g. "25060.212.643",
+// "25060212643" or "v16.12.1".
+var buildRE = regexp.MustCompile(`^[vV]?\d+(\.\d+)*$`)
 
 // isEdgeBrowserProduct reports whether productName is a Microsoft Edge browser
 // product, whose FixedBuild is an Edge version: Microsoft Edge (Chromium-based),
