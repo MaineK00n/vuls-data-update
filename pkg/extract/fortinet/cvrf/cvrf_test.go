@@ -145,6 +145,27 @@ func TestKnownAffectedCriteria(t *testing.T) {
 			},
 		},
 		{
+			// A branch that runs on past the name converts when the rest is
+			// a release of the product.
+			name:       "product name run on into a release stripped",
+			productIDs: []string{"FortiOS-7.0.4"},
+			prodMap: map[string]cvrf.ProductVersion{
+				"FortiOS-7.0.4": cvrf.NewProductVersion("FortiOS", "FortiOS7.0.4"),
+			},
+			want: criteriaTypes.Criteria{
+				Operator: criteriaTypes.CriteriaOperatorTypeOR,
+				Criterions: []criterionTypes.Criterion{{
+					Type: criterionTypes.CriterionTypeCPE,
+					CPE: &ccTypes.Criterion{
+						Vulnerable: true,
+						FixStatus:  &fixstatusTypes.FixStatus{Class: fixstatusTypes.ClassUnknown},
+						CPE:        "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+						CPEMatches: []ccTypes.CPE{"cpe:2.3:o:fortinet:fortios:7.0.4:*:*:*:*:*:*:*"},
+					},
+				}},
+			},
+		},
+		{
 			// The product name is stripped as it resolves, trimmed.
 			name:       "padded product name stripped",
 			productIDs: []string{"FortiOS-7.0.4"},

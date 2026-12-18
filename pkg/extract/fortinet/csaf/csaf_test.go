@@ -1248,6 +1248,28 @@ func TestToCriterions(t *testing.T) {
 			wantUnconvertible: true,
 		},
 		{
+			// The tree builders trim a trailing " and " to " and": an empty clause, as in ">=7.6.0|".
+			name: "and at the end rejected",
+			args: args{
+				productID: "FortiMail >=7.6.0 and",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail >=7.6.0 and": csaf.NewProductRef("FortiMail", ">=7.6.0 and"),
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// An "and" at the start leaves an empty clause as well.
+			name: "and at the start rejected",
+			args: args{
+				productID: "FortiMail and >=7.6.0",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail and >=7.6.0": csaf.NewProductRef("FortiMail", "and >=7.6.0"),
+				},
+			},
+			wantErr: true,
+		},
+		{
 			// Mixing the two separators adds a third bound, so a side repeats.
 			name: "and mixed with pipe rejected",
 			args: args{
