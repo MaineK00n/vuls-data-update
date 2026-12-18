@@ -906,7 +906,10 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		// both separate bounds alike and every check below holds for either.
 		// " and " separates only here, between bounds: "7.0.6 and above" took
 		// the case above.
-		parts := strings.Split(strings.ReplaceAll(exp, " and ", "|"), "|")
+		// The expression is padded with a space at each end first, so an
+		// "and" at either end (">=7.6.0 and", as the tree builders trim it)
+		// leaves an empty clause, as a "|" there does.
+		parts := strings.Split(strings.ReplaceAll(" "+exp+" ", " and ", "|"), "|")
 		// A clause this parser does not read makes the expression
 		// unconvertible wherever it sits, whatever else the expression holds:
 		// one without a known operator (">=7.0.0|!=7.0.3", ">=7.0.0|7.0.5"),
