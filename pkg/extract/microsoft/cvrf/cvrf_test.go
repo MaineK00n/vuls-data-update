@@ -3316,6 +3316,13 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 		{name: "a document gives a KB beside the build another gives alone", jan: document{fixedBuilds: map[string][]string{chromium: {fixedBuild}}, kbID: "5000001"}, jun: chromiumOnly(fixedBuild), wantMixed: []string{chromium + ": comparable, comparable+kb"}},
 		{name: "every document gives the KB and the build", jan: document{fixedBuilds: map[string][]string{chromium: {fixedBuild}}, kbID: "5000001"}, jun: document{fixedBuilds: map[string][]string{chromium: {fixedBuild}}, kbID: "5000001"}, wantKept: map[string]string{chromium: "comparable+kb"}},
 		{
+			name:      "an overrideAddVendorFix gives the KB to the document without",
+			jan:       document{fixedBuilds: map[string][]string{chromium: {fixedBuild}}, kbID: "5000001"},
+			jun:       chromiumOnly(fixedBuild),
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideAddVendorFix, Product: chromium, KBID: "5000001", FixedBuild: fixedBuild}},
+			wantKept:  map[string]string{chromium: "comparable+kb"},
+		},
+		{
 			name:      "an overrideFixedBuild from \"\" gives the build to the document without",
 			jan:       chromiumOnly(fixedBuild),
 			jun:       chromiumOnly(""),

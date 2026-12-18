@@ -254,9 +254,10 @@ func Extract(args string, opts ...Option) error {
 	// product of the CVE (see mixedEdgeRecords), or the record kept would
 	// replace what another detects. Overrides apply to every document of the
 	// CVE, so an overrideFixedBuild from the FixedBuild each lists gives them
-	// all the same build.
+	// all the same build, and an overrideAddVendorFix the same KB, which a
+	// document listing it already keeps as it is.
 	if mixed := mixedEdgeRecords(edgeRecords); len(mixed) > 0 {
-		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (neither, or comparable, kb and unfixed, joined with + as the record gives them) per product in every document that lists the CVE, which lists each product that another document detects (else: unlisted), actual: %q, please check the documents: list a product where a document omits it with an overrideAddProduct, and give the documents of a product the same fixed build with an overrideFixedBuild from the FixedBuild each lists (\"\" for none); where a document requires no customer action, keep the fixed builds of the others unconverted with an overrideUnconvertedFixedBuild instead; where the product has no fixed build to give (an overrideAddProduct needs one), only an overrideExcludeVulnerability settles it", mixed)
+		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (neither, or comparable, kb and unfixed, joined with + as the record gives them) per product in every document that lists the CVE, which lists each product that another document detects (else: unlisted), actual: %q, please check the documents: list a product where a document omits it with an overrideAddProduct, and give the documents of a product the same fixed build with an overrideFixedBuild from the FixedBuild each lists (\"\" for none), and the same KB with an overrideAddVendorFix of its KB ID and the FixedBuild of the document that gives it; where a document requires no customer action, keep the fixed builds of the others unconverted with an overrideUnconvertedFixedBuild instead; where the product has no fixed build to give (an overrideAddProduct needs one), only an overrideExcludeVulnerability settles it", mixed)
 	}
 
 	if unused := usage.unused(); len(unused) > 0 {
