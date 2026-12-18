@@ -2184,12 +2184,12 @@ func TestVendorFixProductName(t *testing.T) {
 			want: ".NET 8.0 installed on Linux",
 		},
 		{
-			name: "runtime and SDK versions mixed in one FixedBuild keep the name CVRF lists, as they tell neither",
+			name: "runtime and SDK versions mixed in one FixedBuild kept on the SDK, whose criterion fails on them",
 			args: args{productName: ".NET 10.0 installed on Windows", rawFixedBuild: "10.0.15, 10.0.115"},
 			want: ".NET 10.0 installed on Windows",
 		},
 		{
-			name: "several runtime versions in one FixedBuild keep the name CVRF lists, as they tell neither",
+			name: "several runtime versions in one FixedBuild kept on the SDK, whose criterion fails on them",
 			args: args{productName: ".NET 10.0 installed on Windows", rawFixedBuild: "10.0.15, 10.0.16"},
 			want: ".NET 10.0 installed on Windows",
 		},
@@ -2230,13 +2230,18 @@ func TestVendorFixProductName(t *testing.T) {
 			want: ".NET 11.0 installed on Windows",
 		},
 		{
-			name: "several runtime versions under the runtime name keep it, as they tell neither",
+			name: "several runtime versions under the runtime name named the SDK, whose criterion fails on them",
 			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "10.0.15, 10.0.16"},
-			want: ".NET 10.0 runtime installed on Windows",
+			want: ".NET 10.0 installed on Windows",
 		},
 		{
 			name: "mistyped runtime version under the runtime name keeps it",
 			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "10.0 3"},
+			want: ".NET 10.0 runtime installed on Windows",
+		},
+		{
+			name: "malformed runtime version under the runtime name keeps it",
+			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "10.0.bad"},
 			want: ".NET 10.0 runtime installed on Windows",
 		},
 		{
@@ -2245,9 +2250,9 @@ func TestVendorFixProductName(t *testing.T) {
 			want: ".NET 10.0 installed on Windows",
 		},
 		{
-			name: "SDK feature bands with one malformed under the runtime name keep it, as they tell neither",
+			name: "SDK feature bands with one malformed under the runtime name named the SDK, whose criterion fails on them",
 			args: args{productName: ".NET 8.0 runtime installed on Linux", rawFixedBuild: "8.0.130, 8.0.bad"},
-			want: ".NET 8.0 runtime installed on Linux",
+			want: ".NET 8.0 installed on Linux",
 		},
 		{
 			name: "SDK prerelease of a band other than X.Y.100 under the runtime name named the SDK, whose criterion fails on it",
@@ -2255,9 +2260,9 @@ func TestVendorFixProductName(t *testing.T) {
 			want: ".NET 10.0 installed on Windows",
 		},
 		{
-			name: "FixedBuild naming no .NET version under the runtime name keeps it",
+			name: "FixedBuild naming no .NET version under the runtime name named the SDK, whose criterion fails on it",
 			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "https://dotnet.microsoft.com/download/dotnet/10.0"},
-			want: ".NET 10.0 runtime installed on Windows",
+			want: ".NET 10.0 installed on Windows",
 		},
 		{
 			name: "release-candidate tag keeps the runtime name CVRF lists (CVE-2026-58649, 2026-Sep)",

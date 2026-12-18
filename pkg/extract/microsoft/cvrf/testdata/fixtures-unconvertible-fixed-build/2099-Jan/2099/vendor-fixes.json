@@ -301,6 +301,29 @@
 					}
 				]
 			}
+		},
+		{
+			"cve": "CVE-2099-0011",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"7"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130011",
+						"product_id": [
+							"7"
+						],
+						"fixed_build": "10.0.302, 10.0.bad"
+					}
+				]
+			}
 		}
 	]
 }
