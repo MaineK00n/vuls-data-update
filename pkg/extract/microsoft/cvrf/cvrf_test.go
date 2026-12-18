@@ -3311,6 +3311,10 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 		{name: "the document walked last gives neither a KB nor a build", jan: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, jun: chromiumOnly(""), wantMixed: []string{chromium + ": kb, neither"}},
 		{name: "the document walked first gives neither a KB nor a build", jan: chromiumOnly(""), jun: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, wantMixed: []string{chromium + ": kb, neither"}},
 		{name: "every document gives the KB without a build", jan: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, jun: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, wantKept: map[string]string{chromium: "kb"}},
+		// The KB detects beside the build, so a document that gives the build
+		// alone, written last, would drop the hosts it detects.
+		{name: "a document gives a KB beside the build another gives alone", jan: document{fixedBuilds: map[string][]string{chromium: {fixedBuild}}, kbID: "5000001"}, jun: chromiumOnly(fixedBuild), wantMixed: []string{chromium + ": comparable, comparable+kb"}},
+		{name: "every document gives the KB and the build", jan: document{fixedBuilds: map[string][]string{chromium: {fixedBuild}}, kbID: "5000001"}, jun: document{fixedBuilds: map[string][]string{chromium: {fixedBuild}}, kbID: "5000001"}, wantKept: map[string]string{chromium: "comparable+kb"}},
 		{
 			name:      "an overrideFixedBuild from \"\" gives the build to the document without",
 			jan:       chromiumOnly(fixedBuild),
@@ -3555,19 +3559,25 @@ func TestEdgeFixedBuildKinds(t *testing.T) {
 			want:       map[string]string{edge: "kb"},
 		},
 		{
-			name:       "comparable wins over a KB",
-			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeAND, Criterions: []criterionTypes.Criterion{kb(edge), comparable(edge)}}),
-			want:       map[string]string{edge: "comparable"},
+			// The KBs go under an AND of their own beside the version
+			// criteria (see appendConditions), and each detects on its own.
+			name: "a KB beside a comparable build",
+			conditions: condition(criteriaTypes.Criteria{
+				Operator:   criteriaTypes.CriteriaOperatorTypeOR,
+				Criterias:  []criteriaTypes.Criteria{{Operator: criteriaTypes.CriteriaOperatorTypeAND, Criterions: []criterionTypes.Criterion{kb(edge)}}},
+				Criterions: []criterionTypes.Criterion{comparable(edge)},
+			}),
+			want: map[string]string{edge: "comparable+kb"},
 		},
 		{
-			name:       "a KB wins over unfixed",
+			name:       "a KB beside unfixed",
 			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{unfixed(edge), kb(edge)}}),
-			want:       map[string]string{edge: "kb"},
+			want:       map[string]string{edge: "kb+unfixed"},
 		},
 		{
-			name:       "comparable wins over unfixed",
+			name:       "comparable beside unfixed",
 			conditions: condition(criteriaTypes.Criteria{Operator: criteriaTypes.CriteriaOperatorTypeOR, Criterions: []criterionTypes.Criterion{comparable(edge), unfixed(edge)}}),
-			want:       map[string]string{edge: "comparable"},
+			want:       map[string]string{edge: "comparable+unfixed"},
 		},
 		{
 			name:       "a product other than an Edge browser product",

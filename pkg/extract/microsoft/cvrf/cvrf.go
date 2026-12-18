@@ -256,7 +256,7 @@ func Extract(args string, opts ...Option) error {
 	// CVE, so an overrideFixedBuild from the FixedBuild each lists gives them
 	// all the same build.
 	if mixed := mixedEdgeRecords(edgeRecords); len(mixed) > 0 {
-		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (comparable, kb, unfixed or neither) per product in every document that lists the CVE, which lists each product that another document detects (else: unlisted), actual: %q, please check the documents: list a product where a document omits it with an overrideAddProduct, and give the documents of a product the same fixed build with an overrideFixedBuild from the FixedBuild each lists (\"\" for none); where a document requires no customer action, keep the fixed builds of the others unconverted with an overrideUnconvertedFixedBuild instead; where the product has no fixed build to give (an overrideAddProduct needs one), only an overrideExcludeVulnerability settles it", mixed)
+		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (neither, or comparable, kb and unfixed, joined with + as the record gives them) per product in every document that lists the CVE, which lists each product that another document detects (else: unlisted), actual: %q, please check the documents: list a product where a document omits it with an overrideAddProduct, and give the documents of a product the same fixed build with an overrideFixedBuild from the FixedBuild each lists (\"\" for none); where a document requires no customer action, keep the fixed builds of the others unconverted with an overrideUnconvertedFixedBuild instead; where the product has no fixed build to give (an overrideAddProduct needs one), only an overrideExcludeVulnerability settles it", mixed)
 	}
 
 	if unused := usage.unused(); len(unused) > 0 {
@@ -1034,31 +1034,39 @@ func unconvertedVendorFixURL(v cvrf.Vulnerability, products map[string]string, p
 }
 
 // edgeFixedBuildKind is the kind of record that a document gives an Edge
-// browser product it lists for a CVE. Each kind detects differently: a
-// comparable fixed build the versions below it, a KB alone the hosts without
-// it, an unfixed product every version, and neither (the fix kept unconverted
-// or dropped by an overrideNoFixedBuild, and any record of an entry that
-// requires no customer action) no version.
+// browser product it lists for a CVE: the set of the kinds of criteria that
+// detect the product. Each goes under the top-level OR (see appendConditions)
+// and detects on its own: a comparable fixed build the versions below it, a
+// KB the hosts without it, and an unfixed product every version. Neither,
+// the empty set, detects no version: the fix kept unconverted or dropped by
+// an overrideNoFixedBuild, and any record of an entry that requires no
+// customer action.
 type edgeFixedBuildKind int
 
+const edgeFixedBuildNeither edgeFixedBuildKind = 0
+
 const (
-	edgeFixedBuildNeither edgeFixedBuildKind = iota
-	edgeFixedBuildComparable
-	edgeFixedBuildUnfixed
+	edgeFixedBuildComparable edgeFixedBuildKind = 1 << iota
 	edgeFixedBuildKB
+	edgeFixedBuildUnfixed
 )
 
+// String returns "neither" for the empty set, else its kinds joined with "+"
+// ("comparable+kb").
 func (k edgeFixedBuildKind) String() string {
-	switch k {
-	case edgeFixedBuildComparable:
-		return "comparable"
-	case edgeFixedBuildUnfixed:
-		return "unfixed"
-	case edgeFixedBuildKB:
-		return "kb"
-	default:
+	if k == edgeFixedBuildNeither {
 		return "neither"
 	}
+	var kinds []string
+	for _, kind := range []struct {
+		kind edgeFixedBuildKind
+		name string
+	}{{edgeFixedBuildComparable, "comparable"}, {edgeFixedBuildKB, "kb"}, {edgeFixedBuildUnfixed, "unfixed"}} {
+		if k&kind.kind != 0 {
+			kinds = append(kinds, kind.name)
+		}
+	}
+	return strings.Join(kinds, "+")
 }
 
 // recordEdgeFixedBuilds records, in e.edgeRecords, the kind of record that
@@ -1135,10 +1143,10 @@ func mixedEdgeRecords(records map[string][]map[string]edgeFixedBuildKind) []stri
 
 // edgeFixedBuildKinds returns the kind of record that conditions give each
 // Edge browser product a version or KB criterion of them names: comparable
-// when one compares a fixed build, otherwise kb when one names a KB, otherwise
-// unfixed when one registers it as unfixed. A product whose criteria keep its
-// fix unconverted is left out, as is one without any: both are neither, the
-// zero value.
+// when one compares a fixed build, kb when one names a KB, and unfixed when
+// one registers it as unfixed, as many as apply. A product whose criteria keep
+// its fix unconverted is left out, as is one without any: both are neither,
+// the zero value.
 func edgeFixedBuildKinds(conditions []conditionTypes.Condition) map[string]edgeFixedBuildKind {
 	m := make(map[string]edgeFixedBuildKind)
 	var walk func(ca criteriaTypes.Criteria)
@@ -1148,9 +1156,7 @@ func edgeFixedBuildKinds(conditions []conditionTypes.Condition) map[string]edgeF
 		}
 		for _, cn := range ca.Criterions {
 			if cn.Type == criterionTypes.CriterionTypeKB && cn.KB != nil && isEdgeBrowserProduct(cn.KB.Product) {
-				if m[cn.KB.Product] != edgeFixedBuildComparable {
-					m[cn.KB.Product] = edgeFixedBuildKB
-				}
+				m[cn.KB.Product] |= edgeFixedBuildKB
 				continue
 			}
 			if cn.Type != criterionTypes.CriterionTypeVersion || cn.Version == nil || cn.Version.Package.Binary == nil || !isEdgeBrowserProduct(cn.Version.Package.Binary.Name) {
@@ -1159,9 +1165,9 @@ func edgeFixedBuildKinds(conditions []conditionTypes.Condition) map[string]edgeF
 			name := cn.Version.Package.Binary.Name
 			switch {
 			case cn.Version.Affected != nil && cn.Version.Affected.Type != rangeTypes.RangeTypeUnconverted:
-				m[name] = edgeFixedBuildComparable
-			case cn.Version.Affected == nil && cn.Version.FixStatus != nil && cn.Version.FixStatus.Class == fixstatusTypes.ClassUnfixed && m[name] == edgeFixedBuildNeither:
-				m[name] = edgeFixedBuildUnfixed
+				m[name] |= edgeFixedBuildComparable
+			case cn.Version.Affected == nil && cn.Version.FixStatus != nil && cn.Version.FixStatus.Class == fixstatusTypes.ClassUnfixed:
+				m[name] |= edgeFixedBuildUnfixed
 			}
 		}
 	}
