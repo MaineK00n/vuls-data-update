@@ -3344,6 +3344,19 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 			wantKept:  map[string]string{chromium: "comparable"},
 		},
 		{
+			// An overrideAddProduct needs a fixed build, so a product one
+			// document lists without a Vendor Fix and another omits is
+			// settled with that build in both.
+			name: "an overrideAddProduct and an overrideFixedBuild from \"\" settle a product one document lists without a fix and another omits",
+			jan:  chromiumOnly(),
+			jun:  document{fixedBuilds: map[string][]string{android: {""}}},
+			overrides: []cvrf.Override{
+				{CVE: cve, Kind: cvrf.OverrideAddProduct, Product: chromium, FixedBuild: fixedBuild},
+				{CVE: cve, Kind: cvrf.OverrideFixedBuild, Product: chromium, FixedBuild: fixedBuild},
+			},
+			wantKept: map[string]string{chromium: "comparable"},
+		},
+		{
 			name: "overrideAddProduct lists each product where a document omits it",
 			jan:  chromiumOnly(fixedBuild),
 			jun:  document{fixedBuilds: map[string][]string{android: {fixedBuild}}},

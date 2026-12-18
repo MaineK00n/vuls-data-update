@@ -256,7 +256,7 @@ func Extract(args string, opts ...Option) error {
 	// CVE, so an overrideFixedBuild from the FixedBuild each lists gives them
 	// all the same build.
 	if mixed := mixedEdgeRecords(edgeRecords); len(mixed) > 0 {
-		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (comparable, unfixed or neither) per product in every document that lists the CVE, which lists each product that another document detects (else: unlisted), actual: %q, please check the documents: list a product where a document omits it with an overrideAddProduct, and give the documents of a product the same fixed build with an overrideFixedBuild from the FixedBuild each lists (\"\" for none); where a document requires no customer action, keep the fixed builds of the others unconverted with an overrideUnconvertedFixedBuild instead", mixed)
+		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (comparable, unfixed or neither) per product in every document that lists the CVE, which lists each product that another document detects (else: unlisted), actual: %q, please check the documents: list a product where a document omits it with an overrideAddProduct, and give the documents of a product the same fixed build with an overrideFixedBuild from the FixedBuild each lists (\"\" for none); where a document requires no customer action, keep the fixed builds of the others unconverted with an overrideUnconvertedFixedBuild instead; where the product has no fixed build to give (an overrideAddProduct needs one), only an overrideExcludeVulnerability settles it", mixed)
 	}
 
 	if unused := usage.unused(); len(unused) > 0 {
