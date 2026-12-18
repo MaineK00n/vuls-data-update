@@ -891,9 +891,10 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		}
 		// Type is set by the caller (toCriterions), which knows the product.
 		return &ccRangeTypes.Range{GreaterEqual: ge}, "", nil
-	case strings.ContainsAny(exp, "<>|"):
-		// An expression with a "|" is a range even with no operator, so a
-		// lone "|" is empty clauses, which fail below, as ">=7.0.0|" does.
+	case strings.ContainsAny(exp, "<>|") || slices.Contains(strings.Fields(exp), "and"):
+		// An expression with a "|", or an "and" of its own, is a range even
+		// with no operator, so a lone "|" or "and" is empty clauses, which
+		// fail below, as ">=7.0.0|" does.
 		r := ccRangeTypes.Range{}
 		// At most one bound per side. A repeated side (">7.2.7|>=7.2.0|<=7.2.5",
 		// ">=7.0.0|>=7.2.0") would either set both fields of that side, and the
