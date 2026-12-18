@@ -31,11 +31,12 @@ const (
 	overrideFixedBuild
 	// overrideNoFixedBuild drops the FixedBuild from of product's Vendor Fix,
 	// which gives no usable fixed build. The product stays fixed by the Vendor
-	// Fix, through its KB if any. For a Microsoft Edge browser product, whose
-	// Vendor Fix carries no KB, this acknowledges that the CVE yields no
-	// criterion (see buildDetections). With from "", it also acknowledges that
-	// an Edge browser product CVRF lists without any Vendor Fix has no fixed
-	// build, so that it is registered as unfixed.
+	// Fix, through its KB if any. A Vendor Fix without a KB, as a Microsoft
+	// Edge browser product's is, then yields no criterion, not even the
+	// unconverted one that otherwise keeps such a fix as published (see
+	// buildDetections). With from "", it also acknowledges that an Edge
+	// browser product CVRF lists without any Vendor Fix has no fixed build, so
+	// that it is registered as unfixed.
 	overrideNoFixedBuild
 	// overrideExcludeVendorFix drops product's Vendor Fix kbID from the
 	// detection. The product stays covered by it, and the KB stays collected.
@@ -753,10 +754,11 @@ var cvrfOverrides = []cvrfOverride{
 	// overrideFixedBuild / overrideNoFixedBuild: FixedBuild values CVRF gets
 	// wrong, keyed by the FixedBuild after the generic cleanup (cleanFixedBuild).
 	// overrideNoFixedBuild acknowledges the upstream data gap and skips the
-	// criterion. For a Microsoft Edge browser product, a Vendor Fix that yields
-	// no criterion, or a listing without any Vendor Fix, fails the extraction
-	// unless one of them names it (see buildDetections), because such CVEs would
-	// otherwise become silently undetectable or reported for good.
+	// criterion, including the unconverted one that otherwise keeps a fix
+	// without a usable build. For a Microsoft Edge browser product, a listing
+	// without any Vendor Fix fails the extraction unless one of them names it
+	// (see buildDetections), because such CVEs would otherwise be reported for
+	// good.
 	// .NET SDK, 2026-Oct: CVRF's FixedBuild names only some of the affected SDK
 	// feature bands (e.g. CVE-2026-70161 lists 10.0.402 only), and buildDotNetSDKCriterion
 	// bounds each fixed version to its own band, so the bands left out would go

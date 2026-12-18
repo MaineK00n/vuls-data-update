@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 
+	conditionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition"
 	criterionTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/microsoft/cvrf"
 )
@@ -17,6 +18,7 @@ var (
 	IsHotpatchSubType        = isHotpatchSubType
 	IsKBCriteria             = isKBCriteria
 	KBCumulativeTwins        = kbCumulativeTwins
+	UnconvertedVendorFixURL  = unconvertedVendorFixURL
 	VendorFixProductName     = vendorFixProductName
 )
 
@@ -81,6 +83,28 @@ type AppliedOverrides struct {
 	Unfixed      []string
 	// Unused lists the overrides that took effect nowhere.
 	Unused []string
+}
+
+// EdgeFixedBuildKinds is edgeFixedBuildKinds, with each kind as its String.
+func EdgeFixedBuildKinds(conditions []conditionTypes.Condition) map[string]string {
+	m := make(map[string]string)
+	for product, kind := range edgeFixedBuildKinds(conditions) {
+		m[product] = kind.String()
+	}
+	return m
+}
+
+// ExtractWithOverrides runs Extract with overrides in place of cvrfOverrides,
+// which it swaps for the call: a test using it must not run in parallel.
+func ExtractWithOverrides(overrides []Override, args string, opts ...Option) error {
+	saved, savedIndex := cvrfOverrides, cvrfOverrideIndex
+	defer func() { cvrfOverrides, cvrfOverrideIndex = saved, savedIndex }()
+	cvrfOverrides, cvrfOverrideIndex = nil, make(map[string][]int)
+	for i, o := range overrides {
+		cvrfOverrides = append(cvrfOverrides, o.cvrfOverride())
+		cvrfOverrideIndex[o.CVE] = append(cvrfOverrideIndex[o.CVE], i)
+	}
+	return Extract(args, opts...)
 }
 
 // ApplyOverrides applies os, in place of cvrfOverrides, to the entry v of a
