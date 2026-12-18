@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"maps"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -1651,18 +1652,29 @@ func isVersionlessFixedBuild(fixedBuild string) bool {
 var placeholderFixedBuildRE = regexp.MustCompile(`^\d+(\.\d+)*(\.x+)+$`)
 
 // namesNoVersion reports whether a versionless FixedBuild (see
-// isVersionlessFixedBuild) names no version at all: none, a link (a URL alone: one
-// beside other text, such as a build, is not), text without a digit, a placeholder for the build ("15.0.5415.xxxxxx") or a prerelease tag
+// isVersionlessFixedBuild) names no version at all: none, a link (see isLink), text
+// without a digit, a placeholder for the build ("15.0.5415.xxxxxx") or a prerelease tag
 // ("11.0 RC1"). The other versionless values have a digit, which is mostly that of
 // a version the product's range type cannot take as it stands, e.g. "v1.001",
 // "25060212643" or "3.0.6920.8954; 2.0.50727.8970", but can be another's, such
 // as the KB of "KB5032921".
 func namesNoVersion(fixedBuild string) bool {
 	return fixedBuild == "" ||
-		(strings.Contains(fixedBuild, "://") && len(strings.Fields(fixedBuild)) == 1) ||
+		isLink(fixedBuild) ||
 		!strings.ContainsAny(fixedBuild, "0123456789") ||
 		placeholderFixedBuildRE.MatchString(fixedBuild) ||
 		releaseCandidateTagRE.MatchString(fixedBuild)
+}
+
+// isLink reports whether a FixedBuild is a URL alone, e.g.
+// "https://aka.ms/OfficeSecurityReleases". A build beside one, whether a space
+// or a mark parts them ("25060.212.643;https://..."), is not: it names a version.
+func isLink(fixedBuild string) bool {
+	if strings.ContainsFunc(fixedBuild, unicode.IsSpace) {
+		return false
+	}
+	u, err := url.Parse(fixedBuild)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 // isEdgeBrowserProduct reports whether productName is a Microsoft Edge browser
