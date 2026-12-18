@@ -1259,6 +1259,29 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			// Two "and" in a row leave an empty clause between them, as "||"
+			// does.
+			name: "and and rejected",
+			args: args{
+				productID: "FortiMail >=7.0.0 and and <=7.0.5",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail >=7.0.0 and and <=7.0.5": csaf.NewProductRef("FortiMail", ">=7.0.0 and and <=7.0.5"),
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// The "||" that "and and" stands for.
+			name: "double pipe rejected",
+			args: args{
+				productID: "FortiMail >=7.0.0||<=7.0.5",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail >=7.0.0||<=7.0.5": csaf.NewProductRef("FortiMail", ">=7.0.0||<=7.0.5"),
+				},
+			},
+			wantErr: true,
+		},
+		{
 			// An "and" at the start leaves an empty clause as well.
 			name: "and at the start rejected",
 			args: args{
