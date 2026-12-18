@@ -149,8 +149,8 @@ func Extract(args string, opts ...Option) error {
 
 // productRef is a product_tree leaf's ancestor product name plus the version
 // expression carried in its branch name (the part after "<product>/"). The name
-// is resolved to a CPE at the use site (toCriterions), which also enforces the
-// whitelist.
+// is resolved to a CPE at the use site (toCriterions), which also checks it
+// against the whitelist (see unconvertibleProductError).
 type productRef struct {
 	productName string
 	versionExp  string
@@ -393,7 +393,13 @@ func extract(fetched csafTypes.CSAF, raws []string) (dataTypes.Data, error) {
 		for pid, ps := range a.products {
 			cns, err := toCriterions(pid, refMap)
 			if err != nil {
-				return dataTypes.Data{}, errors.Wrapf(err, "resolve product %q (advisory %s, %s)", pid, id, key)
+				var conversionErr *unconvertibleProductError
+				if !ps.affected || !errors.As(err, &conversionErr) {
+					return dataTypes.Data{}, errors.Wrapf(err, "resolve product %q (advisory %s, %s)", pid, id, key)
+				}
+				ref := refMap[pid]
+				slog.Warn("could not convert affected Fortinet product or version", "advisory", id, "vulnerability", key, "product_id", pid, "err", err.Error())
+				cns = []criterionTypes.Criterion{product.UnconvertedCriterion(ref.productName, ref.versionExp)}
 			}
 			if !ps.affected {
 				for _, cn := range cns {
@@ -558,8 +564,8 @@ func extract(fetched csafTypes.CSAF, raws []string) (dataTypes.Data, error) {
 // the exception is explicit and bounded, and have each dialect hard-error when
 // its assumption is violated — so Fortinet standardizing FG-IR-21-173, or a new
 // legacy-format advisory, surfaces loudly instead of being silently mis-parsed.
-// The name → CPE whitelist is resolved and enforced later, for each listed
-// product, at the use-site (toCriterions).
+// The name → CPE whitelist is resolved later, for each listed product, at the
+// use-site (toCriterions).
 func buildProductRefs(id string, branches []csafTypes.Branch) (map[string]productRef, error) {
 	switch id {
 	case "FG-IR-21-173":
@@ -651,69 +657,72 @@ func buildProductRefsLegacy(branches []csafTypes.Branch) (map[string]productRef,
 	return refMap, nil
 }
 
-// toCriterions resolves a listed product_id, known_affected or
-// known_not_affected, to CPE criterions using the product tree map, one per
-// CPE the product may be recorded under (see product.Resolve), each with the
-// same version constraint. It hard-errors when the product is not in the
-// whitelist or its version cannot be parsed — a new Fortinet product, a new
-// version grammar, or a resolver bug must fail the extract, not silently drop
-// a listed product (an affected one dropped would be a detection false
-// negative, a not-affected one a lost exclusion).
+// unconvertibleProductError marks a present product name or version the
+// extractor cannot compare: a name missing from the whitelist, or a version
+// expression it cannot read or compare (a non-numeric train, a range clause
+// without a known operator or with a non-numeric bound, wherever it sits, or
+// a concrete version its comparator does not parse). A known_affected row
+// keeps the product and expression in an unconverted criterion
+// (product.UnconvertedCriterion), with a warning; a known_not_affected row
+// fails. An expression whose every clause reads but that contradicts itself
+// (an empty clause or bound, two bounds of a side, an inverted or empty
+// range) fails either way, as does every other error.
+type unconvertibleProductError struct{ error }
+
+func (e *unconvertibleProductError) Unwrap() error { return e.error }
+
+// toCriterions resolves a product ID to its CPE criteria. Structural errors
+// include missing product references, contradictory ranges, and invalid CPE
+// definitions.
 func toCriterions(productID string, refMap map[string]productRef) ([]criterionTypes.Criterion, error) {
 	ref, ok := refMap[productID]
-	if !ok {
-		return nil, errors.Errorf("cannot resolve %q to a product_version in the tree", productID)
+	if !ok || strings.TrimSpace(ref.productName) == "" {
+		return nil, errors.Errorf("cannot resolve %q to a named product_version in the tree", productID)
 	}
 
-	cpes, rt, ok := product.Resolve(ref.productName)
-	if !ok {
-		return nil, errors.Errorf("unknown fortinet product %q (%q; add it to internal/product)", ref.productName, productID)
-	}
-
+	cpes, rt, knownProduct := product.Resolve(ref.productName)
 	r, bakeVersion, err := resolveVersion(ref.productName, rt, ref.versionExp)
 	if err != nil {
 		return nil, errors.Wrapf(err, "resolve version for %q", productID)
 	}
-	// rt (the product's per-product range type, resolved above) selects the
-	// detect-time comparator; it is only consulted on the range/bake paths below.
-	//
-	// Range-bound invariants. The first two asserts keep a non-numeric-versioned
-	// product's comparator safe at detect time: they guarantee a non-numeric
-	// version (FortiSASE "25.2.a") is only ever compared against a numeric bound
-	// that runs out of components before the letter, never against a numeric
-	// component at the same position (the comparator's "incomparable" case). The
-	// third keeps the range satisfiable. If Fortinet's data ever breaks an
-	// invariant, this fails loudly at extract rather than silently
-	// mis-detecting later.
+	// Check numeric bounds and satisfiability before falling back for a product
+	// name we do not recognize. Contradictory numeric bounds are invalid for
+	// every product.
 	if r != nil {
-		r.Type = rt
 		for _, b := range []string{r.GreaterEqual, r.GreaterThan, r.LessEqual, r.LessThan} {
 			if b == "" {
 				continue
 			}
-			// (1) Every bound is numeric across the whole corpus. A non-numeric
+			// Every bound is numeric across the whole corpus. A non-numeric
 			// bound (a version like "25.2.a", which only ever appears as an
 			// enumerated concrete version, never as a bound) signals an upstream
-			// format change or a parsing bug.
+			// format change or a parsing bug, so the row is unconvertible.
 			if _, err := numericVersion.NewVersion(b); err != nil {
-				return nil, errors.Wrapf(err, "unexpected non-numeric range bound %q for %q (expr %q)", b, productID, ref.versionExp)
-			}
-			// (2) A non-numeric-versioned product (e.g. FortiSASE) keeps its ranges
-			// train-granular (bound dot <= 1: "25.2", not "25.2.0"). A
-			// multi-component numeric bound would line a numeric component up with
-			// such a version's letter — the comparator's undefined numeric-vs-
-			// alphabetic case — so reject it here.
-			if product.NonNumericVersioned(rt) && strings.Count(b, ".") >= 2 {
-				return nil, errors.Errorf("product %q is non-numeric-versioned and must use a train range (bound dot<=1), got bound %q (expr %q)", productID, b, ref.versionExp)
+				return nil, &unconvertibleProductError{errors.Wrapf(err, "unexpected non-numeric range bound %q for %q (expr %q)", b, productID, ref.versionExp)}
 			}
 		}
-		// (3) Reject a range no version can satisfy: extraction would succeed
-		// and the detector never match, a silent false negative. Two shapes: a
-		// lower bound above the upper one (">=7.2.7|<=7.2.0"), and equal bounds
-		// with an exclusive side (">7.2.0|<7.2.0", ">7.2.0|<=7.2.0"), since
-		// Range.Accept rejects the bound value itself for gt/lt. Equal inclusive
-		// bounds (">=7.2.0|<=7.2.0") are a one-version range and stay allowed.
-		// The CVRF supplement rejects the same shapes.
+		// Milestone releases need train-granular bounds (e.g. "25.2"). A
+		// longer numeric bound can put a number across from a milestone letter,
+		// which the comparator cannot order, so the row is unconvertible: this
+		// is checked before the order of the bounds below, which would compare
+		// such a bound all the same (">=25.3|<=25.2.1").
+		if knownProduct && product.NonNumericVersioned(rt) {
+			for _, b := range []string{r.GreaterEqual, r.GreaterThan, r.LessEqual, r.LessThan} {
+				if strings.Count(b, ".") >= 2 {
+					return nil, &unconvertibleProductError{errors.Errorf("product %q is non-numeric-versioned and must use a train range (bound dot<=1), got bound %q (expr %q)", productID, b, ref.versionExp)}
+				}
+			}
+		}
+		// Reject a range no version can satisfy: extraction would succeed
+		// and the detector never match, a silent false negative. Unlike an
+		// expression this extractor cannot read, which an affected row keeps
+		// unconverted with a warning, such a range reads as a comparable one,
+		// so nothing would report it. Two shapes: a lower bound above the
+		// upper one (">=7.2.7|<=7.2.0"), and equal bounds with an exclusive
+		// side (">7.2.0|<7.2.0", ">7.2.0|<=7.2.0"), since Range.Accept rejects
+		// the bound value itself for gt/lt. Equal inclusive bounds
+		// (">=7.2.0|<=7.2.0") are a one-version range and stay allowed. The
+		// CVRF supplement rejects the same shapes.
 		//
 		// resolveVersion sets at most one bound per side, so reading one field
 		// of each side is the whole range.
@@ -737,10 +746,14 @@ func toCriterions(productID string, refMap map[string]productRef) ([]criterionTy
 				return nil, errors.Errorf("empty range for %q: bounds %q and %q are equal but not both inclusive (expr %q)", productID, lo, hi, ref.versionExp)
 			}
 		}
+		r.Type = rt
+	}
+	if !knownProduct {
+		return nil, &unconvertibleProductError{errors.Errorf("unknown fortinet product %q (%q; add it to internal/product)", ref.productName, productID)}
 	}
 	if bakeVersion != "" {
 		// Validate the concrete version before baking. BakeVersion accepts many
-		// CPE-legal-but-bogus shapes ("7.0.x", "v7.0.0", "7..0", "7.0.0|7.2.1"),
+		// CPE-legal-but-bogus shapes ("7.0.x", "v7.0.0", "7..0"),
 		// which would bake a version no scanner reports — a silent detection
 		// false-negative. Defer "is this a real version" to the same parser the
 		// detector uses (product.ValidateVersion): a numeric product must parse
@@ -748,9 +761,10 @@ func toCriterions(productID string, refMap map[string]productRef) ([]criterionTy
 		// FortiSASE-Sovereign) under the milestone scheme (which also accepts a
 		// single letter component, "25.2.a"). resolveVersion has already
 		// respelled the misspellings Fortinet is known to give such a product's
-		// releases (product.NormalizeVersion), so any other fails here.
+		// releases (product.NormalizeVersion), so any other is unconvertible
+		// here.
 		if err := product.ValidateVersion(rt, bakeVersion); err != nil {
-			return nil, errors.Wrapf(err, "unexpected concrete version %q for %q (expr %q)", bakeVersion, productID, ref.versionExp)
+			return nil, &unconvertibleProductError{errors.Wrapf(err, "unexpected concrete version %q for %q (expr %q)", bakeVersion, productID, ref.versionExp)}
 		}
 		for i, cpe := range cpes {
 			baked, err := product.BakeVersion(cpe, bakeVersion)
@@ -792,6 +806,17 @@ var milestoneTrainPattern = regexp.MustCompile(`^(\d+\.\d+)\.[a-z]$`)
 // "6.X all versions"): a numeric train, which it captures, and "X" or "x".
 var wildcardTrainPattern = regexp.MustCompile(`^(\d+(?:\.\d+)*)\.[xX]$`)
 
+// boundOperator returns the comparison operator that a range clause starts
+// with, "" for none.
+func boundOperator(part string) string {
+	for _, op := range []string{">=", ">", "<=", "<"} {
+		if strings.HasPrefix(part, op) {
+			return op
+		}
+	}
+	return ""
+}
+
 // resolveVersion interprets a CSAF Fortinet version expression for the named
 // product and returns exactly one of three outcomes, so the caller never has
 // to guess:
@@ -806,8 +831,9 @@ var wildcardTrainPattern = regexp.MustCompile(`^(\d+(?:\.\d+)*)\.[xX]$`)
 // "26.3.1_a" as 26.3.1.a. The whole-product outcome covers an empty/"all
 // versions" expression. A non-numeric "<x> all versions" (e.g. a product
 // name leaked into the version, "FortiClient iOS all versions") is not
-// silently widened to whole product — it hard-errors, since it never
-// legitimately appears in a listed product's version. The non-numeric
+// silently widened to whole product — it is unconvertible (see
+// unconvertibleProductError), since it never legitimately appears in a listed
+// product's version. The non-numeric
 // prefixes read are a numeric train with a wildcard last component, "6.X all
 // versions", which reads as that train, and a milestone of a
 // non-numeric-versioned product (rt, see product.NonNumericVersioned),
@@ -820,16 +846,16 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		// "<train> all versions" → the whole X.Y train (e.g. "7.0 all versions").
 		// The prefix must be a numeric train. Anything else — an empty prefix, or
 		// a product name leaked into the version like "FortiClient iOS all
-		// versions" — is unexpected in a listed product's version, so
-		// hard-error rather than silently widen to the whole product (which
+		// versions" — is unexpected in a listed product's version, so it is
+		// unconvertible rather than silently widened to the whole product (which
 		// would mask the leak).
 		train := strings.TrimSpace(strings.TrimSuffix(exp, "all versions"))
 		// Except a numeric train with a wildcard last component: FG-IR-26-180
 		// lists FortiSIEM "6.X all versions" as not affected, its vendor_fix
 		// reading "FortiSIEM 6.X: Not Applicable" beside the 7.x trains, so
 		// every 6.x release. It reads as the train the wildcard spans, 6. A
-		// wildcard after a concrete release ("7.0.1.X all versions") still
-		// hard-errors in TrainRange.
+		// wildcard after a concrete release ("7.0.1.X all versions") is still
+		// unconvertible, in TrainRange.
 		if m := wildcardTrainPattern.FindStringSubmatch(train); m != nil {
 			train = m[1]
 		}
@@ -841,21 +867,23 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		// not name; each of those advisories lists "25.1 all versions" as well,
 		// so their detection is unchanged. Only a numeric X.Y and one milestone
 		// letter reads so: "25.1.a.2 all versions" or a numeric-versioned
-		// product's "7.4.a all versions" still hard-errors below.
+		// product's "7.4.a all versions" is still unconvertible below.
 		if m := milestoneTrainPattern.FindStringSubmatch(train); m != nil && product.NonNumericVersioned(rt) {
 			train = m[1]
 		}
 		if _, err := numericVersion.NewVersion(train); err != nil {
-			return nil, "", errors.Wrapf(err, "unexpected non-numeric train %q in %q", train, exp)
+			return nil, "", &unconvertibleProductError{errors.Wrapf(err, "unexpected non-numeric train %q in %q", train, exp)}
 		}
 		r, err := product.TrainRange(productName, train)
 		if err != nil {
-			return nil, "", errors.Wrap(err, "train range")
+			return nil, "", &unconvertibleProductError{errors.Wrap(err, "train range")}
 		}
 		return &r, "", nil
-	case strings.HasSuffix(exp, " and above"):
-		// Open-ended lower bound, e.g. "7.0.6 and above" → ge 7.0.6.
-		ge := strings.TrimSpace(strings.TrimSuffix(exp, " and above"))
+	case strings.HasSuffix(" "+exp, " and above"):
+		// Open-ended lower bound, e.g. "7.0.6 and above" → ge 7.0.6. The tree
+		// builders trim the expression, so one without a version reads "and
+		// above".
+		ge := strings.TrimSpace(strings.TrimSuffix(" "+exp, " and above"))
 		if ge == "" {
 			// No version before "and above" → an empty bound would be treated as
 			// "no constraint" and widen to the whole product, so reject it.
@@ -863,7 +891,12 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		}
 		// Type is set by the caller (toCriterions), which knows the product.
 		return &ccRangeTypes.Range{GreaterEqual: ge}, "", nil
-	case strings.ContainsAny(exp, "<>"):
+	case strings.ContainsAny(exp, "<>|") || strings.Contains(" "+exp+" ", " and "):
+		// An expression with a "|", or an "and" between spaces, is a range
+		// even with no operator, so a lone "|" or "and" is empty clauses, which
+		// fail below, as ">=7.0.0|" does. "and" separates bounds below by the
+		// same rule: Fortinet spaces its words with plain spaces, and an "and"
+		// beside other whitespace separates nothing, here or there.
 		r := ccRangeTypes.Range{}
 		// At most one bound per side. A repeated side (">7.2.7|>=7.2.0|<=7.2.5",
 		// ">=7.0.0|>=7.2.0") would either set both fields of that side, and the
@@ -876,7 +909,38 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		// both separate bounds alike and every check below holds for either.
 		// " and " separates only here, between bounds: "7.0.6 and above" took
 		// the case above.
-		for part := range strings.SplitSeq(strings.ReplaceAll(exp, " and ", "|"), "|") {
+		// The expression is padded with a space at each end first, so an
+		// "and" at either end (">=7.6.0 and", as the tree builders trim it)
+		// leaves an empty clause, as a "|" there does. Each " and " becomes
+		// " | ", keeping the spaces that the next "and" of "and and" needs to
+		// separate too, until none is left: that "and and" leaves an empty
+		// clause, as "||" does.
+		separated := " " + exp + " "
+		for strings.Contains(separated, " and ") {
+			separated = strings.ReplaceAll(separated, " and ", " | ")
+		}
+		parts := strings.Split(separated, "|")
+		// A clause this parser does not read makes the expression
+		// unconvertible wherever it sits, whatever else the expression holds:
+		// one without a known operator (">=7.0.0|!=7.0.3", ">=7.0.0|7.0.5"),
+		// or with a bound that is not numeric (">=7.0.0|<=7.0.a"). The checks
+		// below then judge an expression whose every clause reads.
+		for _, part := range parts {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				continue
+			}
+			op := boundOperator(part)
+			if op == "" {
+				return nil, "", &unconvertibleProductError{errors.Errorf("unexpected bound %q in %q", part, exp)}
+			}
+			if v := strings.TrimSpace(strings.TrimPrefix(part, op)); v != "" {
+				if _, err := numericVersion.NewVersion(v); err != nil {
+					return nil, "", &unconvertibleProductError{errors.Wrapf(err, "unexpected non-numeric range bound %q in %q", v, exp)}
+				}
+			}
+		}
+		for _, part := range parts {
 			part = strings.TrimSpace(part)
 			var bound *string
 			var op, side string
@@ -890,6 +954,8 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 			case strings.HasPrefix(part, "<"):
 				op, bound, side = "<", &r.LessThan, "upper"
 			default:
+				// Only an empty clause (">=7.2.0|") is left: a malformed
+				// range, not a grammar to read.
 				return nil, "", errors.Errorf("unexpected bound %q in %q", part, exp)
 			}
 			if seen[side] {
@@ -910,7 +976,7 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		// Bare train like "7.0" without the "all versions" suffix.
 		r, err := product.TrainRange(productName, exp)
 		if err != nil {
-			return nil, "", errors.Wrap(err, "train range")
+			return nil, "", &unconvertibleProductError{errors.Wrap(err, "train range")}
 		}
 		return &r, "", nil
 	default:
