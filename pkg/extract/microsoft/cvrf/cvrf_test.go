@@ -3357,6 +3357,15 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 			wantKept:  map[string]string{chromium: "comparable"},
 		},
 		{
+			// The override keeps the build unconverted, not the KB, which
+			// still detects beside the document that requires no action.
+			name:      "an overrideUnconvertedFixedBuild leaves a KB beside a document that requires no customer action",
+			jan:       document{fixedBuilds: map[string][]string{chromium: {fixedBuild}}, kbID: "5000001"},
+			jun:       document{fixedBuilds: map[string][]string{chromium: nil}, noAction: true},
+			overrides: []cvrf.Override{{CVE: cve, Kind: cvrf.OverrideUnconvertedFixedBuild, Product: chromium, From: fixedBuild}},
+			wantMixed: []string{chromium + ": kb, neither"},
+		},
+		{
 			name:      "an overrideUnconvertedFixedBuild keeps the build unconverted where another document requires no customer action",
 			jan:       chromiumOnly(fixedBuild),
 			jun:       document{fixedBuilds: map[string][]string{chromium: nil}, noAction: true},
