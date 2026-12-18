@@ -3086,7 +3086,12 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 		// cumulativeFixedBuild replaces the FixedBuild of the cumulative
 		// update, which converts, unless empty.
 		cumulativeFixedBuild string
-		want                 string
+		// bareFix adds a Vendor Fix of the product that gives neither a KB
+		// nor a FixedBuild.
+		bareFix   bool
+		overrides []cvrf.Override
+		// want is the error expected, none when empty.
+		want string
 	}{
 		{
 			// An unorderable Hotpatch without a KB must fail rather than losing
@@ -3110,6 +3115,29 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			kbID:                 "Release Notes",
 			cumulativeFixedBuild: "10.0.26100.bad2",
 			want:                 "unexpected Vendor Fix without a numeric KB ID for a product offering a hotpatch whose FixedBuilds do not convert",
+		},
+		{
+			// No build converts, and every fix has a KB, so the KBs alone gate.
+			name:                 "hotpatch and cumulative update with KBs, neither build converting",
+			kbID:                 "5087423",
+			cumulativeFixedBuild: "10.0.26100.bad2",
+		},
+		{
+			// The KBs of the others cannot stand in for a fix that gives
+			// neither a KB nor a FixedBuild: a host that applied only it
+			// would be reported.
+			name:                 "a fix without a KB or a FixedBuild beside fixes whose builds do not convert",
+			kbID:                 "5087423",
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			bareFix:              true,
+			want:                 `unexpected Vendor Fix without a numeric KB ID or a usable FixedBuild for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for the fix that lists FixedBuild ""`,
+		},
+		{
+			name:                 "an overrideNoFixedBuild drops the fix without a KB or a FixedBuild",
+			kbID:                 "5087423",
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			bareFix:              true,
+			overrides:            []cvrf.Override{{CVE: "CVE-2026-999996", Kind: cvrf.OverrideNoFixedBuild, Product: "Windows Server 2025"}},
 		},
 	}
 	for _, tt := range tests {
@@ -3142,6 +3170,15 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			if !found {
 				t.Fatal("fixture does not contain a hotpatch")
 			}
+			if tt.bareFix {
+				for _, r := range rs {
+					if r.Type == "Vendor Fix" && !cvrf.IsHotpatchSubType(r.SubType) {
+						r.Description, r.FixedBuild = "", ""
+						raw.Vulnerability[0].Remediations.Remediation = append(rs, r)
+						break
+					}
+				}
+			}
 			b, err = json.Marshal(raw)
 			if err != nil {
 				t.Fatal(err)
@@ -3150,7 +3187,15 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), tt.want) {
+			if len(tt.overrides) > 0 {
+				err = cvrf.ExtractWithOverrides(tt.overrides, input, cvrf.WithDir(t.TempDir()))
+			} else {
+				err = cvrf.Extract(input, cvrf.WithDir(t.TempDir()))
+			}
+			switch {
+			case tt.want == "" && err != nil:
+				t.Errorf("Extract() error = %v, want nil", err)
+			case tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)):
 				t.Errorf("Extract() error = %v, want %q", err, tt.want)
 			}
 		})
