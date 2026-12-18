@@ -1667,31 +1667,21 @@ func namesNoVersion(fixedBuild string) bool {
 }
 
 // isLink reports whether a FixedBuild is a URL alone, e.g.
-// "https://aka.ms/OfficeSecurityReleases". A build beside one is not, as it names
-// a version: parted by a space, or listed before it ("25060.212.643;https://..."),
-// it keeps the value from parsing as one URL; listed after it with the ";" or ","
-// that parts a list (see isVersionlessFixedBuild), it would parse as part of the
-// URL ("https://...;25060.212.643"), so a part of the list that is a build (see
-// buildRE) keeps it from being a link. A ";" or "," of the URL's own, as in
-// "?products=office,office365", does not.
+// "https://aka.ms/OfficeSecurityReleases". A value with a space or with the ";"
+// or "," that parts a list (see isVersionlessFixedBuild) is not, as it may list a
+// build beside the URL, in whatever form a build takes ("25060.212.643;https://...",
+// "https://...;8.0.0-rc.2"). Nor is one whose ";" or "," is the URL's own, as in
+// "?products=office,office365": a build listed after a URL parses as part of it,
+// so the two cannot be told apart, and taking a build for a link would leave its
+// version unconverted unseen, where taking a link for a build keeps the check red
+// until an overrideUnconvertedFixedBuild acknowledges it.
 func isLink(fixedBuild string) bool {
-	if strings.ContainsFunc(fixedBuild, unicode.IsSpace) {
+	if strings.ContainsFunc(fixedBuild, unicode.IsSpace) || strings.ContainsAny(fixedBuild, ";,") {
 		return false
 	}
-	if u, err := url.Parse(fixedBuild); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return false
-	}
-	for part := range strings.FieldsFuncSeq(fixedBuild, func(r rune) bool { return r == ';' || r == ',' }) {
-		if buildRE.MatchString(part) {
-			return false
-		}
-	}
-	return true
+	u, err := url.Parse(fixedBuild)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
-
-// buildRE matches a build listed beside a URL, e.g. "25060.212.643",
-// "25060212643" or "v16.12.1".
-var buildRE = regexp.MustCompile(`^[vV]?\d+(\.\d+)*$`)
 
 // isEdgeBrowserProduct reports whether productName is a Microsoft Edge browser
 // product, whose FixedBuild is an Edge version: Microsoft Edge (Chromium-based),

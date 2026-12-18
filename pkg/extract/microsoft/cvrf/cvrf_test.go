@@ -2058,9 +2058,14 @@ func TestBuildUnconvertedCriterion(t *testing.T) {
 			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonUnparseableVersion, "https://docs.microsoft.com/en-us/microsoftteams/teams-client-update;25060.212.643", "Release Notes", ""),
 		},
 		{
-			name: "link with a list in its query on a version-compared product",
+			name: "link and prerelease build joined by a mark on a version-compared product",
+			args: args{cveID: "CVE-2026-00000", productName: ".NET 8.0 runtime installed on Windows", rawFixedBuild: "https://github.com/dotnet/core/releases;8.0.0-rc.2", description: "Release Notes"},
+			want: unconverted(".NET 8.0 runtime installed on Windows", affectedTypes.UnconvertedReasonUnparseableVersion, "https://github.com/dotnet/core/releases;8.0.0-rc.2", "Release Notes", ""),
+		},
+		{
+			name: "URL with a list of its own on a version-compared product is no link alone",
 			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Teams for Desktop", rawFixedBuild: "https://example.com/notes?products=office,office365", description: "Release Notes"},
-			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonNoVersion, "https://example.com/notes?products=office,office365", "Release Notes", ""),
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonUnparseableVersion, "https://example.com/notes?products=office,office365", "Release Notes", ""),
 		},
 		{
 			name: "placeholder FixedBuild on a version-compared product",
