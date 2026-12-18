@@ -280,14 +280,19 @@ func walk(ca criteriaTypes.Criteria, fn func(criterionTypes.Criterion)) {
 }
 
 // record returns the Record of a criterion that is unconverted or has a
-// reason, without its location, and false for any other.
+// reason, without its location, and false for any other. It reads the payload
+// that the criterion's type names, as Criterion.Accept does, whatever other
+// payload it carries.
 func record(c criterionTypes.Criterion) (Record, bool) {
 	var (
 		rec         Record
 		unconverted bool
 	)
-	switch {
-	case c.Version != nil && c.Version.Affected != nil:
+	switch c.Type {
+	case criterionTypes.CriterionTypeVersion:
+		if c.Version == nil || c.Version.Affected == nil {
+			return Record{}, false
+		}
 		rec = Record{
 			Criterion: criterionTypes.CriterionTypeVersion,
 			Package:   packageName(c.Version.Package),
@@ -296,7 +301,10 @@ func record(c criterionTypes.Criterion) (Record, bool) {
 			Published: c.Version.Affected.Published,
 		}
 		unconverted = c.Version.Affected.Type == affectedrangeTypes.RangeTypeUnconverted
-	case c.CPE != nil && c.CPE.Range != nil:
+	case criterionTypes.CriterionTypeCPE:
+		if c.CPE == nil || c.CPE.Range == nil {
+			return Record{}, false
+		}
 		rec = Record{
 			Criterion: criterionTypes.CriterionTypeCPE,
 			Package:   string(c.CPE.CPE),

@@ -103,6 +103,24 @@ func TestScan(t *testing.T) {
 			want:  unconverted.Report{Files: 2, Counts: happyCounts, Problems: happyProblems[:1], NumProblems: 4},
 		},
 		{
+			name: "the payload the type names, not another",
+			args: filepath.Join("testdata", "fixtures", "type"),
+			want: unconverted.Report{
+				Files:  1,
+				Counts: map[affectedTypes.UnconvertedReason]int{"": 1},
+				Problems: []unconverted.Record{{
+					Path:      "data/2026/CVE-2026-0005.json",
+					ID:        "CVE-2026-0005",
+					Ecosystem: "cpe",
+					Criterion: criterionTypes.CriterionTypeCPE,
+					Package:   "cpe:2.3:a:example:product:*:*:*:*:*:*:*:*",
+					RangeType: "unconverted",
+					Problem:   unconverted.ProblemNoReason,
+				}},
+				NumProblems: 1,
+			},
+		},
+		{
 			name: "no data directory",
 			args: filepath.Join("testdata", "fixtures", "no-data"),
 			want: unconverted.Report{Counts: map[affectedTypes.UnconvertedReason]int{}},
