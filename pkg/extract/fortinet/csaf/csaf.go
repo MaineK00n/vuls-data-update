@@ -908,8 +908,15 @@ func resolveVersion(productName string, rt ccRangeTypes.RangeType, exp string) (
 		// the case above.
 		// The expression is padded with a space at each end first, so an
 		// "and" at either end (">=7.6.0 and", as the tree builders trim it)
-		// leaves an empty clause, as a "|" there does.
-		parts := strings.Split(strings.ReplaceAll(" "+exp+" ", " and ", "|"), "|")
+		// leaves an empty clause, as a "|" there does. Each " and " becomes
+		// " | ", keeping the spaces that the next "and" of "and and" needs to
+		// separate too, until none is left: that "and and" leaves an empty
+		// clause, as "||" does.
+		separated := " " + exp + " "
+		for strings.Contains(separated, " and ") {
+			separated = strings.ReplaceAll(separated, " and ", " | ")
+		}
+		parts := strings.Split(separated, "|")
 		// A clause this parser does not read makes the expression
 		// unconvertible wherever it sits, whatever else the expression holds:
 		// one without a known operator (">=7.0.0|!=7.0.3", ">=7.0.0|7.0.5"),
