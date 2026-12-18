@@ -1297,8 +1297,9 @@ func needsHotpatchReview(fixes []vendorFix) bool {
 // product offering a hotpatch whose fixed builds do not convert. An
 // overrideExcludeVendorFix selects a fix by its KB ID, so it cannot drop one
 // without, and comparable builds alone leave the KB ID the gates need
-// missing.
-const kblessHotpatchFixRemedy = "please drop the fix via an overrideNoFixedBuild from the FixedBuild it lists if it does not fix the CVE on its own; otherwise drop it the same way and add it back with its KB ID and a comparable fixed build via an overrideAddVendorFix, adding its product to productRangeType first if it is not there"
+// missing. A fix added back with its KB ID and no fixed build joins the KBs
+// of the others (see appendVendorFixConditions).
+const kblessHotpatchFixRemedy = "please drop the fix via an overrideNoFixedBuild from the FixedBuild it lists if it does not fix the CVE on its own, or else also add it back with its KB ID via an overrideAddVendorFix"
 
 // appendVendorFixConditions appends the criterions of all Vendor Fix
 // remediations of one detection tag. bareFixedBuilds lists the FixedBuild
@@ -1344,12 +1345,13 @@ func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosyste
 	// No fix of the tag gives a comparable fixed build, e.g. a Windows product
 	// productRangeType does not know yet, whose cumulative update and hotpatch
 	// builds are each kept as published in an unconverted criterion (see
-	// buildDetections): there is no version criterion to gate. The KBs alone
-	// are the condition, an AND that a host applying any of the fixes leaves,
-	// as for fixes without a hotpatch. A fix without a KB still fails, as a
-	// host that applied only that fix would be reported: one whose FixedBuild
-	// does not convert below, and one that gives no FixedBuild either here.
-	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.conversionErr == nil || len(f.kbs) == 0 }) {
+	// buildDetections), beside any fix given no FixedBuild: there is no
+	// version criterion to gate. The KBs alone are the condition, an AND that
+	// a host applying any of the fixes leaves, as for fixes without a hotpatch.
+	// A fix without a KB still fails, as a host that applied only that fix
+	// would be reported: one whose FixedBuild does not convert below, and one
+	// that gives no FixedBuild either here.
+	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.version != nil || len(f.kbs) == 0 }) {
 		if len(bareFixedBuilds) > 0 {
 			return errors.Errorf("unexpected Vendor Fix without a numeric KB ID or a usable FixedBuild for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for the fix that lists FixedBuild %q, %s", bareFixedBuilds[0], kblessHotpatchFixRemedy)
 		}
@@ -1358,10 +1360,11 @@ func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosyste
 		}
 		return nil
 	}
-	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.conversionErr == nil }) {
-		// Every fix failed to convert, and one has no KB either (else the
+	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.version != nil }) {
+		// No fix gives a comparable build, and one has no KB either (else the
 		// KBs alone served above), so nothing gates for a host that applied
-		// only it.
+		// only it. Its FixedBuild did not convert: a fix that gives neither a
+		// KB nor a FixedBuild never enters fixes.
 		f := fixes[slices.IndexFunc(fixes, func(f vendorFix) bool { return len(f.kbs) == 0 })]
 		return errors.Wrapf(f.conversionErr, "unexpected Vendor Fix without a numeric KB ID for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for this fix, %s", kblessHotpatchFixRemedy)
 	}
