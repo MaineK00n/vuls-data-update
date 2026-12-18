@@ -2083,9 +2083,11 @@ func TestBuildUnconvertedCriterion(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name: "link without a version on an unlisted product of a detection family",
-			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Visual Studio 2019 Version 16.12", rawFixedBuild: "https://learn.microsoft.com/visualstudio/releases/2019/release-notes", description: "Release Notes"},
-			want: unconverted("Microsoft Visual Studio 2019 Version 16.12", affectedTypes.UnconvertedReasonNoVersion, "https://learn.microsoft.com/visualstudio/releases/2019/release-notes", "Release Notes", ""),
+			// buildFixedBuildCriterion fails first on an unlisted product with
+			// any FixedBuild, so only a row without one gets here from Extract.
+			name: "release notes without a FixedBuild on an unlisted product of a detection family",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Visual Studio 2019 Version 16.12", description: "Release Notes"},
+			want: unconverted("Microsoft Visual Studio 2019 Version 16.12", affectedTypes.UnconvertedReasonNoVersion, "", "Release Notes", ""),
 		},
 		{
 			name: "product detected by KB elsewhere, with a version that has no range type",
