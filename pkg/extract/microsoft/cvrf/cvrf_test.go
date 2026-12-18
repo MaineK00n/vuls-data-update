@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -3086,12 +3087,18 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 		// cumulativeFixedBuild replaces the FixedBuild of the cumulative
 		// update, which converts, unless empty.
 		cumulativeFixedBuild string
+		// hotpatchWithoutBuild gives the Hotpatch no FixedBuild in place of
+		// one that does not convert.
+		hotpatchWithoutBuild bool
 		// bareFix adds a Vendor Fix of the product that gives neither a KB
-		// nor a FixedBuild.
-		bareFix   bool
-		overrides []cvrf.Override
+		// nor a FixedBuild, and bareCumulative makes the cumulative update
+		// one.
+		bareFix, bareCumulative bool
+		overrides               []cvrf.Override
 		// want is the error expected, none when empty.
 		want string
+		// wantKBs, for no error, are the KB IDs that the detection names.
+		wantKBs []string
 	}{
 		{
 			// An unorderable Hotpatch without a KB must fail rather than losing
@@ -3121,6 +3128,15 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			name:                 "hotpatch and cumulative update with KBs, neither build converting",
 			kbID:                 "5087423",
 			cumulativeFixedBuild: "10.0.26100.bad2",
+			wantKBs:              []string{"5087423", "5087539"},
+		},
+		{
+			// A fix that gives no FixedBuild gives no comparable build either.
+			name:                 "hotpatch with a KB and no FixedBuild beside a cumulative update whose build does not convert",
+			kbID:                 "5087423",
+			hotpatchWithoutBuild: true,
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			wantKBs:              []string{"5087423", "5087539"},
 		},
 		{
 			// The KBs of the others cannot stand in for a fix that gives
@@ -3138,6 +3154,19 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			cumulativeFixedBuild: "10.0.26100.bad2",
 			bareFix:              true,
 			overrides:            []cvrf.Override{{CVE: "CVE-2026-999996", Kind: cvrf.OverrideNoFixedBuild, Product: "Windows Server 2025"}},
+			wantKBs:              []string{"5087423", "5087539"},
+		},
+		{
+			// A fix added back with its KB and no FixedBuild joins the KBs
+			// of the others, which give no comparable build either.
+			name:           "an overrideAddVendorFix adds a fix without a KB or a FixedBuild back with its KB",
+			kbID:           "5087423",
+			bareCumulative: true,
+			overrides: []cvrf.Override{
+				{CVE: "CVE-2026-999996", Kind: cvrf.OverrideNoFixedBuild, Product: "Windows Server 2025"},
+				{CVE: "CVE-2026-999996", Kind: cvrf.OverrideAddVendorFix, Product: "Windows Server 2025", KBID: "5087539"},
+			},
+			wantKBs: []string{"5087423", "5087539"},
 		},
 	}
 	for _, tt := range tests {
@@ -3161,10 +3190,16 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 					if tt.cumulativeFixedBuild != "" {
 						rs[i].FixedBuild = tt.cumulativeFixedBuild
 					}
+					if tt.bareCumulative {
+						rs[i].Description, rs[i].FixedBuild = "", ""
+					}
 					continue
 				}
 				rs[i].Description = tt.kbID
 				rs[i].FixedBuild = "10.0.26100.bad"
+				if tt.hotpatchWithoutBuild {
+					rs[i].FixedBuild = ""
+				}
 				found = true
 			}
 			if !found {
@@ -3187,16 +3222,49 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
 				t.Fatal(err)
 			}
+			out := t.TempDir()
 			if len(tt.overrides) > 0 {
-				err = cvrf.ExtractWithOverrides(tt.overrides, input, cvrf.WithDir(t.TempDir()))
+				err = cvrf.ExtractWithOverrides(tt.overrides, input, cvrf.WithDir(out))
 			} else {
-				err = cvrf.Extract(input, cvrf.WithDir(t.TempDir()))
+				err = cvrf.Extract(input, cvrf.WithDir(out))
 			}
-			switch {
-			case tt.want == "" && err != nil:
-				t.Errorf("Extract() error = %v, want nil", err)
-			case tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)):
-				t.Errorf("Extract() error = %v, want %q", err, tt.want)
+			if tt.want != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.want) {
+					t.Errorf("Extract() error = %v, want %q", err, tt.want)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Extract() error = %v, want nil", err)
+			}
+			b, err = os.ReadFile(filepath.Join(out, "data", "CVE", "2026", filename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var data dataTypes.Data
+			if err := json.Unmarshal(b, &data); err != nil {
+				t.Fatal(err)
+			}
+			var kbs []string
+			var walk func(ca criteriaTypes.Criteria)
+			walk = func(ca criteriaTypes.Criteria) {
+				for _, sub := range ca.Criterias {
+					walk(sub)
+				}
+				for _, cn := range ca.Criterions {
+					if cn.Type == criterionTypes.CriterionTypeKB {
+						kbs = append(kbs, cn.KB.KBID)
+					}
+				}
+			}
+			for _, d := range data.Detections {
+				for _, c := range d.Conditions {
+					walk(c.Criteria)
+				}
+			}
+			slices.Sort(kbs)
+			if diff := cmp.Diff(tt.wantKBs, slices.Compact(kbs)); diff != "" {
+				t.Errorf("KB IDs mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
