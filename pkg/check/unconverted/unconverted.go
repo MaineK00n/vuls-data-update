@@ -117,13 +117,18 @@ type Report struct {
 	// reason for those without one.
 	Counts map[affectedTypes.UnconvertedReason]int
 	// Problems are the records that have to be fixed, in the order of the
-	// data files and of the criteria in them.
+	// data files and of the criteria in them: all of them, or the first of
+	// them up to the limit Scan was given.
 	Problems []Record
+	// NumProblems is the number of records that have to be fixed, those past
+	// the limit included.
+	NumProblems int
 }
 
 // Scan reads every data file of the extracted repository at root (the JSON
 // files under data/) and reports its unconverted records. root must hold the
-// datasource.json every extractor writes, which names the source, so that a
+// datasource.json every extractor writes, a regular file that names the
+// source, so that a
 // path to anything else (a raw repository, the directory above) is an error
 // rather than a repository with nothing to fix. A repository with no data
 // directory has no records, as one of a source without criteria does. A file
@@ -133,7 +138,12 @@ type Report struct {
 // link, which would leave a repository with criteria to fix reading as one
 // with none, a named pipe would block the read, and no extractor writes
 // either.
-func Scan(root string) (Report, error) {
+//
+// It keeps the first limit records to fix, or all of them when limit is 0 or
+// less, and counts them all, so that a repository with many, such as one
+// extracted before the extractors gave a reason, keeps no more of them than its
+// report lists.
+func Scan(root string, limit int) (Report, error) {
 	if err := checkDataSource(filepath.Join(root, "datasource.json")); err != nil {
 		return Report{}, errors.Wrap(err, "read datasource.json, which an extracted repository has")
 	}
@@ -199,7 +209,10 @@ func Scan(root string) (Report, error) {
 						r.Counts[rec.Reason]++
 					}
 					if rec.Problem != "" {
-						r.Problems = append(r.Problems, rec)
+						r.NumProblems++
+						if limit <= 0 || len(r.Problems) < limit {
+							r.Problems = append(r.Problems, rec)
+						}
 					}
 				})
 			}
@@ -215,6 +228,16 @@ func Scan(root string) (Report, error) {
 // checkDataSource reads the datasource.json at path, which names the source of
 // an extracted repository.
 func checkDataSource(path string) error {
+	// A named pipe would block the read, and a symbolic link would take the
+	// datasource.json of another repository for this one's.
+	info, err := os.Lstat(path)
+	if err != nil {
+		return errors.Wrapf(err, "lstat %s", path)
+	}
+	if !info.Mode().IsRegular() {
+		return errors.Errorf("unexpected type of %s. expected: %q, actual: %q", path, "file", fileKind(info.Mode()))
+	}
+
 	f, err := os.Open(path)
 	if err != nil {
 		return errors.Wrapf(err, "open %s", path)
@@ -319,10 +342,10 @@ func packageName(p vcPackageTypes.Package) string {
 // Err returns an error saying how many criteria the extractor has to be fixed
 // for, and nil when there are none.
 func (r Report) Err() error {
-	if len(r.Problems) == 0 {
+	if r.NumProblems == 0 {
 		return nil
 	}
-	return errors.Errorf("%d %s to fix in the extractor", len(r.Problems), criteria(len(r.Problems)))
+	return errors.Errorf("%d %s to fix in the extractor", r.NumProblems, criteria(r.NumProblems))
 }
 
 // criteria is the noun for n criteria.
@@ -334,11 +357,11 @@ func criteria(n int) string {
 }
 
 // WriteMarkdown writes the report to w in Markdown: the number of data files
-// read, the number of unconverted records by reason, then the records to fix,
-// at most limit of them when limit is positive. What a value of the data reads
+// read, the number of unconverted records by reason, then the records to fix
+// that the report keeps (see Scan). What a value of the data reads
 // as is put in a code span, so that it shows as it is: a CPE's asterisks are no
 // emphasis, and the vendor's text is no HTML or link.
-func (r Report) WriteMarkdown(w io.Writer, limit int) error {
+func (r Report) WriteMarkdown(w io.Writer) error {
 	var b strings.Builder
 
 	b.WriteString("## Unconverted criteria\n\n")
@@ -360,17 +383,16 @@ func (r Report) WriteMarkdown(w io.Writer, limit int) error {
 		}
 	}
 
-	if len(r.Problems) == 0 {
+	if r.NumProblems == 0 {
 		b.WriteString("\nNo criteria to fix.\n")
 	} else {
-		fmt.Fprintf(&b, "\n%d %s to fix in the extractor:\n\n", len(r.Problems), criteria(len(r.Problems)))
+		fmt.Fprintf(&b, "\n%d %s to fix in the extractor:\n\n", r.NumProblems, criteria(r.NumProblems))
 		b.WriteString("| ID | File | Ecosystem | Package | Reason | Published |\n| --- | --- | --- | --- | --- | --- |\n")
-		for i, rec := range r.Problems {
-			if limit > 0 && i == limit {
-				fmt.Fprintf(&b, "\nand %d more.\n", len(r.Problems)-limit)
-				break
-			}
+		for _, rec := range r.Problems {
 			fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s |\n", code(string(rec.ID)), code(rec.Path), code(string(rec.Ecosystem)), code(rec.Package), reasonCell(rec), code(publishedText(rec.Published)))
+		}
+		if n := r.NumProblems - len(r.Problems); n > 0 {
+			fmt.Fprintf(&b, "\nand %d more.\n", n)
 		}
 	}
 

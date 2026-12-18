@@ -33,68 +33,74 @@ func TestGroupOf(t *testing.T) {
 }
 
 func TestScan(t *testing.T) {
+	happyCounts := map[affectedTypes.UnconvertedReason]int{
+		affectedTypes.UnconvertedReasonNoVersion:      1,
+		affectedTypes.UnconvertedReasonNoCPE:          1,
+		affectedTypes.UnconvertedReasonUnknownProduct: 1,
+		"a-newer-reason": 1,
+		"":               1,
+	}
+	happyProblems := []unconverted.Record{
+		{
+			Path:      "data/2026/CVE-2026-0002.json",
+			ID:        "CVE-2026-0002",
+			Ecosystem: "cpe",
+			Criterion: criterionTypes.CriterionTypeCPE,
+			Package:   "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
+			RangeType: "unconverted",
+			Reason:    affectedTypes.UnconvertedReasonUnknownProduct,
+			Published: &affectedTypes.Published{Description: "FortiExample | 7.4.3\nand later <b>"},
+			Problem:   unconverted.ProblemUnexpected,
+		},
+		{
+			Path:      "data/2026/CVE-2026-0002.json",
+			ID:        "CVE-2026-0002",
+			Ecosystem: "redhat:9",
+			Criterion: criterionTypes.CriterionTypeVersion,
+			Package:   "curl",
+			RangeType: "unconverted",
+			Published: &affectedTypes.Published{Fixed: "0:8.6.0-3.el9"},
+			Problem:   unconverted.ProblemNoReason,
+		},
+		{
+			Path:      "data/2026/CVE-2026-0002.json",
+			ID:        "CVE-2026-0002",
+			Ecosystem: "redhat:9",
+			Criterion: criterionTypes.CriterionTypeVersion,
+			Package:   "openssl",
+			RangeType: "unconverted",
+			Reason:    "a-newer-reason",
+			Problem:   unconverted.ProblemUnknownReason,
+		},
+		{
+			Path:      "data/2026/CVE-2026-0002.json",
+			ID:        "CVE-2026-0002",
+			Ecosystem: "redhat:9",
+			Criterion: criterionTypes.CriterionTypeVersion,
+			Package:   "bash",
+			RangeType: "rpm",
+			Reason:    affectedTypes.UnconvertedReasonNoVersion,
+			Problem:   unconverted.ProblemNotUnconverted,
+		},
+	}
+
 	tests := []struct {
 		name    string
 		args    string
+		limit   int
 		want    unconverted.Report
 		wantErr bool
 	}{
 		{
 			name: "happy",
 			args: filepath.Join("testdata", "fixtures", "happy"),
-			want: unconverted.Report{
-				Files: 2,
-				Counts: map[affectedTypes.UnconvertedReason]int{
-					affectedTypes.UnconvertedReasonNoVersion:      1,
-					affectedTypes.UnconvertedReasonNoCPE:          1,
-					affectedTypes.UnconvertedReasonUnknownProduct: 1,
-					"a-newer-reason": 1,
-					"":               1,
-				},
-				Problems: []unconverted.Record{
-					{
-						Path:      "data/2026/CVE-2026-0002.json",
-						ID:        "CVE-2026-0002",
-						Ecosystem: "cpe",
-						Criterion: criterionTypes.CriterionTypeCPE,
-						Package:   "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*",
-						RangeType: "unconverted",
-						Reason:    affectedTypes.UnconvertedReasonUnknownProduct,
-						Published: &affectedTypes.Published{Description: "FortiExample | 7.4.3\nand later <b>"},
-						Problem:   unconverted.ProblemUnexpected,
-					},
-					{
-						Path:      "data/2026/CVE-2026-0002.json",
-						ID:        "CVE-2026-0002",
-						Ecosystem: "redhat:9",
-						Criterion: criterionTypes.CriterionTypeVersion,
-						Package:   "curl",
-						RangeType: "unconverted",
-						Published: &affectedTypes.Published{Fixed: "0:8.6.0-3.el9"},
-						Problem:   unconverted.ProblemNoReason,
-					},
-					{
-						Path:      "data/2026/CVE-2026-0002.json",
-						ID:        "CVE-2026-0002",
-						Ecosystem: "redhat:9",
-						Criterion: criterionTypes.CriterionTypeVersion,
-						Package:   "openssl",
-						RangeType: "unconverted",
-						Reason:    "a-newer-reason",
-						Problem:   unconverted.ProblemUnknownReason,
-					},
-					{
-						Path:      "data/2026/CVE-2026-0002.json",
-						ID:        "CVE-2026-0002",
-						Ecosystem: "redhat:9",
-						Criterion: criterionTypes.CriterionTypeVersion,
-						Package:   "bash",
-						RangeType: "rpm",
-						Reason:    affectedTypes.UnconvertedReasonNoVersion,
-						Problem:   unconverted.ProblemNotUnconverted,
-					},
-				},
-			},
+			want: unconverted.Report{Files: 2, Counts: happyCounts, Problems: happyProblems, NumProblems: 4},
+		},
+		{
+			name:  "happy, limited",
+			args:  filepath.Join("testdata", "fixtures", "happy"),
+			limit: 1,
+			want:  unconverted.Report{Files: 2, Counts: happyCounts, Problems: happyProblems[:1], NumProblems: 4},
 		},
 		{
 			name: "no data directory",
@@ -129,7 +135,7 @@ func TestScan(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := unconverted.Scan(tt.args)
+			got, err := unconverted.Scan(tt.args, tt.limit)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Scan() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -141,9 +147,9 @@ func TestScan(t *testing.T) {
 	}
 }
 
-// TestScan_symbolicLink links the happy fixture's data into a repository, as
-// data/ itself or as a directory or a file in it. git would not carry the link
-// in a fixture, so the test makes it.
+// TestScan_symbolicLink links the happy fixture into a repository, as its
+// datasource.json, as data/ itself, or as a directory or a file in it. git
+// would not carry the link in a fixture, so the test makes it.
 func TestScan_symbolicLink(t *testing.T) {
 	happy, err := filepath.Abs(filepath.Join("testdata", "fixtures", "happy", "data"))
 	if err != nil {
@@ -155,6 +161,7 @@ func TestScan_symbolicLink(t *testing.T) {
 		link   string
 		target string
 	}{
+		{name: "datasource.json", link: "datasource.json", target: filepath.Join("..", "datasource.json")},
 		{name: "data", link: "data", target: "."},
 		{name: "a directory in data", link: filepath.Join("data", "2026"), target: "2026"},
 		{name: "a file in data", link: filepath.Join("data", "CVE-2026-0001.json"), target: filepath.Join("2026", "CVE-2026-0001.json")},
@@ -162,8 +169,10 @@ func TestScan_symbolicLink(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			root := t.TempDir()
-			if err := os.WriteFile(filepath.Join(root, "datasource.json"), []byte(`{"id": "test"}`), 0o644); err != nil {
-				t.Fatalf("write datasource.json: %v", err)
+			if tt.link != "datasource.json" {
+				if err := os.WriteFile(filepath.Join(root, "datasource.json"), []byte(`{"id": "test"}`), 0o644); err != nil {
+					t.Fatalf("write datasource.json: %v", err)
+				}
 			}
 			if err := os.MkdirAll(filepath.Dir(filepath.Join(root, tt.link)), 0o755); err != nil {
 				t.Fatalf("mkdir: %v", err)
@@ -172,7 +181,7 @@ func TestScan_symbolicLink(t *testing.T) {
 				t.Fatalf("symlink: %v", err)
 			}
 
-			if _, err := unconverted.Scan(root); err == nil {
+			if _, err := unconverted.Scan(root, 0); err == nil {
 				t.Error("expected error has not occurred")
 			}
 		})
@@ -204,7 +213,7 @@ func TestScan_extractorGoldens(t *testing.T) {
 
 	for _, root := range roots {
 		t.Run(filepath.ToSlash(root), func(t *testing.T) {
-			r, err := unconverted.Scan(root)
+			r, err := unconverted.Scan(root, 0)
 			if err != nil {
 				t.Fatalf("Scan() error = %v", err)
 			}
@@ -269,12 +278,14 @@ func TestReport_WriteMarkdown(t *testing.T) {
 				Problem:   unconverted.ProblemNotUnconverted,
 			},
 		},
+		NumProblems: 4,
 	}
+	limited := report
+	limited.Problems = report.Problems[:1]
 
 	tests := []struct {
 		name   string
 		report unconverted.Report
-		limit  int
 		want   string
 	}{
 		{
@@ -305,8 +316,7 @@ func TestReport_WriteMarkdown(t *testing.T) {
 		},
 		{
 			name:   "limited",
-			report: report,
-			limit:  1,
+			report: limited,
 			want: lines(
 				"## Unconverted criteria",
 				"",
@@ -346,7 +356,7 @@ func TestReport_WriteMarkdown(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var b strings.Builder
-			if err := tt.report.WriteMarkdown(&b, tt.limit); err != nil {
+			if err := tt.report.WriteMarkdown(&b); err != nil {
 				t.Fatalf("WriteMarkdown() error = %v", err)
 			}
 			if diff := cmp.Diff(tt.want, b.String()); diff != "" {
@@ -370,13 +380,18 @@ func TestReport_Err(t *testing.T) {
 		},
 		{
 			name:   "one",
-			report: unconverted.Report{Problems: []unconverted.Record{problem}},
+			report: unconverted.Report{Problems: []unconverted.Record{problem}, NumProblems: 1},
 			want:   "1 criterion to fix in the extractor",
 		},
 		{
 			name:   "two",
-			report: unconverted.Report{Problems: []unconverted.Record{problem, problem}},
+			report: unconverted.Report{Problems: []unconverted.Record{problem, problem}, NumProblems: 2},
 			want:   "2 criteria to fix in the extractor",
+		},
+		{
+			name:   "past the limit",
+			report: unconverted.Report{Problems: []unconverted.Record{problem}, NumProblems: 3},
+			want:   "3 criteria to fix in the extractor",
 		},
 	}
 	for _, tt := range tests {

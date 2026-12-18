@@ -52,11 +52,11 @@ func newCmdUnconverted() *cobra.Command {
 		`),
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			r, err := unconverted.Scan(args[0])
+			r, err := unconverted.Scan(args[0], options.limit)
 			if err != nil {
 				return errors.Wrap(err, "failed to check unconverted criteria")
 			}
-			if err := r.WriteMarkdown(os.Stdout, options.limit); err != nil {
+			if err := r.WriteMarkdown(os.Stdout); err != nil {
 				return errors.Wrap(err, "failed to check unconverted criteria")
 			}
 			if err := r.Err(); err != nil {
