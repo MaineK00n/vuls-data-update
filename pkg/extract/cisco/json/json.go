@@ -598,8 +598,9 @@ var wfnVersionEscaper = strings.NewReplacer(".", "\\.", "-", "\\-", "(", "\\(", 
 
 // vendorCPE is the CPE of every unconverted criterion: Cisco, with every other
 // attribute but the part ANY. A CPE 2.3 part must be a, o or h to bind (go-cpe,
-// cpecriterion), so it is "a"; the criterion never matches, so the part decides
-// nothing.
+// cpecriterion), so it is "a". vuls2 looks a CPE criterion up by its part,
+// vendor and product, so only a query for every Cisco application
+// (cpe:2.3:a:cisco:*:...) reaches it (see unconvertedCriterion).
 const vendorCPE = ccTypes.CPE("cpe:2.3:a:cisco:*:*:*:*:*:*:*:*:*")
 
 // placeholderProductVersion is the rest of a product name, after the prefix of
@@ -624,8 +625,12 @@ const placeholderProductVersion = "Base"
 // v0.43.0 and earlier collect the part:vendor:product of every CPE criterion
 // of a verified source as products the source has judged, and drop other
 // sources' matches on them for the same CVE, so the family CPE here would
-// suppress those matches while this criterion matches nothing (vuls leaves
-// unconverted criteria out since future-architect/vuls#2730). Description
+// suppress those matches. A reader that knows the unconverted range detects
+// nothing with this criterion: vuls leaves it out since
+// future-architect/vuls#2730, and cpecriterion's Accept takes no query on it.
+// vuls v0.43.0 and earlier do not know that range, and accept on it the only
+// query that reaches vendorCPE, one for every Cisco application, at Exact
+// quality for version *. Description
 // holds the product as Cisco names it, family included. It and the URL are
 // trimmed, and a URL of "NA" is left out.
 func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
