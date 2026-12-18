@@ -3310,6 +3310,19 @@ func TestExtractEdgeFixedBuildAcrossDocuments(t *testing.T) {
 		// without a build disagrees with one that gives neither.
 		{name: "the document walked last gives neither a KB nor a build", jan: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, jun: chromiumOnly(""), wantMixed: []string{chromium + ": kb, neither"}},
 		{name: "the document walked first gives neither a KB nor a build", jan: chromiumOnly(""), jun: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, wantMixed: []string{chromium + ": kb, neither"}},
+		{
+			// The overrideAddVendorFix alone fails where the document lists
+			// only a fix kept unconverted, so the overrideFixedBuild from ""
+			// gives both documents the build first.
+			name: "an overrideFixedBuild from \"\" and an overrideAddVendorFix of the KB settle a KB beside neither",
+			jan:  document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"},
+			jun:  chromiumOnly(""),
+			overrides: []cvrf.Override{
+				{CVE: cve, Kind: cvrf.OverrideFixedBuild, Product: chromium, FixedBuild: fixedBuild},
+				{CVE: cve, Kind: cvrf.OverrideAddVendorFix, Product: chromium, KBID: "5000001", FixedBuild: fixedBuild},
+			},
+			wantKept: map[string]string{chromium: "comparable+kb"},
+		},
 		{name: "every document gives the KB without a build", jan: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, jun: document{fixedBuilds: map[string][]string{chromium: {""}}, kbID: "5000001"}, wantKept: map[string]string{chromium: "kb"}},
 		// The KB detects beside the build, so a document that gives the build
 		// alone, written last, would drop the hosts it detects.
