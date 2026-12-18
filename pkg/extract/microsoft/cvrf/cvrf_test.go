@@ -3090,6 +3090,12 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 		// hotpatchWithoutBuild gives the Hotpatch no FixedBuild in place of
 		// one that does not convert.
 		hotpatchWithoutBuild bool
+		// hotpatchBuild replaces the Hotpatch's FixedBuild, one that does not
+		// convert, unless empty.
+		hotpatchBuild string
+		// secondCumulative adds a copy of the cumulative update with KB
+		// 5087540 and this FixedBuild, unless empty.
+		secondCumulative string
 		// bareFix adds a Vendor Fix of the product that gives neither a KB
 		// nor a FixedBuild, and bareCumulative makes the cumulative update
 		// one.
@@ -3099,6 +3105,9 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 		want string
 		// wantKBs, for no error, are the KB IDs that the detection names.
 		wantKBs []string
+		// wantGated, for no error, is whether a version criterion is gated
+		// by KBs (under an AND), as only a product offering a hotpatch is.
+		wantGated bool
 	}{
 		{
 			// An unorderable Hotpatch without a KB must fail rather than losing
@@ -3147,6 +3156,25 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			kbID:                 "Release Notes",
 			hotpatchWithoutBuild: true,
 			wantKBs:              []string{"5087539"},
+		},
+		{
+			// Nor does it make the fixes beside it gate one another, which
+			// needsHotpatchReview, seeing no hotpatch among them, would not
+			// have reviewed.
+			name:                 "a hotpatch without a KB or a FixedBuild beside two cumulative updates whose builds convert",
+			kbID:                 "Release Notes",
+			hotpatchWithoutBuild: true,
+			secondCumulative:     "10.0.26100.32861",
+			wantKBs:              []string{"5087539", "5087540"},
+		},
+		{
+			// A hotpatch with a KB and a comparable build below the
+			// cumulative update's gates the update's build, as on nightly.
+			name:          "a hotpatch with a KB and a comparable build beside a cumulative update",
+			kbID:          "5087423",
+			hotpatchBuild: "10.0.26100.32859",
+			wantKBs:       []string{"5087423", "5087539"},
+			wantGated:     true,
 		},
 		{
 			// A fix that gives no FixedBuild gives no comparable build either.
@@ -3215,6 +3243,9 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 				}
 				rs[i].Description = tt.kbID
 				rs[i].FixedBuild = "10.0.26100.bad"
+				if tt.hotpatchBuild != "" {
+					rs[i].FixedBuild = tt.hotpatchBuild
+				}
 				if tt.hotpatchWithoutBuild {
 					rs[i].FixedBuild = ""
 				}
@@ -3222,6 +3253,15 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 			}
 			if !found {
 				t.Fatal("fixture does not contain a hotpatch")
+			}
+			if tt.secondCumulative != "" {
+				for _, r := range rs {
+					if r.Type == "Vendor Fix" && !cvrf.IsHotpatchSubType(r.SubType) {
+						r.Description, r.FixedBuild = "5087540", tt.secondCumulative
+						raw.Vulnerability[0].Remediations.Remediation = append(raw.Vulnerability[0].Remediations.Remediation, r)
+						break
+					}
+				}
 			}
 			if tt.bareFix {
 				for _, r := range rs {
@@ -3264,25 +3304,32 @@ func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
 				t.Fatal(err)
 			}
 			var kbs []string
-			var walk func(ca criteriaTypes.Criteria)
-			walk = func(ca criteriaTypes.Criteria) {
+			gated := false
+			var walk func(ca criteriaTypes.Criteria, nested bool)
+			walk = func(ca criteriaTypes.Criteria, nested bool) {
 				for _, sub := range ca.Criterias {
-					walk(sub)
+					walk(sub, true)
 				}
 				for _, cn := range ca.Criterions {
-					if cn.Type == criterionTypes.CriterionTypeKB {
+					switch cn.Type {
+					case criterionTypes.CriterionTypeKB:
 						kbs = append(kbs, cn.KB.KBID)
+					case criterionTypes.CriterionTypeVersion:
+						gated = gated || nested
 					}
 				}
 			}
 			for _, d := range data.Detections {
 				for _, c := range d.Conditions {
-					walk(c.Criteria)
+					walk(c.Criteria, false)
 				}
 			}
 			slices.Sort(kbs)
 			if diff := cmp.Diff(tt.wantKBs, slices.Compact(kbs)); diff != "" {
 				t.Errorf("KB IDs mismatch (-want +got):\n%s", diff)
+			}
+			if gated != tt.wantGated {
+				t.Errorf("gated = %t, want %t", gated, tt.wantGated)
 			}
 		})
 	}
