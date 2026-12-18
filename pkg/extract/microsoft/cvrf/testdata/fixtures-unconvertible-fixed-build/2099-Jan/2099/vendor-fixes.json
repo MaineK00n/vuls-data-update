@@ -1,0 +1,329 @@
+{
+	"producttree": {
+		"fullproductname": [
+			{
+				"text": "Microsoft SQL Server 2025 for x64-based Systems (CU999)",
+				"productid": "1"
+			},
+			{
+				"text": "Microsoft SQL Server 2022 for x64-based Systems (GDR)",
+				"productid": "2"
+			},
+			{
+				"text": ".NET 10.0 installed on Windows",
+				"productid": "3"
+			},
+			{
+				"text": "Windows Server 2099",
+				"productid": "4"
+			},
+			{
+				"text": "Microsoft Edge (Chromium-based)",
+				"productid": "5"
+			},
+			{
+				"text": "Windows Server 2022",
+				"productid": "6"
+			},
+			{
+				"text": ".NET 10.0 runtime installed on Windows",
+				"productid": "7"
+			}
+		]
+	},
+	"vulnerability": [
+		{
+			"cve": "CVE-2099-0001",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"1"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130001",
+						"product_id": [
+							"1"
+						],
+						"fixed_build": "Fixed Version 17.0.9000.1",
+						"url": "https://support.microsoft.com/help/5130001"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0002",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"2"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"2"
+						],
+						"fixed_build": "16.0.1230.4"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0003",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"3"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"3"
+						],
+						"fixed_build": "10.0.302, 10.0.bad"
+					}
+				]
+			},
+			"notes": {
+				"note": [
+					{
+						"title": "Customer Action Required",
+						"text": "No"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0004",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"4"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130002",
+						"product_id": [
+							"4"
+						],
+						"sub_type": "Security Update",
+						"fixed_build": "10.0.30000.1000",
+						"url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5130002"
+					},
+					{
+						"type": "Vendor Fix",
+						"description": "5130003",
+						"product_id": [
+							"4"
+						],
+						"sub_type": "Security Hotpatch Update",
+						"fixed_build": "10.0.30000.999",
+						"url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5130003"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0005",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"3"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"3"
+						],
+						"fixed_build": "10.0.302, 10.0.bad"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0006",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"3"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130004",
+						"product_id": [
+							"3"
+						],
+						"fixed_build": "10.0.302, 10.0.bad",
+						"url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5130004"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0007",
+			"notes": {
+				"note": [
+					{
+						"title": "Customer Action Required",
+						"text": "No"
+					}
+				]
+			},
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"5"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"5"
+						],
+						"fixed_build": "150.0 4078.48"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0008",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"1"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"1"
+						],
+						"fixed_build": "17.0.9000.1"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0009",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"6"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130005",
+						"product_id": [
+							"6"
+						],
+						"sub_type": "Security Update",
+						"fixed_build": "10.0.20348.1000",
+						"url": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5130005"
+					},
+					{
+						"type": "Vendor Fix",
+						"description": "Release Notes",
+						"product_id": [
+							"6"
+						],
+						"fixed_build": "10.0.20348.bad"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0010",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"7"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130010",
+						"product_id": [
+							"7"
+						],
+						"fixed_build": "10.0 3"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0011",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"7"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130011",
+						"product_id": [
+							"7"
+						],
+						"fixed_build": "10.0.302, 10.0.bad"
+					}
+				]
+			}
+		}
+	]
+}

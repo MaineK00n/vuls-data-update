@@ -765,9 +765,13 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	var tags []segmentTypes.DetectionTag
 	fixesByTag := make(map[segmentTypes.DetectionTag][]vendorFix)
 	excludedTags := make(map[segmentTypes.DetectionTag][]string)
-	// Unconverted criteria of the Vendor Fix remediations that yield neither a KB
-	// nor a fixed build criterion (see buildUnconvertedCriterion).
+	// Unconverted criteria preserve published fixes with no usable criterion
+	// and FixedBuilds that could not be converted even when a KB is usable.
 	unconvertedByTag := make(map[segmentTypes.DetectionTag][]criterionTypes.Criterion)
+	// bareFixesByTag holds, per detection tag, each Vendor Fix kept
+	// unconverted for giving neither a KB nor a fixed build: the KBs of the
+	// other fixes cannot stand in for it (see appendVendorFixConditions).
+	bareFixesByTag := make(map[segmentTypes.DetectionTag][]bareFix)
 
 	for ri, r := range v.Remediations.Remediation {
 		switch r.Type {
@@ -785,7 +789,8 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 				// Mark the product as covered so that the ProductStatuses fallback
 				// does not register it as unfixed: the product is fixed, even when
 				// the Vendor Fix carries neither a KB ID nor a usable FixedBuild
-				// (e.g. "Click to Run"), which buildUnconvertedCriterion records.
+				// (e.g. "Click to Run", or a FixedBuild that does not convert),
+				// which an unconverted criterion records below.
 				coveredProductIDs[pid] = struct{}{}
 				coveredProductNames[vendorFixCoverageName(productName)] = struct{}{}
 
@@ -799,11 +804,12 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 
 				kbCriterion := buildKBCriterion(criterionProductName, r.Description)
 				fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
-				if err != nil {
+				var conversionErr *fixedBuildConversionError
+				if err != nil && (r.FixedBuild != o.listedFixedBuild(ri) || !errors.As(err, &conversionErr)) {
 					return nil, nil, errors.Wrap(err, "build fixed build criterion")
 				}
 
-				if kbCriterion == nil && fixedBuildCriterion == nil {
+				if kbCriterion == nil && fixedBuildCriterion == nil && isEdgeBrowserProduct(criterionProductName) {
 					// The covered mark above suppresses the ProductStatuses
 					// unfixed fallback, so a Vendor Fix that yields no criterion
 					// would leave the CVE silently undetectable on the product.
@@ -813,23 +819,39 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 					// intentionally skip) so that upstream FixedBuild gaps fail
 					// the extraction instead of silently dropping detections
 					// (e.g. the 2026-Jul document shipped 79 Chromium CVEs
-					// without a usable FixedBuild). Limited to the
+					// without a usable FixedBuild), whether CVRF gives no
+					// FixedBuild or one that does not convert. Limited to the
 					// version-comparable browser products (isEdgeBrowserProduct);
 					// tool products such as the Updater are not detected and
 					// stay exempt.
-					if isEdgeBrowserProduct(criterionProductName) {
-						if _, ok := o.noFixedBuild[ri]; !ok {
-							missingFixedBuilds = append(missingFixedBuilds, fmt.Sprintf("%s (%s)", v.CVE, criterionProductName))
+					if _, ok := o.noFixedBuild[ri]; !ok {
+						// The FixedBuild CVRF lists, if any, is the from of the
+						// overrideFixedBuild that corrects it.
+						missing := fmt.Sprintf("%s (%s)", v.CVE, criterionProductName)
+						if listed := cleanFixedBuild(o.listedFixedBuild(ri)); listed != "" {
+							missing = fmt.Sprintf("%s (%s, listed FixedBuild: %s)", v.CVE, criterionProductName, listed)
 						}
-						continue
+						missingFixedBuilds = append(missingFixedBuilds, missing)
 					}
+					continue
+				}
 
+				if conversionErr != nil {
+					// An overrideNoFixedBuild empties the FixedBuild, which
+					// then converts to nothing without an error, so a fix it
+					// acknowledges never reaches here.
+					slog.Warn("could not convert CVRF FixedBuild", slog.Any("err", conversionErr))
+					unconvertedByTag[tag] = append(unconvertedByTag[tag], *newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, r.URL))
+				}
+
+				if kbCriterion == nil && fixedBuildCriterion == nil && conversionErr == nil {
 					// For the other products, the fix is kept as published in
 					// an unconverted criterion, unless an overrideNoFixedBuild
 					// acknowledges the gap.
 					if _, ok := o.noFixedBuild[ri]; ok {
 						continue
 					}
+					bareFixesByTag[tag] = append(bareFixesByTag[tag], bareFix{listedFixedBuild: o.listedFixedBuild(ri), hotpatch: isHotpatchSubType(r.SubType)})
 					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, r.URL)
 					if err != nil {
 						return nil, nil, errors.Wrap(err, "build unconverted criterion")
@@ -842,8 +864,9 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 				}
 
 				f := vendorFix{
-					hotpatch: isHotpatchSubType(r.SubType),
-					version:  fixedBuildCriterion,
+					hotpatch:      isHotpatchSubType(r.SubType),
+					version:       fixedBuildCriterion,
+					conversionErr: conversionErr,
 				}
 				if kbCriterion != nil {
 					f.kbs = append(f.kbs, *kbCriterion)
@@ -868,12 +891,12 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	}
 
 	for _, tag := range slices.Sorted(maps.Keys(excludedTags)) {
-		if _, ok := fixesByTag[tag]; ok {
+		if slices.ContainsFunc(fixesByTag[tag], vendorFix.hasCriterion) {
 			continue
 		}
-		// Every Vendor Fix of the product was excluded. The product is
-		// covered, so the ProductStatuses fallback skips it as well and the
-		// CVE would become silently undetectable on it, unless each fix was
+		// No usable Vendor Fix remains for the product. The ProductStatuses
+		// fallback skips it because a Vendor Fix covers it, so the CVE would
+		// become silently undetectable on it, unless each excluded fix was
 		// moved by an overrideAddVendorFix to another product of the same name
 		// after microsoftutil.NormalizeProductName.
 		product := microsoftutil.NormalizeProductName(string(tag))
@@ -883,7 +906,7 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 		}) {
 			continue
 		}
-		return nil, nil, errors.Errorf("unexpected overrideExcludeVendorFix for %s (%s). expected: at least one Vendor Fix kept, or each excluded KB moved by an overrideAddVendorFix to a product of the same name after microsoftutil.NormalizeProductName, actual: all excluded", v.CVE, tag)
+		return nil, nil, errors.Errorf("unexpected overrideExcludeVendorFix for %s (%s). expected: at least one Vendor Fix kept with a KB or a comparable fixed build, or each excluded KB moved by an overrideAddVendorFix to a product of the same name after microsoftutil.NormalizeProductName, actual: none (each excluded, or kept without either)", v.CVE, tag)
 	}
 
 	for _, tag := range tags {
@@ -906,7 +929,7 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 				return nil, nil, errors.Errorf("unexpected number of KBs for %s (%s), a product offering a hotpatch. expected: <= 2, actual: > 2, please check the CVE FAQ and the KB articles and add an overrideExcludeVendorFix or hotpatchFixesReviewed", v.CVE, tag)
 			}
 		}
-		if err := appendVendorFixConditions(conditionsByEcosystem, tag, fixesByTag[tag]); err != nil {
+		if err := appendVendorFixConditions(conditionsByEcosystem, tag, fixesByTag[tag], bareFixesByTag[tag]); err != nil {
 			return nil, nil, errors.Wrapf(err, "append vendor fix conditions for %s (%s)", v.CVE, tag)
 		}
 	}
@@ -1031,13 +1054,21 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 
 			criterionProductName := o.vendorFixProductName(ri, productName)
 			fixedBuildCriterion, err := buildFixedBuildCriterion(v.CVE, criterionProductName, r.FixedBuild)
-			if err != nil {
+			var conversionErr *fixedBuildConversionError
+			if err != nil && (r.FixedBuild != o.listedFixedBuild(ri) || !errors.As(err, &conversionErr)) {
 				return errors.Wrap(err, "build fixed build criterion")
 			}
 			if buildKBCriterion(criterionProductName, r.Description) != nil || fixedBuildCriterion != nil {
 				return errors.Errorf("unexpected Vendor Fix. expected: no KB and no comparable FixedBuild, actual: KB %q, FixedBuild %q for %q, please check the CVE FAQ", r.Description, r.FixedBuild, productName)
 			}
 			if _, ok := o.noFixedBuild[ri]; ok {
+				continue
+			}
+			if conversionErr != nil {
+				slog.Warn("could not convert CVRF FixedBuild", slog.Any("err", conversionErr))
+				appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{
+					*newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, r.URL),
+				})
 				continue
 			}
 			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, r.URL)
@@ -1157,12 +1188,31 @@ func isKBCriteria(ca criteriaTypes.Criteria) bool {
 	})
 }
 
+// bareFix is a Vendor Fix of one product that gives neither a KB nor a fixed
+// build, which buildDetections keeps unconverted, outside the vendorFixes.
+type bareFix struct {
+	// listedFixedBuild is the FixedBuild CVRF lists for it, before overrides.
+	listedFixedBuild string
+	hotpatch         bool
+}
+
 // vendorFix holds the criterions built from one Vendor Fix remediation for
 // one product.
 type vendorFix struct {
 	hotpatch bool
 	kbs      []criterionTypes.Criterion
 	version  *criterionTypes.Criterion
+	// conversionErr is the error of a FixedBuild CVRF lists that did not
+	// convert, which buildDetections keeps in an unconverted criterion. Such
+	// a fix has no version, so a tag offering a hotpatch keeps it only when
+	// every fix of the tag failed to convert and has a KB (see
+	// appendVendorFixConditions).
+	conversionErr *fixedBuildConversionError
+}
+
+// hasCriterion reports whether f can contribute a KB or version check.
+func (f vendorFix) hasCriterion() bool {
+	return len(f.kbs) > 0 || f.version != nil
 }
 
 // equal reports whether f and g give the same criterions.
@@ -1189,12 +1239,12 @@ func addVendorFixes(o overriddenVulnerability, tags []segmentTypes.DetectionTag,
 	for _, i := range o.addedVendorFixes() {
 		a := cvrfOverrides[i]
 		tag := segmentTypes.DetectionTag(a.product)
-		_, kept := fixesByTag[tag]
+		fixes, listed := fixesByTag[tag]
 		_, excluded := excludedTags[tag]
-		if !kept && !excluded {
+		if !excluded && !slices.ContainsFunc(fixes, vendorFix.hasCriterion) {
 			return nil, nil, errors.Errorf("unexpected overrideAddVendorFix for %s. expected: a product listed with a Vendor Fix that yields a criterion, actual: %q, please use an overrideAddProduct if CVRF omits it, or check its Vendor Fix if CVRF lists it without a KB ID or a usable fixed build", o.v.CVE, a.product)
 		}
-		if !kept {
+		if !listed {
 			tags = append(tags, tag)
 		}
 
@@ -1207,7 +1257,7 @@ func addVendorFixes(o overriddenVulnerability, tags []segmentTypes.DetectionTag,
 		if kb := buildKBCriterion(product, a.kbID); kb != nil {
 			f.kbs = append(f.kbs, *kb)
 		}
-		if len(f.kbs) == 0 && f.version == nil {
+		if !f.hasCriterion() {
 			return nil, nil, errors.Errorf("unexpected overrideAddVendorFix for %s (%s). expected: a numeric KB ID or a usable fixed build, actual: KB ID %q, fixed build %q", o.v.CVE, a.product, a.kbID, a.fixedBuild)
 		}
 		// The product has the fix either way, so an excluded KB counts as moved.
@@ -1250,11 +1300,26 @@ func needsHotpatchReview(fixes []vendorFix) bool {
 	return len(kbIDs) > 2
 }
 
+// kblessHotpatchFixRemedy is the remedy for a fix without a KB ID of a
+// product offering a hotpatch whose fixed builds do not convert. An
+// overrideExcludeVendorFix selects a fix by its KB ID, so it cannot drop one
+// without, and comparable builds alone leave the KB ID the gates need
+// missing. A fix added back with its KB ID and no fixed build joins the KBs
+// of the others (see appendVendorFixConditions).
+const kblessHotpatchFixRemedy = "please drop the fix via an overrideNoFixedBuild from the FixedBuild it lists if it does not fix the CVE on its own, or else also add it back with its KB ID via an overrideAddVendorFix"
+
 // appendVendorFixConditions appends the criterions of all Vendor Fix
-// remediations of one detection tag.
+// remediations of one detection tag. bareFixes are the Vendor Fixes of the
+// tag that give neither a KB nor a fixed build, which fixes leaves out.
 //
 // Without a hotpatch, every version criterion goes directly under the
-// top-level OR, as before.
+// top-level OR, as before. A bare hotpatch gates nothing, so it makes the
+// product one offering a hotpatch only where no fix gives a comparable build.
+// There the KBs alone are the condition, and the cumulative update's KB would
+// stand in for the hotpatch's, so the fixes take the path with a hotpatch,
+// whose KB-only condition fails on it. Beside a comparable build they take
+// the path without one, as on nightly and as needsHotpatchReview, which sees
+// only fixes, counts them.
 //
 // With a hotpatch, a host is fixed by whichever servicing track it follows:
 // a hotpatch-enrolled host sits at the hotpatch build, which is below the
@@ -1275,16 +1340,49 @@ func needsHotpatchReview(fixes []vendorFix) bool {
 // KB state is unknown. Ordering is by build, not by SubType, because
 // Microsoft has shipped hotpatches whose build is above the cumulative
 // update's (e.g. Windows Server 2022 in 2022-Feb: 10.0.20348.525 vs .524).
-func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, tag segmentTypes.DetectionTag, fixes []vendorFix) error {
-	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.hotpatch }) {
+func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, tag segmentTypes.DetectionTag, fixes []vendorFix, bareFixes []bareFix) error {
+	hotpatch := slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.hotpatch })
+	if !hotpatch && slices.ContainsFunc(bareFixes, func(b bareFix) bool { return b.hotpatch }) {
+		hotpatch = !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.version != nil })
+	}
+	if !hotpatch {
 		for _, f := range fixes {
 			cns := slices.Clone(f.kbs)
 			if f.version != nil {
 				cns = append(cns, *f.version)
 			}
-			appendConditions(conditionsByEcosystem, tag, cns)
+			if len(cns) != 0 {
+				appendConditions(conditionsByEcosystem, tag, cns)
+			}
 		}
 		return nil
+	}
+
+	// No fix of the tag gives a comparable fixed build, e.g. a Windows product
+	// productRangeType does not know yet, whose cumulative update and hotpatch
+	// builds are each kept as published in an unconverted criterion (see
+	// buildDetections), beside any fix given no FixedBuild: there is no
+	// version criterion to gate. The KBs alone are the condition, an AND that
+	// a host applying any of the fixes leaves, as for fixes without a hotpatch.
+	// A fix without a KB still fails, as a host that applied only that fix
+	// would be reported: one whose FixedBuild does not convert below, and one
+	// that gives no FixedBuild either here.
+	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.version != nil || len(f.kbs) == 0 }) {
+		if len(bareFixes) > 0 {
+			return errors.Errorf("unexpected Vendor Fix without a numeric KB ID or a usable FixedBuild for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for the fix that lists FixedBuild %q, %s", bareFixes[0].listedFixedBuild, kblessHotpatchFixRemedy)
+		}
+		for _, f := range fixes {
+			appendConditions(conditionsByEcosystem, tag, f.kbs)
+		}
+		return nil
+	}
+	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.version != nil }) {
+		// No fix gives a comparable build, and one has no KB either (else the
+		// KBs alone served above), so nothing gates for a host that applied
+		// only it. Its FixedBuild did not convert: a fix that gives neither a
+		// KB nor a FixedBuild never enters fixes.
+		f := fixes[slices.IndexFunc(fixes, func(f vendorFix) bool { return len(f.kbs) == 0 })]
+		return errors.Wrapf(f.conversionErr, "unexpected Vendor Fix without a numeric KB ID for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for this fix, %s", kblessHotpatchFixRemedy)
 	}
 
 	type versionedFix struct {
@@ -1293,6 +1391,12 @@ func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosyste
 	}
 	vfs := make([]versionedFix, 0, len(fixes))
 	for _, f := range fixes {
+		if f.conversionErr != nil {
+			// Not every fix failed to convert (see above), so this one would
+			// have to be ordered among the others, which a build that does
+			// not convert cannot be: its KB could not gate the right builds.
+			return errors.Wrap(f.conversionErr, "cannot order FixedBuilds for a product offering a hotpatch, please give the FixedBuild a comparable build via an overrideFixedBuild")
+		}
 		if len(f.kbs) == 0 {
 			// Without a KB the fix cannot gate the builds of the fixes above
 			// it, which brings back the false positive the gating removes.
@@ -1399,8 +1503,9 @@ var releaseCandidateTagRE = regexp.MustCompile(`^\d+(\.\d+)+( RC\d+| Insiders \d
 // them by semver precedence, so a preview ranks below an rc and both below the
 // release: "< 9.0.0-preview.4.24266.19" (CVE-2026-109478, fixed during the 9.0
 // previews) covers the earlier 9.0 previews and no released 9.0. Other prerelease
-// parts (e.g. "rc", "rc.2-final", "servicing.21220.11") fail, so that they get an
-// overrideFixedBuild.
+// parts (e.g. "rc", "rc.2-final", "servicing.21220.11") do not convert: such a value
+// as CVRF lists it is kept in an unconverted criterion with a warning (see
+// buildDetections), and an overrideFixedBuild can give the fix a comparable build.
 var dotnetPrereleaseRE = regexp.MustCompile(`^(preview|rc)\.\d+(\.\d+)*$`)
 
 // vendorFixProductName returns the product name that the criterions of one Vendor
@@ -1427,11 +1532,23 @@ var dotnetPrereleaseRE = regexp.MustCompile(`^(preview|rc)\.\d+(\.\d+)*$`)
 //     go to the SDK). It shows in the KB criterion, the KB record and the unconverted
 //     criterion, as such a FixedBuild gives no comparable version criterion. The only
 //     such fixes so far, the 2026-Sep "11.0 RC1" ones, list no KB
+//   - one value that reads as a version (not versionless, see isVersionlessFixedBuild)
+//     but that neither the runtime nor the SDK parser takes (e.g. the mistyped
+//     "10.0 3"): it tells neither, as no version does, so the name CVRF lists is kept
+//     too. Its
+//     parser rejects the value, which is kept in an unconverted criterion with a
+//     warning under that name (see buildDetections), and an overrideFixedBuild from it
+//     gives the fix a comparable build there. Under the SDK name, a mistyped runtime
+//     version would carry the fix's KB to the SDK, whose parser rejects the corrected
+//     version too
 //   - anything else: the SDK, ".NET X installed on <OS>". An SDK version is a feature
 //     band, patch 100 or above, comma-separated when there are several (e.g.
 //     "10.0.115", "8.0.130, 8.0.424", "11.0.100-rc.2"), and buildDotNetSDKCriterion
-//     fails on any other value (e.g. the runtime versions "10.0.15, 10.0.16"), so that
-//     it gets an overrideFixedBuild instead of being skipped
+//     fails on any other value (e.g. the runtime versions "10.0.15, 10.0.16", or a
+//     value that names no version, which the runtime would take as versionless and
+//     drop): such a value as CVRF lists it is kept in an unconverted criterion with a
+//     warning rather than skipped (see buildDetections), and an overrideFixedBuild can
+//     give the fix a comparable build
 //
 // The name is decided from the FixedBuild CVRF lists, before overrideFixedBuild and
 // overrideNoFixedBuild (see overriddenVulnerability.vendorFixProductName), and a
@@ -1448,6 +1565,8 @@ func vendorFixProductName(productName, rawFixedBuild string) string {
 		return n
 	case isDotNetRuntimeFixedBuild(fixedBuild):
 		return runtime
+	case !isVersionlessFixedBuild(fixedBuild) && !isDotNetSDKVersion(fixedBuild):
+		return n
 	default:
 		return sdk
 	}
@@ -1498,6 +1617,15 @@ func isDotNetRuntimeFixedBuild(fixedBuild string) bool {
 	}
 	_, err := dotnetcoresdkversion.NewVersion(fixedBuild)
 	return err != nil
+}
+
+// isDotNetSDKVersion reports whether fixedBuild is one version the SDK parser
+// takes, a feature band, patch 100 or above (e.g. "10.0.115", "11.0.100-rc.2"). A
+// value buildDotNetSDKCriterion then rejects (e.g. a prerelease of a band other than
+// X.Y.100) still names the SDK.
+func isDotNetSDKVersion(fixedBuild string) bool {
+	_, err := dotnetcoresdkversion.NewVersion(fixedBuild)
+	return err == nil
 }
 
 // buildDotNetSDKCriterion builds the criterion of a .NET SDK product. Its FixedBuild
@@ -1568,6 +1696,13 @@ func buildDotNetSDKCriterion(productName, fixedBuild string) (*criterionTypes.Cr
 	}, nil
 }
 
+// fixedBuildConversionError marks a published build that cannot be compared.
+// Vendor Fix extraction can retain it as unconverted. The same error in an
+// explicit override still fails, since the override should supply a usable build.
+type fixedBuildConversionError struct{ error }
+
+func (e *fixedBuildConversionError) Unwrap() error { return e.error }
+
 func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criterionTypes.Criterion, error) {
 	fixedBuild := cleanFixedBuild(rawFixedBuild)
 
@@ -1577,7 +1712,15 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 
 	rt, err := productRangeType(productName)
 	if err != nil {
-		return nil, errors.Wrapf(err, "unexpected FixedBuild format for %s (%s): %q", cveID, productName, fixedBuild)
+		err = errors.Wrapf(err, "unexpected FixedBuild format for %s (%s): %q", cveID, productName, fixedBuild)
+		if isEdgeBrowserFamily(productName) {
+			// An Edge browser product fails without a usable build rather
+			// than being kept unconverted (see buildDetections), as the Edge
+			// release notes give every fixed build: a product named as one
+			// that productRangeType does not list yet fails alike.
+			return nil, err
+		}
+		return nil, &fixedBuildConversionError{err}
 	}
 
 	// .NET SDK products (".NET X installed on <OS>"; vendorFixProductName gives a
@@ -1585,7 +1728,7 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 	if rt == rangeTypes.RangeTypeMicrosoftDotNetCoreSDK {
 		c, err := buildDotNetSDKCriterion(productName, fixedBuild)
 		if err != nil {
-			return nil, errors.Wrapf(err, "build .NET SDK criterion for %s (%s)", cveID, productName)
+			return nil, &fixedBuildConversionError{errors.Wrapf(err, "build .NET SDK criterion for %s (%s)", cveID, productName)}
 		}
 		return c, nil
 	}
@@ -1594,7 +1737,11 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 		return nil, nil
 	}
 	if err := validateFixedBuild(rt, productName, fixedBuild); err != nil {
-		return nil, errors.Wrapf(err, "unexpected FixedBuild format for %s (%s): %q", cveID, productName, fixedBuild)
+		err = errors.Wrapf(err, "unexpected FixedBuild format for %s (%s): %q", cveID, productName, fixedBuild)
+		if errors.Is(err, errUnhandledFixedBuildRangeType) {
+			return nil, err
+		}
+		return nil, &fixedBuildConversionError{err}
 	}
 
 	return &criterionTypes.Criterion{
@@ -1634,13 +1781,24 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 //     prereleases (e.g. "11.0.0-rc.2", 2026-Oct) are versions and are compared (see
 //     dotnetPrereleaseRE). Other values containing a space or a hyphen are not skipped: on
 //     version-compared products they have been recoverable typos (e.g. "96.0 1954.29")
-//     or servicing builds (e.g. "5.0.6-servicing.21220.11"), which should fail and
-//     get an overrideFixedBuild
+//     or servicing builds (e.g. "5.0.6-servicing.21220.11"), which do not convert.
+//     buildDetections keeps such a value as CVRF lists it in an unconverted criterion
+//     with a warning (an Edge browser fix without a KB fails instead, in an entry
+//     that requires customer action), and an overrideFixedBuild can give the fix a
+//     comparable build
 //
 // The empty value is versionless too: CVRF gives no FixedBuild at all (e.g. "Release
 // Notes" or "Click to Run" rows).
 func isVersionlessFixedBuild(fixedBuild string) bool {
 	return fixedBuild == "" || fixedBuild[0] < '0' || fixedBuild[0] > '9' || strings.Contains(fixedBuild, "x") || !strings.Contains(fixedBuild, ".") || strings.ContainsAny(fixedBuild, ";,") || releaseCandidateTagRE.MatchString(fixedBuild)
+}
+
+// isEdgeBrowserFamily reports whether productName starts as an Edge browser
+// product does, under the prefixes productRangeType checks for an unlisted
+// product: a listed browser product (isEdgeBrowserProduct), a listed tool or
+// IE mode product, or one that productRangeType does not list yet.
+func isEdgeBrowserFamily(productName string) bool {
+	return strings.HasPrefix(productName, "Microsoft Edge (Chromium-based)") || strings.HasPrefix(productName, "Microsoft Edge for ")
 }
 
 // isEdgeBrowserProduct reports whether productName is a Microsoft Edge browser
@@ -1665,9 +1823,11 @@ func isEdgeBrowserProduct(productName string) bool {
 
 // productRangeType returns the range type that the FixedBuild of productName is
 // compared with. RangeTypeUnknown means the product is not version-compared: a tool,
-// an extension, a mobile app, or a product outside the detection families below. A
-// product that looks like one of those families but is not listed fails, so that it
-// gets classified.
+// an extension, a mobile app, or a product outside the detection families below.
+// A product in those families that has no mapping returns an error, to be
+// classified: meanwhile the extractor keeps the build unconverted with a warning,
+// except an Edge browser product's (see buildFixedBuildCriterion), and an
+// override's build fails on it outright.
 func productRangeType(productName string) (rangeTypes.RangeType, error) {
 	if isEdgeBrowserProduct(productName) {
 		return rangeTypes.RangeTypeMicrosoftEdge, nil
@@ -2256,8 +2416,10 @@ func productRangeType(productName string) (rangeTypes.RangeType, error) {
 	}
 }
 
-// validateFixedBuild parses fixedBuild with the comparator of rt, so that a value the
-// range type cannot compare fails the extract instead of reaching the criterion.
+var errUnhandledFixedBuildRangeType = errors.New("no validator for FixedBuild range type")
+
+// validateFixedBuild parses fixedBuild with the comparator of rt, so that a value
+// the range type cannot compare never reaches a version criterion.
 func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string) error {
 	switch rt {
 	case rangeTypes.RangeTypeMicrosoftDefenderAndroid:
@@ -2365,14 +2527,18 @@ func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string)
 	default:
 		// The .NET SDK range type is built by buildDotNetSDKCriterion, which parses its
 		// own values.
-		return errors.Errorf("unexpected range type. expected: a range type productRangeType returns for a version-compared FixedBuild, actual: %q", rt)
+		return errors.Wrapf(errUnhandledFixedBuildRangeType, "unexpected range type %q", rt)
 	}
 	return nil
 }
 
 // buildUnconvertedCriterion builds the criterion of a Vendor Fix that yields neither
 // a KB nor a fixed build criterion (see newUnconvertedCriterion), whatever the
-// product: a version-compared one whose FixedBuild names no version (see
+// product. A FixedBuild that does not convert (fixedBuildConversionError) is
+// not one of these: its callers record it with newUnconvertedCriterion, so the
+// classification error below is a safeguard that a FixedBuild naming a version
+// on an unknown product never reaches. It covers a version-compared product
+// whose FixedBuild names no version (see
 // isVersionlessFixedBuild), e.g. Office Click-to-Run's
 // "https://aka.ms/OfficeSecurityReleases", "Release Notes" rows without a
 // FixedBuild, or a prerelease tag such as "11.0 RC1" or "18.12 Insiders 3", or one
