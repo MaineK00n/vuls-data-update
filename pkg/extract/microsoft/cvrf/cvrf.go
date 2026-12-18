@@ -1524,22 +1524,31 @@ var dotnetPrereleaseRE = regexp.MustCompile(`^(preview|rc)\.\d+(\.\d+)*$`)
 //   - one runtime version, which the SDK parser does not take (e.g. "10.0.15",
 //     "11.0.0-rc.2", "9.0.0-preview.4.24266.19"; see isDotNetRuntimeFixedBuild): the
 //     runtime, ".NET X runtime installed on <OS>"
-//   - SDK versions only, a feature band each, patch 100 or above, comma-separated
-//     when there are several (e.g. "10.0.115", "8.0.130, 8.0.424", "11.0.100-rc.2";
-//     see isDotNetSDKFixedBuild): the SDK, ".NET X installed on <OS>"
-//   - anything else, no version (e.g. "", "11.0 RC1", a fix listing only a KB) or one
-//     that tells neither (e.g. "10.0 3", the runtime versions "10.0.15, 10.0.16", or
-//     "10.0.302, 10.0.bad"): the name CVRF lists is kept as is, as nothing else tells,
-//     so that name decides it: productRangeType takes ".NET X installed on <OS>" for
-//     the SDK and ".NET X runtime installed on <OS>" for the runtime, whichever the
-//     document meant (e.g. a KB-only fix under ".NET 8.0 installed on Linux" in a CVE
-//     before 2026-Jun, the runtime then, would go to the SDK, and "8.0.130, 8.0.bad"
-//     under ".NET 8.0 runtime installed on Linux" to the runtime). It shows in the KB
-//     criterion, the KB record and the unconverted criterion, as such a FixedBuild
-//     gives no comparable version criterion: one that tells neither is kept in an
-//     unconverted criterion with a warning (see buildDetections), and an
-//     overrideFixedBuild from it gives the fix a comparable build under that name. The
-//     only such fixes so far, the 2026-Sep "11.0 RC1" ones, list no KB
+//   - no version (e.g. "", "11.0 RC1", a fix listing only a KB): the name CVRF lists
+//     is kept as is, as nothing else tells, so that name decides it: productRangeType
+//     takes ".NET X installed on <OS>" for the SDK and ".NET X runtime installed on
+//     <OS>" for the runtime, whichever the document meant (e.g. a KB-only fix under
+//     ".NET 8.0 installed on Linux" in a CVE before 2026-Jun, the runtime then, would
+//     go to the SDK). It shows in the KB criterion, the KB record and the unconverted
+//     criterion, as such a FixedBuild gives no comparable version criterion. The only
+//     such fixes so far, the 2026-Sep "11.0 RC1" ones, list no KB
+//   - one value that reads as a version (not versionless, see isVersionlessFixedBuild)
+//     but that neither the runtime nor the SDK parser takes (e.g. the mistyped
+//     "10.0 3"): it tells neither, as no version does, so the name CVRF lists is kept
+//     too. Its
+//     parser rejects the value, which is kept in an unconverted criterion with a
+//     warning under that name (see buildDetections), and an overrideFixedBuild from it
+//     gives the fix a comparable build there. Under the SDK name, a mistyped runtime
+//     version would carry the fix's KB to the SDK, whose parser rejects the corrected
+//     version too
+//   - anything else: the SDK, ".NET X installed on <OS>". An SDK version is a feature
+//     band, patch 100 or above, comma-separated when there are several (e.g.
+//     "10.0.115", "8.0.130, 8.0.424", "11.0.100-rc.2"), and buildDotNetSDKCriterion
+//     fails on any other value (e.g. the runtime versions "10.0.15, 10.0.16", or a
+//     value that names no version, which the runtime would take as versionless and
+//     drop): such a value as CVRF lists it is kept in an unconverted criterion with a
+//     warning rather than skipped (see buildDetections), and an overrideFixedBuild can
+//     give the fix a comparable build
 //
 // The name is decided from the FixedBuild CVRF lists, before overrideFixedBuild and
 // overrideNoFixedBuild (see overriddenVulnerability.vendorFixProductName), and a
@@ -1556,10 +1565,10 @@ func vendorFixProductName(productName, rawFixedBuild string) string {
 		return n
 	case isDotNetRuntimeFixedBuild(fixedBuild):
 		return runtime
-	case isDotNetSDKFixedBuild(fixedBuild):
-		return sdk
-	default:
+	case !isVersionlessFixedBuild(fixedBuild) && !isDotNetSDKVersion(fixedBuild):
 		return n
+	default:
+		return sdk
 	}
 }
 
@@ -1610,23 +1619,13 @@ func isDotNetRuntimeFixedBuild(fixedBuild string) bool {
 	return err != nil
 }
 
-// isDotNetSDKFixedBuild reports whether fixedBuild gives SDK versions only: each
-// comma-separated value one the SDK parser takes, release-candidate tags aside, as
-// buildDotNetSDKCriterion reads them. A value it then rejects (e.g. a prerelease of
-// a band other than X.Y.100) still names the SDK.
-func isDotNetSDKFixedBuild(fixedBuild string) bool {
-	found := false
-	for f := range strings.SplitSeq(fixedBuild, ",") {
-		f = strings.TrimSpace(f)
-		if releaseCandidateTagRE.MatchString(f) {
-			continue
-		}
-		if _, err := dotnetcoresdkversion.NewVersion(f); err != nil {
-			return false
-		}
-		found = true
-	}
-	return found
+// isDotNetSDKVersion reports whether fixedBuild is one version the SDK parser
+// takes, a feature band, patch 100 or above (e.g. "10.0.115", "11.0.100-rc.2"). A
+// value buildDotNetSDKCriterion then rejects (e.g. a prerelease of a band other than
+// X.Y.100) still names the SDK.
+func isDotNetSDKVersion(fixedBuild string) bool {
+	_, err := dotnetcoresdkversion.NewVersion(fixedBuild)
+	return err == nil
 }
 
 // buildDotNetSDKCriterion builds the criterion of a .NET SDK product. Its FixedBuild
