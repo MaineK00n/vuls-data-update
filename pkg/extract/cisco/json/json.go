@@ -203,9 +203,13 @@ func extract(fetched fetchTypes.Advisory, raws []string) (dataTypes.Data, error)
 	// primary CPE and the concrete versions enumerated in CPEMatches.
 	matchesByBase := make(map[string][]ccTypes.CPE, len(fetched.ProductNames))
 	seen := make(map[string]struct{}, len(fetched.ProductNames))
+	// Cisco lists some product names more than once (e.g. the bulk hardening
+	// advisories), also differing only in surrounding spaces, so a name is
+	// recorded in an unconverted criterion once, trimmed.
+	seenUnconverted := make(map[string]struct{})
 	var unconverted []criterionTypes.Criterion
 	for _, p := range fetched.ProductNames {
-		if p == "NA" || strings.TrimSpace(p) == "" {
+		if p = strings.TrimSpace(p); p == "NA" || p == "" {
 			continue
 		}
 		base, concrete, err := convertProductName(p)
@@ -219,7 +223,11 @@ func extract(fetched fetchTypes.Advisory, raws []string) (dataTypes.Data, error)
 			// it and takes no part in detection. The placeholder of a
 			// mapped family ("Base") gets none (see
 			// placeholderProductVersion).
+			if _, ok := seenUnconverted[p]; ok {
+				continue
+			}
 			if c, ok := unconvertedCriterion(p, fetched.PublicationURL); ok {
+				seenUnconverted[p] = struct{}{}
 				unconverted = append(unconverted, c)
 			}
 			continue
@@ -232,13 +240,6 @@ func extract(fetched fetchTypes.Advisory, raws []string) (dataTypes.Data, error)
 	}
 	criterions := make([]criterionTypes.Criterion, 0, len(matchesByBase)+len(unconverted))
 	criterions = append(criterions, unconverted...)
-	// Cisco lists some product names more than once (e.g. the bulk hardening
-	// advisories), and a name differing only in surrounding spaces gets the
-	// same trimmed description, so equal unconverted criteria are dropped.
-	slices.SortFunc(criterions, criterionTypes.Compare)
-	criterions = slices.CompactFunc(criterions, func(x, y criterionTypes.Criterion) bool {
-		return criterionTypes.Compare(x, y) == 0
-	})
 	for base, matches := range matchesByBase {
 		criterions = append(criterions, criterionTypes.Criterion{
 			Type: criterionTypes.CriterionTypeCPE,
@@ -631,8 +632,9 @@ func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 	if strings.TrimSpace(name) == "" {
 		return criterionTypes.Criterion{}, false
 	}
+	n := strings.TrimSpace(name) + " "
 	for _, c := range productConversions {
-		if s, ok := strings.CutPrefix(strings.TrimSpace(name)+" ", c.prefix); ok {
+		if s, ok := strings.CutPrefix(n, c.prefix); ok {
 			if strings.TrimSpace(s) == placeholderProductVersion {
 				return criterionTypes.Criterion{}, false
 			}
@@ -677,8 +679,9 @@ func unconvertedCriterion(name, url string) (criterionTypes.Criterion, bool) {
 // not Cisco gives the trailing space ("Cisco IOS XR Software " or "Cisco IOS XR
 // Software"), rather than the "Cisco IOS " catch-all, whose parse would fail.
 func convertProductName(name string) (base, concrete string, err error) {
+	n := strings.TrimSpace(name) + " "
 	for _, c := range productConversions {
-		s, ok := strings.CutPrefix(strings.TrimSpace(name)+" ", c.prefix)
+		s, ok := strings.CutPrefix(n, c.prefix)
 		if !ok {
 			continue
 		}
