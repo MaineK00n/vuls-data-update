@@ -31,6 +31,7 @@ import (
 	affectedrangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/affected/range"
 	vcPackageTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/versioncriterion/package"
 	ecosystemTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/segment/ecosystem"
+	datasourceTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/datasource"
 )
 
 // Group is the group of an UnconvertedReason, which says who can convert the
@@ -122,17 +123,19 @@ type Report struct {
 
 // Scan reads every data file of the extracted repository at root (the JSON
 // files under data/) and reports its unconverted records. root must hold the
-// datasource.json every extractor writes, so that a path to anything else (a
-// raw repository, the directory above) is an error rather than a repository
-// with nothing to fix. A repository with no data directory has no records, as
-// one of a source without criteria does. A file that cannot be read as data,
-// or that reads as a record without an ID, is an error, and so is a symbolic
-// link, as data/ or in it: WalkDir reads no
-// further than one, which would leave a repository with criteria to fix
-// reading as one with none, and no extractor writes one.
+// datasource.json every extractor writes, which names the source, so that a
+// path to anything else (a raw repository, the directory above) is an error
+// rather than a repository with nothing to fix. A repository with no data
+// directory has no records, as one of a source without criteria does. A file
+// that cannot be read as data, or that reads as a record without an ID, is an
+// error. So is a data/ that is not a directory, and anything in it but
+// directories and regular files: WalkDir reads no further than a symbolic
+// link, which would leave a repository with criteria to fix reading as one
+// with none, a named pipe would block the read, and no extractor writes
+// either.
 func Scan(root string) (Report, error) {
-	if _, err := os.Stat(filepath.Join(root, "datasource.json")); err != nil {
-		return Report{}, errors.Wrapf(err, "stat %s, which an extracted repository has", filepath.Join(root, "datasource.json"))
+	if err := checkDataSource(filepath.Join(root, "datasource.json")); err != nil {
+		return Report{}, errors.Wrap(err, "read datasource.json, which an extracted repository has")
 	}
 
 	r := Report{Counts: make(map[affectedTypes.UnconvertedReason]int)}
@@ -146,19 +149,15 @@ func Scan(root string) (Report, error) {
 		return Report{}, errors.Wrapf(err, "lstat %s", dir)
 	}
 	if !info.IsDir() {
-		kind := "file"
-		if info.Mode()&fs.ModeSymlink != 0 {
-			kind = "symbolic link"
-		}
-		return Report{}, errors.Errorf("unexpected type of %s. expected: %q, actual: %q", dir, "directory", kind)
+		return Report{}, errors.Errorf("unexpected type of %s. expected: %q, actual: %q", dir, "directory", fileKind(info.Mode()))
 	}
 
 	if err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.Type()&fs.ModeSymlink != 0 {
-			return errors.Errorf("unexpected type of %s. expected: %q, actual: %q", path, []string{"directory", "file"}, "symbolic link")
+		if !d.IsDir() && !d.Type().IsRegular() {
+			return errors.Errorf("unexpected type of %s. expected: %q, actual: %q", path, []string{"directory", "file"}, fileKind(d.Type()))
 		}
 		if d.IsDir() || filepath.Ext(path) != ".json" {
 			return nil
@@ -211,6 +210,41 @@ func Scan(root string) (Report, error) {
 	}
 
 	return r, nil
+}
+
+// checkDataSource reads the datasource.json at path, which names the source of
+// an extracted repository.
+func checkDataSource(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return errors.Wrapf(err, "open %s", path)
+	}
+	defer f.Close()
+
+	var ds datasourceTypes.DataSource
+	if err := json.UnmarshalRead(f, &ds); err != nil {
+		return errors.Wrapf(err, "decode %s", path)
+	}
+	if ds.ID == "" {
+		return errors.Errorf("unexpected ID of %s. expected: %q, actual: %q", path, "non-empty", ds.ID)
+	}
+	return nil
+}
+
+// fileKind names the type of a file for an error.
+func fileKind(m fs.FileMode) string {
+	switch {
+	case m&fs.ModeSymlink != 0:
+		return "symbolic link"
+	case m&fs.ModeNamedPipe != 0:
+		return "named pipe"
+	case m.IsDir():
+		return "directory"
+	case m.IsRegular():
+		return "file"
+	default:
+		return m.Type().String()
+	}
 }
 
 func walk(ca criteriaTypes.Criteria, fn func(criterionTypes.Criterion)) {

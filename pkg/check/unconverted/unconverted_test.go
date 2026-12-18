@@ -112,6 +112,11 @@ func TestScan(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name:    "datasource.json without an ID",
+			args:    filepath.Join("testdata", "fixtures", "no-source-id"),
+			wantErr: true,
+		},
+		{
 			name:    "not an extracted repository",
 			args:    filepath.Join("testdata", "fixtures", "not-extracted"),
 			wantErr: true,
@@ -157,7 +162,7 @@ func TestScan_symbolicLink(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			root := t.TempDir()
-			if err := os.WriteFile(filepath.Join(root, "datasource.json"), []byte("{}\n"), 0o644); err != nil {
+			if err := os.WriteFile(filepath.Join(root, "datasource.json"), []byte(`{"id": "test"}`), 0o644); err != nil {
 				t.Fatalf("write datasource.json: %v", err)
 			}
 			if err := os.MkdirAll(filepath.Dir(filepath.Join(root, tt.link)), 0o755); err != nil {
