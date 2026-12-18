@@ -12,8 +12,9 @@ import (
 
 // VendorCPE is the CPE of every unconverted criterion: Fortinet, with every
 // other attribute but the part ANY. A CPE 2.3 part must be a, o or h to bind
-// (go-cpe, cpecriterion), so it is "a"; the criterion never matches, so the
-// part decides nothing.
+// (go-cpe, cpecriterion), so it is "a". vuls2 looks a CPE criterion up by its
+// part, vendor and product, so only a query for every Fortinet application
+// (cpe:2.3:a:fortinet:*:...) reaches it (see UnconvertedCriterion).
 const VendorCPE = "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*"
 
 // UnconvertedCriterion preserves an affected Fortinet product and its
@@ -24,8 +25,12 @@ const VendorCPE = "cpe:2.3:a:fortinet:*:*:*:*:*:*:*:*:*"
 // vuls v0.43.0 and earlier collect the part:vendor:product of every CPE
 // criterion of a verified source as products the source has judged, and drop
 // other sources' matches on them for the same CVE, so the product's CPE here
-// would suppress those matches while this criterion matches nothing (vuls
-// leaves unconverted criteria out since future-architect/vuls#2730).
+// would suppress those matches. A reader that knows the unconverted range
+// detects nothing with this criterion: vuls leaves it out since
+// future-architect/vuls#2730, and cpecriterion's Accept takes no query on it.
+// vuls v0.43.0 and earlier do not know that range, and accept on it the only
+// query that reaches VendorCPE, one for every Fortinet application, at Exact
+// quality for version *.
 // Description holds the product name and its version expression, each
 // trimmed, joined by a space: CSAF publishes them as "<product>/<expression>",
 // and a CVRF version branch may repeat the product name, which the caller
