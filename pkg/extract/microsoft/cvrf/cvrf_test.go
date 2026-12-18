@@ -2184,12 +2184,12 @@ func TestVendorFixProductName(t *testing.T) {
 			want: ".NET 8.0 installed on Linux",
 		},
 		{
-			name: "runtime and SDK versions mixed in one FixedBuild kept on the SDK, whose criterion fails on them",
+			name: "runtime and SDK versions mixed in one FixedBuild keep the name CVRF lists, as they tell neither",
 			args: args{productName: ".NET 10.0 installed on Windows", rawFixedBuild: "10.0.15, 10.0.115"},
 			want: ".NET 10.0 installed on Windows",
 		},
 		{
-			name: "several runtime versions in one FixedBuild kept on the SDK, whose criterion fails on them",
+			name: "several runtime versions in one FixedBuild keep the name CVRF lists, as they tell neither",
 			args: args{productName: ".NET 10.0 installed on Windows", rawFixedBuild: "10.0.15, 10.0.16"},
 			want: ".NET 10.0 installed on Windows",
 		},
@@ -2230,14 +2230,34 @@ func TestVendorFixProductName(t *testing.T) {
 			want: ".NET 11.0 installed on Windows",
 		},
 		{
-			name: "several runtime versions under the runtime name named the SDK, whose criterion fails on them",
+			name: "several runtime versions under the runtime name keep it, as they tell neither",
 			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "10.0.15, 10.0.16"},
+			want: ".NET 10.0 runtime installed on Windows",
+		},
+		{
+			name: "mistyped runtime version under the runtime name keeps it",
+			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "10.0 3"},
+			want: ".NET 10.0 runtime installed on Windows",
+		},
+		{
+			name: "mistyped runtime version under the SDK name keeps it",
+			args: args{productName: ".NET 10.0 installed on Windows", rawFixedBuild: "10.0 3"},
 			want: ".NET 10.0 installed on Windows",
 		},
 		{
-			name: "FixedBuild naming no .NET version under the runtime name named the SDK, whose criterion fails on it",
-			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "https://dotnet.microsoft.com/download/dotnet/10.0"},
+			name: "SDK feature bands with one malformed under the runtime name keep it, as they tell neither",
+			args: args{productName: ".NET 8.0 runtime installed on Linux", rawFixedBuild: "8.0.130, 8.0.bad"},
+			want: ".NET 8.0 runtime installed on Linux",
+		},
+		{
+			name: "SDK prerelease of a band other than X.Y.100 under the runtime name named the SDK, whose criterion fails on it",
+			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "10.0.115-preview.1"},
 			want: ".NET 10.0 installed on Windows",
+		},
+		{
+			name: "FixedBuild naming no .NET version under the runtime name keeps it",
+			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "https://dotnet.microsoft.com/download/dotnet/10.0"},
+			want: ".NET 10.0 runtime installed on Windows",
 		},
 		{
 			name: "release-candidate tag keeps the runtime name CVRF lists (CVE-2026-58649, 2026-Sep)",
@@ -3428,6 +3448,12 @@ func TestExtractRejectsUnconvertibleOverride(t *testing.T) {
 		overrides []cvrf.Override
 		want      string
 	}{
+		{
+			// A mistyped runtime version names the runtime CVRF lists, so the
+			// corrected one converts under it.
+			name:      "an overrideFixedBuild from a mistyped runtime version",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0010", Kind: cvrf.OverrideFixedBuild, Product: ".NET 10.0 runtime installed on Windows", From: "10.0 3", FixedBuild: "10.0.3"}},
+		},
 		{
 			name:      "an overrideFixedBuild that converts",
 			overrides: []cvrf.Override{{CVE: "CVE-2099-0002", Kind: cvrf.OverrideFixedBuild, Product: sqlServer, From: "16.0.1230.4", FixedBuild: "16.0.1230.5"}},

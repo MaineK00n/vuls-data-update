@@ -24,6 +24,10 @@
 			{
 				"text": "Windows Server 2022",
 				"productid": "6"
+			},
+			{
+				"text": ".NET 10.0 runtime installed on Windows",
+				"productid": "7"
 			}
 		]
 	},
@@ -271,6 +275,29 @@
 							"6"
 						],
 						"fixed_build": "10.0.20348.bad"
+					}
+				]
+			}
+		},
+		{
+			"cve": "CVE-2099-0010",
+			"productstatuses": {
+				"status": {
+					"type": "Known Affected",
+					"product_id": [
+						"7"
+					]
+				}
+			},
+			"remediations": {
+				"remediation": [
+					{
+						"type": "Vendor Fix",
+						"description": "5130010",
+						"product_id": [
+							"7"
+						],
+						"fixed_build": "10.0 3"
 					}
 				]
 			}
