@@ -1270,6 +1270,32 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			// "and" separates bounds between plain spaces only, so beside a tab
+			// it is part of a bound that does not read.
+			name: "and between tabs unconvertible",
+			args: args{
+				productID: "FortiMail >=7.0.0\tand\t<=7.0.5",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail >=7.0.0\tand\t<=7.0.5": csaf.NewProductRef("FortiMail", ">=7.0.0\tand\t<=7.0.5"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			// Nor is a lone "and" beside a tab a separator: it does not read
+			// as a version either.
+			name: "lone and beside a tab unconvertible",
+			args: args{
+				productID: "FortiMail and\t7.0.5",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail and\t7.0.5": csaf.NewProductRef("FortiMail", "and\t7.0.5"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
 			// Two "and" in a row leave an empty clause between them, as "||"
 			// does.
 			name: "and and rejected",
