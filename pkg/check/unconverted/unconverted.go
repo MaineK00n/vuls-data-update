@@ -334,13 +334,15 @@ func record(c criterionTypes.Criterion) (Record, bool) {
 	return rec, true
 }
 
+// packageName returns the name of the payload that the package's type names,
+// as Package.Accept reads it, whatever other payload it carries.
 func packageName(p vcPackageTypes.Package) string {
 	switch {
-	case p.Binary != nil:
+	case p.Type == vcPackageTypes.PackageTypeBinary && p.Binary != nil:
 		return p.Binary.Name
-	case p.Source != nil:
+	case p.Type == vcPackageTypes.PackageTypeSource && p.Source != nil:
 		return p.Source.Name
-	case p.Language != nil:
+	case p.Type == vcPackageTypes.PackageTypeLanguage && p.Language != nil:
 		return p.Language.Name
 	default:
 		return ""
