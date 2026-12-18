@@ -768,11 +768,10 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	// Unconverted criteria preserve published fixes with no usable criterion
 	// and FixedBuilds that could not be converted even when a KB is usable.
 	unconvertedByTag := make(map[segmentTypes.DetectionTag][]criterionTypes.Criterion)
-	// bareFixesByTag holds, per detection tag, the FixedBuild CVRF lists for
-	// each Vendor Fix kept unconverted for giving neither a KB nor a fixed
-	// build: the KBs of the other fixes cannot stand in for it (see
-	// appendVendorFixConditions).
-	bareFixesByTag := make(map[segmentTypes.DetectionTag][]string)
+	// bareFixesByTag holds, per detection tag, each Vendor Fix kept
+	// unconverted for giving neither a KB nor a fixed build: the KBs of the
+	// other fixes cannot stand in for it (see appendVendorFixConditions).
+	bareFixesByTag := make(map[segmentTypes.DetectionTag][]bareFix)
 
 	for ri, r := range v.Remediations.Remediation {
 		switch r.Type {
@@ -852,7 +851,7 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 					if _, ok := o.noFixedBuild[ri]; ok {
 						continue
 					}
-					bareFixesByTag[tag] = append(bareFixesByTag[tag], o.listedFixedBuild(ri))
+					bareFixesByTag[tag] = append(bareFixesByTag[tag], bareFix{listedFixedBuild: o.listedFixedBuild(ri), hotpatch: isHotpatchSubType(r.SubType)})
 					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, r.URL)
 					if err != nil {
 						return nil, nil, errors.Wrap(err, "build unconverted criterion")
@@ -1189,6 +1188,14 @@ func isKBCriteria(ca criteriaTypes.Criteria) bool {
 	})
 }
 
+// bareFix is a Vendor Fix of one product that gives neither a KB nor a fixed
+// build, which buildDetections keeps unconverted, outside the vendorFixes.
+type bareFix struct {
+	// listedFixedBuild is the FixedBuild CVRF lists for it, before overrides.
+	listedFixedBuild string
+	hotpatch         bool
+}
+
 // vendorFix holds the criterions built from one Vendor Fix remediation for
 // one product.
 type vendorFix struct {
@@ -1302,12 +1309,13 @@ func needsHotpatchReview(fixes []vendorFix) bool {
 const kblessHotpatchFixRemedy = "please drop the fix via an overrideNoFixedBuild from the FixedBuild it lists if it does not fix the CVE on its own, or else also add it back with its KB ID via an overrideAddVendorFix"
 
 // appendVendorFixConditions appends the criterions of all Vendor Fix
-// remediations of one detection tag. bareFixedBuilds lists the FixedBuild
-// CVRF gives each Vendor Fix of the tag that gives neither a KB nor a fixed
-// build, which fixes leaves out.
+// remediations of one detection tag. bareFixes are the Vendor Fixes of the
+// tag that give neither a KB nor a fixed build, which fixes leaves out.
 //
 // Without a hotpatch, every version criterion goes directly under the
-// top-level OR, as before.
+// top-level OR, as before. A product offers a hotpatch when one of its fixes
+// is one, a bare one included: without it, the KBs of the others would stand
+// in for a hotpatch that gives no KB.
 //
 // With a hotpatch, a host is fixed by whichever servicing track it follows:
 // a hotpatch-enrolled host sits at the hotpatch build, which is below the
@@ -1328,8 +1336,8 @@ const kblessHotpatchFixRemedy = "please drop the fix via an overrideNoFixedBuild
 // KB state is unknown. Ordering is by build, not by SubType, because
 // Microsoft has shipped hotpatches whose build is above the cumulative
 // update's (e.g. Windows Server 2022 in 2022-Feb: 10.0.20348.525 vs .524).
-func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, tag segmentTypes.DetectionTag, fixes []vendorFix, bareFixedBuilds []string) error {
-	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.hotpatch }) {
+func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosystem][]conditionTypes.Condition, tag segmentTypes.DetectionTag, fixes []vendorFix, bareFixes []bareFix) error {
+	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.hotpatch }) && !slices.ContainsFunc(bareFixes, func(b bareFix) bool { return b.hotpatch }) {
 		for _, f := range fixes {
 			cns := slices.Clone(f.kbs)
 			if f.version != nil {
@@ -1352,8 +1360,8 @@ func appendVendorFixConditions(conditionsByEcosystem map[ecosystemTypes.Ecosyste
 	// would be reported: one whose FixedBuild does not convert below, and one
 	// that gives no FixedBuild either here.
 	if !slices.ContainsFunc(fixes, func(f vendorFix) bool { return f.version != nil || len(f.kbs) == 0 }) {
-		if len(bareFixedBuilds) > 0 {
-			return errors.Errorf("unexpected Vendor Fix without a numeric KB ID or a usable FixedBuild for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for the fix that lists FixedBuild %q, %s", bareFixedBuilds[0], kblessHotpatchFixRemedy)
+		if len(bareFixes) > 0 {
+			return errors.Errorf("unexpected Vendor Fix without a numeric KB ID or a usable FixedBuild for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for the fix that lists FixedBuild %q, %s", bareFixes[0].listedFixedBuild, kblessHotpatchFixRemedy)
 		}
 		for _, f := range fixes {
 			appendConditions(conditionsByEcosystem, tag, f.kbs)
