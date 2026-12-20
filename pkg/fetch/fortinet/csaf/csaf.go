@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/pkg/errors"
@@ -114,9 +115,9 @@ func Fetch(args []string, opts ...Option) error {
 
 		// Fortinet writes its advisory IDs in upper case and so does everything
 		// keyed on one here: the file name, the list of names the title does not
-		// yield, the check that the CSAF tracks the advisory asked for. Fold the
-		// case once, so an ID typed in lower case is not told it tracks a
-		// different advisory.
+		// yield, the list of advisories without a CSAF, the check that the CSAF
+		// tracks the advisory asked for. Fold the case once, so an ID typed in
+		// lower case is not told it tracks a different advisory.
 		id = strings.ToUpper(id)
 
 		// Two mentions of one advisory can disagree on the title, and nothing
@@ -152,6 +153,10 @@ func (opts options) fetch(given map[string]string) error {
 	bar := progressbar.Default(int64(len(given)))
 	g, _ := errgroup.WithContext(context.TODO())
 	g.SetLimit(opts.concurrency)
+	var (
+		mu      sync.Mutex
+		missing []string
+	)
 	for id, title := range given {
 		g.Go(func() error {
 			defer func() {
@@ -164,7 +169,18 @@ func (opts options) fetch(given map[string]string) error {
 				return errors.Wrapf(err, "fetch %s", id)
 			}
 			if a == nil {
-				slog.Warn("no CSAF found for the advisory. it either carries no CSAF or its CSAF has been renamed", "id", id)
+				if _, ok := noCSAF[id]; ok {
+					slog.Warn("no CSAF found for the advisory listed in noCSAF", "id", id)
+					return nil
+				}
+
+				// Every advisory noCSAF does not list carries a CSAF, so no file
+				// answering means the name asked for is wrong. Each such name is
+				// found by hand, so the run fails only once every advisory has
+				// been asked for, and names them all.
+				mu.Lock()
+				missing = append(missing, id)
+				mu.Unlock()
 				return nil
 			}
 
@@ -179,6 +195,11 @@ func (opts options) fetch(given map[string]string) error {
 		return errors.Wrap(err, "err in goroutine")
 	}
 	_ = bar.Close()
+
+	if len(missing) > 0 {
+		slices.Sort(missing)
+		return errors.Errorf("no CSAF found for %q. find the name each CSAF is published under, or list in noCSAF the advisories that carry none", missing)
+	}
 
 	return nil
 }
@@ -201,8 +222,8 @@ func (opts options) fetchAdvisory(client *utilhttp.Client, id, title string) (*C
 
 		// The one empty title left is a 422: an ID the endpoint will not route,
 		// which the nine FG-IR-0yy-nnn advisories are. They are real advisories
-		// with no title to be had here, so nothing can name their CSAF and they
-		// are skipped the way one whose name resolves to no file is.
+		// with no title to be had here, so nothing can name their CSAF. They
+		// resolve to nothing, and noCSAF lists them.
 		if t == "" {
 			return nil, nil
 		}
@@ -348,7 +369,8 @@ func (opts options) fetchCVRFTitle(client *utilhttp.Client, id string) (string, 
 		return a.DocumentTitle, nil
 	// Fortinet answers 422 for an ID it will not route, which the nine advisories
 	// numbered FG-IR-0yy-nnn are -- it does not take their three digit year. They
-	// are real advisories, so this is one to skip, not a run to fail.
+	// are real advisories, which noCSAF lists, so this is one to skip, not a run
+	// to fail.
 	case http.StatusUnprocessableEntity:
 		_, _ = io.Copy(io.Discard, resp.Body)
 		return "", nil
