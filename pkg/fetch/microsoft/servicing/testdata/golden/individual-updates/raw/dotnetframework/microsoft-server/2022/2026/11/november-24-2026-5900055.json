@@ -1,0 +1,8 @@
+{
+	"url": "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/2022/2026/11/november-24-2026-5900055",
+	"title": "November 24, 2026-KB5900055 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows Server 2022",
+	"individual_updates": [
+		"5900056 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5900056)",
+		"5900057 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Azure Stack HCI, version 22H2 (KB5900057)"
+	]
+}

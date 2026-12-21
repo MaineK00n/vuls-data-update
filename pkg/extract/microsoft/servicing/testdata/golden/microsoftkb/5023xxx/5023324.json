@@ -1,0 +1,13 @@
+{
+	"kb_id": "5023324",
+	"url": "https://support.microsoft.com/en-us/servicing/dotnetframework/microsoft-server/hci/2023/01/january-31-2023-kb5023324-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2",
+	"products": [
+		"dotnetframework/microsoft-server/hci"
+	],
+	"data_source": {
+		"id": "microsoft-servicing",
+		"raws": [
+			"dotnetframework/microsoft-server/hci/2023/01/january-31-2023-kb5023324-update-for-net-framework-4-8-for-azure-stack-hci-version-21h2.json"
+		]
+	}
+}

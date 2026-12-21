@@ -29,4 +29,24 @@ type Article struct {
 	// than from the request, so raw/ stays derivable from origin/ alone.
 	URL   string `json:"url,omitempty"`
 	Title string `json:"title"`
+
+	// IndividualUpdates is the list an article introduces with "The following
+	// articles contain additional information about this update as it relates
+	// to individual product versions", one entry per item as served:
+	//
+	//	5137287 Description of the Cumulative Update for .NET Framework 3.5 and 4.8 for Windows Server 2022 (KB5137287)
+	//
+	// A .NET Framework update is one KB on its article and another for each
+	// .NET version it installs: KB5139776 for Windows Server 2022 is KB5137287
+	// for 3.5 and 4.8 and KB5137284 for 3.5 and 4.8.1. Since April 2026 it is
+	// those that cvrf names as the fix, for Windows Server 2012, 2012 R2, 2019
+	// and 2022 and Windows 10, versions 1809, 21H2 and 22H2, and this list is the
+	// only record of the update they ship in: cvrf records no supersedence for
+	// them, msuc has some of them as catalog entries of their own, with none
+	// either, and wsusscn2 bundles two updates under KB5139776 and gives neither
+	// a KB number. 296 articles carry one, all of them under dotnetframework.
+	//
+	// The entries are kept whole for the reason Title is: which KB an entry
+	// names is read in extract.
+	IndividualUpdates []string `json:"individual_updates,omitempty"`
 }
