@@ -2,8 +2,11 @@ package cvrf_test
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -36,6 +39,10 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 		args    args
 		want    *criterionTypes.Criterion
 		wantErr bool
+		// wantHardErr is whether the error fails the extract even for a
+		// FixedBuild CVRF lists, which is otherwise kept unconverted (see
+		// fixedBuildConversionError).
+		wantHardErr bool
 	}{
 		{
 			name: "SQL Server 2022 CU 24",
@@ -608,7 +615,8 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 				productName:   "Microsoft Edge for ChromeOS",
 				rawFixedBuild: "152.0.4191.53",
 			},
-			wantErr: true,
+			wantErr:     true,
+			wantHardErr: true,
 		},
 		{
 			name: "space typo without an override is not skipped",
@@ -1655,25 +1663,16 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 			},
 		},
 		{
-			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision left unconverted (CVE-2026-127994)",
+			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision cannot be compared",
 			args: args{
 				cveID:         "CVE-2026-127994",
-				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
-				rawFixedBuild: "10.8451",
-			},
-			want: nil,
-		},
-		{
-			name: "Defender for Endpoint EDR sensor on Windows 11 FixedBuild without a revision fails without an override",
-			args: args{
-				cveID:         "CVE-2099-0001",
 				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
 				rawFixedBuild: "10.8451",
 			},
 			wantErr: true,
 		},
 		{
-			name: "Defender for Endpoint EDR sensor on Windows 11 corrected build is not overridden",
+			name: "Defender for Endpoint EDR sensor on Windows 11 compared as a Windows version",
 			args: args{
 				cveID:         "CVE-2026-127994",
 				productName:   "Microsoft Defender for Endpoint EDR sensor on Windows 11",
@@ -1733,6 +1732,9 @@ func TestBuildFixedBuildCriterion(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Errorf("BuildFixedBuildCriterion() error = %v, wantErr %v", err, tt.wantErr)
 				return
+			}
+			if err != nil && cvrf.IsFixedBuildConversionError(err) == tt.wantHardErr {
+				t.Errorf("BuildFixedBuildCriterion() error = %v, wantHardErr %v", err, tt.wantHardErr)
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("BuildFixedBuildCriterion() mismatch (-want +got):\n%s", diff)
@@ -2233,6 +2235,31 @@ func TestVendorFixProductName(t *testing.T) {
 			want: ".NET 10.0 installed on Windows",
 		},
 		{
+			name: "mistyped runtime version under the runtime name keeps it",
+			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "10.0 3"},
+			want: ".NET 10.0 runtime installed on Windows",
+		},
+		{
+			name: "malformed runtime version under the runtime name keeps it",
+			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "10.0.bad"},
+			want: ".NET 10.0 runtime installed on Windows",
+		},
+		{
+			name: "mistyped runtime version under the SDK name keeps it",
+			args: args{productName: ".NET 10.0 installed on Windows", rawFixedBuild: "10.0 3"},
+			want: ".NET 10.0 installed on Windows",
+		},
+		{
+			name: "SDK feature bands with one malformed under the runtime name named the SDK, whose criterion fails on them",
+			args: args{productName: ".NET 8.0 runtime installed on Linux", rawFixedBuild: "8.0.130, 8.0.bad"},
+			want: ".NET 8.0 installed on Linux",
+		},
+		{
+			name: "SDK prerelease of a band other than X.Y.100 under the runtime name named the SDK, whose criterion fails on it",
+			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "10.0.115-preview.1"},
+			want: ".NET 10.0 installed on Windows",
+		},
+		{
 			name: "FixedBuild naming no .NET version under the runtime name named the SDK, whose criterion fails on it",
 			args: args{productName: ".NET 10.0 runtime installed on Windows", rawFixedBuild: "https://dotnet.microsoft.com/download/dotnet/10.0"},
 			want: ".NET 10.0 installed on Windows",
@@ -2346,13 +2373,25 @@ func TestValidateOverride(t *testing.T) {
 		hasError bool
 	}{
 		{
-			name:     "unconverted fixed build requires a published value",
-			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideUnconvertedFixedBuild, Product: "Windows Server 2012 R2"},
-			hasError: true,
-		},
-		{
 			name: "fixed build",
 			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideFixedBuild, Product: "Windows Server 2012 R2", From: "1.000", FixedBuild: "6.3.9600.22080"},
+		},
+		{
+			name: "rename to a listed product",
+			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Windows Server 2012R2", RenameTo: "Windows Server 2012 R2"},
+		},
+		{
+			// productRangeType lists the name as the criteria take it, after
+			// microsoftutil.NormalizeProductName.
+			name: "rename to a product as CVRF spells it",
+			o:    cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Microsoft Visual Studio 2022 v17.14", RenameTo: "Microsoft Visual Studio 2022 version 17.14"},
+		},
+		{
+			// A misspelt name of a detection family would leave the
+			// product's FixedBuild unconverted, as if CVRF named it so.
+			name:     "rename to a product productRangeType does not list",
+			o:        cvrf.Override{CVE: "CVE-2026-0001", Kind: cvrf.OverrideRenameProduct, Product: "Windows Server 2012R2", RenameTo: "Windows Server 2012 R2z"},
+			hasError: true,
 		},
 		{
 			name: "add vendor fix with a KB only",
@@ -2453,19 +2492,6 @@ func TestApplyOverrides(t *testing.T) {
 		entry     string
 		want      cvrf.AppliedOverrides
 	}{
-		{
-			name:      "unconverted override splits only the matching product and preserves published builds",
-			overrides: []cvrf.Override{{CVE: "CVE-2026-0001", Kind: cvrf.OverrideUnconvertedFixedBuild, Product: "Windows Server 2012 R2", From: "10.8451"}},
-			entry:     `{"cve":"CVE-2026-0001","remediations":{"remediation":[{"type":"Vendor Fix","product_id":["1","2"],"fixed_build":"10.8451"},{"type":"Vendor Fix","product_id":["1"],"fixed_build":"10.8451.22439"}]}}`,
-			want: cvrf.AppliedOverrides{
-				Remediations: []cvrf.AppliedRemediation{
-					{Type: "Vendor Fix", ProductID: []string{"2"}, FixedBuild: "10.8451", ListedFixedBuild: "10.8451"},
-					{Type: "Vendor Fix", ProductID: []string{"1"}, ListedFixedBuild: "10.8451"},
-					{Type: "Vendor Fix", ProductID: []string{"1"}, FixedBuild: "10.8451.22439", ListedFixedBuild: "10.8451.22439"},
-				},
-				Products: products,
-			},
-		},
 		{
 			name:      "rename of a product the entry names",
 			overrides: []cvrf.Override{rename},
@@ -2882,15 +2908,21 @@ func TestKBCumulativeTwins(t *testing.T) {
 
 func TestExtract(t *testing.T) {
 	tests := []struct {
-		name     string
-		args     string
-		golden   string
-		hasError bool
+		name          string
+		args          string
+		golden        string
+		hasError      bool
+		errorContains string
 	}{
 		{
 			name:   "happy",
 			args:   "./testdata/fixtures",
 			golden: "./testdata/golden",
+		},
+		{
+			name:   "unconvertible FixedBuilds do not stop other CVEs",
+			args:   "./testdata/fixtures-unconvertible-fixed-build",
+			golden: "./testdata/golden-unconvertible-fixed-build",
 		},
 		{
 			name:   "overrideAddProduct for an entry that lists no product, with a Mitigation without ProductID",
@@ -2928,9 +2960,10 @@ func TestExtract(t *testing.T) {
 			hasError: true,
 		},
 		{
-			name:     "overrideExcludeVendorFix excluding every Vendor Fix of a product",
-			args:     "./testdata/fixtures-hotpatch-all-excluded",
-			hasError: true,
+			name:          "overrideExcludeVendorFix leaving only an unconvertible fix",
+			args:          "./testdata/fixtures-hotpatch-all-excluded",
+			hasError:      true,
+			errorContains: "actual: none (each excluded, or kept without either)",
 		},
 		{
 			name:     "hotpatch product with a Vendor Fix without FixedBuild",
@@ -2978,7 +3011,9 @@ func TestExtract(t *testing.T) {
 			case err == nil && tt.hasError:
 				t.Error("expected error has not occurred")
 			case err != nil && tt.hasError:
-				// error was expected and occurred, test passed
+				if tt.errorContains != "" && !strings.Contains(err.Error(), tt.errorContains) {
+					t.Errorf("Extract() error = %v, want error containing %q", err, tt.errorContains)
+				}
 				return
 			default:
 				if err := utiltest.Diff(tt.golden, dir); err != nil {
@@ -3067,5 +3102,408 @@ func TestExtractSQLServerGDRAliasCoverage(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestExtractRejectsUnconvertibleHotpatchBuild(t *testing.T) {
+	tests := []struct {
+		name string
+		kbID string
+		// cumulativeFixedBuild replaces the FixedBuild of the cumulative
+		// update, which converts, unless empty.
+		cumulativeFixedBuild string
+		// hotpatchWithoutBuild gives the Hotpatch no FixedBuild in place of
+		// one that does not convert.
+		hotpatchWithoutBuild bool
+		// hotpatchBuild replaces the Hotpatch's FixedBuild, one that does not
+		// convert, unless empty.
+		hotpatchBuild string
+		// secondCumulative adds a copy of the cumulative update with KB
+		// 5087540 and this FixedBuild, unless empty.
+		secondCumulative string
+		// bareFix adds a Vendor Fix of the product that gives neither a KB
+		// nor a FixedBuild, and bareCumulative makes the cumulative update
+		// one.
+		bareFix, bareCumulative bool
+		overrides               []cvrf.Override
+		// want is the error expected, none when empty.
+		want string
+		// wantKBs, for no error, are the KB IDs that the detection names.
+		wantKBs []string
+		// wantGated, for no error, is whether a version criterion is gated
+		// by KBs (under an AND), as only a product offering a hotpatch is.
+		wantGated bool
+	}{
+		{
+			// An unorderable Hotpatch without a KB must fail rather than losing
+			// the Hotpatch gate and emitting an ungated cumulative build range.
+			name: "hotpatch without a KB",
+			kbID: "Release Notes",
+			want: "cannot order FixedBuilds for a product offering a hotpatch",
+		},
+		{
+			// With a KB, the Hotpatch still cannot be placed among the
+			// cumulative update's comparable build, so its KB could not gate
+			// the right builds.
+			name: "hotpatch with a KB",
+			kbID: "5087423",
+			want: "cannot order FixedBuilds for a product offering a hotpatch",
+		},
+		{
+			// No build converts, so the KBs alone would gate, but the Hotpatch
+			// has none.
+			name:                 "hotpatch without a KB beside a cumulative update whose build does not convert either",
+			kbID:                 "Release Notes",
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			want:                 "unexpected Vendor Fix without a numeric KB ID for a product offering a hotpatch whose FixedBuilds do not convert",
+		},
+		{
+			// No build converts, and every fix has a KB, so the KBs alone gate.
+			name:                 "hotpatch and cumulative update with KBs, neither build converting",
+			kbID:                 "5087423",
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			wantKBs:              []string{"5087423", "5087539"},
+		},
+		{
+			// A hotpatch that gives neither a KB nor a FixedBuild still makes
+			// the product one offering a hotpatch, so the KB of the cumulative
+			// update cannot stand in for it.
+			name:                 "a hotpatch without a KB or a FixedBuild beside a cumulative update whose build does not convert",
+			kbID:                 "Release Notes",
+			hotpatchWithoutBuild: true,
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			want:                 `unexpected Vendor Fix without a numeric KB ID or a usable FixedBuild for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for the fix that lists FixedBuild ""`,
+		},
+		{
+			// With a comparable build, the hotpatch gates nothing, as on
+			// nightly.
+			name:                 "a hotpatch without a KB or a FixedBuild beside a cumulative update whose build converts",
+			kbID:                 "Release Notes",
+			hotpatchWithoutBuild: true,
+			wantKBs:              []string{"5087539"},
+		},
+		{
+			// Nor does it make the fixes beside it gate one another, which
+			// needsHotpatchReview, seeing no hotpatch among them, would not
+			// have reviewed.
+			name:                 "a hotpatch without a KB or a FixedBuild beside two cumulative updates whose builds convert",
+			kbID:                 "Release Notes",
+			hotpatchWithoutBuild: true,
+			secondCumulative:     "10.0.26100.32861",
+			wantKBs:              []string{"5087539", "5087540"},
+		},
+		{
+			// A hotpatch with a KB and a comparable build below the
+			// cumulative update's gates the update's build, as on nightly.
+			name:          "a hotpatch with a KB and a comparable build beside a cumulative update",
+			kbID:          "5087423",
+			hotpatchBuild: "10.0.26100.32859",
+			wantKBs:       []string{"5087423", "5087539"},
+			wantGated:     true,
+		},
+		{
+			// A fix that gives no FixedBuild gives no comparable build either.
+			name:                 "hotpatch with a KB and no FixedBuild beside a cumulative update whose build does not convert",
+			kbID:                 "5087423",
+			hotpatchWithoutBuild: true,
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			wantKBs:              []string{"5087423", "5087539"},
+		},
+		{
+			// The KBs of the others cannot stand in for a fix that gives
+			// neither a KB nor a FixedBuild: a host that applied only it
+			// would be reported.
+			name:                 "a fix without a KB or a FixedBuild beside fixes whose builds do not convert",
+			kbID:                 "5087423",
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			bareFix:              true,
+			want:                 `unexpected Vendor Fix without a numeric KB ID or a usable FixedBuild for a product offering a hotpatch whose FixedBuilds do not convert. expected: a KB ID for every fix, actual: none for the fix that lists FixedBuild ""`,
+		},
+		{
+			name:                 "an overrideNoFixedBuild drops the fix without a KB or a FixedBuild",
+			kbID:                 "5087423",
+			cumulativeFixedBuild: "10.0.26100.bad2",
+			bareFix:              true,
+			overrides:            []cvrf.Override{{CVE: "CVE-2026-999996", Kind: cvrf.OverrideNoFixedBuild, Product: "Windows Server 2025"}},
+			wantKBs:              []string{"5087423", "5087539"},
+		},
+		{
+			// A fix added back with its KB and no FixedBuild joins the KBs
+			// of the others, which give no comparable build either.
+			name:           "an overrideAddVendorFix adds a fix without a KB or a FixedBuild back with its KB",
+			kbID:           "5087423",
+			bareCumulative: true,
+			overrides: []cvrf.Override{
+				{CVE: "CVE-2026-999996", Kind: cvrf.OverrideNoFixedBuild, Product: "Windows Server 2025"},
+				{CVE: "CVE-2026-999996", Kind: cvrf.OverrideAddVendorFix, Product: "Windows Server 2025", KBID: "5087539"},
+			},
+			wantKBs: []string{"5087423", "5087539"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			const filename = "CVE-2026-999996.json"
+			b, err := os.ReadFile(filepath.Join("testdata", "fixtures-hotpatch-missing-fixedbuild", "2026-May", "2026", filename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var raw fetchcvrf.CVRF
+			if err := json.Unmarshal(b, &raw); err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			rs := raw.Vulnerability[0].Remediations.Remediation
+			for i, r := range rs {
+				if r.Type != "Vendor Fix" {
+					continue
+				}
+				if !cvrf.IsHotpatchSubType(r.SubType) {
+					if tt.cumulativeFixedBuild != "" {
+						rs[i].FixedBuild = tt.cumulativeFixedBuild
+					}
+					if tt.bareCumulative {
+						rs[i].Description, rs[i].FixedBuild = "", ""
+					}
+					continue
+				}
+				rs[i].Description = tt.kbID
+				rs[i].FixedBuild = "10.0.26100.bad"
+				if tt.hotpatchBuild != "" {
+					rs[i].FixedBuild = tt.hotpatchBuild
+				}
+				if tt.hotpatchWithoutBuild {
+					rs[i].FixedBuild = ""
+				}
+				found = true
+			}
+			if !found {
+				t.Fatal("fixture does not contain a hotpatch")
+			}
+			if tt.secondCumulative != "" {
+				for _, r := range rs {
+					if r.Type == "Vendor Fix" && !cvrf.IsHotpatchSubType(r.SubType) {
+						r.Description, r.FixedBuild = "5087540", tt.secondCumulative
+						raw.Vulnerability[0].Remediations.Remediation = append(raw.Vulnerability[0].Remediations.Remediation, r)
+						break
+					}
+				}
+			}
+			if tt.bareFix {
+				for _, r := range rs {
+					if r.Type == "Vendor Fix" && !cvrf.IsHotpatchSubType(r.SubType) {
+						r.Description, r.FixedBuild = "", ""
+						raw.Vulnerability[0].Remediations.Remediation = append(rs, r)
+						break
+					}
+				}
+			}
+			b, err = json.Marshal(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			input := t.TempDir()
+			if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			out := t.TempDir()
+			if len(tt.overrides) > 0 {
+				err = cvrf.ExtractWithOverrides(tt.overrides, input, cvrf.WithDir(out))
+			} else {
+				err = cvrf.Extract(input, cvrf.WithDir(out))
+			}
+			if tt.want != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.want) {
+					t.Errorf("Extract() error = %v, want %q", err, tt.want)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Extract() error = %v, want nil", err)
+			}
+			b, err = os.ReadFile(filepath.Join(out, "data", "CVE", "2026", filename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var data dataTypes.Data
+			if err := json.Unmarshal(b, &data); err != nil {
+				t.Fatal(err)
+			}
+			var kbs []string
+			gated := false
+			var walk func(ca criteriaTypes.Criteria, nested bool)
+			walk = func(ca criteriaTypes.Criteria, nested bool) {
+				for _, sub := range ca.Criterias {
+					walk(sub, true)
+				}
+				for _, cn := range ca.Criterions {
+					switch cn.Type {
+					case criterionTypes.CriterionTypeKB:
+						kbs = append(kbs, cn.KB.KBID)
+					case criterionTypes.CriterionTypeVersion:
+						gated = gated || nested
+					}
+				}
+			}
+			for _, d := range data.Detections {
+				for _, c := range d.Conditions {
+					walk(c.Criteria, false)
+				}
+			}
+			slices.Sort(kbs)
+			if diff := cmp.Diff(tt.wantKBs, slices.Compact(kbs)); diff != "" {
+				t.Errorf("KB IDs mismatch (-want +got):\n%s", diff)
+			}
+			if gated != tt.wantGated {
+				t.Errorf("gated = %t, want %t", gated, tt.wantGated)
+			}
+		})
+	}
+}
+
+// An Edge browser Vendor Fix carries no KB, so a FixedBuild that does not
+// convert leaves it without a criterion, as a missing one does, and both fail
+// the extraction alike, as does a product named as an Edge browser product that
+// productRangeType does not list yet.
+func TestExtractRejectsUnconvertibleEdgeBuild(t *testing.T) {
+	const filename = "CVE-2026-999999.json"
+	tests := []struct {
+		name       string
+		product    string
+		fixedBuild string
+		want       string
+	}{
+		{
+			name:       "a listed Edge browser product with a FixedBuild that does not convert",
+			fixedBuild: "150.0 4078.48",
+			want:       `no usable FixedBuild for ["CVE-2026-999999 (Microsoft Edge (Chromium-based), listed FixedBuild: 150.0 4078.48)"]`,
+		},
+		{
+			name:       "an Edge browser product productRangeType does not list",
+			product:    "Microsoft Edge for ChromeOS",
+			fixedBuild: "150.0.4078.48",
+			want:       `unknown product "Microsoft Edge for ChromeOS" (matches prefix "Microsoft Edge for ") not listed in productRangeType`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			b, err := os.ReadFile(filepath.Join("testdata", "fixtures-edge-missing-fixedbuild", "2026-Jul", "2026", filename))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var raw fetchcvrf.CVRF
+			if err := json.Unmarshal(b, &raw); err != nil {
+				t.Fatal(err)
+			}
+			if tt.product != "" {
+				// The product tree names the product at its top and in a
+				// branch.
+				rename := func(ps []fetchcvrf.FullProductName) {
+					for i, p := range ps {
+						if p.Text == "Microsoft Edge (Chromium-based)" {
+							ps[i].Text = tt.product
+						}
+					}
+				}
+				var walk func(b *fetchcvrf.Branch)
+				walk = func(b *fetchcvrf.Branch) {
+					rename(b.FullProductName)
+					for i := range b.Branch {
+						walk(&b.Branch[i])
+					}
+				}
+				rename(raw.ProductTree.FullProductName)
+				walk(&raw.ProductTree.Branch)
+			}
+			found := false
+			rs := raw.Vulnerability[0].Remediations.Remediation
+			for i, r := range rs {
+				if r.Type != "Vendor Fix" {
+					continue
+				}
+				rs[i].FixedBuild = tt.fixedBuild
+				found = true
+			}
+			if !found {
+				t.Fatal("fixture does not contain a Vendor Fix")
+			}
+			b, err = json.Marshal(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			input := t.TempDir()
+			if err := os.WriteFile(filepath.Join(input, filename), b, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := cvrf.Extract(input, cvrf.WithDir(t.TempDir())); err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("Extract() error = %v, want %q", err, tt.want)
+			}
+		})
+	}
+}
+
+// An override gives a FixedBuild that must convert: unlike one CVRF lists,
+// which an unconverted criterion keeps, it is ours to correct.
+func TestExtractRejectsUnconvertibleOverride(t *testing.T) {
+	const (
+		sqlServer = "Microsoft SQL Server 2022 for x64-based Systems (GDR)"
+		dotnet    = ".NET 10.0 installed on Windows"
+	)
+	tests := []struct {
+		name      string
+		overrides []cvrf.Override
+		want      string
+	}{
+		{
+			// A mistyped runtime version names the runtime CVRF lists, so the
+			// corrected one converts under it.
+			name:      "an overrideFixedBuild from a mistyped runtime version",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0010", Kind: cvrf.OverrideFixedBuild, Product: ".NET 10.0 runtime installed on Windows", From: "10.0 3", FixedBuild: "10.0.3"}},
+		},
+		{
+			name:      "an overrideFixedBuild that converts",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0002", Kind: cvrf.OverrideFixedBuild, Product: sqlServer, From: "16.0.1230.4", FixedBuild: "16.0.1230.5"}},
+		},
+		{
+			name:      "an overrideFixedBuild that does not convert",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0002", Kind: cvrf.OverrideFixedBuild, Product: sqlServer, From: "16.0.1230.4", FixedBuild: "16.0.bad"}},
+			want:      `"16.0.bad"`,
+		},
+		{
+			name:      "an overrideFixedBuild that does not convert, for an entry that requires no customer action",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0003", Kind: cvrf.OverrideFixedBuild, Product: dotnet, From: "10.0.302, 10.0.bad", FixedBuild: "10.0.bad"}},
+			want:      `"10.0.bad"`,
+		},
+		{
+			// The product's only Vendor Fix has neither a KB nor a build that
+			// converts, so the added fix would be its only criterion: the
+			// listed build wants an overrideFixedBuild instead.
+			name:      "an overrideAddVendorFix beside a Vendor Fix that yields no criterion",
+			overrides: []cvrf.Override{{CVE: "CVE-2099-0005", Kind: cvrf.OverrideAddVendorFix, Product: dotnet, KBID: "5130009"}},
+			want:      "expected: a product listed with a Vendor Fix that yields a criterion",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := cvrf.ExtractWithOverrides(tt.overrides, filepath.Join("testdata", "fixtures-unconvertible-fixed-build"), cvrf.WithDir(t.TempDir()))
+			switch {
+			case err != nil && tt.want == "":
+				t.Error("unexpected error:", err)
+			case err == nil && tt.want != "":
+				t.Errorf("expected error %q has not occurred", tt.want)
+			case err != nil && !strings.Contains(err.Error(), tt.want):
+				t.Errorf("Extract() error = %v, want %q", err, tt.want)
+			}
+		})
+	}
+}
+
+// buildFixedBuildCriterion handles the range types that validateFixedBuild does
+// not know before it is called. Any other is a bug of ours, which fails the
+// extraction even for a FixedBuild CVRF lists rather than being kept unconverted.
+func TestValidateFixedBuildUnhandledRangeType(t *testing.T) {
+	for _, rt := range []affectedrangeTypes.RangeType{affectedrangeTypes.RangeTypeUnknown, affectedrangeTypes.RangeTypeMicrosoftDotNetCoreSDK} {
+		if err := cvrf.ValidateFixedBuild(rt, "Microsoft Example", "1.0.0"); !errors.Is(err, cvrf.ErrUnhandledFixedBuildRangeType) {
+			t.Errorf("ValidateFixedBuild(%q) error = %v, want %v", rt, err, cvrf.ErrUnhandledFixedBuildRangeType)
+		}
 	}
 }
