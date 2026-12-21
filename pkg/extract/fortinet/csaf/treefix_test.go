@@ -406,6 +406,16 @@ func TestNormalizeFamilies(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "family leaf with an empty expression",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
+				{"category": "product_family", "name": "FortiWeb", "branches": [
+					{"category": "product_version_range", "name": "FortiWeb/ ", "product": {"name": "FortiWeb", "product_id": "FortiWeb "}}
+				]}
+			]}]`,
+			wantErr: true,
+		},
+		{
 			name: "fixed release leaf whose product_id does not follow its name",
 			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
 				{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},

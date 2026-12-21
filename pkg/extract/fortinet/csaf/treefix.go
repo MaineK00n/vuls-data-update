@@ -168,9 +168,9 @@ func normalizeFamilies(bs []csafTypes.Branch) ([]csafTypes.Branch, error) {
 
 // normalizeFamilyMember rewrites a version leaf of the product family product
 // to the standard dialect (see normalizeFamilies): a leaf named
-// "<product>/<expr>" is one already; a leaf named "<product> <X>" whose
-// product_id is "<product>-<X>", X a fixed release, is renamed
-// "<product>/<X>" and its product "<product>". Anything else errors.
+// "<product>/<expr>", expr not empty, is one already; a leaf named
+// "<product> <X>" whose product_id is "<product>-<X>", X a fixed release, is
+// renamed "<product>/<X>" and its product "<product>". Anything else errors.
 func normalizeFamilyMember(b *csafTypes.Branch, product string) error {
 	switch b.Category {
 	case "product_version", "product_version_range":
@@ -181,7 +181,11 @@ func normalizeFamilyMember(b *csafTypes.Branch, product string) error {
 		return errors.Errorf("unexpected member %q. expected: a leaf with a product", b.Name)
 	}
 
-	if strings.HasPrefix(b.Name, fmt.Sprintf("%s/", product)) {
+	if exp, ok := strings.CutPrefix(b.Name, fmt.Sprintf("%s/", product)); ok {
+		// An empty expression would read as every version of the product.
+		if strings.TrimSpace(exp) == "" {
+			return errors.Errorf("unexpected leaf %q. expected: a non-empty expression after %q", b.Name, fmt.Sprintf("%s/", product))
+		}
 		if b.Product.Name != product {
 			return errors.Errorf("unexpected product of leaf %q. expected: %q, actual: %q", b.Name, product, b.Product.Name)
 		}
