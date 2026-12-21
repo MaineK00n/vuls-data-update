@@ -319,7 +319,7 @@ func (opts options) fetchLists(client *utilhttp.Client, root *url.URL, pages []*
 			next = nextLevel(page.archives, processed, next)
 
 			if page.advisory != nil {
-				p, err := utilfilepath.Join(opts.dir, "advisories", fmt.Sprintf("%s.json", page.advisory.ID))
+				p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "advisories", fmt.Sprintf("%s.json", page.advisory.ID))
 				if err != nil {
 					return nil, errors.Wrap(err, "join")
 				}
@@ -330,7 +330,7 @@ func (opts options) fetchLists(client *utilhttp.Client, root *url.URL, pages []*
 				continue
 			}
 
-			p, err := utilfilepath.Join(opts.dir, "lists", fmt.Sprintf("%s.json", page.list.ID))
+			p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "lists", fmt.Sprintf("%s.json", page.list.ID))
 			if err != nil {
 				return nil, errors.Wrap(err, "join")
 			}
@@ -436,7 +436,7 @@ func (opts options) fetchAdvisories(client *utilhttp.Client, advisories map[stri
 			return errors.Wrapf(err, "parse advisory. URL: %s", utilhttp.OriginalURL(resp))
 		}
 
-		p, err := utilfilepath.Join(opts.dir, "advisories", fmt.Sprintf("%s.json", id))
+		p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "advisories", fmt.Sprintf("%s.json", id))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

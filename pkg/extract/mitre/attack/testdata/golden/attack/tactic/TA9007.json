@@ -27,9 +27,9 @@
 	"data_source": {
 		"id": "mitre-attack",
 		"raws": [
-			"fixtures/enterprise/attack-pattern/attack-pattern--3f18edba-28f4-4bb9-82c3-8aa60dcac5f7.json",
-			"fixtures/enterprise/attack-pattern/attack-pattern--3f886f2a-874f-4333-b794-aa6075009b1c.json",
-			"fixtures/enterprise/x-mitre-tactic/x-mitre-tactic--00000000-0000-0000-0000-000000000013.json"
+			"fixtures/raw/enterprise/attack-pattern/attack-pattern--3f18edba-28f4-4bb9-82c3-8aa60dcac5f7.json",
+			"fixtures/raw/enterprise/attack-pattern/attack-pattern--3f886f2a-874f-4333-b794-aa6075009b1c.json",
+			"fixtures/raw/enterprise/x-mitre-tactic/x-mitre-tactic--00000000-0000-0000-0000-000000000013.json"
 		]
 	}
 }

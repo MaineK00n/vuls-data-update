@@ -217,7 +217,7 @@ func (o options) fetchArchive(client *utilhttp.Client, archived time.Time) error
 			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "RHSA-yyyy:\\d{4,}", csaf.Document.Tracking.ID)
 		}
 
-		p, err := utilfilepath.Join(o.dir, splitted[1], fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
+		p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), splitted[1], fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
@@ -293,7 +293,7 @@ func (o options) fetchChanges(client *utilhttp.Client, archived time.Time) error
 				return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "RHSA-yyyy:\\d{4,}", csaf.Document.Tracking.ID)
 			}
 
-			p, err := utilfilepath.Join(o.dir, splitted[1], fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
+			p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), splitted[1], fmt.Sprintf("%s.json", csaf.Document.Tracking.ID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -356,7 +356,7 @@ func (o options) fetchDeletions(client *utilhttp.Client, archived time.Time) err
 			// NOTE: a file that does not exist in .tar.zst may be written to deletions.csv.
 			// e.g. https://github.com/MaineK00n/vuls-data-update/actions/runs/10653815586/job/29529368312#step:9:61
 			d, f := filepath.Split(record[0])
-			p, err := utilfilepath.Join(o.dir, d, fmt.Sprintf("%s.json", strings.ToUpper(strings.ReplaceAll(strings.TrimSuffix(f, ".json"), "_", ":"))))
+			p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), d, fmt.Sprintf("%s.json", strings.ToUpper(strings.ReplaceAll(strings.TrimSuffix(f, ".json"), "_", ":"))))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}

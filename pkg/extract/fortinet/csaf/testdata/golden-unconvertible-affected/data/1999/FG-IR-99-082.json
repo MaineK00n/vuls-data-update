@@ -205,7 +205,7 @@
 	"data_source": {
 		"id": "fortinet-csaf",
 		"raws": [
-			"fixtures-unconvertible-affected/1999/FG-IR-99-082.json"
+			"fixtures-unconvertible-affected/raw/1999/FG-IR-99-082.json"
 		]
 	}
 }

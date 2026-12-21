@@ -21,7 +21,7 @@
 	"data_source": {
 		"id": "mitre-cwe",
 		"raws": [
-			"fixtures/category/1347.json"
+			"fixtures/raw/category/1347.json"
 		]
 	}
 }

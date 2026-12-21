@@ -75,9 +75,13 @@ func Extract(args string, opts ...Option) error {
 	}
 
 	slog.Info("Extract AlmaLinux Errata")
-	ventries, err := os.ReadDir(args)
+	root, err := util.RawDir(args)
 	if err != nil {
-		return errors.Wrapf(err, "read dir %s", args)
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+	ventries, err := os.ReadDir(root)
+	if err != nil {
+		return errors.Wrapf(err, "read dir %s", root)
 	}
 	var kernels kernelIndex
 	for _, ve := range ventries {
@@ -85,12 +89,12 @@ func Extract(args string, opts ...Option) error {
 			continue
 		}
 
-		entries, err := os.ReadDir(filepath.Join(args, ve.Name()))
+		entries, err := os.ReadDir(filepath.Join(root, ve.Name()))
 		if err != nil {
-			return errors.Wrapf(err, "read dir %s", filepath.Join(args, ve.Name()))
+			return errors.Wrapf(err, "read dir %s", filepath.Join(root, ve.Name()))
 		}
 		for _, e := range entries {
-			if err := filepath.WalkDir(filepath.Join(args, ve.Name(), e.Name()), func(path string, d fs.DirEntry, err error) error {
+			if err := filepath.WalkDir(filepath.Join(root, ve.Name(), e.Name()), func(path string, d fs.DirEntry, err error) error {
 				if err != nil {
 					return err
 				}
@@ -148,7 +152,7 @@ func Extract(args string, opts ...Option) error {
 
 				return nil
 			}); err != nil {
-				return errors.Wrapf(err, "walk %s", args)
+				return errors.Wrapf(err, "walk %s", root)
 			}
 		}
 	}

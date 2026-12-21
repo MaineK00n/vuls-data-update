@@ -2714,7 +2714,7 @@
 	"data_source": {
 		"id": "fortinet-csaf",
 		"raws": [
-			"fixtures/2025/FG-IR-25-122.json"
+			"fixtures/raw/2025/FG-IR-25-122.json"
 		]
 	}
 }

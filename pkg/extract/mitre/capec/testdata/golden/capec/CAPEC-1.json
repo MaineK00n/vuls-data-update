@@ -74,9 +74,9 @@
 	"data_source": {
 		"id": "mitre-capec",
 		"raws": [
-			"fixtures/attack-pattern/attack-pattern--92cdcd3d-d734-4442-afc3-4599f261498b.json",
-			"fixtures/course-of-action/course-of-action--0d8de0b8-e9fd-44b2-8f1f-f8aae79949be.json",
-			"fixtures/relationship/relationship--c796a053-8016-4098-9d01-e680e042cb24.json"
+			"fixtures/raw/attack-pattern/attack-pattern--92cdcd3d-d734-4442-afc3-4599f261498b.json",
+			"fixtures/raw/course-of-action/course-of-action--0d8de0b8-e9fd-44b2-8f1f-f8aae79949be.json",
+			"fixtures/raw/relationship/relationship--c796a053-8016-4098-9d01-e680e042cb24.json"
 		]
 	}
 }

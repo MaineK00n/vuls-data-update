@@ -29,8 +29,8 @@
 	"data_source": {
 		"id": "mitre-attack",
 		"raws": [
-			"fixtures/enterprise/x-mitre-data-component/x-mitre-data-component--00000000-0000-0000-0000-000000000201.json",
-			"fixtures/enterprise/x-mitre-data-source/x-mitre-data-source--00000000-0000-0000-0000-000000000200.json"
+			"fixtures/raw/enterprise/x-mitre-data-component/x-mitre-data-component--00000000-0000-0000-0000-000000000201.json",
+			"fixtures/raw/enterprise/x-mitre-data-source/x-mitre-data-source--00000000-0000-0000-0000-000000000200.json"
 		]
 	}
 }

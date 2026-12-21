@@ -59,7 +59,12 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract Nuclei Templates Repository")
 
-	cveExploits, err := extract(args)
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+
+	cveExploits, err := extract(args, root)
 	if err != nil {
 		return errors.Wrap(err, "extract")
 	}
@@ -134,10 +139,10 @@ func collectCVEIDs(v *any) ([]string, error) {
 	return out, nil
 }
 
-func extract(args string) (map[string]dataTypes.Data, error) {
+func extract(args, root string) (map[string]dataTypes.Data, error) {
 	cveExploits := make(map[string]dataTypes.Data)
 
-	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -171,9 +176,9 @@ func extract(args string) (map[string]dataTypes.Data, error) {
 			return nil
 		}
 
-		rel, err := filepath.Rel(args, path)
+		rel, err := filepath.Rel(root, path)
 		if err != nil {
-			return errors.Wrapf(err, "get relative path of %s from %s", path, args)
+			return errors.Wrapf(err, "get relative path of %s from %s", path, root)
 		}
 
 		exploit := exploitTypes.Exploit{
@@ -226,7 +231,7 @@ func extract(args string) (map[string]dataTypes.Data, error) {
 
 		return nil
 	}); err != nil {
-		return nil, errors.Wrapf(err, "walk %s", args)
+		return nil, errors.Wrapf(err, "walk %s", root)
 	}
 
 	return cveExploits, nil

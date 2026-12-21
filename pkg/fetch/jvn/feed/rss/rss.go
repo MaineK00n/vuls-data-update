@@ -199,7 +199,7 @@ func Fetch(opts ...Option) error {
 		if _, err := time.Parse("2006", splitted[1]); err != nil {
 			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "JVNDB-yyyy-\\d{6}", a.Identifier)
 		}
-		p, err := utilfilepath.Join(options.dir, splitted[1], fmt.Sprintf("%s.json", a.Identifier))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), splitted[1], fmt.Sprintf("%s.json", a.Identifier))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

@@ -160,15 +160,15 @@
 	"data_source": {
 		"id": "redhat-ovalv1",
 		"raws": [
-			"repository2cpe/repository-to-cpe.json",
-			"v1/8/definitions/oval:com.redhat.rhsa:def:20190983.json",
-			"v1/8/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20190983001.json",
-			"v1/8/states/rpminfo_state/oval:com.redhat.rhsa:ste:20190983001.json",
-			"v1/8/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190983001.json",
-			"v1/8/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190983002.json",
-			"v1/8/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20191992003.json",
-			"v1/8/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20191992004.json",
-			"v1/8/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20191992005.json"
+			"repository2cpe/raw/repository-to-cpe.json",
+			"v1/raw/8/definitions/oval:com.redhat.rhsa:def:20190983.json",
+			"v1/raw/8/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20190983001.json",
+			"v1/raw/8/states/rpminfo_state/oval:com.redhat.rhsa:ste:20190983001.json",
+			"v1/raw/8/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190983001.json",
+			"v1/raw/8/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20190983002.json",
+			"v1/raw/8/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20191992003.json",
+			"v1/raw/8/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20191992004.json",
+			"v1/raw/8/tests/rpmverifyfile_test/oval:com.redhat.rhba:tst:20191992005.json"
 		]
 	}
 }

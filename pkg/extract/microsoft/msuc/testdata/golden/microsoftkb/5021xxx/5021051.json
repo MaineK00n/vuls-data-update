@@ -31,8 +31,8 @@
 	"data_source": {
 		"id": "microsoft-msuc",
 		"raws": [
-			"happy/b040ae3e-89dc-4c12-8df1-f33fa1d12903.json",
-			"happy/d88eb473-083c-43f1-8dc6-0d4cec04ac0d.json"
+			"happy/raw/b040ae3e-89dc-4c12-8df1-f33fa1d12903.json",
+			"happy/raw/d88eb473-083c-43f1-8dc6-0d4cec04ac0d.json"
 		]
 	}
 }

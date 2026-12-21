@@ -114,7 +114,7 @@
 	"data_source": {
 		"id": "rocky-osv",
 		"raws": [
-			"fixtures/RXSA/2023/RXSA-2023:0101.json"
+			"fixtures/raw/RXSA/2023/RXSA-2023:0101.json"
 		]
 	}
 }

@@ -123,7 +123,7 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "unmarshal yaml")
 		}
 
-		p, err := utilfilepath.Join(options.dir, product.Category, fmt.Sprintf("%s.json", strings.TrimSuffix(filepath.Base(hdr.Name), ".md")))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), product.Category, fmt.Sprintf("%s.json", strings.TrimSuffix(filepath.Base(hdr.Name), ".md")))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

@@ -69,10 +69,15 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract MITRE CAPEC")
 
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+
 	// Pass 1: walk attack-pattern/, build entries with their own readers.
 	// Mitigations stay empty here; Pass 2 folds them in.
 	entries := make(map[string]capecEntry)
-	if err := walkJSON(filepath.Join(args, "attack-pattern"), func(path string) error {
+	if err := walkJSON(filepath.Join(root, "attack-pattern"), func(path string) error {
 		r := utiljson.NewJSONReader()
 		var c capec.AttackPattern
 		if err := r.Read(path, args, &c); err != nil {
@@ -103,7 +108,7 @@ func Extract(args string, opts ...Option) error {
 	//  - once with a throwaway reader to identify the target attack-pattern,
 	//  - then through that entry's own reader so both the relationship and
 	//    course-of-action paths land in entry.reader.Paths() naturally.
-	if err := walkJSON(filepath.Join(args, "relationship"), func(path string) error {
+	if err := walkJSON(filepath.Join(root, "relationship"), func(path string) error {
 		var peek capec.Relationship
 		if err := utiljson.NewJSONReader().Read(path, args, &peek); err != nil {
 			return errors.Wrapf(err, "read json %s", path)
@@ -127,8 +132,8 @@ func Extract(args string, opts ...Option) error {
 				return errors.Errorf("unexpected mitigates source/target shape in %s: %s -> %s", rel.ID, rel.SourceRef, rel.TargetRef)
 			}
 			var coa capec.CourseOfAction
-			if err := entry.reader.Read(filepath.Join(args, "course-of-action", fmt.Sprintf("%s.json", filepath.Base(rel.SourceRef))), args, &coa); err != nil {
-				return errors.Wrapf(err, "read course-of-action %s", filepath.Join(args, "course-of-action", fmt.Sprintf("%s.json", filepath.Base(rel.SourceRef))))
+			if err := entry.reader.Read(filepath.Join(root, "course-of-action", fmt.Sprintf("%s.json", filepath.Base(rel.SourceRef))), args, &coa); err != nil {
+				return errors.Wrapf(err, "read course-of-action %s", filepath.Join(root, "course-of-action", fmt.Sprintf("%s.json", filepath.Base(rel.SourceRef))))
 			}
 			entry.mitigations = append(entry.mitigations, mitigationTypes.Mitigation{
 				Name: func() string {

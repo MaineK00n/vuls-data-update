@@ -128,7 +128,7 @@ func (o options) fetch(apikey string) error {
 			}
 
 			for _, r := range r.Results {
-				p, err := utilfilepath.Join(o.dir, append(strings.Split(r.Dir, "/"), fmt.Sprintf("%s.json", r.ID))...)
+				p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), append(strings.Split(r.Dir, "/"), fmt.Sprintf("%s.json", r.ID))...)
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}

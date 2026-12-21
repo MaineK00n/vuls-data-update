@@ -170,7 +170,7 @@ func (o options) fetchOSV(client *utilhttp.Client, ids []string) error {
 			return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "OESA-yyyy-\\d+", osv.ID)
 		}
 
-		p, err := utilfilepath.Join(o.dir, splitted[1], fmt.Sprintf("%s.json", osv.ID))
+		p, err := utilfilepath.Join(filepath.Join(o.dir, "raw"), splitted[1], fmt.Sprintf("%s.json", osv.ID))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

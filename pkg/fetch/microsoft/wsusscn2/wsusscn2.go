@@ -264,7 +264,7 @@ func (opts options) save(root string) error {
 				return errors.Wrap(err, "parse uint")
 			}
 
-			p, err := utilfilepath.Join(opts.dir, "u", fmt.Sprintf("%s.json", u.RevisionID))
+			p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "u", fmt.Sprintf("%s.json", u.RevisionID))
 			if err != nil {
 				return errors.Wrap(err, "join")
 			}
@@ -312,7 +312,7 @@ func (opts options) save(root string) error {
 				return errors.WithStack(err)
 			}
 			if c != nil {
-				p, err := utilfilepath.Join(opts.dir, "c", fmt.Sprintf("%s.json", u.RevisionID))
+				p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "c", fmt.Sprintf("%s.json", u.RevisionID))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}
@@ -343,7 +343,7 @@ func (opts options) save(root string) error {
 				return errors.WithStack(err)
 			}
 			if x != nil {
-				p, err := utilfilepath.Join(opts.dir, "x", fmt.Sprintf("%s.json", u.RevisionID))
+				p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "x", fmt.Sprintf("%s.json", u.RevisionID))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}
@@ -374,7 +374,7 @@ func (opts options) save(root string) error {
 				return errors.WithStack(err)
 			}
 			if l != nil {
-				p, err := utilfilepath.Join(opts.dir, "l", fmt.Sprintf("%s.json", u.RevisionID))
+				p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), "l", fmt.Sprintf("%s.json", u.RevisionID))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}

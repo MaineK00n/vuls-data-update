@@ -136,7 +136,7 @@
 	"data_source": {
 		"id": "fortinet-cvrf",
 		"raws": [
-			"fixtures/2020/FG-IR-20-104.json"
+			"fixtures/raw/2020/FG-IR-20-104.json"
 		]
 	}
 }

@@ -116,6 +116,11 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract MITRE ATT&CK")
 
+	root, err := util.RawDir(args)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", args)
+	}
+
 	// Stage 1 builds the file list each ext-ID needs to produce its
 	// canonical record (entries) plus the UUID lookup Stage 1c needs
 	// to resolve relationships (uuids). Nothing else crosses the
@@ -128,7 +133,7 @@ func Extract(args string, opts ...Option) error {
 	// the file under its ext-ID. Skipped types (relationship / identity
 	// / marking-definition / ...) leave no trace; relationship files
 	// are processed in Stage 1c.
-	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -196,7 +201,7 @@ func Extract(args string, opts ...Option) error {
 		// domain in x_mitre_domains, so we keep only files whose
 		// bundle dir matches one of their declared domains; the rest
 		// are distribution artifacts we drop here before any indexing.
-		b := bundleOf(args, path)
+		b := bundleOf(root, path)
 		if !slices.Contains(peek.XMitreDomains, b.domain) {
 			return nil
 		}
@@ -242,7 +247,7 @@ func Extract(args string, opts ...Option) error {
 
 		return nil
 	}); err != nil {
-		return errors.Wrapf(err, "walk %s", args)
+		return errors.Wrapf(err, "walk %s", root)
 	}
 
 	// killChainDomain maps a kill_chain_phase's kill_chain_name to the
@@ -353,7 +358,7 @@ func Extract(args string, opts ...Option) error {
 	// bundleOf already hard-codes that set, so iterating an explicit
 	// list keeps Stage 1a and Stage 1c in sync.
 	for _, dom := range []string{"enterprise", "ics", "mobile"} {
-		if err := filepath.WalkDir(filepath.Join(args, dom, "relationship"), func(path string, d fs.DirEntry, err error) error {
+		if err := filepath.WalkDir(filepath.Join(root, dom, "relationship"), func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -400,7 +405,7 @@ func Extract(args string, opts ...Option) error {
 
 			return nil
 		}); err != nil {
-			return errors.Wrapf(err, "walk %s", filepath.Join(args, dom, "relationship"))
+			return errors.Wrapf(err, "walk %s", filepath.Join(root, dom, "relationship"))
 		}
 	}
 

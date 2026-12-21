@@ -65,9 +65,9 @@
 	"data_source": {
 		"id": "mitre-attack",
 		"raws": [
-			"fixtures/enterprise/attack-pattern/attack-pattern--01a5a209-b94c-450b-b7f9-946497d91055.json",
-			"fixtures/enterprise/relationship/relationship--00000000-0000-0000-0000-000000000205.json",
-			"fixtures/enterprise/x-mitre-asset/x-mitre-asset--00000000-0000-0000-0000-000000000204.json"
+			"fixtures/raw/enterprise/attack-pattern/attack-pattern--01a5a209-b94c-450b-b7f9-946497d91055.json",
+			"fixtures/raw/enterprise/relationship/relationship--00000000-0000-0000-0000-000000000205.json",
+			"fixtures/raw/enterprise/x-mitre-asset/x-mitre-asset--00000000-0000-0000-0000-000000000204.json"
 		]
 	}
 }

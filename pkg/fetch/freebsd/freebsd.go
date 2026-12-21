@@ -87,7 +87,7 @@ func Fetch(opts ...Option) error {
 
 	bar := progressbar.Default(int64(len(vuxml.Vuln)))
 	for _, v := range vuxml.Vuln {
-		p, err := utilfilepath.Join(options.dir, fmt.Sprintf("%s.json", v.Vid))
+		p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), fmt.Sprintf("%s.json", v.Vid))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}

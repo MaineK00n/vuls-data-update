@@ -23,12 +23,14 @@ func TestFetch(t *testing.T) {
 		hasError    bool
 	}{
 		{
-			// The output tree an earlier run left behind. 2022/ has to survive: the
-			// AL2022 repository is gone from cdn.amazonlinux.com, this fetcher no
-			// longer fetches it, and nothing can rebuild it. Everything else in
-			// there has to be swept -- keeping 2022/ must not turn into keeping
-			// everything. Both show up in the one Diff against golden. .git, the
-			// rest of the keep set, is pinned by TestRemoveAll in pkg/fetch/util.
+			// The output tree an earlier run left behind. raw/2022/ has to
+			// survive: the AL2022 repository is gone from cdn.amazonlinux.com,
+			// this fetcher no longer fetches it, and nothing can rebuild it.
+			// Everything else in there has to be swept, raw/2024/ beside it and
+			// 2/, which a run wrote before the data moved under raw/ -- keeping
+			// raw/2022/ must not turn into keeping everything. Both show up in
+			// the one Diff against golden. .git, the rest of the keep set, is
+			// pinned by TestRemoveAll in pkg/fetch/util.
 			name:     "happy path",
 			existing: "testdata/fixtures/existing",
 			extra:    "testdata/fixtures/extras-catalog_valid.json",
@@ -49,6 +51,59 @@ func TestFetch(t *testing.T) {
 				"2023-kernel-livepatch": "testdata/fixtures/updateinfo_2023_kernel-livepatch.xml.gz",
 				"2023-nvidia":           "testdata/fixtures/updateinfo_2023_nvidia.xml.gz",
 			},
+		},
+		{
+			// The output tree of a run from before the data moved under raw/,
+			// with the AL2022 tree at its top. The sweep keeps raw/ alone, so
+			// the tree has to be moved under raw/ before it, and comes out
+			// where the happy path keeps it: the same golden.
+			name:     "happy path, 2022/ at the top",
+			existing: "testdata/fixtures/existing-top",
+			extra:    "testdata/fixtures/extras-catalog_valid.json",
+			repomd: map[string]string{
+				"1":                     "testdata/fixtures/repomd_valid.xml",
+				"2":                     "testdata/fixtures/repomd_valid.xml",
+				"2-emacs":               "testdata/fixtures/repomd_noupdateinfo.xml",
+				"2-kernel-5.15":         "testdata/fixtures/repomd_valid.xml",
+				"2023":                  "testdata/fixtures/repomd_valid.xml",
+				"2023-kernel-livepatch": "testdata/fixtures/repomd_valid.xml",
+				"2023-nvidia":           "testdata/fixtures/repomd_valid.xml",
+			},
+			updateinfos: map[string]string{
+				"1":                     "testdata/fixtures/updateinfo_1.xml.gz",
+				"2":                     "testdata/fixtures/updateinfo_2.xml.gz",
+				"2-kernel-5.15":         "testdata/fixtures/updateinfo_2_kernel-5.15.xml.gz",
+				"2023":                  "testdata/fixtures/updateinfo_2023.xml.gz",
+				"2023-kernel-livepatch": "testdata/fixtures/updateinfo_2023_kernel-livepatch.xml.gz",
+				"2023-nvidia":           "testdata/fixtures/updateinfo_2023_nvidia.xml.gz",
+			},
+		},
+		{
+			// 2022/ at the top and under raw/ alike. Which of the two is whole
+			// cannot be told, and the sweep would take away the one at the
+			// top, so the fetch fails before it, though everything it would
+			// fetch is served.
+			name:     "2022/ at the top and under raw/",
+			existing: "testdata/fixtures/existing-both",
+			extra:    "testdata/fixtures/extras-catalog_valid.json",
+			repomd: map[string]string{
+				"1":                     "testdata/fixtures/repomd_valid.xml",
+				"2":                     "testdata/fixtures/repomd_valid.xml",
+				"2-emacs":               "testdata/fixtures/repomd_noupdateinfo.xml",
+				"2-kernel-5.15":         "testdata/fixtures/repomd_valid.xml",
+				"2023":                  "testdata/fixtures/repomd_valid.xml",
+				"2023-kernel-livepatch": "testdata/fixtures/repomd_valid.xml",
+				"2023-nvidia":           "testdata/fixtures/repomd_valid.xml",
+			},
+			updateinfos: map[string]string{
+				"1":                     "testdata/fixtures/updateinfo_1.xml.gz",
+				"2":                     "testdata/fixtures/updateinfo_2.xml.gz",
+				"2-kernel-5.15":         "testdata/fixtures/updateinfo_2_kernel-5.15.xml.gz",
+				"2023":                  "testdata/fixtures/updateinfo_2023.xml.gz",
+				"2023-kernel-livepatch": "testdata/fixtures/updateinfo_2023_kernel-livepatch.xml.gz",
+				"2023-nvidia":           "testdata/fixtures/updateinfo_2023_nvidia.xml.gz",
+			},
+			hasError: true,
 		},
 		{
 			name:  "invalid extras-catalog",

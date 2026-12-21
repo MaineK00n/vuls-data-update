@@ -26,6 +26,15 @@ func TestFetch(t *testing.T) {
 			hasError: true,
 		},
 		{
+			// A name that leaves raw/ by one level stays inside the
+			// repository, so the check has to be made against raw/ itself:
+			// against the repository, AVG-5 would be written beside raw/,
+			// where the extractor does not read it.
+			name:     "sad path, a name outside raw/",
+			testdata: "testdata/fixtures/outside-raw.json",
+			hasError: true,
+		},
+		{
 			name:     "404 not found",
 			testdata: "",
 			hasError: true,

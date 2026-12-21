@@ -20,7 +20,7 @@
 	"data_source": {
 		"id": "mitre-attack",
 		"raws": [
-			"fixtures/enterprise/course-of-action/course-of-action--00000000-0000-0000-0000-000000000207.json"
+			"fixtures/raw/enterprise/course-of-action/course-of-action--00000000-0000-0000-0000-000000000207.json"
 		]
 	}
 }

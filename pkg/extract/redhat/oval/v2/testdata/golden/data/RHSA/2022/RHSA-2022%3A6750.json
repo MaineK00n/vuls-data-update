@@ -245,23 +245,23 @@
 	"data_source": {
 		"id": "redhat-ovalv2",
 		"raws": [
-			"repository2cpe/repository-to-cpe.json",
-			"v2/8/openstack-17/definitions/oval:com.redhat.rhsa:def:20226750.json",
-			"v2/8/openstack-17/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20226750001.json",
-			"v2/8/openstack-17/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20226750002.json",
-			"v2/8/openstack-17/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20226750003.json",
-			"v2/8/openstack-17/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20226750004.json",
-			"v2/8/openstack-17/states/rpminfo_state/oval:com.redhat.rhsa:ste:20226750001.json",
-			"v2/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750001.json",
-			"v2/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750002.json",
-			"v2/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750003.json",
-			"v2/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750004.json",
-			"v2/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750005.json",
-			"v2/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750006.json",
-			"v2/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750007.json",
-			"v2/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750008.json",
-			"v2/8/openstack-17/tests/rpmverifyfile_test/oval:com.redhat.rhsa:tst:20226750009.json",
-			"v2/8/openstack-17/tests/rpmverifyfile_test/oval:com.redhat.rhsa:tst:20226750010.json"
+			"repository2cpe/raw/repository-to-cpe.json",
+			"v2/raw/8/openstack-17/definitions/oval:com.redhat.rhsa:def:20226750.json",
+			"v2/raw/8/openstack-17/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20226750001.json",
+			"v2/raw/8/openstack-17/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20226750002.json",
+			"v2/raw/8/openstack-17/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20226750003.json",
+			"v2/raw/8/openstack-17/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20226750004.json",
+			"v2/raw/8/openstack-17/states/rpminfo_state/oval:com.redhat.rhsa:ste:20226750001.json",
+			"v2/raw/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750001.json",
+			"v2/raw/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750002.json",
+			"v2/raw/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750003.json",
+			"v2/raw/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750004.json",
+			"v2/raw/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750005.json",
+			"v2/raw/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750006.json",
+			"v2/raw/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750007.json",
+			"v2/raw/8/openstack-17/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20226750008.json",
+			"v2/raw/8/openstack-17/tests/rpmverifyfile_test/oval:com.redhat.rhsa:tst:20226750009.json",
+			"v2/raw/8/openstack-17/tests/rpmverifyfile_test/oval:com.redhat.rhsa:tst:20226750010.json"
 		]
 	}
 }

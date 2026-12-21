@@ -183,7 +183,7 @@ func Fetch(releases []string, opts ...Option) error {
 					return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "<ID Prefix>-yyyy-.+", adv.Alias)
 				}
 
-				p, err := utilfilepath.Join(options.dir, release, splitted[1], fmt.Sprintf("%s.json", adv.Alias))
+				p, err := utilfilepath.Join(filepath.Join(options.dir, "raw"), release, splitted[1], fmt.Sprintf("%s.json", adv.Alias))
 				if err != nil {
 					return errors.Wrap(err, "join")
 				}

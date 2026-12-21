@@ -92,11 +92,19 @@ func Extract(vexDir, repository2cpeDir string, opts ...Option) error {
 	}
 
 	slog.Info("Extract RedHat VEX v2")
+	vexRoot, err := util.RawDir(vexDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", vexDir)
+	}
+	repository2cpeRoot, err := util.RawDir(repository2cpeDir)
+	if err != nil {
+		return errors.Wrapf(err, "find raw dir of %s", repository2cpeDir)
+	}
 
 	br := utiljson.NewJSONReader()
 	var r2c repository2cpe.RepositoryToCPE
-	if err := br.Read(filepath.Join(repository2cpeDir, "repository-to-cpe.json"), repository2cpeDir, &r2c); err != nil {
-		return errors.Wrapf(err, "read %s", filepath.Join(repository2cpeDir, "repository-to-cpe.json"))
+	if err := br.Read(filepath.Join(repository2cpeRoot, "repository-to-cpe.json"), repository2cpeDir, &r2c); err != nil {
+		return errors.Wrapf(err, "read %s", filepath.Join(repository2cpeRoot, "repository-to-cpe.json"))
 	}
 	cpe2repository := make(map[string][]string)
 	for repo, d := range r2c.Data {
@@ -105,7 +113,7 @@ func Extract(vexDir, repository2cpeDir string, opts ...Option) error {
 		}
 	}
 
-	if err := filepath.WalkDir(vexDir, func(path string, d fs.DirEntry, err error) error {
+	if err := filepath.WalkDir(vexRoot, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -152,7 +160,7 @@ func Extract(vexDir, repository2cpeDir string, opts ...Option) error {
 
 		return nil
 	}); err != nil {
-		return errors.Wrapf(err, "walk %s", vexDir)
+		return errors.Wrapf(err, "walk %s", vexRoot)
 	}
 
 	if err := util.Write(filepath.Join(options.dir, "datasource.json"), datasourceTypes.DataSource{

@@ -95,7 +95,7 @@
 	"data_source": {
 		"id": "fortinet-cvrf",
 		"raws": [
-			"fixtures/2014/FG-IR-14-010.json"
+			"fixtures/raw/2014/FG-IR-14-010.json"
 		]
 	}
 }

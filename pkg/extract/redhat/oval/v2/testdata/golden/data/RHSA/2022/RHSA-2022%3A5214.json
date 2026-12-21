@@ -413,21 +413,21 @@
 	"data_source": {
 		"id": "redhat-ovalv2",
 		"raws": [
-			"repository2cpe/repository-to-cpe.json",
-			"v2/9/rhel-9-including-unpatched/definitions/oval:com.redhat.rhsa:def:20225214.json",
-			"v2/9/rhel-9-including-unpatched/objects/rpminfo_object/oval:com.redhat.cve:obj:201916089003.json",
-			"v2/9/rhel-9-including-unpatched/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20225214002.json",
-			"v2/9/rhel-9-including-unpatched/states/rpminfo_state/oval:com.redhat.rhsa:ste:20225214001.json",
-			"v2/9/rhel-9-including-unpatched/states/rpminfo_state/oval:com.redhat.rhsa:ste:20225214002.json",
-			"v2/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.cve:tst:201916089006.json",
-			"v2/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20225214001.json",
-			"v2/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20225214003.json",
-			"v2/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20225214004.json",
-			"v2/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20225214005.json",
-			"v2/9/rhel-9-including-unpatched/tests/rpmverifyfile_test/oval:com.redhat.cve:tst:20052541003.json",
-			"v2/9/rhel-9-including-unpatched/tests/rpmverifyfile_test/oval:com.redhat.cve:tst:20052541004.json",
-			"v2/9/rhel-9-including-unpatched/tests/textfilecontent54_test/oval:com.redhat.rhsa:tst:20225214007.json",
-			"v2/9/rhel-9-including-unpatched/tests/uname_test/oval:com.redhat.rhsa:tst:20225214006.json"
+			"repository2cpe/raw/repository-to-cpe.json",
+			"v2/raw/9/rhel-9-including-unpatched/definitions/oval:com.redhat.rhsa:def:20225214.json",
+			"v2/raw/9/rhel-9-including-unpatched/objects/rpminfo_object/oval:com.redhat.cve:obj:201916089003.json",
+			"v2/raw/9/rhel-9-including-unpatched/objects/rpminfo_object/oval:com.redhat.rhsa:obj:20225214002.json",
+			"v2/raw/9/rhel-9-including-unpatched/states/rpminfo_state/oval:com.redhat.rhsa:ste:20225214001.json",
+			"v2/raw/9/rhel-9-including-unpatched/states/rpminfo_state/oval:com.redhat.rhsa:ste:20225214002.json",
+			"v2/raw/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.cve:tst:201916089006.json",
+			"v2/raw/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20225214001.json",
+			"v2/raw/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20225214003.json",
+			"v2/raw/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20225214004.json",
+			"v2/raw/9/rhel-9-including-unpatched/tests/rpminfo_test/oval:com.redhat.rhsa:tst:20225214005.json",
+			"v2/raw/9/rhel-9-including-unpatched/tests/rpmverifyfile_test/oval:com.redhat.cve:tst:20052541003.json",
+			"v2/raw/9/rhel-9-including-unpatched/tests/rpmverifyfile_test/oval:com.redhat.cve:tst:20052541004.json",
+			"v2/raw/9/rhel-9-including-unpatched/tests/textfilecontent54_test/oval:com.redhat.rhsa:tst:20225214007.json",
+			"v2/raw/9/rhel-9-including-unpatched/tests/uname_test/oval:com.redhat.rhsa:tst:20225214006.json"
 		]
 	}
 }

@@ -398,7 +398,7 @@ func (opts options) write(a CSAF) error {
 		return errors.Wrapf(err, "unexpected ID format. expected: %q, actual: %q", "FG-IR-yy-\\d+", a.Document.Tracking.ID)
 	}
 
-	p, err := utilfilepath.Join(opts.dir, t.Format("2006"), fmt.Sprintf("%s.json", a.Document.Tracking.ID))
+	p, err := utilfilepath.Join(filepath.Join(opts.dir, "raw"), t.Format("2006"), fmt.Sprintf("%s.json", a.Document.Tracking.ID))
 	if err != nil {
 		return errors.Wrap(err, "join")
 	}

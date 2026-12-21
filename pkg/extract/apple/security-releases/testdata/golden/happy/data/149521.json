@@ -89,8 +89,8 @@
 	"data_source": {
 		"id": "apple-security-releases",
 		"raws": [
-			"happy/advisories/149521.json",
-			"happy/lists/100100.json"
+			"happy/raw/advisories/149521.json",
+			"happy/raw/lists/100100.json"
 		]
 	}
 }
