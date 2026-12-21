@@ -69,31 +69,42 @@
 // Hotpatch updates are a line of their own and are never mixed with the
 // cumulative ones. A hotpatch quarter opens with a Baseline (Restart) and runs
 // two hotpatch months on top of it before the next baseline rebases it, so the
-// hotpatch of one month does not supersede the cumulative update of that month
-// and is not superseded by the next one. The baseline belongs to the cumulative
-// line: Microsoft ships it as that month's ordinary cumulative update, so its
-// KB appears in both tables -- 22 of the 54 hotpatch KBs on the Windows Server
-// page -- and it is chained there, from the cumulative update before it to the
-// one after.
+// hotpatch of one month does not supersede the cumulative update of that month,
+// and of the cumulative updates after it only the next baseline supersedes it.
+// The baseline belongs to the cumulative line: Microsoft ships it as that
+// month's ordinary cumulative update, so its KB appears in both tables -- 22
+// of the 54 hotpatch KBs on the Windows Server page -- and it is chained there,
+// from the cumulative update before it to the one after.
 //
 // Supersedence here is replacement, as it is in the Update Catalog: an update
 // supersedes another when installing it leaves the other unneeded. It is not
 // containment. A hotpatch carries its baseline's fixes, but it does not replace
 // the baseline -- it installs only on top of it, and the baseline stays -- so
-// no edge runs from a baseline into a hotpatch. Nor does one run from a
-// hotpatch into the next baseline: the baseline does not continue the hotpatch
-// series but restarts it, and Microsoft records no such edge, cvrf naming a
-// hotpatch only for the predecessor of a hotpatch of the same quarter. The
-// hotpatch line runs from one hotpatch to the next within a quarter and stops at
-// each baseline, as the servicing extractor chains the same series. An
-// out-of-band hotpatch takes the edge its month's monthly one would and is
-// superseded by nothing, again as servicing has it: cvrf names the hotpatch
-// before the month's monthly one as its predecessor, and none for the hotpatch
-// after it.
-// Reading it as containment would not even be safe: a hotpatch is not the
-// security content of its month's cumulative update, the November 2022 one
-// having shipped without the fix for CVE-2022-37966 because that fix could not
-// be hotpatched.
+// no edge runs from a baseline into a hotpatch. Reading it as containment
+// would not even be safe: a hotpatch is not the security content of its
+// month's cumulative update, the November 2022 one having shipped without the
+// fix for CVE-2022-37966 because that fix could not be hotpatched.
+//
+// The hotpatch line runs from one hotpatch to the next within a quarter, as
+// the servicing extractor chains the same series. An out-of-band hotpatch
+// takes the edge its month's monthly one would and is superseded by no
+// hotpatch, again as servicing has it: cvrf names the hotpatch before the
+// month's monthly one as its predecessor, and none for the hotpatch after it.
+//
+// The line ends at the next baseline, which replaces what the quarter left
+// standing -- the monthly hotpatches of its last month and every out-of-band
+// one -- and restarts the line. No source records that edge: cvrf names only
+// the cumulative update before a baseline as its predecessor, and the Update
+// Catalog has no hotpatch in it. It is read from what Microsoft says of the
+// two. A hotpatch "maintains parity with the content of security updates
+// issued to in the regular non-Hotpatch Windows update channel", a baseline
+// includes "all the updates in a comparable Latest Cumulative Update for that
+// month" (both from learn.microsoft.com/windows-server/get-started/hotpatch),
+// and those "supersede the previous month's updates" (from
+// learn.microsoft.com/windows/deployment/windows-autopatch/manage/windows-autopatch-hotpatch-updates).
+// Installing the baseline restarts the device onto it, so the hotpatches
+// before it are no longer needed, which is replacement; it is also what
+// leaves a fix that could not be hotpatched met on a hotpatch device.
 //
 // A table has no column for the architecture, so two updates Microsoft shipped
 // side by side for different ones are ordered by their builds and the later
@@ -225,8 +236,13 @@ type update struct {
 
 	// baseline marks the Baseline (Restart) rows of a hotpatch calendar, the
 	// ones a hotpatch installs on top of rather than in place of, and where
-	// the hotpatch line stops.
+	// the hotpatch line ends and restarts.
 	baseline bool
+
+	// unknownType marks a hotpatch calendar row whose Type isBaseline does
+	// not recognise. It is read as a baseline for where the line restarts,
+	// but not as one that replaces the hotpatches before it.
+	unknownType bool
 
 	// raw is the path this was read from, recorded on the KB so a record can be
 	// traced back to the page it came from.
@@ -479,7 +495,9 @@ func parsePage(page releaseinfo.Page, name, raw string) ([]update, error) {
 				return nil, errors.Errorf("unexpected build in release history. expected: %d.<revision>, actual: %d.%d, label: %q, kb: %s", majors[i], u.major, u.revision, t.Label, u.kbID)
 			}
 			if hotpatch {
-				u.baseline = isBaseline(t, row, raw, u.kbID)
+				var known bool
+				u.baseline, known = isBaseline(t, row, raw, u.kbID)
+				u.unknownType = !known
 
 				// On a hotpatch line the date places an update, not only a
 				// tie: the line is walked in date order, and a hotpatch links
@@ -629,13 +647,15 @@ func parseRow(t releaseinfo.Table, row []releaseinfo.Cell, name, raw string) (up
 	}, true, nil
 }
 
-// isBaseline reads a hotpatch calendar row's Type.
+// isBaseline reads a hotpatch calendar row's Type, and whether it knows it.
 //
 // A Type this does not recognise is read as a baseline. Mistaking a hotpatch
 // for one costs the edges either side of it; mistaking a baseline for a
 // hotpatch would join the quarters either side of it into one, chaining the
-// last hotpatch before it to the first after.
-func isBaseline(t releaseinfo.Table, row []releaseinfo.Cell, raw, kbID string) bool {
+// last hotpatch before it to the first after. Such a row only restarts the
+// line: what it is is not known, so it is not taken to replace the hotpatches
+// before it, as a baseline does (see chainHotpatch).
+func isBaseline(t releaseinfo.Table, row []releaseinfo.Cell, raw, kbID string) (bool, bool) {
 	var typ string
 	if i := slices.Index(t.Header, columnHotpatchType); i >= 0 && i < len(row) {
 		typ = row[i].Text
@@ -643,12 +663,12 @@ func isBaseline(t releaseinfo.Table, row []releaseinfo.Cell, raw, kbID string) b
 
 	switch {
 	case strings.HasPrefix(typ, "Baseline"):
-		return true
+		return true, true
 	case typ == "Hotpatch":
-		return false
+		return false, true
 	default:
 		slog.Warn("unexpected hotpatch type, update is read as a baseline", slog.String("path", raw), slog.String("kb", kbID), slog.String("type", typ))
-		return true
+		return true, false
 	}
 }
 
@@ -910,16 +930,17 @@ func chainCumulative(places [][]update) ([]link, error) {
 
 // chainHotpatch links one hotpatch calendar's line.
 //
-// A hotpatch does not replace the baseline it installs on top of, and the next
-// baseline restarts the series rather than continuing it, so a hotpatch links
-// from the monthly hotpatches of the latest earlier month since the baseline,
-// as servicing has it. An out-of-band one takes the edge its month's monthly
-// hotpatch would and is superseded by nothing: the monthly hotpatch after it
-// links to the monthly ones before it.
+// A hotpatch does not replace the baseline it installs on top of, so a hotpatch
+// links from the monthly hotpatches of the latest earlier month since the
+// baseline, as servicing has it. An out-of-band one takes the edge its month's
+// monthly hotpatch would and is superseded by no hotpatch: the monthly hotpatch
+// after it links to the monthly ones before it. The next baseline replaces
+// both, the monthly hotpatches of the quarter's last month and every
+// out-of-band one of the quarter, and the line restarts at it.
 //
 // Unlike servicing, no gap of more than a quarter is looked for: a calendar
 // names each baseline in a row of its own, and a Type it does not know is read
-// as one.
+// as one, restarting the line without replacing anything.
 //
 // The line is walked in date order, which is how a hotpatch finds its baseline:
 // the one released last before it. Revision order is the same order on a
@@ -942,42 +963,64 @@ func chainHotpatch(group []update) []link {
 	slices.SortStableFunc(group, func(x, y update) int { return x.date.Compare(y.date) })
 
 	var links []link
-	var monthly []update
+	var monthly, outOfBand []update
 	var latest update
 	for _, u := range group {
 		if u.revision < latest.revision {
 			slog.Warn("hotpatch calendar row built below an update released before it, left unchained", slog.String("path", u.raw), slog.String("kb", u.kbID), slog.String("build", fmt.Sprintf("%d.%d", u.major, u.revision)), slog.String("date", u.date.Format(time.DateOnly)), slog.String("earlier_kb", latest.kbID), slog.String("earlier_build", fmt.Sprintf("%d.%d", latest.major, latest.revision)))
 			// A baseline left off the line still closes the quarter before it:
-			// the monthly hotpatches after it are built on it, not on those.
+			// the hotpatches after it are built on it, not on those, and the
+			// next baseline is not the one that replaces those.
 			if u.baseline {
-				monthly = nil
+				monthly, outOfBand = nil, nil
 			}
 			continue
 		}
 		latest = u
 
-		switch {
-		case u.baseline:
-			monthly = nil
-		default:
-			// Every monthly hotpatch of the latest earlier month, so that two
-			// of one month are both superseded and neither supersedes the other.
-			var latest time.Time
-			for i := len(monthly) - 1; i >= 0; i-- {
-				m := month(monthly[i].date)
-				if !m.Before(month(u.date)) {
-					continue
-				}
-				if latest.IsZero() {
-					latest = m
-				}
-				if !m.Equal(latest) {
-					break
-				}
-				links = append(links, link{older: monthly[i].kbID, newer: u.kbID})
+		// Every monthly hotpatch of the latest earlier month, so that two of
+		// one month are both superseded and neither supersedes the other. A
+		// baseline takes those of its own month as well: one released after
+		// the month's hotpatch is the last thing to supersede it, as servicing
+		// has it.
+		var olders []update
+		var at time.Time
+		for i := len(monthly) - 1; i >= 0; i-- {
+			m := month(monthly[i].date)
+			if !u.baseline && !m.Before(month(u.date)) {
+				continue
 			}
-			if u.letter == "B" {
+			if at.IsZero() {
+				at = m
+			}
+			if !m.Equal(at) {
+				break
+			}
+			olders = append(olders, monthly[i])
+		}
+
+		switch {
+		case u.unknownType:
+			// Where the line restarts, as the baseline it is read as, but
+			// not known to replace anything.
+			monthly, outOfBand = nil, nil
+		case u.baseline:
+			// The baseline replaces what the quarter left standing: the
+			// monthly hotpatches of its last month, and every out-of-band one,
+			// which no hotpatch after it does.
+			for _, older := range slices.Concat(olders, outOfBand) {
+				links = append(links, link{older: older.kbID, newer: u.kbID})
+			}
+			monthly, outOfBand = nil, nil
+		default:
+			for _, older := range olders {
+				links = append(links, link{older: older.kbID, newer: u.kbID})
+			}
+			switch u.letter {
+			case "B":
 				monthly = append(monthly, u)
+			default:
+				outOfBand = append(outOfBand, u)
 			}
 		}
 	}

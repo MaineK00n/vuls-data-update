@@ -5,6 +5,11 @@
 		"os/hotpatch/windows-11",
 		"os/hotpatch/windows-server-2025"
 	],
+	"superseded_by": [
+		{
+			"kb_id": "5074109"
+		}
+	],
 	"supersedes": [
 		{
 			"kb_id": "5068966"
