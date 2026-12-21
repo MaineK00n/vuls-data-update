@@ -1,0 +1,36 @@
+{
+	"advisoryId": "cisco-sa-sdwan-bufovulns-B5NrSHbj",
+	"advisoryTitle": "Cisco SD-WAN Buffer Overflow Vulnerabilities",
+	"bugIDs": [
+		"CSCvi69895",
+		"CSCvt11525"
+	],
+	"csafUrl": "https://sec.cloudapps.cisco.com/security/center/contentjson/CiscoSecurityAdvisory/cisco-sa-sdwan-bufovulns-B5NrSHbj/csaf/cisco-sa-sdwan-bufovulns-B5NrSHbj.json",
+	"cves": [
+		"CVE-2021-1300",
+		"CVE-2021-1301"
+	],
+	"cvrfUrl": "https://sec.cloudapps.cisco.com/security/center/contentxml/CiscoSecurityAdvisory/cisco-sa-sdwan-bufovulns-B5NrSHbj/cvrf/cisco-sa-sdwan-bufovulns-B5NrSHbj_cvrf.xml",
+	"cvssBaseScore": "9.8",
+	"cwe": [
+		"CWE-119",
+		"CWE-20"
+	],
+	"firstPublished": "2021-01-20T16:00:00",
+	"ipsSignatures": [
+		"NA"
+	],
+	"lastUpdated": "2021-01-20T16:00:00",
+	"productNames": [
+		"Cisco Catalyst SD-WAN ",
+		"Cisco Catalyst SD-WAN Manager ",
+		"Cisco SD-WAN vEdge Router ",
+		"Cisco SD-WAN vEdge Cloud ",
+		"Cisco SD-WAN vContainer "
+	],
+	"publicationUrl": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-bufovulns-B5NrSHbj",
+	"sir": "Critical",
+	"status": "Final",
+	"summary": "<p>Multiple vulnerabilities in Cisco&nbsp;SD-WAN products could allow an unauthenticated, remote attacker to execute attacks against an affected device.</p>\n<p>For more information about these vulnerabilities, see the <a href=\"#details\">Details</a> section of this advisory.</p>\n<p>Cisco&nbsp;has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.</p>\n<p>This advisory is available at the following link:<br><a href=\"https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-bufovulns-B5NrSHbj\" rel=\"nofollow\">https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-bufovulns-B5NrSHbj</a></p>",
+	"version": "1.0"
+}
