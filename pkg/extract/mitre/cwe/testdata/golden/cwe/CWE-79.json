@@ -42,6 +42,12 @@
 				"rank": 5
 			},
 			{
+				"view_id": "CWE-1477",
+				"view_name": "Weaknesses in the 2026 CWE Top 25 Most Dangerous Software Weaknesses",
+				"rank": 1,
+				"score": 44.24
+			},
+			{
 				"view_id": "CWE-900",
 				"view_name": "Weaknesses in the 2011 CWE/SANS Top 25 Most Dangerous Software Errors",
 				"rank": 4,
@@ -65,6 +71,7 @@
 			"fixtures/view/1430.json",
 			"fixtures/view/1435.json",
 			"fixtures/view/1450.json",
+			"fixtures/view/1477.json",
 			"fixtures/view/900.json",
 			"fixtures/weakness/79.json"
 		]
