@@ -100,6 +100,11 @@ type extractor struct {
 	inputDir  string
 	r         *utiljson.JSONReader
 	overrides *overrideUsage
+	// edgeRecords holds, per CVE ID, one map per document that lists the CVE:
+	// the kind of record that the document gives each Edge browser product it
+	// lists, none for a document that lists none (see recordEdgeFixedBuilds).
+	// The documents of one extraction share it.
+	edgeRecords map[string][]map[string]edgeFixedBuildKind
 }
 
 func Extract(args string, opts ...Option) error {
@@ -117,6 +122,7 @@ func Extract(args string, opts ...Option) error {
 
 	slog.Info("Extract Microsoft CVRF")
 	var missingFixedBuilds []string
+	edgeRecords := make(map[string][]map[string]edgeFixedBuildKind)
 	usage := newOverrideUsage()
 	if err := filepath.WalkDir(args, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -135,9 +141,10 @@ func Extract(args string, opts ...Option) error {
 		}
 
 		e := extractor{
-			inputDir:  args,
-			r:         utiljson.NewJSONReader(),
-			overrides: usage,
+			inputDir:    args,
+			r:           utiljson.NewJSONReader(),
+			overrides:   usage,
+			edgeRecords: edgeRecords,
 		}
 
 		var c cvrf.CVRF
@@ -238,7 +245,22 @@ func Extract(args string, opts ...Option) error {
 
 	if len(missingFixedBuilds) > 0 {
 		slices.Sort(missingFixedBuilds)
-		return errors.Errorf("no usable FixedBuild for %q, please add an overrideFixedBuild to cvrfOverrides (or an overrideNoFixedBuild to intentionally skip a Vendor Fix, or to register a product listed without one as unfixed)", slices.Compact(missingFixedBuilds))
+		return errors.Errorf("no Vendor Fix for the Edge browser products of %q, please add an overrideFixedBuild from \"\" to cvrfOverrides (or an overrideNoFixedBuild from \"\" to register the product as unfixed)", slices.Compact(missingFixedBuilds))
+	}
+
+	// A CVE that several documents list is written once per document, and
+	// the record written last is kept, as the walk order of the documents
+	// falls. The documents must agree on the record of each Edge browser
+	// product of the CVE (see mixedEdgeRecords), or the record kept would
+	// replace what another detects. Overrides apply to every document of the
+	// CVE, so an overrideFixedBuild from the FixedBuild each lists gives them
+	// all the same build, and an overrideAddVendorFix of a KB and that build
+	// the same KB, which a document listing it already keeps as it is. The
+	// added fix needs a fix that yields a criterion beside it (see
+	// addVendorFixes), which a fix kept unconverted is not until the
+	// overrideFixedBuild gives it the build.
+	if mixed := mixedEdgeRecords(edgeRecords); len(mixed) > 0 {
+		return errors.Errorf("unexpected Edge fixed builds across documents. expected: one kind of record (neither, or comparable, kb and unfixed, joined with + as the record gives them) per product in every document that lists the CVE, which lists each product that another document detects (else: unlisted), actual: %q, please check the documents: list a product where a document omits it with an overrideAddProduct, and give the documents of a product the same fixed build with an overrideFixedBuild from the FixedBuild each lists (\"\" for none), and the same KB with an overrideAddVendorFix of its KB ID and that fixed build; where a document requires no customer action, drop the fixed builds of the others with an overrideNoFixedBuild from the FixedBuild each lists instead, which leaves a KB they give detecting; where the product has no fixed build to give (an overrideAddProduct needs one), only an overrideExcludeVulnerability settles it", mixed)
 	}
 
 	if unused := usage.unused(); len(unused) > 0 {
@@ -312,6 +334,7 @@ func (e extractor) extract(c cvrf.CVRF) ([]dataTypes.Data, []microsoftkbTypes.KB
 			return nil, nil, nil, errors.Wrapf(err, "build detections for %s", v.CVE)
 		}
 		missingFixedBuilds = append(missingFixedBuilds, missing...)
+		e.recordEdgeFixedBuilds(o, conditionsByEcosystem[ecosystemTypes.EcosystemTypeMicrosoft])
 
 		if err := e.collectKBs(o, kbm); err != nil {
 			return nil, nil, nil, errors.Wrapf(err, "collect KBs for %s", v.CVE)
@@ -809,50 +832,38 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 					return nil, nil, errors.Wrap(err, "build fixed build criterion")
 				}
 
-				if kbCriterion == nil && fixedBuildCriterion == nil && isEdgeBrowserProduct(criterionProductName) {
-					// The covered mark above suppresses the ProductStatuses
-					// unfixed fallback, so a Vendor Fix that yields no criterion
-					// would leave the CVE silently undetectable on the product.
-					// For the Microsoft Edge (Chromium-based) browser, whose
-					// fixed builds the Edge release notes give, require an
-					// explicit overrideFixedBuild (overrideNoFixedBuild to
-					// intentionally skip) so that upstream FixedBuild gaps fail
-					// the extraction instead of silently dropping detections
-					// (e.g. the 2026-Jul document shipped 79 Chromium CVEs
-					// without a usable FixedBuild), whether CVRF gives no
-					// FixedBuild or one that does not convert. Limited to the
-					// version-comparable browser products (isEdgeBrowserProduct);
-					// tool products such as the Updater are not detected and
-					// stay exempt.
-					if _, ok := o.noFixedBuild[ri]; !ok {
-						// The FixedBuild CVRF lists, if any, is the from of the
-						// overrideFixedBuild that corrects it.
-						missing := fmt.Sprintf("%s (%s)", v.CVE, criterionProductName)
-						if listed := cleanFixedBuild(o.listedFixedBuild(ri)); listed != "" {
-							missing = fmt.Sprintf("%s (%s, listed FixedBuild: %s)", v.CVE, criterionProductName, listed)
-						}
-						missingFixedBuilds = append(missingFixedBuilds, missing)
-					}
-					continue
-				}
-
 				if conversionErr != nil {
 					// An overrideNoFixedBuild empties the FixedBuild, which
 					// then converts to nothing without an error, so a fix it
-					// acknowledges never reaches here.
+					// acknowledges never reaches here. An Edge browser
+					// product's fix is kept so too: Extract fails when another
+					// document detects the product (see mixedEdgeRecords).
 					slog.Warn("could not convert CVRF FixedBuild", slog.Any("err", conversionErr))
-					unconvertedByTag[tag] = append(unconvertedByTag[tag], *newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, r.URL))
+					unconvertedByTag[tag] = append(unconvertedByTag[tag], *newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, unconvertedVendorFixURL(v, products, criterionProductName, r.URL)))
 				}
 
 				if kbCriterion == nil && fixedBuildCriterion == nil && conversionErr == nil {
-					// For the other products, the fix is kept as published in
-					// an unconverted criterion, unless an overrideNoFixedBuild
-					// acknowledges the gap.
+					// The covered mark above suppresses the ProductStatuses
+					// unfixed fallback, so a Vendor Fix that yields no criterion
+					// would leave the CVE silently undetectable on the product.
+					// The fix is kept as published in an unconverted criterion,
+					// unless an overrideNoFixedBuild drops it.
 					if _, ok := o.noFixedBuild[ri]; ok {
 						continue
 					}
+					// The Edge release notes give the fixed builds of the Edge
+					// browser products, and CVRF has shipped them without one
+					// (e.g. the 2026-Jul document, 79 Chromium CVEs), which an
+					// overrideFixedBuild can restore. Extract fails when another
+					// document detects the product, or an Edge browser product
+					// that this document does not list, with a record that
+					// this one would replace (see mixedEdgeRecords).
+					if isEdgeBrowserProduct(criterionProductName) {
+						slog.Warn("Edge Vendor Fix has no usable FixedBuild or KB",
+							slog.String("cve", v.CVE), slog.String("product", criterionProductName))
+					}
 					bareFixesByTag[tag] = append(bareFixesByTag[tag], bareFix{listedFixedBuild: o.listedFixedBuild(ri), hotpatch: isHotpatchSubType(r.SubType)})
-					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, r.URL)
+					uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, unconvertedVendorFixURL(v, products, criterionProductName, r.URL))
 					if err != nil {
 						return nil, nil, errors.Wrap(err, "build unconverted criterion")
 					}
@@ -924,8 +935,8 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 			if _, ok := hotpatchFixesReviewed[[2]string{v.CVE, microsoftutil.NormalizeProductName(string(tag))}]; !ok {
 				// A hotpatch's follow-up update listed side by side with it
 				// gates its fixed build and hides hosts that applied only the
-				// hotpatch (see overrideExcludeVendorFix), so fail like the
-				// FixedBuild checks above rather than log and move on.
+				// hotpatch (see overrideExcludeVendorFix). Nothing in the
+				// record would show it, so fail rather than log and move on.
 				return nil, nil, errors.Errorf("unexpected number of KBs for %s (%s), a product offering a hotpatch. expected: <= 2, actual: > 2, please check the CVE FAQ and the KB articles and add an overrideExcludeVendorFix or hotpatchFixesReviewed", v.CVE, tag)
 			}
 		}
@@ -985,11 +996,10 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 		// An Edge browser product listed without a Vendor Fix is fixed in nearly
 		// every case (e.g. CVE-2026-58616/62904/66798 list Chromium-based as Known
 		// Affected and attach the Vendor Fix only to the platform products), and
-		// registering it as unfixed reports every Edge host for good. Fail like the
-		// Vendor Fix guard above unless an overrideFixedBuild from "" gave the
-		// product its fixed build (then it is covered and does not get here), or an
-		// overrideNoFixedBuild from "" acknowledges that it has none, which is
-		// registered as unfixed.
+		// registering it as unfixed reports every Edge host for good. Fail unless
+		// an overrideFixedBuild from "" gave the product its fixed build (then it
+		// is covered and does not get here), or an overrideNoFixedBuild from ""
+		// acknowledges that it has none, which is registered as unfixed.
 		if isEdgeBrowserProduct(criterionProductName) {
 			if _, ok := o.unfixed[pid]; !ok {
 				missingFixedBuilds = append(missingFixedBuilds, fmt.Sprintf("%s (%s)", v.CVE, criterionProductName))
@@ -1011,6 +1021,182 @@ func buildDetections(o overriddenVulnerability) (map[ecosystemTypes.Ecosystem][]
 	}
 
 	return conditionsByEcosystem, missingFixedBuilds, nil
+}
+
+// unconvertedVendorFixURL returns the URL that the unconverted criterion of a
+// Vendor Fix of productName keeps: the fix's own URL, or, for an Edge browser
+// product's fix without one, the link of the Release Notes that the entry
+// lists for the product, when they give exactly one distinct link. Several
+// distinct links do not tell which one is the fix's, so none is filled. The
+// criteria are per product name, and so is the link: Release Notes listing any
+// product ID of the name (products maps an ID to its name) count, so a product
+// listed under two IDs (11655 and 21955, both "Microsoft Edge
+// (Chromium-based)") gives its fixes one criterion, not one per link found.
+func unconvertedVendorFixURL(v cvrf.Vulnerability, products map[string]string, productName, vendorFixURL string) string {
+	if strings.TrimSpace(vendorFixURL) != "" || !isEdgeBrowserProduct(productName) {
+		return vendorFixURL
+	}
+	var url string
+	for _, r := range v.Remediations.Remediation {
+		if r.Type != "Release Notes" || !slices.ContainsFunc(r.ProductID, func(id string) bool {
+			return microsoftutil.NormalizeProductName(products[id]) == productName
+		}) {
+			continue
+		}
+		link := strings.TrimSpace(r.URL)
+		if link == "" {
+			continue
+		}
+		if url != "" && url != link {
+			return ""
+		}
+		url = link
+	}
+	return url
+}
+
+// edgeFixedBuildKind is the kind of record that a document gives an Edge
+// browser product it lists for a CVE: the set of the kinds of criteria that
+// detect the product. Each goes under the top-level OR (see appendConditions)
+// and detects on its own: a comparable fixed build the versions below it, a
+// KB the hosts without it, and an unfixed product every version. Neither,
+// the empty set, detects no version: the fix kept unconverted or dropped by
+// an overrideNoFixedBuild, and any record of an entry that requires no
+// customer action.
+type edgeFixedBuildKind int
+
+const edgeFixedBuildNeither edgeFixedBuildKind = 0
+
+const (
+	edgeFixedBuildComparable edgeFixedBuildKind = 1 << iota
+	edgeFixedBuildKB
+	edgeFixedBuildUnfixed
+)
+
+// String returns "neither" for the empty set, else its kinds joined with "+"
+// ("comparable+kb").
+func (k edgeFixedBuildKind) String() string {
+	if k == edgeFixedBuildNeither {
+		return "neither"
+	}
+	var kinds []string
+	for _, kind := range []struct {
+		kind edgeFixedBuildKind
+		name string
+	}{{edgeFixedBuildComparable, "comparable"}, {edgeFixedBuildKB, "kb"}, {edgeFixedBuildUnfixed, "unfixed"}} {
+		if k&kind.kind != 0 {
+			kinds = append(kinds, kind.name)
+		}
+	}
+	return strings.Join(kinds, "+")
+}
+
+// recordEdgeFixedBuilds records, in e.edgeRecords, the kind of record that
+// conditions, the Microsoft conditions of the entry o, give each Edge browser
+// product the entry lists in its ProductStatuses or a Vendor Fix (see
+// edgeFixedBuildKinds), none for an entry that lists none. Extract compares
+// the documents (see mixedEdgeRecords).
+func (e extractor) recordEdgeFixedBuilds(o overriddenVulnerability, conditions []conditionTypes.Condition) {
+	listed := make(map[string]struct{})
+	for _, pid := range o.v.ProductStatuses.Status.ProductID {
+		listed[microsoftutil.NormalizeProductName(o.products[pid])] = struct{}{}
+	}
+	for _, r := range o.v.Remediations.Remediation {
+		if r.Type != "Vendor Fix" {
+			continue
+		}
+		for _, pid := range r.ProductID {
+			listed[microsoftutil.NormalizeProductName(o.products[pid])] = struct{}{}
+		}
+	}
+
+	kinds := edgeFixedBuildKinds(conditions)
+	var doc map[string]edgeFixedBuildKind
+	for product := range listed {
+		if isEdgeBrowserProduct(product) {
+			if doc == nil {
+				doc = make(map[string]edgeFixedBuildKind)
+			}
+			doc[product] = kinds[product]
+		}
+	}
+	e.edgeRecords[o.v.CVE] = append(e.edgeRecords[o.v.CVE], doc)
+}
+
+// mixedEdgeRecords returns "<CVE ID> (<product>): <kinds>", sorted, for each
+// Edge browser product that the documents of records, per CVE ID, give more
+// than one kind of record. A document that lists the CVE but not the product
+// counts as unlisted when another document detects the product (any kind but
+// neither): written last, it would drop the detection. Only the kinds are
+// compared: documents that give a product different comparable builds pass,
+// also when one of them keeps another fix of the product unconverted, which
+// detects no version.
+func mixedEdgeRecords(records map[string][]map[string]edgeFixedBuildKind) []string {
+	var mixed []string
+	for cve, docs := range records {
+		products := make(map[string]struct{})
+		for _, doc := range docs {
+			for product := range doc {
+				products[product] = struct{}{}
+			}
+		}
+		for product := range products {
+			kinds := make(map[string]struct{})
+			detected := false
+			for _, doc := range docs {
+				if kind, ok := doc[product]; ok {
+					kinds[kind.String()] = struct{}{}
+					detected = detected || kind != edgeFixedBuildNeither
+				}
+			}
+			for _, doc := range docs {
+				if _, ok := doc[product]; detected && !ok {
+					kinds["unlisted"] = struct{}{}
+				}
+			}
+			if len(kinds) > 1 {
+				mixed = append(mixed, fmt.Sprintf("%s (%s): %s", cve, product, strings.Join(slices.Sorted(maps.Keys(kinds)), ", ")))
+			}
+		}
+	}
+	slices.Sort(mixed)
+	return mixed
+}
+
+// edgeFixedBuildKinds returns the kind of record that conditions give each
+// Edge browser product a version or KB criterion of them names: comparable
+// when one compares a fixed build, kb when one names a KB, and unfixed when
+// one registers it as unfixed, as many as apply. A product whose criteria keep
+// its fix unconverted is left out, as is one without any: both are neither,
+// the zero value.
+func edgeFixedBuildKinds(conditions []conditionTypes.Condition) map[string]edgeFixedBuildKind {
+	m := make(map[string]edgeFixedBuildKind)
+	var walk func(ca criteriaTypes.Criteria)
+	walk = func(ca criteriaTypes.Criteria) {
+		for _, sub := range ca.Criterias {
+			walk(sub)
+		}
+		for _, cn := range ca.Criterions {
+			if cn.Type == criterionTypes.CriterionTypeKB && cn.KB != nil && isEdgeBrowserProduct(cn.KB.Product) {
+				m[cn.KB.Product] |= edgeFixedBuildKB
+				continue
+			}
+			if cn.Type != criterionTypes.CriterionTypeVersion || cn.Version == nil || cn.Version.Package.Binary == nil || !isEdgeBrowserProduct(cn.Version.Package.Binary.Name) {
+				continue
+			}
+			name := cn.Version.Package.Binary.Name
+			switch {
+			case cn.Version.Affected != nil && cn.Version.Affected.Type != rangeTypes.RangeTypeUnconverted:
+				m[name] |= edgeFixedBuildComparable
+			case cn.Version.Affected == nil && cn.Version.FixStatus != nil && cn.Version.FixStatus.Class == fixstatusTypes.ClassUnfixed:
+				m[name] |= edgeFixedBuildUnfixed
+			}
+		}
+	}
+	for _, c := range conditions {
+		walk(c.Criteria)
+	}
+	return m
 }
 
 // vendorFixCoverageName identifies when a Vendor Fix for one product ID also
@@ -1064,14 +1250,15 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 			if _, ok := o.noFixedBuild[ri]; ok {
 				continue
 			}
+			url := unconvertedVendorFixURL(v, products, criterionProductName, r.URL)
 			if conversionErr != nil {
 				slog.Warn("could not convert CVRF FixedBuild", slog.Any("err", conversionErr))
 				appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{
-					*newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, r.URL),
+					*newUnconvertedCriterion(criterionProductName, o.listedFixedBuild(ri), r.Description, url),
 				})
 				continue
 			}
-			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, r.URL)
+			uc, err := buildUnconvertedCriterion(v.CVE, criterionProductName, r.FixedBuild, o.listedFixedBuild(ri), r.Description, url)
 			if err != nil {
 				return errors.Wrap(err, "build unconverted criterion")
 			}
