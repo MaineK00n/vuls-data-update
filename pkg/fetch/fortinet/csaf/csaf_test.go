@@ -38,11 +38,11 @@ func TestFetch(t *testing.T) {
 			// The fetch sweeps the output directory before it writes, so an
 			// advisory that resolves to nothing leaves nothing behind -- not even
 			// what was there before. Putting the rest back is the caller's job.
-			// FG-IR-21-173 is fetched alongside, as a run that writes nothing at
-			// all fails.
+			// FG-IR-23-424 is listed in noCSAF. FG-IR-21-173 is fetched
+			// alongside, as a run that writes nothing at all fails.
 			name: "sweep",
 			args: args{
-				args: []string{"FG-IR-24-437", "FG-IR-21-173"},
+				args: []string{"FG-IR-23-424=Improper authentication following read-only user login", "FG-IR-21-173"},
 			},
 			seed: "seed",
 		},
@@ -86,21 +86,32 @@ func TestFetch(t *testing.T) {
 			},
 		},
 		{
-			// No CSAF answers to any name the title yields -- the advisory
-			// carries none, or its CSAF has been renamed. Neither is an error;
-			// the advisory is skipped and the caller keeps what it holds, while
-			// the advisory fetched alongside is written.
+			// No CSAF answers to any name the title yields of an advisory noCSAF
+			// lists as carrying none. That is not an error; the advisory is
+			// skipped and the caller keeps what it holds, while the advisory
+			// fetched alongside is written.
 			name: "not-found",
+			args: args{
+				args: []string{"FG-IR-23-424=Improper authentication following read-only user login", "FG-IR-25-756"},
+			},
+		},
+		{
+			// Every advisory noCSAF does not list carries a CSAF, so none
+			// answering means the name asked for is wrong, and the run fails.
+			// FG-IR-25-756 is fetched alongside, so the error does not come from
+			// a run that wrote nothing.
+			name: "not-found-unlisted",
 			args: args{
 				args: []string{"FG-IR-24-437", "FG-IR-25-756"},
 			},
+			hasError: true,
 		},
 		{
 			// Skipping an advisory is not an error, but a run that fetched none
 			// of what it was given wrote nothing, and that is.
 			name: "nothing-fetched",
 			args: args{
-				args: []string{"FG-IR-24-437"},
+				args: []string{"FG-IR-23-424=Improper authentication following read-only user login"},
 			},
 			hasError: true,
 		},
@@ -134,8 +145,9 @@ func TestFetch(t *testing.T) {
 		},
 		{
 			// Fortinet answers 422 for an ID it will not route, which the nine
-			// FG-IR-0yy-nnn advisories are. They are real, so they are skipped,
-			// and the advisory fetched alongside is still written.
+			// FG-IR-0yy-nnn advisories are. They are real and listed in noCSAF,
+			// so they are skipped, and the advisory fetched alongside is still
+			// written.
 			name: "unprocessable-cvrf",
 			args: args{
 				args: []string{"FG-IR-012-001", "FG-IR-25-756"},
@@ -173,12 +185,14 @@ func TestFetch(t *testing.T) {
 		{
 			// Every other advisory leaves that name alone. It is keyed on the
 			// title alone and titles repeat, so a file answering to it belongs to
-			// whichever advisory holds it -- here, another one entirely.
-			// FG-IR-21-173, the one listed, is fetched alongside, as a run that
+			// whichever advisory holds it: csaf_os-command-injection.json, the
+			// name FG-IR-21-120's title yields, holds FG-IR-24-061's CSAF.
+			// FG-IR-21-120 is listed in noCSAF, so it is skipped. FG-IR-21-173,
+			// the one listed in fallbackCSAF, is fetched alongside, as a run that
 			// writes nothing at all fails.
 			name: "title-only-unlisted",
 			args: args{
-				args: []string{"FG-IR-25-756", "FG-IR-21-173"},
+				args: []string{"FG-IR-21-120=OS command injection", "FG-IR-21-173"},
 			},
 		},
 		{
@@ -262,7 +276,7 @@ func TestFetch(t *testing.T) {
 				}
 			}
 
-			err := csaf.Fetch(tt.args.args, csaf.WithHTTPClient(ts.Client()), csaf.WithDir(dir), csaf.WithRetry(0), csaf.WithConcurrency(2))
+			err := csaf.Fetch(tt.args.args, csaf.WithHTTPClient(ts.Client()), csaf.WithDir(dir), csaf.WithRetry(0), csaf.WithConcurrency(2), csaf.WithWait(0))
 			switch {
 			case err != nil && !tt.hasError:
 				t.Error("unexpected error:", err)
