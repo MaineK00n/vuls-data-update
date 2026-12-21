@@ -13,7 +13,8 @@ go test ./...
 
 ## Architecture
 
-- **Cobra command tree**: Root in `pkg/cmd/root/root.go` → `fetch`, `extract`, `dotgit`
+- **Cobra command tree**: Root in `pkg/cmd/root/root.go` → `fetch`, `extract`, `dotgit`, `check`
+- **Checks of extracted data**: `check unconverted` (`pkg/check/unconverted`) reports the unconverted criteria of an extracted repository by reason, and fails on those the extractor has to be fixed for
 - **Data-source subcommands**: Registered in switchboards at `pkg/cmd/fetch/fetch.go` and `pkg/cmd/extract/extract.go`
 - **Adding a new data source**:
   1. Implement fetcher in `pkg/fetch/<domain>/<name>/`

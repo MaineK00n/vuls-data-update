@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"maps"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -1045,6 +1046,9 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 				return errors.Wrap(err, "build unconverted criterion")
 			}
 			if uc != nil {
+				// Whatever its FixedBuild, the fix is left unconverted because
+				// the entry requires no customer action.
+				uc.Version.Affected.Reason = affectedTypes.UnconvertedReasonNoActionRequired
 				appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*uc})
 			}
 		}
@@ -1063,7 +1067,7 @@ func appendNoCustomerActionConditions(conditionsByEcosystem map[ecosystemTypes.E
 		if _, ok := coveredProductNames[vendorFixCoverageName(productName)]; ok {
 			continue
 		}
-		appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*newUnconvertedCriterion(microsoftutil.NormalizeProductName(productName), "", noCustomerActionDescription, "")})
+		appendConditions(conditionsByEcosystem, segmentTypes.DetectionTag(productName), []criterionTypes.Criterion{*newUnconvertedCriterion(microsoftutil.NormalizeProductName(productName), affectedTypes.UnconvertedReasonNoActionRequired, "", noCustomerActionDescription, "")})
 	}
 
 	return nil
@@ -1641,6 +1645,42 @@ func buildFixedBuildCriterion(cveID, productName, rawFixedBuild string) (*criter
 // Notes" or "Click to Run" rows).
 func isVersionlessFixedBuild(fixedBuild string) bool {
 	return fixedBuild == "" || fixedBuild[0] < '0' || fixedBuild[0] > '9' || strings.Contains(fixedBuild, "x") || !strings.Contains(fixedBuild, ".") || strings.ContainsAny(fixedBuild, ";,") || releaseCandidateTagRE.MatchString(fixedBuild)
+}
+
+// placeholderFixedBuildRE matches a FixedBuild whose last parts stand for a build
+// the vendor does not name, e.g. "15.0.5415.xxxxxx" or "5.64.x".
+var placeholderFixedBuildRE = regexp.MustCompile(`^\d+(\.\d+)*(\.x+)+$`)
+
+// namesNoVersion reports whether a versionless FixedBuild (see
+// isVersionlessFixedBuild) names no version at all: none, a link (see isLink), text
+// without a digit, a placeholder for the build ("15.0.5415.xxxxxx") or a prerelease tag
+// ("11.0 RC1"). The other versionless values have a digit, which is mostly that of
+// a version the product's range type cannot take as it stands, e.g. "v1.001",
+// "25060212643" or "3.0.6920.8954; 2.0.50727.8970", but can be another's, such
+// as the KB of "KB5032921".
+func namesNoVersion(fixedBuild string) bool {
+	return fixedBuild == "" ||
+		isLink(fixedBuild) ||
+		!strings.ContainsAny(fixedBuild, "0123456789") ||
+		placeholderFixedBuildRE.MatchString(fixedBuild) ||
+		releaseCandidateTagRE.MatchString(fixedBuild)
+}
+
+// isLink reports whether a FixedBuild is a URL alone, e.g.
+// "https://aka.ms/OfficeSecurityReleases". A value with a space or with the ";"
+// or "," that parts a list (see isVersionlessFixedBuild) is not, as it may list a
+// build beside the URL, in whatever form a build takes ("25060.212.643;https://...",
+// "https://...;8.0.0-rc.2"). Nor is one whose ";" or "," is the URL's own, as in
+// "?products=office,office365": a build listed after a URL parses as part of it,
+// so the two cannot be told apart, and taking a build for a link would leave its
+// version unconverted unseen, where taking a link for a build keeps the check red
+// until an overrideUnconvertedFixedBuild acknowledges it.
+func isLink(fixedBuild string) bool {
+	if strings.ContainsFunc(fixedBuild, unicode.IsSpace) || strings.ContainsAny(fixedBuild, ";,") {
+		return false
+	}
+	u, err := url.Parse(fixedBuild)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 // isEdgeBrowserProduct reports whether productName is a Microsoft Edge browser
@@ -2384,21 +2424,64 @@ func validateFixedBuild(rt rangeTypes.RangeType, productName, fixedBuild string)
 // released band (see buildDotNetSDKCriterion). A Vendor Fix whose FixedBuild an
 // overrideNoFixedBuild dropped (the FixedBuild is known wrong, e.g. "1.000" for
 // Windows Server 2012 R2) gets none either: its callers skip it.
+//
+// The Reason says what keeps the fix from comparison, the FixedBuild first:
+//   - UnconvertedReasonNoVersion for a FixedBuild that names no version (see
+//     namesNoVersion), including the one an overrideUnconvertedFixedBuild blanks,
+//     and for a list of a .NET SDK product's bands in which buildDotNetSDKCriterion
+//     found none that a range could be built for (e.g. "8.0.200, 9.0.200" or
+//     "11.0 RC1, 11.0 RC2"): a list keeps its record, as a lone prerelease tag
+//     does, though a lone band without a range gives none (above);
+//   - UnconvertedReasonNoComparator for any other FixedBuild of a product without
+//     a range type;
+//   - UnconvertedReasonUnparseableVersion for any other FixedBuild of a product
+//     with one, which its range type cannot take as it stands, e.g. Microsoft
+//     Teams for Desktop's "25060212643": an overrideFixedBuild converts it, and
+//     an overrideUnconvertedFixedBuild acknowledges it as no version.
+//
+// The last is what the extractor has to be fixed for, so that a version that
+// could be compared does not stay unconverted as a gap of the vendor's. The
+// criterion of an entry that requires no customer action gets
+// UnconvertedReasonNoActionRequired instead, whatever its FixedBuild (see
+// appendNoCustomerActionConditions).
 func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild, description, url string) (*criterionTypes.Criterion, error) {
+	reason := affectedTypes.UnconvertedReasonNoVersion
 	fixedBuild = cleanFixedBuild(fixedBuild)
-	if !isVersionlessFixedBuild(fixedBuild) {
+	switch {
+	case !isVersionlessFixedBuild(fixedBuild):
 		rt, err := productRangeType(productName)
 		if err != nil {
 			return nil, errors.Wrapf(err, "classify %s (%s)", cveID, productName)
 		}
-		if rt == rangeTypes.RangeTypeMicrosoftDotNetCoreSDK {
+		switch rt {
+		case rangeTypes.RangeTypeMicrosoftDotNetCoreSDK:
 			return nil, nil
+		case rangeTypes.RangeTypeUnknown:
+			reason = affectedTypes.UnconvertedReasonNoComparator
+		default:
+			// buildFixedBuildCriterion converts a FixedBuild that has a version
+			// and a range type, so that one does not come here.
+			return nil, errors.Errorf("unexpected range type of %s (%s). expected: %q, actual: %q", cveID, productName, []rangeTypes.RangeType{rangeTypes.RangeTypeMicrosoftDotNetCoreSDK, rangeTypes.RangeTypeUnknown}, rt)
+		}
+	case !namesNoVersion(fixedBuild):
+		rt, err := productRangeType(productName)
+		if err != nil {
+			return nil, errors.Wrapf(err, "classify %s (%s)", cveID, productName)
+		}
+		switch rt {
+		case rangeTypes.RangeTypeMicrosoftDotNetCoreSDK:
+			// buildDotNetSDKCriterion has read every band of it, and fails on
+			// one it cannot, so it has none to range over.
+		case rangeTypes.RangeTypeUnknown:
+			reason = affectedTypes.UnconvertedReasonNoComparator
+		default:
+			reason = affectedTypes.UnconvertedReasonUnparseableVersion
 		}
 	}
 
 	// The FixedBuild as CVRF publishes it: cleanFixedBuild serves the
 	// classification above only.
-	return newUnconvertedCriterion(productName, listedFixedBuild, description, url), nil
+	return newUnconvertedCriterion(productName, reason, listedFixedBuild, description, url), nil
 }
 
 // newUnconvertedCriterion returns a version criterion whose Affected is unconverted
@@ -2406,7 +2489,7 @@ func buildUnconvertedCriterion(cveID, productName, fixedBuild, listedFixedBuild,
 // version range can be derived from. It keeps what CVRF gives as published, so that
 // a reader of the data finds what was not converted, and takes no part in detection
 // (an unconverted Affected accepts no version).
-func newUnconvertedCriterion(productName, fixed, description, url string) *criterionTypes.Criterion {
+func newUnconvertedCriterion(productName string, reason affectedTypes.UnconvertedReason, fixed, description, url string) *criterionTypes.Criterion {
 	return &criterionTypes.Criterion{
 		Type: criterionTypes.CriterionTypeVersion,
 		Version: &vcTypes.Criterion{
@@ -2417,7 +2500,8 @@ func newUnconvertedCriterion(productName, fixed, description, url string) *crite
 				Binary: &binaryTypes.Package{Name: productName},
 			},
 			Affected: &affectedTypes.Affected{
-				Type: rangeTypes.RangeTypeUnconverted,
+				Type:   rangeTypes.RangeTypeUnconverted,
+				Reason: reason,
 				Published: &affectedTypes.Published{
 					Fixed:       strings.TrimSpace(fixed),
 					Description: strings.TrimSpace(description),

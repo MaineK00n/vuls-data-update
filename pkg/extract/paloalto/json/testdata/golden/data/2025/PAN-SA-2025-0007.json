@@ -59,6 +59,7 @@
 									"cpe": "cpe:2.3:a:paloaltonetworks:*:*:*:*:*:*:*:*:*",
 									"range": {
 										"type": "unconverted",
+										"reason": "no-cpe",
 										"published": {
 											"fixed": "134.7.4.44",
 											"description": "Prisma Browser"

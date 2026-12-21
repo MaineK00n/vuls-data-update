@@ -573,7 +573,8 @@ func detections(fetched paloaltoJSON.CVE) ([]detectionTypes.Detection, error) {
 						// Published.
 						CPE: vendorCPE,
 						Range: &ccRangeTypes.Range{
-							Type: ccRangeTypes.RangeTypeUnconverted,
+							Type:   ccRangeTypes.RangeTypeUnconverted,
+							Reason: affectedTypes.UnconvertedReasonNoCPE,
 							Published: &affectedTypes.Published{
 								Fixed:       strings.Join(fixed, ", "),
 								Description: strings.TrimSpace(*a.Product),

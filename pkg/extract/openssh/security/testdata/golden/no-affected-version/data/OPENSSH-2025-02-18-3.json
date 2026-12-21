@@ -59,6 +59,7 @@
 									"cpe": "cpe:2.3:a:openbsd:*:*:*:*:*:*:*:*:*",
 									"range": {
 										"type": "unconverted",
+										"reason": "no-version",
 										"published": {
 											"description": "OpenSSH"
 										}

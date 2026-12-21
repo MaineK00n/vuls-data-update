@@ -48,6 +48,14 @@ func TestCompare(t *testing.T) {
 			want: +1,
 		},
 		{
+			name: "reason decides before published",
+			args: args{
+				x: ccRangeTypes.Range{Type: ccRangeTypes.RangeTypeUnconverted, Reason: affectedTypes.UnconvertedReasonNoCPE, Published: &affectedTypes.Published{Fixed: "6.2.8-h1"}},
+				y: ccRangeTypes.Range{Type: ccRangeTypes.RangeTypeUnconverted, Reason: affectedTypes.UnconvertedReasonNoVersion, Published: &affectedTypes.Published{Fixed: "6.2.8-h2"}},
+			},
+			want: +1,
+		},
+		{
 			name: "ge smaller wins (lex)",
 			args: args{
 				x: ccRangeTypes.Range{Type: ccRangeTypes.RangeTypeSEMVER, GreaterEqual: "1.0.0"},

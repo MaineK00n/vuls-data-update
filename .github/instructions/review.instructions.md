@@ -22,6 +22,7 @@ applyTo: "**"
 - Enum completeness: when matching advisory prefixes (RLSA-, RBSA-, etc.), verify all valid prefixes are handled
 - Fetcher output: `Fetch` ends with `util.EnsureWritten`, given `util.WithIgnore` for what is there whatever the fetch got (what `util.RemoveAll` keeps, a README) and `util.WithRequire` for the fixed sections it writes. A file written whatever the fetch got (a README, a skill) must not be all the check sees. A list-driven `Fetch` is no exception. `util.WithAllowEmpty` comes only from an explicit option, for a run that is one part of a merged whole, never as a default
 - Extractor output: `datasource.json` takes `Extracted` from `utilgit.GetExtractedRepository(options.dir)`, which names the build that wrote it. An `Extracted` built from `utilgit.GetOrigin` records no build, and the golden, written from the same code, does not catch it
+- Unconverted criteria: a criterion an extractor leaves unconverted (`RangeTypeUnconverted`) sets the `Reason` that says why. A reason of the unexpected group (`unconverted.GroupOf`) is for what the extractor met and does not know, and keeps `check unconverted` red until the extractor is fixed. A golden covers the site: `TestScan_extractorGoldens` holds every golden to the check, but sees only what the goldens write
 
 ### Error Handling
 - **Errors must not be swallowed.** Flag any `_ = f()` on a fallible call, or dropped errors with no logging/justification.

@@ -1988,7 +1988,7 @@ func TestBuildUnconvertedCriterion(t *testing.T) {
 		description   string
 		url           string
 	}
-	unconverted := func(product, fixed, description, url string) *criterionTypes.Criterion {
+	unconverted := func(product string, reason affectedTypes.UnconvertedReason, fixed, description, url string) *criterionTypes.Criterion {
 		return &criterionTypes.Criterion{
 			Type: criterionTypes.CriterionTypeVersion,
 			Version: &vcTypes.Criterion{
@@ -2000,6 +2000,7 @@ func TestBuildUnconvertedCriterion(t *testing.T) {
 				},
 				Affected: &affectedTypes.Affected{
 					Type:      affectedrangeTypes.RangeTypeUnconverted,
+					Reason:    reason,
 					Published: &affectedTypes.Published{Fixed: fixed, Description: description, URL: url},
 				},
 			},
@@ -2014,55 +2015,112 @@ func TestBuildUnconvertedCriterion(t *testing.T) {
 		{
 			name: "Office Click-to-Run, FixedBuild is a URL",
 			args: args{cveID: "CVE-2023-36767", productName: "Microsoft Office LTSC 2021 for 64-bit editions", rawFixedBuild: "https://aka.ms/OfficeSecurityReleases", description: "Click to Run"},
-			want: unconverted("Microsoft Office LTSC 2021 for 64-bit editions", "https://aka.ms/OfficeSecurityReleases", "Click to Run", ""),
+			want: unconverted("Microsoft Office LTSC 2021 for 64-bit editions", affectedTypes.UnconvertedReasonNoVersion, "https://aka.ms/OfficeSecurityReleases", "Click to Run", ""),
 		},
 		{
 			name: "Visual Studio Insiders tag",
 			args: args{cveID: "CVE-2026-70197", productName: "Microsoft Visual Studio 2026 Version 18.12", rawFixedBuild: "18.12 Insiders 3", description: "Release Notes", url: "https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-history"},
-			want: unconverted("Microsoft Visual Studio 2026 Version 18.12", "18.12 Insiders 3", "Release Notes", "https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-history"),
+			want: unconverted("Microsoft Visual Studio 2026 Version 18.12", affectedTypes.UnconvertedReasonNoVersion, "18.12 Insiders 3", "Release Notes", "https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-history"),
 		},
 		{
 			name: ".NET SDK release-candidate tag",
 			args: args{cveID: "CVE-2026-58649", productName: ".NET 11.0 installed on Windows", rawFixedBuild: "11.0 RC1"},
-			want: unconverted(".NET 11.0 installed on Windows", "11.0 RC1", "", ""),
+			want: unconverted(".NET 11.0 installed on Windows", affectedTypes.UnconvertedReasonNoVersion, "11.0 RC1", "", ""),
 		},
 		{
 			name: "FixedBuild kept as published, not as cleaned",
 			args: args{cveID: "CVE-2026-58649", productName: ".NET 11.0 installed on Windows", rawFixedBuild: " Fixed Version 11.0 RC1. "},
-			want: unconverted(".NET 11.0 installed on Windows", "Fixed Version 11.0 RC1.", "", ""),
+			want: unconverted(".NET 11.0 installed on Windows", affectedTypes.UnconvertedReasonNoVersion, "Fixed Version 11.0 RC1.", "", ""),
 		},
 		{
 			name: "release notes without a FixedBuild on a version-compared product",
 			args: args{cveID: "CVE-2020-1161", productName: "Microsoft Visual Studio 2017 Version 15.9", description: " Release Notes "},
-			want: unconverted("Microsoft Visual Studio 2017 Version 15.9", "", "Release Notes", ""),
+			want: unconverted("Microsoft Visual Studio 2017 Version 15.9", affectedTypes.UnconvertedReasonNoVersion, "", "Release Notes", ""),
 		},
 		{
 			name: "malformed FixedBuild on a version-compared product",
 			args: args{cveID: "CVE-2025-49731", productName: "Microsoft Teams for Desktop", rawFixedBuild: "25060212643", description: "Release Notes"},
-			want: unconverted("Microsoft Teams for Desktop", "25060212643", "Release Notes", ""),
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonUnparseableVersion, "25060212643", "Release Notes", ""),
+		},
+		{
+			name: "build beside a link on a version-compared product",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Teams for Desktop", rawFixedBuild: "Build 25060.212.643 (https://docs.microsoft.com/en-us/microsoftteams/teams-client-update)", description: "Release Notes"},
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonUnparseableVersion, "Build 25060.212.643 (https://docs.microsoft.com/en-us/microsoftteams/teams-client-update)", "Release Notes", ""),
+		},
+		{
+			name: "build and link joined by a mark on a version-compared product",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Teams for Desktop", rawFixedBuild: "25060.212.643;https://docs.microsoft.com/en-us/microsoftteams/teams-client-update", description: "Release Notes"},
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonUnparseableVersion, "25060.212.643;https://docs.microsoft.com/en-us/microsoftteams/teams-client-update", "Release Notes", ""),
+		},
+		{
+			name: "link and build joined by a mark on a version-compared product",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Teams for Desktop", rawFixedBuild: "https://docs.microsoft.com/en-us/microsoftteams/teams-client-update;25060.212.643", description: "Release Notes"},
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonUnparseableVersion, "https://docs.microsoft.com/en-us/microsoftteams/teams-client-update;25060.212.643", "Release Notes", ""),
+		},
+		{
+			name: "link and prerelease build joined by a mark on a version-compared product",
+			args: args{cveID: "CVE-2026-00000", productName: ".NET 8.0 runtime installed on Windows", rawFixedBuild: "https://github.com/dotnet/core/releases;8.0.0-rc.2", description: "Release Notes"},
+			want: unconverted(".NET 8.0 runtime installed on Windows", affectedTypes.UnconvertedReasonUnparseableVersion, "https://github.com/dotnet/core/releases;8.0.0-rc.2", "Release Notes", ""),
+		},
+		{
+			name: "URL with a list of its own on a version-compared product is no link alone",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Teams for Desktop", rawFixedBuild: "https://example.com/notes?products=office,office365", description: "Release Notes"},
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonUnparseableVersion, "https://example.com/notes?products=office,office365", "Release Notes", ""),
+		},
+		{
+			name: "placeholder FixedBuild on a version-compared product",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Teams for Desktop", rawFixedBuild: "25060.212.x", description: "Release Notes"},
+			want: unconverted("Microsoft Teams for Desktop", affectedTypes.UnconvertedReasonNoVersion, "25060.212.x", "Release Notes", ""),
+		},
+		{
+			name: "malformed FixedBuild on a product without a range type",
+			args: args{cveID: "CVE-2023-36785", productName: "Microsoft ODBC Driver 17 for SQL Server on Linux", rawFixedBuild: "v17.10.5.1", description: "Release Notes"},
+			want: unconverted("Microsoft ODBC Driver 17 for SQL Server on Linux", affectedTypes.UnconvertedReasonNoComparator, "v17.10.5.1", "Release Notes", ""),
+		},
+		{
+			name:    "malformed FixedBuild on an unlisted product of a detection family fails",
+			args:    args{cveID: "CVE-2026-00000", productName: "Microsoft Visual Studio 2019 Version 16.12", rawFixedBuild: "v16.12.1", description: "Release Notes"},
+			wantErr: true,
+		},
+		{
+			// buildFixedBuildCriterion fails first on an unlisted product with
+			// any FixedBuild, so only a row without one gets here from Extract.
+			name: "release notes without a FixedBuild on an unlisted product of a detection family",
+			args: args{cveID: "CVE-2026-00000", productName: "Microsoft Visual Studio 2019 Version 16.12", description: "Release Notes"},
+			want: unconverted("Microsoft Visual Studio 2019 Version 16.12", affectedTypes.UnconvertedReasonNoVersion, "", "Release Notes", ""),
 		},
 		{
 			name: "product detected by KB elsewhere, with a version that has no range type",
 			args: args{cveID: "CVE-2023-36785", productName: "Microsoft ODBC Driver 17 for SQL Server on Windows", rawFixedBuild: "17.10.5.1", description: "Release Notes"},
-			want: unconverted("Microsoft ODBC Driver 17 for SQL Server on Windows", "17.10.5.1", "Release Notes", ""),
+			want: unconverted("Microsoft ODBC Driver 17 for SQL Server on Windows", affectedTypes.UnconvertedReasonNoComparator, "17.10.5.1", "Release Notes", ""),
 		},
 		{
 			name: "product without a range type",
 			args: args{cveID: "CVE-2023-36785", productName: "Microsoft ODBC Driver 17 for SQL Server on Linux", rawFixedBuild: "17.10.5.1", description: "Release Notes"},
-			want: unconverted("Microsoft ODBC Driver 17 for SQL Server on Linux", "17.10.5.1", "Release Notes", ""),
+			want: unconverted("Microsoft ODBC Driver 17 for SQL Server on Linux", affectedTypes.UnconvertedReasonNoComparator, "17.10.5.1", "Release Notes", ""),
 		},
 		{
 			name: "commit row without a FixedBuild",
 			args: args{cveID: "CVE-2017-11770", productName: ".NET Core 1.0", description: "Commit", url: "https://github.com/dotnet/corefx/commit/x"},
-			want: unconverted(".NET Core 1.0", "", "Commit", "https://github.com/dotnet/corefx/commit/x"),
+			want: unconverted(".NET Core 1.0", affectedTypes.UnconvertedReasonNoVersion, "", "Commit", "https://github.com/dotnet/corefx/commit/x"),
 		},
 		{
 			name: ".NET SDK feature band that covers no released band",
 			args: args{cveID: "CVE-2026-00000", productName: ".NET 10.0 installed on Windows", rawFixedBuild: "10.0.200"},
 		},
 		{
+			name: ".NET SDK feature bands that cover no released band, listed together",
+			args: args{cveID: "CVE-2026-00000", productName: ".NET 8.0 installed on Linux", rawFixedBuild: "8.0.200, 9.0.200"},
+			want: unconverted(".NET 8.0 installed on Linux", affectedTypes.UnconvertedReasonNoVersion, "8.0.200, 9.0.200", "", ""),
+		},
+		{
 			name: "fixedBuildOverrides entry of \"\" acknowledges the gap",
 			args: args{cveID: "CVE-2026-32077", productName: "Windows Server 2012 R2", rawFixedBuild: "1.000"},
+		},
+		{
+			name:    "comparable FixedBuild of a version-compared product is not unconverted",
+			args:    args{cveID: "CVE-2026-00000", productName: "Windows Server 2012 R2", rawFixedBuild: "6.3.9600.22620"},
+			wantErr: true,
 		},
 		{
 			name:    "unlisted product of a detection family fails",

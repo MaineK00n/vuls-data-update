@@ -83,6 +83,30 @@ func TestCompare(t *testing.T) {
 			want: +1,
 		},
 		{
+			name: "unconverted reason in declaration order",
+			args: args{
+				x: affectedTypes.Affected{Type: affectedrangeTypes.RangeTypeUnconverted, Reason: affectedTypes.UnconvertedReasonNoBinaryPackage, Published: &affectedTypes.Published{Fixed: "a"}},
+				y: affectedTypes.Affected{Type: affectedrangeTypes.RangeTypeUnconverted, Reason: affectedTypes.UnconvertedReasonNoVersion, Published: &affectedTypes.Published{Fixed: "b"}},
+			},
+			want: +1,
+		},
+		{
+			name: "unconverted reason decides before published",
+			args: args{
+				x: affectedTypes.Affected{Type: affectedrangeTypes.RangeTypeUnconverted, Reason: affectedTypes.UnconvertedReasonNoVersion, Published: &affectedTypes.Published{Fixed: "b"}},
+				y: affectedTypes.Affected{Type: affectedrangeTypes.RangeTypeUnconverted, Reason: affectedTypes.UnconvertedReasonNoComparator, Published: &affectedTypes.Published{Fixed: "a"}},
+			},
+			want: -1,
+		},
+		{
+			name: "unset unconverted reason sorts after a known one",
+			args: args{
+				x: affectedTypes.Affected{Type: affectedrangeTypes.RangeTypeUnconverted},
+				y: affectedTypes.Affected{Type: affectedrangeTypes.RangeTypeUnconverted, Reason: affectedTypes.UnconvertedReasonMissingVersion},
+			},
+			want: +1,
+		},
+		{
 			name: "type decides before unconverted",
 			args: args{
 				x: affectedTypes.Affected{Type: affectedrangeTypes.RangeTypeUnconverted, Published: &affectedTypes.Published{Fixed: "a"}},
