@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/pkg/errors"
 
@@ -169,7 +171,7 @@ func extract(fetched cvrfTypes.CVRF, raws []string) (dataTypes.Data, error) {
 		if len(status.ProductID) == 0 {
 			return dataTypes.Data{}, errors.Errorf("product status type %q lists no products", status.Type)
 		}
-		c, err := knownAffectedCriteria(status.ProductID, buildProductMap(fetched))
+		c, err := knownAffectedCriteria(id, status.ProductID, buildProductMap(fetched))
 		if err != nil {
 			return dataTypes.Data{}, errors.Wrap(err, "build known affected criteria")
 		}
@@ -304,8 +306,8 @@ func buildProductMap(fetched cvrfTypes.CVRF) map[string]productVersion {
 // matches, NA is version-unconfirmed.) A product with several CPEs is a
 // nested OR of its criterions (see productCriteria).
 //
-// Only concrete versions are kept. CVRF enumerates affected versions
-// explicitly, so a coarse train (e.g. "5.0" for FortiOS) is dropped rather
+// Only concrete versions produce comparable criteria. CVRF enumerates affected
+// versions explicitly, so a coarse train (e.g. "5.0" for FortiOS) is dropped rather
 // than ranged-over: ranging "5.0" would cover all 5.0.x and over-detect.
 // Exact-vs-train is decided per product (productpkg.IsExactVersion), since a few
 // products version their releases with two components. Because detection ORs
@@ -313,41 +315,79 @@ func buildProductMap(fetched cvrfTypes.CVRF) map[string]productVersion {
 // ranges for the advisories present there, and the exact CVRF enumeration
 // covers the rest.
 //
-// It hard-errors when a product_id is absent from the tree or the product is
-// not whitelisted — a new Fortinet product or a resolver bug must fail the
-// extract, not silently drop coverage — and when a concrete version, once
-// respelled (productpkg.NormalizeVersion), does not parse under the product's
-// scheme (productpkg.ValidateVersion), so a new misspelling fails the extract
-// rather than bake a CPE that matches nothing.
-func knownAffectedCriteria(productIDs []string, prodMap map[string]productVersion) (criteriaTypes.Criteria, error) {
+// A named affected product or version this extractor cannot convert
+// is preserved as unconverted. A version is checked before the train drop, so
+// one the product's comparator does not parse ("7.x", "unknown", or none
+// when the branch names only the product) is kept unconverted, even one that
+// a reader would take for a train: only a train that parses is dropped.
+// Missing product references and invalid CPE definitions still fail.
+func knownAffectedCriteria(advisoryID string, productIDs []string, prodMap map[string]productVersion) (criteriaTypes.Criteria, error) {
 	type product struct {
 		cpes     []string
 		versions []string // exact versions, deduped
 	}
 	products := make(map[string]product)
 	var order []string // product names in first-seen order
+	var criterions [][]criterionTypes.Criterion
+	// Two product IDs may name the same product and version, which the
+	// converted versions dedupe below: so are the unconverted criteria.
+	appendUnconverted := func(name, version string) {
+		c := productpkg.UnconvertedCriterion(name, version)
+		if !slices.ContainsFunc(criterions, func(cns []criterionTypes.Criterion) bool {
+			return len(cns) == 1 && criterionTypes.Compare(cns[0], c) == 0
+		}) {
+			criterions = append(criterions, []criterionTypes.Criterion{c})
+		}
+	}
 	for _, pid := range productIDs {
 		pv, ok := prodMap[pid]
-		if !ok {
-			return criteriaTypes.Criteria{}, errors.Errorf("known affected %q not found in product tree", pid)
-		}
-
-		cpes, rt, ok := productpkg.Resolve(pv.productName)
-		if !ok {
-			return criteriaTypes.Criteria{}, errors.Errorf("unknown fortinet product %q (whitelist miss; add it to internal/product)", pv.productName)
+		if !ok || strings.TrimSpace(pv.productName) == "" {
+			return criteriaTypes.Criteria{}, errors.Errorf("known affected %q has no product name in the tree", pid)
 		}
 
 		// The version branch name occasionally carries the product name as a
 		// prefix (e.g. "FortiSandbox Cloud 24"); strip it to leave the bare
-		// version token, spelled as Fortinet's release notes spell it
+		// version token. A branch that runs on past the name without a space
+		// converts as well when the rest is a release of the product
+		// ("FortiOS7.0.4"), but is otherwise not the name and a version
+		// ("FortiOS-6K7K 7.0.4", or "FortiSwitchManager 7.0.1" under
+		// FortiSwitch): an unconverted criterion records such a branch whole,
+		// as published, without the product name again. name and published
+		// are what an unconverted criterion records.
+		name, published := strings.TrimSpace(pv.productName), strings.TrimSpace(pv.version)
+		version := published
+		if rest, ok := strings.CutPrefix(published, name); ok {
+			version = strings.TrimSpace(rest)
+			if r, _ := utf8.DecodeRuneInString(rest); rest == "" || unicode.IsSpace(r) {
+				published = version
+			} else {
+				name = ""
+			}
+		}
+		cpes, rt, ok := productpkg.Resolve(pv.productName)
+		if !ok {
+			slog.Warn("could not convert affected Fortinet product", "advisory", advisoryID, "product_id", pid, "product", pv.productName, "version", published)
+			appendUnconverted(name, published)
+			continue
+		}
+
+		// The version is spelled as Fortinet's release notes spell it
 		// (productpkg.NormalizeVersion): a baked version is matched by CPE
 		// name, so FortiSASE "26.3.1_a" baked as written would never match the
 		// 26.3.1.a a scanner reports.
-		ver := productpkg.NormalizeVersion(rt, strings.TrimSpace(strings.TrimPrefix(pv.version, pv.productName)))
+		ver := productpkg.NormalizeVersion(rt, version)
 		// A milestone of FortiSASE's Mature track is read as the milestone
 		// (see matureTrackPattern).
 		if m := matureTrackPattern.FindStringSubmatch(ver); m != nil && productpkg.NonNumericVersioned(rt) {
 			ver = m[1]
+		}
+		// A version the product's comparator does not parse is no release a
+		// scanner reports, so a baked CPE would match nothing. It is kept as
+		// published in an unconverted criterion instead.
+		if err := productpkg.ValidateVersion(rt, ver); err != nil {
+			slog.Warn("could not convert affected Fortinet version", "advisory", advisoryID, "product_id", pid, "err", err.Error())
+			appendUnconverted(name, published)
+			continue
 		}
 		if !productpkg.IsExactVersion(pv.productName, ver) {
 			// Coarse trains are dropped by design (rationale in the function
@@ -357,13 +397,6 @@ func knownAffectedCriteria(productIDs []string, prodMap map[string]productVersio
 			// "7.4" is a FortiOS train.
 			continue
 		}
-		// A version the product's comparator does not parse is no release a
-		// scanner reports, so its CPE would match nothing, a silent detection
-		// false negative: fail instead, as the CSAF extractor does.
-		if err := productpkg.ValidateVersion(rt, ver); err != nil {
-			return criteriaTypes.Criteria{}, errors.Wrapf(err, "unexpected concrete version %q of known affected %q", ver, pid)
-		}
-
 		p, ok := products[pv.productName]
 		if !ok {
 			p.cpes = cpes
@@ -387,7 +420,6 @@ func knownAffectedCriteria(productIDs []string, prodMap map[string]productVersio
 		products[pv.productName] = p
 	}
 
-	criterions := make([][]criterionTypes.Criterion, 0, len(order))
 	for _, name := range order {
 		p := products[name]
 		cns := make([]criterionTypes.Criterion, 0, len(p.cpes))

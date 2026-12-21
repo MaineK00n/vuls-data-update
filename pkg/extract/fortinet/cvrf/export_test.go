@@ -12,8 +12,8 @@ func NewProductVersion(productName, version string) ProductVersion {
 	return productVersion{productName: productName, version: version}
 }
 
-// KnownAffectedCriteria exposes knownAffectedCriteria for
-// whitelist-enforcement tests.
+// KnownAffectedCriteria exposes knownAffectedCriteria for the tests of what
+// it converts, keeps unconverted and rejects.
 var KnownAffectedCriteria = knownAffectedCriteria
 
 // MatureTrackPattern exposes matureTrackPattern for tests of the shapes it

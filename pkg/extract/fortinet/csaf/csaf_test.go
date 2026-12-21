@@ -1,6 +1,7 @@
 package csaf_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -15,10 +16,11 @@ import (
 
 func TestExtract(t *testing.T) {
 	tests := []struct {
-		name     string
-		args     string
-		golden   string
-		hasError bool
+		name      string
+		args      string
+		golden    string
+		hasError  bool
+		wantError string
 	}{
 		{
 			name:   "happy",
@@ -41,6 +43,29 @@ func TestExtract(t *testing.T) {
 			name:     "undefined known_not_affected product of no known shape",
 			args:     "./testdata/fixtures-undefined-not-affected",
 			hasError: true,
+		},
+		{
+			name:   "unconvertible affected products beside comparable products",
+			args:   "./testdata/fixtures-unconvertible-affected",
+			golden: "./testdata/golden-unconvertible-affected",
+		},
+		{
+			name:      "unconvertible known_not_affected product",
+			args:      "./testdata/fixtures-unconvertible-not-affected",
+			hasError:  true,
+			wantError: `unexpected concrete version "7.0.x"`,
+		},
+		{
+			name:      "affected range with an empty clause",
+			args:      "./testdata/fixtures-empty-range-clause",
+			hasError:  true,
+			wantError: `unexpected bound ""`,
+		},
+		{
+			name:      "unknown affected product with an inverted range",
+			args:      "./testdata/fixtures-inverted-unknown-product-range",
+			hasError:  true,
+			wantError: "inverted range",
 		},
 		{
 			name:     "product branch with two distinct scores",
@@ -135,8 +160,9 @@ func TestExtract(t *testing.T) {
 			case err == nil && tt.hasError:
 				t.Error("expected error has not occurred")
 			case err != nil && tt.hasError:
-				// error was expected and occurred, test passed
-				return
+				if tt.wantError != "" && !strings.Contains(err.Error(), tt.wantError) {
+					t.Errorf("error %q does not contain %q", err, tt.wantError)
+				}
 			default:
 				if err := utiltest.Diff(tt.golden, dir); err != nil {
 					t.Error("unexpected error:", err)
@@ -156,6 +182,10 @@ func TestToCriterions(t *testing.T) {
 		args    args
 		want    []criterionTypes.Criterion
 		wantErr bool
+		// wantUnconvertible is whether the error marks a product or version
+		// the extractor cannot compare, which a known_affected row keeps in
+		// an unconverted criterion, rather than one that fails the extract.
+		wantUnconvertible bool
 	}{
 		{
 			name: "concrete version baked",
@@ -332,6 +362,18 @@ func TestToCriterions(t *testing.T) {
 					CPE:        ccTypes.CPE("cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*"),
 				},
 			}},
+		},
+		{
+			// A leaf whose ancestor product has no name is a malformed tree,
+			// not a product to keep unconverted.
+			name: "blank product name rejected",
+			args: args{
+				productID: "FortiOS 7.4.3",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS 7.4.3": csaf.NewProductRef("  ", "7.4.3"),
+				},
+			},
+			wantErr: true,
 		},
 		{
 			name: "product_id not in tree map rejected",
@@ -655,171 +697,188 @@ func TestToCriterions(t *testing.T) {
 			}},
 		},
 		{
-			name: "non-numeric Sovereign multi-component range rejected",
+			name: "non-numeric Sovereign multi-component range → unconvertible",
 			args: args{
 				productID: "FortiSASE-Sovereign >=25.3.0|<=25.3.5",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE-Sovereign >=25.3.0|<=25.3.5": csaf.NewProductRef("FortiSASE-Sovereign", ">=25.3.0|<=25.3.5"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "product in tree but not whitelisted → hard error",
+			name: "product in tree but not whitelisted → unconvertible",
 			args: args{
 				productID: "FortiNonexistent >=1.0.0|<=2.0.0",
 				refMap: map[string]csaf.ProductRef{
 					"FortiNonexistent >=1.0.0|<=2.0.0": csaf.NewProductRef("FortiNonexistent", ">=1.0.0|<=2.0.0"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A product name leaked into the version ("<name> all versions") is a
-			// non-numeric train and must hard-error, not be widened to whole product.
-			name: "leaked product name all versions → hard error",
+			// non-numeric train and must be unconvertible, not be widened to whole
+			// product.
+			name: "leaked product name all versions → unconvertible",
 			args: args{
 				productID: "FortiOS FortiClient iOS all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS FortiClient iOS all versions": csaf.NewProductRef("FortiOS", "FortiClient iOS all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// Nor for a non-numeric-versioned product, whose milestone trains
 			// are read.
-			name: "non-numeric product leaked product name all versions → hard error",
+			name: "non-numeric product leaked product name all versions → unconvertible",
 			args: args{
 				productID: "FortiSASE FortiClient iOS all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE FortiClient iOS all versions": csaf.NewProductRef("FortiSASE", "FortiClient iOS all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A wildcard spans a train, not the releases of a concrete one.
-			name: "wildcard after a concrete release all versions → hard error",
+			name: "wildcard after a concrete release all versions → unconvertible",
 			args: args{
 				productID: "FortiOS 7.0.1.X all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS 7.0.1.X all versions": csaf.NewProductRef("FortiOS", "7.0.1.X all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "bare wildcard all versions → hard error",
+			name: "bare wildcard all versions → unconvertible",
 			args: args{
 				productID: "FortiOS X all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS X all versions": csaf.NewProductRef("FortiOS", "X all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A milestone train is read only for a non-numeric-versioned product.
-			name: "numeric product milestone all versions → hard error",
+			name: "numeric product milestone all versions → unconvertible",
 			args: args{
 				productID: "FortiOS 7.4.a all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS 7.4.a all versions": csaf.NewProductRef("FortiOS", "7.4.a all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// Only a numeric X.Y and one milestone letter reads as a train.
-			name: "non-numeric product milestone patch all versions → hard error",
+			name: "non-numeric product milestone patch all versions → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.1.a.2 all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 25.1.a.2 all versions": csaf.NewProductRef("FortiSASE", "25.1.a.2 all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product multi-letter milestone all versions → hard error",
+			name: "non-numeric product multi-letter milestone all versions → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.1.ab all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 25.1.ab all versions": csaf.NewProductRef("FortiSASE", "25.1.ab all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product milestone of a bare major all versions → hard error",
+			name: "non-numeric product milestone of a bare major all versions → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.a all versions",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 25.a all versions": csaf.NewProductRef("FortiSASE", "25.a all versions"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric lower bound rejected",
+			name: "non-numeric lower bound → unconvertible",
 			args: args{
 				productID: "FortiOS >=25.2.a|<=25.2.5",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS >=25.2.a|<=25.2.5": csaf.NewProductRef("FortiOS", ">=25.2.a|<=25.2.5"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric upper bound rejected",
+			name: "non-numeric upper bound → unconvertible",
 			args: args{
 				productID: "FortiOS >=25.2.0|<=25.2.c",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS >=25.2.0|<=25.2.c": csaf.NewProductRef("FortiOS", ">=25.2.0|<=25.2.c"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric and above rejected",
+			name: "non-numeric and above → unconvertible",
 			args: args{
 				productID: "FortiOS 25.2.a and above",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS 25.2.a and above": csaf.NewProductRef("FortiOS", "25.2.a and above"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "build suffix bound rejected",
+			name: "build suffix bound → unconvertible",
 			args: args{
 				productID: "FortiOS >=7.1-b5955",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS >=7.1-b5955": csaf.NewProductRef("FortiOS", ">=7.1-b5955"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product multi-component range rejected",
+			name: "non-numeric product multi-component range → unconvertible",
 			args: args{
 				productID: "FortiSASE >=25.2.0|<=25.2.5",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE >=25.2.0|<=25.2.5": csaf.NewProductRef("FortiSASE", ">=25.2.0|<=25.2.5"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product 3-component and-above rejected",
+			name: "non-numeric product 3-component and-above → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.2.0 and above",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 25.2.0 and above": csaf.NewProductRef("FortiSASE", "25.2.0 and above"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// Empty bound after an operator would be silently treated as "no
@@ -844,6 +903,18 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			// The tree builders trim the expression, so a leaf "FortiOS/ and
+			// above" arrives as "and above": an empty lower bound all the same.
+			name: "and above with no version, trimmed, rejected",
+			args: args{
+				productID: "FortiOS and above",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS and above": csaf.NewProductRef("FortiOS", "and above"),
+				},
+			},
+			wantErr: true,
+		},
+		{
 			// "and above" with no version before it would yield an empty lower
 			// bound (treated as no constraint) → reject.
 			name: "and above with no version rejected",
@@ -858,102 +929,111 @@ func TestToCriterions(t *testing.T) {
 		{
 			// Bogus concrete version that BakeVersion would otherwise accept (CPE
 			// legal but no scanner reports it) — a silent false-negative.
-			name: "bogus concrete version with letter component rejected",
+			name: "bogus concrete version with letter component → unconvertible",
 			args: args{
 				productID: "FortiOS 7.0.x",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS 7.0.x": csaf.NewProductRef("FortiOS", "7.0.x"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "concrete version with leading v rejected",
+			name: "concrete version with leading v → unconvertible",
 			args: args{
 				productID: "FortiOS v7.0.0",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS v7.0.0": csaf.NewProductRef("FortiOS", "v7.0.0"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A stray non-numeric symbol (and no <> operator) is neither a range
 			// nor a valid concrete version, so it falls through to the bake path,
 			// where numericBound rejects it.
-			name: "concrete version with stray symbol rejected",
+			name: "concrete version with stray symbol → unconvertible",
 			args: args{
 				productID: "FortiOS 7.0.0$7.2.1",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS 7.0.0$7.2.1": csaf.NewProductRef("FortiOS", "7.0.0$7.2.1"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A non-numeric-versioned product may bake a single-letter milestone
 			// (25.2.a), but an ambiguous multi-char component the comparator can't
-			// order (25.1.a10, 25.2.alpha) must hard-error, not be baked.
-			name: "non-numeric product bogus milestone version rejected",
+			// order (25.1.a10, 25.2.alpha) must be unconvertible, not be baked.
+			name: "non-numeric product bogus milestone version → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.1.a10",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 25.1.a10": csaf.NewProductRef("FortiSASE", "25.1.a10"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// An underscore-joined letter is respelled only for a
 			// non-numeric-versioned product, and only after a numeric X.Y.Z.
-			name: "numeric product letter-suffixed release rejected",
+			name: "numeric product letter-suffixed release → unconvertible",
 			args: args{
 				productID: "FortiOS 7.4.1_a",
 				refMap: map[string]csaf.ProductRef{
 					"FortiOS 7.4.1_a": csaf.NewProductRef("FortiOS", "7.4.1_a"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product multi-letter suffix rejected",
+			name: "non-numeric product multi-letter suffix → unconvertible",
 			args: args{
 				productID: "FortiSASE 26.3.1_ab",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 26.3.1_ab": csaf.NewProductRef("FortiSASE", "26.3.1_ab"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product numeric suffix rejected",
+			name: "non-numeric product numeric suffix → unconvertible",
 			args: args{
 				productID: "FortiSASE 26.3.1_1",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 26.3.1_1": csaf.NewProductRef("FortiSASE", "26.3.1_1"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product suffix on a milestone rejected",
+			name: "non-numeric product suffix on a milestone → unconvertible",
 			args: args{
 				productID: "FortiSASE 25.1.a_b",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 25.1.a_b": csaf.NewProductRef("FortiSASE", "25.1.a_b"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
-			name: "non-numeric product suffix on a four-component release rejected",
+			name: "non-numeric product suffix on a four-component release → unconvertible",
 			args: args{
 				productID: "FortiSASE 26.3.1.2_a",
 				refMap: map[string]csaf.ProductRef{
 					"FortiSASE 26.3.1.2_a": csaf.NewProductRef("FortiSASE", "26.3.1.2_a"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 		{
 			// A lower bound above the upper bound can never match; reject it
@@ -1025,6 +1105,85 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			// A clause this parser does not read makes the row unconvertible
+			// wherever it sits, though the rest holds two lower bounds.
+			name: "unreadable clause after two lower bounds → unconvertible",
+			args: args{
+				productID: "FortiOS >=7.0.0|>=7.2.0|!=7.2.3",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS >=7.0.0|>=7.2.0|!=7.2.3": csaf.NewProductRef("FortiOS", ">=7.0.0|>=7.2.0|!=7.2.3"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			name: "non-numeric bound beside a second lower bound → unconvertible",
+			args: args{
+				productID: "FortiOS >=7.0.a|>=7.2.0",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS >=7.0.a|>=7.2.0": csaf.NewProductRef("FortiOS", ">=7.0.a|>=7.2.0"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			name: "unreadable clause before an empty clause → unconvertible",
+			args: args{
+				productID: "FortiOS >=7.0.0|foo|",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS >=7.0.0|foo|": csaf.NewProductRef("FortiOS", ">=7.0.0|foo|"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			name: "empty clause after two bounds rejected",
+			args: args{
+				productID: "FortiOS >=7.0.0|<=7.0.5|",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS >=7.0.0|<=7.0.5|": csaf.NewProductRef("FortiOS", ">=7.0.0|<=7.0.5|"),
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// A lone "|" is empty clauses, which fail as ">=7.0.0|" does.
+			name: "lone pipe rejected",
+			args: args{
+				productID: "FortiOS |",
+				refMap: map[string]csaf.ProductRef{
+					"FortiOS |": csaf.NewProductRef("FortiOS", "|"),
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// A bound that a non-numeric-versioned product cannot order makes the
+			// row unconvertible, even where the bounds compare inverted.
+			name: "non-numeric product inverted range with a 3-component bound → unconvertible",
+			args: args{
+				productID: "FortiSASE >=25.3|<=25.2.1",
+				refMap: map[string]csaf.ProductRef{
+					"FortiSASE >=25.3|<=25.2.1": csaf.NewProductRef("FortiSASE", ">=25.3|<=25.2.1"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			name: "non-numeric product reversed train range rejected",
+			args: args{
+				productID: "FortiSASE >=25.3|<=25.2",
+				refMap: map[string]csaf.ProductRef{
+					"FortiSASE >=25.3|<=25.2": csaf.NewProductRef("FortiSASE", ">=25.3|<=25.2"),
+				},
+			},
+			wantErr: true,
+		},
+		{
 			// Without the one-bound-per-side check, the same operator twice would
 			// silently keep only the last value.
 			name: "two lower bounds of the same operator rejected",
@@ -1078,11 +1237,94 @@ func TestToCriterions(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name: "bare version joined with and rejected",
+			name: "bare version joined with and → unconvertible",
 			args: args{
 				productID: "FortiMail >= 7.6.0 and 7.6.6",
 				refMap: map[string]csaf.ProductRef{
 					"FortiMail >= 7.6.0 and 7.6.6": csaf.NewProductRef("FortiMail", ">= 7.6.0 and 7.6.6"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			// The tree builders trim a trailing " and " to " and": an empty clause, as in ">=7.6.0|".
+			name: "and at the end rejected",
+			args: args{
+				productID: "FortiMail >=7.6.0 and",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail >=7.6.0 and": csaf.NewProductRef("FortiMail", ">=7.6.0 and"),
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// A lone "and" is empty clauses, as a lone "|" is.
+			name: "lone and rejected",
+			args: args{
+				productID: "FortiMail and",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail and": csaf.NewProductRef("FortiMail", "and"),
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// "and" separates bounds between plain spaces only, so beside a tab
+			// it is part of a bound that does not read.
+			name: "and between tabs unconvertible",
+			args: args{
+				productID: "FortiMail >=7.0.0\tand\t<=7.0.5",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail >=7.0.0\tand\t<=7.0.5": csaf.NewProductRef("FortiMail", ">=7.0.0\tand\t<=7.0.5"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			// Nor is a lone "and" beside a tab a separator: it does not read
+			// as a version either.
+			name: "lone and beside a tab unconvertible",
+			args: args{
+				productID: "FortiMail and\t7.0.5",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail and\t7.0.5": csaf.NewProductRef("FortiMail", "and\t7.0.5"),
+				},
+			},
+			wantErr:           true,
+			wantUnconvertible: true,
+		},
+		{
+			// Two "and" in a row leave an empty clause between them, as "||"
+			// does.
+			name: "and and rejected",
+			args: args{
+				productID: "FortiMail >=7.0.0 and and <=7.0.5",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail >=7.0.0 and and <=7.0.5": csaf.NewProductRef("FortiMail", ">=7.0.0 and and <=7.0.5"),
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// The "||" that "and and" stands for.
+			name: "double pipe rejected",
+			args: args{
+				productID: "FortiMail >=7.0.0||<=7.0.5",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail >=7.0.0||<=7.0.5": csaf.NewProductRef("FortiMail", ">=7.0.0||<=7.0.5"),
+				},
+			},
+			wantErr: true,
+		},
+		{
+			// An "and" at the start leaves an empty clause as well.
+			name: "and at the start rejected",
+			args: args{
+				productID: "FortiMail and >=7.6.0",
+				refMap: map[string]csaf.ProductRef{
+					"FortiMail and >=7.6.0": csaf.NewProductRef("FortiMail", "and >=7.6.0"),
 				},
 			},
 			wantErr: true,
@@ -1101,14 +1343,15 @@ func TestToCriterions(t *testing.T) {
 		{
 			// " and " separates only between bounds: one with no space around
 			// it is part of a bound, which then does not parse.
-			name: "and without spaces rejected",
+			name: "and without spaces → unconvertible",
 			args: args{
 				productID: "FortiMail >=7.6.0and<=7.6.6",
 				refMap: map[string]csaf.ProductRef{
 					"FortiMail >=7.6.0and<=7.6.6": csaf.NewProductRef("FortiMail", ">=7.6.0and<=7.6.6"),
 				},
 			},
-			wantErr: true,
+			wantErr:           true,
+			wantUnconvertible: true,
 		},
 	}
 	for _, tt := range tests {
@@ -1118,6 +1361,9 @@ func TestToCriterions(t *testing.T) {
 				t.Fatalf("ToCriterions(%q) error = %v, wantErr %v", tt.args.productID, err, tt.wantErr)
 			}
 			if tt.wantErr {
+				if got := csaf.IsUnconvertible(err); got != tt.wantUnconvertible {
+					t.Errorf("ToCriterions(%q) error = %v, unconvertible %v, want %v", tt.args.productID, err, got, tt.wantUnconvertible)
+				}
 				return
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {

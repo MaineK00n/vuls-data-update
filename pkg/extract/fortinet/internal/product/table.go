@@ -1,9 +1,9 @@
 // Maps a Fortinet product name (as it appears in CSAF product nodes and CVRF
 // "Product Name" branches) to the CPE 2.3 formatted strings (wildcard
 // version) a host running it may be recorded under, and to its per-product
-// cpecriterion range type. A name missing here makes the CSAF/CVRF extractor
-// hard-error on the affected product rather than silently drop it, so add new
-// Fortinet products here.
+// cpecriterion range type. A name missing here leaves an affected product in
+// an unconverted criterion, which detects nothing, and makes the CSAF extractor
+// hard-error on a not-affected one, so add new Fortinet products here.
 //
 // A product carries two kinds of CPE, and the extractors match a host
 // recorded under any of them. cna is the one Fortinet itself assigns, as CNA,

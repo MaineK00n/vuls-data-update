@@ -9,6 +9,7 @@ import (
 	"github.com/knqyf263/go-cpe/naming"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/fortinet/internal/product"
+	ccTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion"
 	ccRangeTypes "github.com/MaineK00n/vuls-data-update/pkg/extract/types/data/detection/condition/criteria/criterion/cpecriterion/range"
 )
 
@@ -360,5 +361,48 @@ func TestTableCPEs(t *testing.T) {
 				t.Errorf("%q: CPE %q version is not ANY", name, cpe)
 			}
 		}
+	}
+}
+
+// The CPE of an unconverted criterion is never matched, but it is still a CPE
+// that the data carries, and cpecriterion unbinds it before it reads the
+// Range, so it has to bind like any other: Accept then takes no query, and
+// fails none.
+func TestVendorCPEBinds(t *testing.T) {
+	c := product.UnconvertedCriterion("FortiOS", "7.x")
+	for _, query := range []string{"cpe:2.3:o:fortinet:fortios:7.0.4:*:*:*:*:*:*:*", product.VendorCPE} {
+		if got, _, err := c.CPE.Accept(ccTypes.Query{CPE: query}); err != nil || got != ccTypes.MatchQualityNone {
+			t.Errorf("Accept(%q) = %v, %v, want %v, nil", query, got, err, ccTypes.MatchQualityNone)
+		}
+	}
+}
+
+func TestUnconvertedCriterion(t *testing.T) {
+	tests := []struct {
+		name    string
+		product string
+		version string
+		wantDsc string
+	}{
+		{name: "product Resolve knows", product: "FortiOS", version: "7.0.x", wantDsc: "FortiOS 7.0.x"},
+		{name: "product Resolve does not know", product: "FortiExample", version: "1.0.0", wantDsc: "FortiExample 1.0.0"},
+		{name: "no version", product: "FortiExample", wantDsc: "FortiExample"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := product.UnconvertedCriterion(tt.product, tt.version)
+			if c.CPE == nil || c.CPE.Range == nil || c.CPE.Range.Published == nil {
+				t.Fatalf("UnconvertedCriterion() = %+v, want a CPE criterion with an unconverted Range.Published", c)
+			}
+			if got := string(c.CPE.CPE); got != product.VendorCPE {
+				t.Errorf("CPE = %q, want %q", got, product.VendorCPE)
+			}
+			if got := c.CPE.Range.Type; got != ccRangeTypes.RangeTypeUnconverted {
+				t.Errorf("Range.Type = %q, want %q", got, ccRangeTypes.RangeTypeUnconverted)
+			}
+			if got := c.CPE.Range.Published.Description; got != tt.wantDsc {
+				t.Errorf("Description = %q, want %q", got, tt.wantDsc)
+			}
+		})
 	}
 }
