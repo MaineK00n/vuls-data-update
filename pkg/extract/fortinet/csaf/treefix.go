@@ -39,9 +39,11 @@ func fixProductTree(doc *csafTypes.CSAF) error {
 // defines its known_not_affected products and resolves its references (see
 // fixProductTree).
 func (f treeFix) repair(doc *csafTypes.CSAF) error {
-	if err := normalizeFamilies(&doc.ProductTree.Branches); err != nil {
+	bs, err := normalizeFamilies(doc.ProductTree.Branches)
+	if err != nil {
 		return errors.Wrap(err, "normalize product families")
 	}
+	doc.ProductTree.Branches = bs
 	cov := indexCoverage(doc.ProductTree.Branches)
 	renamed := make(map[csafTypes.ProductID]csafTypes.ProductID)
 	if err := f.apply(doc, cov, renamed); err != nil {
@@ -56,8 +58,8 @@ func (f treeFix) repair(doc *csafTypes.CSAF) error {
 	return nil
 }
 
-// normalizeFamilies rewrites each product family of the tree to the standard
-// dialect, a "product" branch whose version leaves are named
+// normalizeFamilies returns the tree bs with each product family rewritten to
+// the standard dialect, a "product" branch whose version leaves are named
 // "<product>/<expr>". Fortinet revised FG-IR-26-280 and FG-IR-26-296 in
 // 2026-12 from that dialect into another: beside the "product_family" branch
 // that took the place of the "product" one sits a "product_name" leaf of the
@@ -93,16 +95,16 @@ func (f treeFix) repair(doc *csafTypes.CSAF) error {
 // "<product>/<expr>", or "<product> <X>" with product_id "<product>-<X>". The
 // legacy dialect of FG-IR-21-173 (see buildProductRefs) is left alone: its
 // product_name branches hold leaves and carry no product.
-func normalizeFamilies(bs *[]csafTypes.Branch) error {
+func normalizeFamilies(bs []csafTypes.Branch) ([]csafTypes.Branch, error) {
 	type pair struct{ leaf, family []int }
 	pairs := make(map[string]*pair)
 	var names []string
-	for i, b := range *bs {
+	for i, b := range bs {
 		var p *pair
 		switch {
 		case b.Category == "product_name" && b.Product != nil && len(b.Branches) == 0:
 			if b.Product.ProductID != csafTypes.ProductID(b.Name) || b.Product.Name != b.Name {
-				return errors.Errorf("unexpected product of product_name leaf %q. expected: name and product_id %q, actual: name %q, product_id %q", b.Name, b.Name, b.Product.Name, b.Product.ProductID)
+				return nil, errors.Errorf("unexpected product of product_name leaf %q. expected: name and product_id %q, actual: name %q, product_id %q", b.Name, b.Name, b.Product.Name, b.Product.ProductID)
 			}
 			if p = pairs[b.Name]; p == nil {
 				p = &pair{}
@@ -129,15 +131,15 @@ func normalizeFamilies(bs *[]csafTypes.Branch) error {
 			// A family without a product_name leaf is not this dialect.
 			continue
 		case len(p.leaf) > 1:
-			return errors.Errorf("%d product_name leaves %q", len(p.leaf), name)
+			return nil, errors.Errorf("%d product_name leaves %q", len(p.leaf), name)
 		case len(p.family) != 1:
-			return errors.Errorf("product_name leaf %q has %d product_family branches of its name. expected: 1", name, len(p.family))
+			return nil, errors.Errorf("product_name leaf %q has %d product_family branches of its name. expected: 1", name, len(p.family))
 		default:
 		}
-		family := &(*bs)[p.family[0]]
+		family := &bs[p.family[0]]
 		for j := range family.Branches {
 			if err := normalizeFamilyMember(&family.Branches[j], name); err != nil {
-				return errors.Wrapf(err, "product_family %q", name)
+				return nil, errors.Wrapf(err, "product_family %q", name)
 			}
 		}
 		family.Category = "product"
@@ -145,21 +147,23 @@ func normalizeFamilies(bs *[]csafTypes.Branch) error {
 	}
 
 	if len(drop) > 0 {
-		kept := make([]csafTypes.Branch, 0, len(*bs)-len(drop))
-		for i, b := range *bs {
+		kept := make([]csafTypes.Branch, 0, len(bs)-len(drop))
+		for i, b := range bs {
 			if _, ok := drop[i]; !ok {
 				kept = append(kept, b)
 			}
 		}
-		*bs = kept
+		bs = kept
 	}
 
-	for i := range *bs {
-		if err := normalizeFamilies(&(*bs)[i].Branches); err != nil {
-			return err
+	for i := range bs {
+		children, err := normalizeFamilies(bs[i].Branches)
+		if err != nil {
+			return nil, err
 		}
+		bs[i].Branches = children
 	}
-	return nil
+	return bs, nil
 }
 
 // normalizeFamilyMember rewrites a version leaf of the product family product

@@ -442,7 +442,7 @@ func TestNormalizeFamilies(t *testing.T) {
 			if err := json.UnmarshalRead(strings.NewReader(tt.tree), &got); err != nil {
 				t.Fatal(err)
 			}
-			err := normalizeFamilies(&got)
+			got, err := normalizeFamilies(got)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("normalizeFamilies() error = %v, wantErr %v", err, tt.wantErr)
 			}
