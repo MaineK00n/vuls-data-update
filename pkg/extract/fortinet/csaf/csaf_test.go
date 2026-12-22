@@ -311,6 +311,16 @@ func TestBuildProductRefs(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "fixed release leaf not named after the product",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
+				{"category": "product_family", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "8.0.6", "product": {"name": "8.0.6", "product_id": "FortiWeb-8.0.6"}}
+				]}
+			]}]`,
+			wantErr: true,
+		},
+		{
 			name: "space-named leaf that is not a fixed release",
 			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
 				{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},

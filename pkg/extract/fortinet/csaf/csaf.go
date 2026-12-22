@@ -709,9 +709,9 @@ func familyMemberExp(b csafTypes.Branch, productName string) (string, error) {
 		return exp, nil
 	}
 
-	rest, _ := strings.CutPrefix(b.Name, fmt.Sprintf("%s ", productName))
+	rest, named := strings.CutPrefix(b.Name, fmt.Sprintf("%s ", productName))
 	version, ok := fixedRelease(b.Product.ProductID, productName)
-	if !ok || b.Category != "product_version" || b.Product.Name != b.Name || string(b.Product.ProductID) != fmt.Sprintf("%s-%s", productName, rest) {
+	if !named || !ok || b.Category != "product_version" || b.Product.Name != b.Name || string(b.Product.ProductID) != fmt.Sprintf("%s-%s", productName, rest) {
 		return "", errors.Errorf("unexpected version leaf. expected: %q, or a product_version %q with product_id %q naming a fixed release, actual: category %q, product name %q, product_id %q", fmt.Sprintf("%s/<expr>", productName), fmt.Sprintf("%s <X>", productName), fmt.Sprintf("%s-<X>", productName), b.Category, b.Product.Name, b.Product.ProductID)
 	}
 	return version, nil
