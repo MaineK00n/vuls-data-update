@@ -22,28 +22,19 @@ import (
 // under that branch, so coverage follows where a leaf was published, wherever
 // a repair moves it.
 //
-// First every product family is rewritten to the standard dialect (see
-// normalizeFamilies). Then the advisory-bound repairs of treeFixes, each
-// written out in full and hard-erroring when the advisory no longer matches
-// it. Then every known_not_affected product_id the tree does not define is
-// defined (see defineNotAffected). Last, the references are resolved to
-// product_ids.
+// First the advisory-bound repairs of treeFixes, each written out in full and
+// hard-erroring when the advisory no longer matches it. Then every
+// known_not_affected product_id the tree does not define is defined (see
+// defineNotAffected). Last, the references are resolved to product_ids.
 func fixProductTree(doc *csafTypes.CSAF) error {
 	// An advisory without an entry repairs nothing of its own, but still gets
-	// its families normalized, its known_not_affected products defined and its
-	// references resolved.
+	// its known_not_affected products defined and its references resolved.
 	return treeFixes[doc.Document.Tracking.ID].repair(doc)
 }
 
-// repair normalizes the product families of doc, applies f to it, then
-// defines its known_not_affected products and resolves its references (see
-// fixProductTree).
+// repair applies f to doc, then defines its known_not_affected products and
+// resolves its references (see fixProductTree).
 func (f treeFix) repair(doc *csafTypes.CSAF) error {
-	bs, err := normalizeFamilies(doc.ProductTree.Branches)
-	if err != nil {
-		return errors.Wrap(err, "normalize product families")
-	}
-	doc.ProductTree.Branches = bs
 	cov := indexCoverage(doc.ProductTree.Branches)
 	renamed := make(map[csafTypes.ProductID]csafTypes.ProductID)
 	if err := f.apply(doc, cov, renamed); err != nil {
@@ -58,175 +49,32 @@ func (f treeFix) repair(doc *csafTypes.CSAF) error {
 	return nil
 }
 
-// normalizeFamilies returns the tree bs with each product family rewritten to
-// the standard dialect, a "product" branch whose version leaves are named
-// "<product>/<expr>". Fortinet revised FG-IR-26-280 and FG-IR-26-296 in
-// 2026-12 from that dialect into another: beside the "product_family" branch
-// that took the place of the "product" one sits a "product_name" leaf of the
-// same name, whose product_id is the name, so the name the references scope by
-// (see resolveReferences) is a product_id the tree defines; and the
-// known_not_affected products that defineNotAffected would define are defined
-// under the family, as "<product> <X>" leaves with product_id "<product>-<X>",
-// X a fixed release (see fixedRelease). For example:
-//
-//	{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
-//	{"category": "product_family", "name": "FortiWeb", "branches": [
-//		{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
-//		{"category": "product_version", "name": "FortiWeb 7.2.13", "product": {"name": "FortiWeb 7.2.13", "product_id": "FortiWeb-7.2.13"}}
-//	]}
-//
-// reads as
-//
-//	{"category": "product", "name": "FortiWeb", "branches": [
-//		{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
-//		{"category": "product_version", "name": "FortiWeb/7.2.13", "product": {"name": "FortiWeb", "product_id": "FortiWeb-7.2.13"}}
-//	]}
-//
-// which is what the advisories said before the revision, with the fixed
-// releases defined the way defineNotAffected defines them. The product_name
-// leaf is dropped: the branch then covers every leaf of the family, as the
-// references naming it mean. The leaves keep their product_ids, which the
-// lists reference.
-//
-// A family is rewritten only beside a product_name leaf of its name, and
-// anything off that shape hard-errors: a product_name leaf whose product is
-// not its name or that has no family, a second product_name leaf or family of
-// one name, and a family member that is not a version leaf named
-// "<product>/<expr>", or "<product> <X>" with product_id "<product>-<X>". The
-// legacy dialect of FG-IR-21-173 (see buildProductRefs) is left alone: its
-// product_name branches hold leaves and carry no product.
-func normalizeFamilies(bs []csafTypes.Branch) ([]csafTypes.Branch, error) {
-	type pair struct{ leaf, family []int }
-	pairs := make(map[string]*pair)
-	var names []string
-	for i, b := range bs {
-		var p *pair
-		switch {
-		case b.Category == "product_name" && b.Product != nil && len(b.Branches) == 0:
-			if b.Product.ProductID != csafTypes.ProductID(b.Name) || b.Product.Name != b.Name {
-				return nil, errors.Errorf("unexpected product of product_name leaf %q. expected: name and product_id %q, actual: name %q, product_id %q", b.Name, b.Name, b.Product.Name, b.Product.ProductID)
-			}
-			if p = pairs[b.Name]; p == nil {
-				p = &pair{}
-				pairs[b.Name] = p
-				names = append(names, b.Name)
-			}
-			p.leaf = append(p.leaf, i)
-		case b.Category == "product_family":
-			if p = pairs[b.Name]; p == nil {
-				p = &pair{}
-				pairs[b.Name] = p
-				names = append(names, b.Name)
-			}
-			p.family = append(p.family, i)
-		default:
-		}
-	}
-
-	drop := make(map[int]struct{})
-	for _, name := range names {
-		p := pairs[name]
-		switch {
-		case len(p.leaf) == 0:
-			// A family without a product_name leaf is not this dialect.
-			continue
-		case len(p.leaf) > 1:
-			return nil, errors.Errorf("%d product_name leaves %q", len(p.leaf), name)
-		case len(p.family) != 1:
-			return nil, errors.Errorf("product_name leaf %q has %d product_family branches of its name. expected: 1", name, len(p.family))
-		default:
-		}
-		family := &bs[p.family[0]]
-		for j := range family.Branches {
-			if err := normalizeFamilyMember(&family.Branches[j], name); err != nil {
-				return nil, errors.Wrapf(err, "product_family %q", name)
-			}
-		}
-		family.Category = "product"
-		drop[p.leaf[0]] = struct{}{}
-	}
-
-	if len(drop) > 0 {
-		kept := make([]csafTypes.Branch, 0, len(bs)-len(drop))
-		for i, b := range bs {
-			if _, ok := drop[i]; !ok {
-				kept = append(kept, b)
-			}
-		}
-		bs = kept
-	}
-
-	for i := range bs {
-		children, err := normalizeFamilies(bs[i].Branches)
-		if err != nil {
-			return nil, err
-		}
-		bs[i].Branches = children
-	}
-	return bs, nil
-}
-
-// normalizeFamilyMember rewrites a version leaf of the product family product
-// to the standard dialect (see normalizeFamilies): a leaf named
-// "<product>/<expr>", expr not empty, is one already; a leaf named
-// "<product> <X>" whose product_id is "<product>-<X>", X a fixed release, is
-// renamed "<product>/<X>" and its product "<product>". Anything else errors.
-func normalizeFamilyMember(b *csafTypes.Branch, product string) error {
-	switch b.Category {
-	case "product_version", "product_version_range":
-	default:
-		return errors.Errorf("unexpected member %q of category %q. expected: %q", b.Name, b.Category, []string{"product_version", "product_version_range"})
-	}
-	if b.Product == nil || len(b.Branches) > 0 {
-		return errors.Errorf("unexpected member %q. expected: a leaf with a product", b.Name)
-	}
-
-	if exp, ok := strings.CutPrefix(b.Name, fmt.Sprintf("%s/", product)); ok {
-		// An empty expression would read as every version of the product.
-		if strings.TrimSpace(exp) == "" {
-			return errors.Errorf("unexpected leaf %q. expected: a non-empty expression after %q", b.Name, fmt.Sprintf("%s/", product))
-		}
-		if b.Product.Name != product {
-			return errors.Errorf("unexpected product of leaf %q. expected: %q, actual: %q", b.Name, product, b.Product.Name)
-		}
-		return nil
-	}
-
-	rest, ok := strings.CutPrefix(b.Name, fmt.Sprintf("%s ", product))
-	if !ok {
-		return errors.Errorf("unexpected leaf %q. expected: %q or %q", b.Name, fmt.Sprintf("%s/<expr>", product), fmt.Sprintf("%s <fixed release>", product))
-	}
-	if b.Category != "product_version" {
-		return errors.Errorf("unexpected category %q of fixed release leaf %q. expected: %q", b.Category, b.Name, "product_version")
-	}
-	if want := csafTypes.ProductID(fmt.Sprintf("%s-%s", product, rest)); b.Product.ProductID != want {
-		return errors.Errorf("unexpected product_id of fixed release leaf %q. expected: %q, actual: %q", b.Name, want, b.Product.ProductID)
-	}
-	if b.Product.Name != b.Name {
-		return errors.Errorf("unexpected product of fixed release leaf %q. expected: %q, actual: %q", b.Name, b.Name, b.Product.Name)
-	}
-	version, ok := fixedRelease(b.Product.ProductID, product)
-	if !ok {
-		return errors.Errorf("unexpected fixed release leaf %q. expected: product_id %q naming a fixed release", b.Name, fmt.Sprintf("%s-<X>", product))
-	}
-	b.Name = fmt.Sprintf("%s/%s", product, version)
-	b.Product.Name = product
-	return nil
-}
-
 // coverage maps each product branch name to the product_ids that a reference
 // naming the branch covers: the leaves published under it, under their
 // repaired product_ids wherever a repair moves them, and the
-// known_not_affected products defined from an entry spelled after it.
+// known_not_affected products defined from an entry spelled after it. The
+// product_id of a product_name leaf beside a product_family branch (see
+// readFamily) covers the version leaves of that family the same way.
 type coverage map[string][]csafTypes.ProductID
 
 // indexCoverage records the leaves under each product branch of the tree as
-// published.
+// published, and those of each product family under the product_id of the
+// product_name leaf beside it.
 func indexCoverage(branches []csafTypes.Branch) coverage {
 	cov := make(coverage)
 	var walk func(bs []csafTypes.Branch, names []string)
 	walk = func(bs []csafTypes.Branch, names []string) {
 		for _, b := range bs {
+			if isFamilyLeaf(b) {
+				for _, f := range familiesBeside(b, bs) {
+					for _, m := range f.Branches {
+						if m.Product != nil && m.Product.ProductID != "" {
+							cov[string(b.Product.ProductID)] = append(cov[string(b.Product.ProductID)], m.Product.ProductID)
+						}
+					}
+				}
+				continue
+			}
 			ns := names
 			switch b.Category {
 			case "product", "product_name":
@@ -579,7 +427,8 @@ func defineNotAffected(doc *csafTypes.CSAF, cov coverage, renamed map[csafTypes.
 	// findProductBranch looks for "product" branches only. The one
 	// legacy-dialect advisory, FG-IR-21-173, defines all its known_not_affected
 	// products in the tree, so it never gets here; a legacy-dialect advisory
-	// that does not errors below as an unexpected undefined product.
+	// that does not errors below as an unexpected undefined product. So does
+	// one with product families (see readFamily), which define theirs too.
 	var branches []string
 	var walk func(bs []csafTypes.Branch)
 	walk = func(bs []csafTypes.Branch) {
@@ -630,7 +479,10 @@ func defineNotAffected(doc *csafTypes.CSAF, cov coverage, renamed map[csafTypes.
 // all, and it stands for every leaf it covers (see coverage). Every such
 // reference in the corpus (546 CSAF advisories as of 2026-09) is spelled that
 // way, no branch name equals a product_id, and no remediation or threat is
-// scoped by group_ids, nor any threat by product_ids. Every score and
+// scoped by group_ids, nor any threat by product_ids. The advisories with
+// product families (see readFamily) spell it the same, but there the name is
+// the product_id of a product_name leaf, which stands for the version leaves
+// of the family beside it, the products the lists name. Every score and
 // remediation is scoped: CSAF requires scores[].products, and
 // remediations[].product_ids or group_ids. A threat need not be: one without
 // product_ids covers the whole vulnerability object. A threat's product_ids,

@@ -558,12 +558,14 @@ func extract(fetched csafTypes.CSAF, raws []string) (dataTypes.Data, error) {
 // buildProductRefs maps every product_version / product_version_range product_id
 // to its ancestor product name and version expression. Two product-tree dialects
 // exist: all current advisories use the standard one (product nodes are category
-// "product", version leaves are named "<product>/<expr>"); exactly one historical
-// advisory (FG-IR-21-173) uses a legacy one (category "product_name", leaves
-// "<product> <version>" with a space and no slash). Switch on the advisory ID so
-// the exception is explicit and bounded, and have each dialect hard-error when
-// its assumption is violated — so Fortinet standardizing FG-IR-21-173, or a new
-// legacy-format advisory, surfaces loudly instead of being silently mis-parsed.
+// "product", version leaves are named "<product>/<expr>"), two of them, as revised
+// in 2026-12, with product families in place of the product nodes (see
+// readFamily); exactly one historical advisory (FG-IR-21-173) uses a legacy one
+// (category "product_name", leaves "<product> <version>" with a space and no
+// slash). Switch on the advisory ID so the exception is explicit and bounded, and
+// have each dialect hard-error when its assumption is violated — so Fortinet
+// standardizing FG-IR-21-173, or a new legacy-format advisory, surfaces loudly
+// instead of being silently mis-parsed.
 // The name → CPE whitelist is resolved later, for each listed product, at the
 // use-site (toCriterions).
 func buildProductRefs(id string, branches []csafTypes.Branch) (map[string]productRef, error) {
@@ -576,9 +578,10 @@ func buildProductRefs(id string, branches []csafTypes.Branch) (map[string]produc
 }
 
 // buildProductRefsStandard maps a standard-dialect product tree: product nodes
-// are category "product" and version leaves are named "<product>/<expr>". It
-// hard-errors on a legacy-dialect node (category "product_name") or a version
-// leaf without the "/" separator.
+// are category "product" and version leaves are named "<product>/<expr>". A
+// product_name leaf is read with the product_family branch beside it (see
+// readFamily). It hard-errors on a legacy-dialect node (a "product_name"
+// branch) or a version leaf without the "/" separator.
 func buildProductRefsStandard(branches []csafTypes.Branch) (map[string]productRef, error) {
 	refMap := make(map[string]productRef)
 
@@ -588,7 +591,16 @@ func buildProductRefsStandard(branches []csafTypes.Branch) (map[string]productRe
 			pn := productName
 			switch b.Category {
 			case "product_name":
-				return errors.Errorf("unexpected legacy product_name node %q in a standard-dialect advisory", b.Name)
+				if !isFamilyLeaf(b) {
+					return errors.Errorf("unexpected legacy product_name node %q in a standard-dialect advisory", b.Name)
+				}
+				if err := readFamily(b, bs, refMap); err != nil {
+					return errors.Wrapf(err, "read product family %q", b.Name)
+				}
+			case "product_family":
+				// Its version leaves are read with the product_name leaf beside
+				// it; without one, they belong to no product.
+				pn = ""
 			case "product":
 				pn = b.Name
 			case "product_version", "product_version_range":
@@ -612,6 +624,97 @@ func buildProductRefsStandard(branches []csafTypes.Branch) (map[string]productRe
 	}
 
 	return refMap, nil
+}
+
+// isFamilyLeaf reports whether b is a product_name leaf, which carries a
+// product, unlike the product_name branches of the legacy dialect (see
+// buildProductRefsLegacy).
+func isFamilyLeaf(b csafTypes.Branch) bool {
+	return b.Category == "product_name" && b.Product != nil && len(b.Branches) == 0
+}
+
+// familiesBeside returns the product_family branches among siblings that have
+// the name of the product_name leaf. readFamily admits exactly one.
+func familiesBeside(leaf csafTypes.Branch, siblings []csafTypes.Branch) []csafTypes.Branch {
+	var families []csafTypes.Branch
+	for _, b := range siblings {
+		if b.Category == "product_family" && b.Name == leaf.Name {
+			families = append(families, b)
+		}
+	}
+	return families
+}
+
+// readFamily maps the version leaves of the product_family branch that sits
+// beside the product_name leaf among siblings, under its name. Fortinet revised
+// FG-IR-26-280 and FG-IR-26-296 in 2026-12 to define their products so, instead
+// of under a "product" branch:
+//
+//	{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
+//	{"category": "product_family", "name": "FortiWeb", "branches": [
+//		{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
+//		{"category": "product_version", "name": "FortiWeb 7.2.13", "product": {"name": "FortiWeb 7.2.13", "product_id": "FortiWeb-7.2.13"}}
+//	]}
+//
+// A member is named "<product>/<expr>", as in the rest of the standard dialect,
+// or is a fixed release, which the other advisories leave undefined (see
+// defineNotAffected): "<product> <X>", with product_id "<product>-<X>". The
+// product_name leaf has no version; its product_id is what the references scope
+// by (see indexCoverage).
+//
+// Anything else hard-errors: a product_name leaf whose product is not its name,
+// or that has not exactly one family of its name beside it, and a member of any
+// other shape.
+func readFamily(leaf csafTypes.Branch, siblings []csafTypes.Branch, refMap map[string]productRef) error {
+	if leaf.Product.Name != leaf.Name || string(leaf.Product.ProductID) != leaf.Name {
+		return errors.Errorf("unexpected product of product_name leaf. expected: name and product_id %q, actual: name %q, product_id %q", leaf.Name, leaf.Product.Name, leaf.Product.ProductID)
+	}
+
+	families := familiesBeside(leaf, siblings)
+	if len(families) != 1 {
+		return errors.Errorf("unexpected number of product_family branches beside the product_name leaf. expected: 1, actual: %d", len(families))
+	}
+
+	for _, b := range families[0].Branches {
+		exp, err := familyMemberExp(b, leaf.Name)
+		if err != nil {
+			return errors.Wrapf(err, "member %q", b.Name)
+		}
+		refMap[string(b.Product.ProductID)] = productRef{productName: leaf.Name, versionExp: exp}
+	}
+	return nil
+}
+
+// familyMemberExp returns the version expression of a member of the product
+// family productName (see readFamily).
+func familyMemberExp(b csafTypes.Branch, productName string) (string, error) {
+	switch b.Category {
+	case "product_version", "product_version_range":
+	default:
+		return "", errors.Errorf("unexpected category. expected: %q, actual: %q", []string{"product_version", "product_version_range"}, b.Category)
+	}
+	if b.Product == nil || b.Product.ProductID == "" || len(b.Branches) > 0 {
+		return "", errors.New("unexpected branch. expected: a leaf with a product")
+	}
+
+	if after, ok := strings.CutPrefix(b.Name, fmt.Sprintf("%s/", productName)); ok {
+		exp := strings.TrimSpace(after)
+		// An empty expression would read as every version of the product.
+		if exp == "" {
+			return "", errors.New("unexpected empty version expression")
+		}
+		if b.Product.Name != productName {
+			return "", errors.Errorf("unexpected product name. expected: %q, actual: %q", productName, b.Product.Name)
+		}
+		return exp, nil
+	}
+
+	rest, _ := strings.CutPrefix(b.Name, fmt.Sprintf("%s ", productName))
+	version, ok := fixedRelease(b.Product.ProductID, productName)
+	if !ok || b.Category != "product_version" || b.Product.Name != b.Name || string(b.Product.ProductID) != fmt.Sprintf("%s-%s", productName, rest) {
+		return "", errors.Errorf("unexpected version leaf. expected: %q, or a product_version %q with product_id %q naming a fixed release, actual: category %q, product name %q, product_id %q", fmt.Sprintf("%s/<expr>", productName), fmt.Sprintf("%s <X>", productName), fmt.Sprintf("%s-<X>", productName), b.Category, b.Product.Name, b.Product.ProductID)
+	}
+	return version, nil
 }
 
 // buildProductRefsLegacy maps the legacy-dialect product tree of the one advisory
