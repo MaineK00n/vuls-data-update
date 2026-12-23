@@ -23,44 +23,16 @@ func TestFetch(t *testing.T) {
 		hasError bool
 	}{
 		{
-			// Upstream lists anolis-8.oval.xml, of emptyFiles, and serves it
-			// empty. Version 23 is written afresh, and the tree a past fetch
-			// wrote for version 8 is kept.
+			// Version 23 is written afresh: what a past fetch wrote for it goes.
 			name:     "happy",
 			previous: "testdata/fixtures/happy/previous",
 		},
 		{
-			// Once upstream serves the file with content, the entry has to go.
-			name:     "empty-file-stale",
-			wantErr:  "anolis-8.oval.xml is served with content now; remove it from emptyFiles",
-			hasError: true,
-		},
-		{
-			// So does it once upstream no longer lists the file, as its tree
-			// would otherwise be kept for good.
-			name:     "empty-file-dropped",
-			wantErr:  "anolis-8.oval.xml is no longer listed; remove it from emptyFiles",
-			hasError: true,
-		},
-		{
-			// Only an empty body is skipped: the listed file answering with an
-			// error fails the fetch, here a 404, as there is no fixture for it.
-			name:     "empty-file-error",
-			wantErr:  "fetch anolis 8 oval: error response with status code 404",
-			hasError: true,
-		},
-		{
-			// A kept tree is there whatever the fetch got, so a fetch that
-			// wrote nothing else has failed.
-			name:     "empty-file-only",
-			previous: "testdata/fixtures/empty-file-only/previous",
-			wantErr:  "no file written",
-			hasError: true,
-		},
-		{
-			// A file not listed that is served empty fails, as before.
-			name:     "empty-file-unlisted",
-			wantErr:  "fetch anolis 7 oval: fetch https://anas.openanolis.cn/api/data/OVAL/anolis-7.oval.xml: empty file",
+			// Upstream served anolis-8.oval.xml empty for weeks. An empty file says
+			// nothing about the version, so it fails the fetch, rather than leave
+			// the version unwritten as if it had been withdrawn.
+			name:     "empty-file",
+			wantErr:  "fetch anolis 8 oval: decode xml: EOF",
 			hasError: true,
 		},
 	}
