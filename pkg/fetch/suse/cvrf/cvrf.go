@@ -106,9 +106,9 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "decode xml")
 		}
 
-		id := adv.DocumentTracking.Identification.ID
-		if adv.DocumentType == "SUSE Image" {
-			id = adv.DocumentTitle
+		id := adv.DocumentTracking.Identification.ID.Text
+		if adv.DocumentType.Text == "SUSE Image" {
+			id = adv.DocumentTitle.Text
 		}
 
 		var splitted []string
