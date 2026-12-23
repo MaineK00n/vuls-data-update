@@ -581,7 +581,8 @@ func buildProductRefs(id string, branches []csafTypes.Branch) (map[string]produc
 // are category "product" and version leaves are named "<product>/<expr>". A
 // product_name leaf is read with the product_family branch beside it (see
 // readFamily). It hard-errors on a legacy-dialect node (a "product_name"
-// branch) or a version leaf without the "/" separator.
+// branch), a version leaf without the "/" separator, or a product_id that
+// names two versions.
 func buildProductRefsStandard(branches []csafTypes.Branch) (map[string]productRef, error) {
 	refMap := make(map[string]productRef)
 
@@ -598,9 +599,11 @@ func buildProductRefsStandard(branches []csafTypes.Branch) (map[string]productRe
 					return errors.Wrapf(err, "read product family %q", b.Name)
 				}
 			case "product_family":
-				// Its version leaves are read with the product_name leaf beside
-				// it; without one, they belong to no product.
-				pn = ""
+				// A product_name leaf beside the family reads its members. Any
+				// other family is a grouping under the product above it.
+				if slices.ContainsFunc(bs, func(s csafTypes.Branch) bool { return isFamilyLeaf(s) && s.Name == b.Name }) {
+					continue
+				}
 			case "product":
 				pn = b.Name
 			case "product_version", "product_version_range":
@@ -609,7 +612,9 @@ func buildProductRefsStandard(branches []csafTypes.Branch) (map[string]productRe
 					if !ok {
 						return errors.Errorf("standard-dialect version leaf %q has no %q separator", b.Name, "/")
 					}
-					refMap[string(b.Product.ProductID)] = productRef{productName: pn, versionExp: strings.TrimSpace(after)}
+					if err := addProductRef(refMap, b.Product.ProductID, productRef{productName: pn, versionExp: strings.TrimSpace(after)}); err != nil {
+						return errors.Wrapf(err, "version leaf %q", b.Name)
+					}
 				}
 			default:
 			}
@@ -624,6 +629,17 @@ func buildProductRefsStandard(branches []csafTypes.Branch) (map[string]productRe
 	}
 
 	return refMap, nil
+}
+
+// addProductRef maps pid to ref. Fortinet repeats a leaf in some trees, so
+// mapping pid to the same ref again is accepted; mapping it to another one
+// errors, since either of them could be the one a list means.
+func addProductRef(refMap map[string]productRef, pid csafTypes.ProductID, ref productRef) error {
+	if existing, ok := refMap[string(pid)]; ok && existing != ref {
+		return errors.Errorf("product_id %q names two versions: %q of %q and %q of %q", pid, existing.versionExp, existing.productName, ref.versionExp, ref.productName)
+	}
+	refMap[string(pid)] = ref
+	return nil
 }
 
 // isFamilyLeaf reports whether b is a product_name leaf, which carries a
@@ -680,7 +696,9 @@ func readFamily(leaf csafTypes.Branch, siblings []csafTypes.Branch, refMap map[s
 		if err != nil {
 			return errors.Wrapf(err, "member %q", b.Name)
 		}
-		refMap[string(b.Product.ProductID)] = productRef{productName: leaf.Name, versionExp: exp}
+		if err := addProductRef(refMap, b.Product.ProductID, productRef{productName: leaf.Name, versionExp: exp}); err != nil {
+			return errors.Wrapf(err, "member %q", b.Name)
+		}
 	}
 	return nil
 }

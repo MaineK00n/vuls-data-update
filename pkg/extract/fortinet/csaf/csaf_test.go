@@ -221,14 +221,123 @@ func TestBuildProductRefs(t *testing.T) {
 			},
 		},
 		{
-			// Its leaves belong to no product, so listing one fails in toCriterions.
-			name: "product family without a product_name leaf",
+			// Its leaves belong to no product, so
+			// listing one fails in toCriterions.
+			name: "product family without a product_name leaf or a product above it",
 			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
 				{"category": "product_family", "name": "FortiWeb", "branches": [
 					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
 				]}
 			]}]`,
 			want: map[string]csaf.ProductRef{},
+		},
+		{
+			// No product_name leaf claims the family, so its leaves belong to the
+			// product above it.
+			name: "product family under a product branch",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product", "name": "FortiWeb", "branches": [
+					{"category": "product_family", "name": "7.2 series", "branches": [
+						{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+					]}
+				]}
+			]}]`,
+			want: map[string]csaf.ProductRef{
+				"FortiWeb 7.2.12": csaf.NewProductRef("FortiWeb", "7.2.12"),
+			},
+		},
+		{
+			name: "family leaf repeated under one product_id",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
+				{"category": "product_family", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]}
+			]}]`,
+			want: map[string]csaf.ProductRef{
+				"FortiWeb 7.2.12": csaf.NewProductRef("FortiWeb", "7.2.12"),
+			},
+		},
+		{
+			name: "product leaf repeated under one product_id",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]}
+			]}]`,
+			want: map[string]csaf.ProductRef{
+				"FortiWeb 7.2.12": csaf.NewProductRef("FortiWeb", "7.2.12"),
+			},
+		},
+		{
+			name: "family leaves of two versions under one product_id",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
+				{"category": "product_family", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
+					{"category": "product_version", "name": "FortiWeb/7.2.9", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]}
+			]}]`,
+			wantErr: true,
+		},
+		{
+			name: "family leaves of two versions under one product_id, in the other order",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
+				{"category": "product_family", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.9", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]}
+			]}]`,
+			wantErr: true,
+		},
+		{
+			name: "product leaves of two versions under one product_id",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
+					{"category": "product_version", "name": "FortiWeb/7.2.9", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]}
+			]}]`,
+			wantErr: true,
+		},
+		{
+			name: "product leaves of two versions under one product_id, in the other order",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.9", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]}
+			]}]`,
+			wantErr: true,
+		},
+		{
+			name: "family leaf and product leaf of two versions under one product_id",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
+				{"category": "product_family", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]},
+				{"category": "product", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.9", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]}
+			]}]`,
+			wantErr: true,
+		},
+		{
+			name: "product leaf and family leaf of two versions under one product_id",
+			tree: `[{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+				{"category": "product", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.9", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]},
+				{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
+				{"category": "product_family", "name": "FortiWeb", "branches": [
+					{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}}
+				]}
+			]}]`,
+			wantErr: true,
 		},
 		{
 			// The legacy dialect, in an advisory other than FG-IR-21-173.
