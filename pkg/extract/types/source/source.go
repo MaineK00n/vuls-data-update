@@ -73,9 +73,12 @@ const (
 	GolangVulnDB               SourceID = "golang-vulndb"
 	HaskellDB                  SourceID = "haskell-db"
 	HaskellOSV                 SourceID = "haskell-osv"
-	JVNFeedDetail              SourceID = "jvn-feed-detail"
-	JVNFeedProduct             SourceID = "jvn-feed-product"
-	JVNFeedRSS                 SourceID = "jvn-feed-rss"
+	JVNFeedDetail              SourceID = "jvn-feed-detail" // the jvn-feed-detail-ja value, kept from before the ja/en split for db compatibility
+	JVNFeedDetailEn            SourceID = "jvn-feed-detail-en"
+	JVNFeedProduct             SourceID = "jvn-feed-product" // the jvn-feed-product-ja value, kept from before the ja/en split for db compatibility
+	JVNFeedProductEn           SourceID = "jvn-feed-product-en"
+	JVNFeedRSS                 SourceID = "jvn-feed-rss" // the jvn-feed-rss-ja value, kept from before the ja/en split for db compatibility
+	JVNFeedRSSEn               SourceID = "jvn-feed-rss-en"
 	K8sJSON                    SourceID = "k8s-json"
 	K8sOSV                     SourceID = "k8s-osv"
 	LinuxOSV                   SourceID = "linux-osv"

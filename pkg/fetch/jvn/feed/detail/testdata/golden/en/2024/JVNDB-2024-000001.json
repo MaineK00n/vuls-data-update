@@ -1,0 +1,106 @@
+{
+	"vulinfoid": "JVNDB-2024-000001",
+	"vulinfodata": {
+		"title": "Improper input validation vulnerability in WordPress Plugin \"WordPress Quiz Maker Plugin\"",
+		"vulinfodescription": {
+			"overview": "WordPress Plugin \"WordPress Quiz Maker Plugin\" provided by AYS Pro Plugins contains an improper input validation vulnerability (CWE-20).  Shogo Kumamaru of LAC CyberLink Co., Ltd. reported this vulnerability to IPA. JPCERT/CC coordinated with the developer under Information Security Early Warning Partnership."
+		},
+		"affected": {
+			"affecteditem": [
+				{
+					"name": "AYS Pro Plugins",
+					"productname": "WordPress Quiz Maker",
+					"cpe": {
+						"text": "cpe:/a:ays-pro_plugins:quiz_maker",
+						"version": "2.2"
+					},
+					"versionnumber": [
+						"Plugin prior to 6.5.0.6"
+					]
+				}
+			]
+		},
+		"impact": {
+			"cvss": [
+				{
+					"version": "2.0",
+					"severity": {
+						"text": "Medium",
+						"type": "Base"
+					},
+					"base": "4",
+					"vector": "AV:N/AC:L/Au:S/C:N/I:P/A:N"
+				},
+				{
+					"version": "3.0",
+					"severity": {
+						"text": "Medium",
+						"type": "Base"
+					},
+					"base": "5",
+					"vector": "CVSS:3.0/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:L/A:N"
+				}
+			],
+			"impactitem": {
+				"description": "A user of the product may use the product to perform a Denial of Service (DoS) attack against external services."
+			}
+		},
+		"solution": {
+			"solutionitem": {
+				"description": "[Update the plugin] Update the plugin according to the information provided by the developer."
+			}
+		},
+		"related": {
+			"relateditem": [
+				{
+					"type": "vendor",
+					"name": "AYS Pro Plugins",
+					"vulinfoid": "Quiz Maker - WordPress plugin | WordPress.org",
+					"url": "https://wordpress.org/plugins/quiz-maker/"
+				},
+				{
+					"type": "advisory",
+					"name": "Common Vulnerabilities and Exposures (CVE)",
+					"vulinfoid": "CVE-2024-22027",
+					"url": "https://www.cve.org/CVERecord?id=CVE-2024-22027"
+				},
+				{
+					"type": "advisory",
+					"name": "JVN",
+					"vulinfoid": "JVN#37326856",
+					"url": "https://jvn.jp/en/jp/JVN37326856/index.html"
+				},
+				{
+					"type": "advisory",
+					"name": "National Vulnerability Database (NVD)",
+					"vulinfoid": "CVE-2024-22027",
+					"url": "https://nvd.nist.gov/vuln/detail/CVE-2024-22027"
+				},
+				{
+					"type": "cwe",
+					"name": "JVNDB",
+					"vulinfoid": "CWE-20",
+					"url": "https://www.ipa.go.jp/en/security/vulnerabilities/cwe.html",
+					"title": "Improper Input Validation"
+				}
+			]
+		},
+		"history": {
+			"historyitem": [
+				{
+					"historyno": "1",
+					"datetime": "2024-01-12T12:39:56+09:00",
+					"description": "[2024/01/24]\\n  Web page was published"
+				},
+				{
+					"historyno": "2",
+					"datetime": "2024-03-13T18:03:22+09:00",
+					"description": "[2024/03/13]\\n  References : Content was added"
+				}
+			]
+		},
+		"datefirstpublished": "2024-01-12T13:51:23+09:00",
+		"datelastupdated": "2024-03-14T12:28:53+09:00",
+		"datepublic": "2024-01-12T00:00:00+09:00"
+	}
+}
