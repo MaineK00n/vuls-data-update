@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"path/filepath"
@@ -18,7 +19,13 @@ import (
 	utilxz "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/xz"
 )
 
-const dataURL = "https://security-metadata.canonical.com/vex/vex-all.tar.xz"
+const (
+	dataURL = "https://security-metadata.canonical.com/vex/vex-all.tar.xz"
+
+	// idPrefix is what the @id of every document starts with. The rest names
+	// the document's file under the directory, without .json.
+	idPrefix = "https://github.com/canonical/ubuntu-security-notices/blob/main/vex/"
+)
 
 type options struct {
 	dataURL string
@@ -91,6 +98,8 @@ func Fetch(opts ...Option) error {
 		return errors.Wrap(err, "create xz reader")
 	}
 
+	// written maps each name written to the tar entry it came from.
+	written := make(map[string]string)
 	tr := tar.NewReader(r)
 	for {
 		hdr, err := tr.Next()
@@ -107,10 +116,27 @@ func Fetch(opts ...Option) error {
 
 		var vex VEX
 		if err := json.UnmarshalRead(tr, &vex); err != nil {
-			return errors.Wrap(err, "decode json")
+			return errors.Wrapf(err, "decode json %s", hdr.Name)
 		}
 
-		p, err := utilfilepath.Join(options.dir, fmt.Sprintf("%s.json", strings.TrimPrefix(vex.Metadata.ID, "https://github.com/canonical/ubuntu-security-notices/blob/main/vex/")))
+		id := vex.ID
+		if id == "" && vex.Metadata != nil {
+			// A document of Ubuntu's older shape holds its @id in metadata.
+			id = vex.Metadata.ID
+		}
+		// A name that is not a clean relative path, or that already ends in
+		// .json, would write the document somewhere other than its own file,
+		// or over another document, so it fails the fetch.
+		name, ok := strings.CutPrefix(id, idPrefix)
+		if !ok || name == "." || !fs.ValidPath(name) || strings.HasSuffix(name, ".json") {
+			return errors.Errorf("unexpected @id format in %s. expected: %q, actual: %q", hdr.Name, idPrefix+"<path without .json>", id)
+		}
+		if prev, ok := written[name]; ok {
+			return errors.Errorf("unexpected @id in %s. expected: an @id no other document has, actual: %q, also in %s", hdr.Name, id, prev)
+		}
+		written[name] = hdr.Name
+
+		p, err := utilfilepath.Join(options.dir, fmt.Sprintf("%s.json", name))
 		if err != nil {
 			return errors.Wrap(err, "join")
 		}
