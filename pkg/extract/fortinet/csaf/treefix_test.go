@@ -164,6 +164,46 @@ func TestTreeFixRepair(t *testing.T) {
 				{"FortiAnalyzer Cloud 7.2 all versions"},
 			},
 		},
+		{
+			// A product family beside a product_name leaf of its name (the
+			// shape FG-IR-26-280 was revised into): the references naming the
+			// product_name leaf cover every version leaf of the family, the
+			// fixed releases included, and the tree stays as published.
+			name: "product family beside a product_name leaf",
+			doc: `{
+				"product_tree": {"branches": [{"category": "vendor", "name": "Fortinet PSIRT", "branches": [
+					{"category": "product_name", "name": "FortiWeb", "product": {"name": "FortiWeb", "product_id": "FortiWeb"}},
+					{"category": "product_family", "name": "FortiWeb", "branches": [
+						{"category": "product_version_range", "name": "FortiWeb/>=8.0.2|<=8.0.5", "product": {"name": "FortiWeb", "product_id": "FortiWeb >=8.0.2|<=8.0.5"}},
+						{"category": "product_version", "name": "FortiWeb/7.2.12", "product": {"name": "FortiWeb", "product_id": "FortiWeb 7.2.12"}},
+						{"category": "product_version", "name": "FortiWeb 8.0.6", "product": {"name": "FortiWeb 8.0.6", "product_id": "FortiWeb-8.0.6"}},
+						{"category": "product_version", "name": "FortiWeb 7.2.13", "product": {"name": "FortiWeb 7.2.13", "product_id": "FortiWeb-7.2.13"}}
+					]}
+				]}]},
+				"vulnerabilities": [{
+					"product_status": {
+						"known_affected": ["FortiWeb >=8.0.2|<=8.0.5", "FortiWeb 7.2.12"],
+						"known_not_affected": ["FortiWeb-8.0.6", "FortiWeb-7.2.13"]
+					},
+					"scores": [{"products": ["FortiWeb"]}],
+					"remediations": [{"category": "vendor_fix", "product_ids": ["FortiWeb"]}, {"category": "mitigation", "product_ids": ["FortiWeb"]}]
+				}]
+			}`,
+			wantLeaves: []leafOf{
+				{branch: "", pid: "FortiWeb"},
+				{branch: "FortiWeb", pid: "FortiWeb >=8.0.2|<=8.0.5"},
+				{branch: "FortiWeb", pid: "FortiWeb 7.2.12"},
+				{branch: "FortiWeb", pid: "FortiWeb-8.0.6"},
+				{branch: "FortiWeb", pid: "FortiWeb-7.2.13"},
+			},
+			wantScores: [][]csafTypes.ProductID{
+				{"FortiWeb >=8.0.2|<=8.0.5", "FortiWeb 7.2.12", "FortiWeb-8.0.6", "FortiWeb-7.2.13"},
+			},
+			wantRemediations: [][]csafTypes.ProductID{
+				{"FortiWeb >=8.0.2|<=8.0.5", "FortiWeb 7.2.12", "FortiWeb-8.0.6", "FortiWeb-7.2.13"},
+				{"FortiWeb >=8.0.2|<=8.0.5", "FortiWeb 7.2.12", "FortiWeb-8.0.6", "FortiWeb-7.2.13"},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -183,7 +223,7 @@ func TestTreeFixRepair(t *testing.T) {
 			var walk func(bs []csafTypes.Branch, branch string)
 			walk = func(bs []csafTypes.Branch, branch string) {
 				for _, b := range bs {
-					if b.Category == "product" {
+					if b.Category == "product" || b.Category == "product_family" {
 						branch = b.Name
 					}
 					if b.Product != nil {

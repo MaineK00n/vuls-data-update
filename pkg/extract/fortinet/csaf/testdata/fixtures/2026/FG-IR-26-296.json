@@ -1,0 +1,142 @@
+{
+	"document": {
+		"acknowledgments": [
+			{
+				"summary": "Internally discovered and reported by Gwendal Guegniaud of the Fortinet Product Security team with the use of the frontier AI model: Claude Mythos."
+			}
+		],
+		"category": "Fortinet PSIRT Advisories",
+		"csaf_version": "2.1",
+		"distribution": {
+			"tlp": {
+				"label": "CLEAR"
+			}
+		},
+		"publisher": {
+			"category": "vendor",
+			"issuing_authority": "Fortinet PSIRT",
+			"name": "Fortinet PSIRT",
+			"namespace": "https://fortiguard.fortinet.com/psirt"
+		},
+		"title": "Weak password recovery mechanism for forgotten password",
+		"tracking": {
+			"current_release_date": "2026-12-10T00:00:00",
+			"id": "FG-IR-26-296",
+			"initial_release_date": "2026-12-09T00:00:00",
+			"revision_history": [
+				{
+					"date": "2026-12-09T00:00:00",
+					"number": "1",
+					"summary": "Initial Publication"
+				}
+			],
+			"status": "final",
+			"version": "0"
+		}
+	},
+	"product_tree": {
+		"branches": [
+			{
+				"branches": [
+					{
+						"category": "product_name",
+						"name": "FortiAuthenticator",
+						"product": {
+							"name": "FortiAuthenticator",
+							"product_id": "FortiAuthenticator"
+						}
+					},
+					{
+						"branches": [
+							{
+								"category": "product_version_range",
+								"name": "FortiAuthenticator/>=8.0.0|<=8.0.4",
+								"product": {
+									"name": "FortiAuthenticator",
+									"product_id": "FortiAuthenticator >=8.0.0|<=8.0.4"
+								}
+							},
+							{
+								"category": "product_version_range",
+								"name": "FortiAuthenticator/>=6.6.0|<=6.6.11",
+								"product": {
+									"name": "FortiAuthenticator",
+									"product_id": "FortiAuthenticator >=6.6.0|<=6.6.11"
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "FortiAuthenticator 8.0.5",
+								"product": {
+									"name": "FortiAuthenticator 8.0.5",
+									"product_id": "FortiAuthenticator-8.0.5"
+								}
+							},
+							{
+								"category": "product_version",
+								"name": "FortiAuthenticator 6.6.12",
+								"product": {
+									"name": "FortiAuthenticator 6.6.12",
+									"product_id": "FortiAuthenticator-6.6.12"
+								}
+							}
+						],
+						"category": "product_family",
+						"name": "FortiAuthenticator"
+					}
+				],
+				"category": "vendor",
+				"name": "Fortinet PSIRT"
+			}
+		]
+	},
+	"vulnerabilities": [
+		{
+			"cve": "CVE-2026-149138",
+			"notes": [
+				{
+					"category": "summary",
+					"text": "attacker can reset the password of an arbitrary user account.\n\n",
+					"title": "Summary"
+				},
+				{
+					"category": "general",
+					"text": "Disabling Password Reset on all affected portals could be used as a workaround until a fixed version is installed.",
+					"title": "Additional info"
+				}
+			],
+			"product_status": {
+				"known_affected": [
+					"FortiAuthenticator >=8.0.0|<=8.0.4",
+					"FortiAuthenticator >=6.6.0|<=6.6.11"
+				],
+				"known_not_affected": [
+					"FortiAuthenticator-8.0.5",
+					"FortiAuthenticator-6.6.12"
+				]
+			},
+			"references": [
+				{
+					"summary": "A Weak Password Recovery Mechanism for Forgotten Password [CWE-640] vulnerability may allow an unauthenticated attacker to gain unauthorized access to user accounts.",
+					"url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-296"
+				}
+			],
+			"remediations": [
+				{
+					"category": "vendor_fix",
+					"details": "FortiAuthenticator 8.0: Upgrade to 8.0.5 or above\nFortiAuthenticator 6.6: Upgrade to 6.6.12 or above",
+					"product_ids": [
+						"FortiAuthenticator"
+					]
+				}
+			],
+			"threats": [
+				{
+					"category": "impact",
+					"details": "Improper access control"
+				}
+			],
+			"title": "FortiAuthenticator - CRITICAL - FG-IR-26-296"
+		}
+	]
+}

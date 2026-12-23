@@ -15,6 +15,10 @@ func NewProductRef(productName, versionExp string) ProductRef {
 	return productRef{productName: productName, versionExp: versionExp}
 }
 
+// BuildProductRefs exposes buildProductRefs for the tests of the product trees
+// it reads and rejects.
+var BuildProductRefs = buildProductRefs
+
 // ToCriterions exposes toCriterions for the tests of what it resolves and
 // rejects.
 var ToCriterions = toCriterions

@@ -52,16 +52,29 @@ func (f treeFix) repair(doc *csafTypes.CSAF) error {
 // coverage maps each product branch name to the product_ids that a reference
 // naming the branch covers: the leaves published under it, under their
 // repaired product_ids wherever a repair moves them, and the
-// known_not_affected products defined from an entry spelled after it.
+// known_not_affected products defined from an entry spelled after it. The
+// product_id of a product_name leaf beside a product_family branch (see
+// readFamily) covers the version leaves of that family the same way.
 type coverage map[string][]csafTypes.ProductID
 
 // indexCoverage records the leaves under each product branch of the tree as
-// published.
+// published, and those of each product family under the product_id of the
+// product_name leaf beside it.
 func indexCoverage(branches []csafTypes.Branch) coverage {
 	cov := make(coverage)
 	var walk func(bs []csafTypes.Branch, names []string)
 	walk = func(bs []csafTypes.Branch, names []string) {
 		for _, b := range bs {
+			if isFamilyLeaf(b) {
+				for _, f := range familiesBeside(b, bs) {
+					for _, m := range f.Branches {
+						if m.Product != nil && m.Product.ProductID != "" {
+							cov[string(b.Product.ProductID)] = append(cov[string(b.Product.ProductID)], m.Product.ProductID)
+						}
+					}
+				}
+				continue
+			}
 			ns := names
 			switch b.Category {
 			case "product", "product_name":
@@ -414,7 +427,8 @@ func defineNotAffected(doc *csafTypes.CSAF, cov coverage, renamed map[csafTypes.
 	// findProductBranch looks for "product" branches only. The one
 	// legacy-dialect advisory, FG-IR-21-173, defines all its known_not_affected
 	// products in the tree, so it never gets here; a legacy-dialect advisory
-	// that does not errors below as an unexpected undefined product.
+	// that does not errors below as an unexpected undefined product. So does
+	// one with product families (see readFamily), which define theirs too.
 	var branches []string
 	var walk func(bs []csafTypes.Branch)
 	walk = func(bs []csafTypes.Branch) {
@@ -465,7 +479,10 @@ func defineNotAffected(doc *csafTypes.CSAF, cov coverage, renamed map[csafTypes.
 // all, and it stands for every leaf it covers (see coverage). Every such
 // reference in the corpus (546 CSAF advisories as of 2026-09) is spelled that
 // way, no branch name equals a product_id, and no remediation or threat is
-// scoped by group_ids, nor any threat by product_ids. Every score and
+// scoped by group_ids, nor any threat by product_ids. The advisories with
+// product families (see readFamily) spell it the same, but there the name is
+// the product_id of a product_name leaf, which stands for the version leaves
+// of the family beside it, the products the lists name. Every score and
 // remediation is scoped: CSAF requires scores[].products, and
 // remediations[].product_ids or group_ids. A threat need not be: one without
 // product_ids covers the whole vulnerability object. A threat's product_ids,
