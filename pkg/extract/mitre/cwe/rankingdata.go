@@ -25,6 +25,7 @@ type rankingEntry struct {
 //	CWE-1425 https://cwe.mitre.org/top25/archive/2023/2023_cwe_top25.html
 //	CWE-1430 https://cwe.mitre.org/top25/archive/2024/2024_cwe_top25.html
 //	CWE-1435 https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html
+//	CWE-1477 https://cwe.mitre.org/top25/archive/2026/2026_cwe_top25.html
 var supplementalRankings = map[string][]rankingEntry{
 	"CWE-750": { // 2009 CWE/SANS Top 25 Most Dangerous Programming Errors (no published scores)
 		{"CWE-20", 0}, {"CWE-116", 0}, {"CWE-89", 0}, {"CWE-79", 0}, {"CWE-78", 0},
@@ -112,5 +113,14 @@ var supplementalRankings = map[string][]rankingEntry{
 		{"CWE-863", 4.14}, {"CWE-20", 4.09}, {"CWE-284", 4.07}, {"CWE-200", 4.01},
 		{"CWE-306", 3.47}, {"CWE-918", 3.36}, {"CWE-77", 3.15}, {"CWE-639", 2.62},
 		{"CWE-770", 2.54},
+	},
+	"CWE-1477": { // 2026 CWE Top 25 Most Dangerous Software Weaknesses
+		{"CWE-79", 44.24}, {"CWE-78", 44.19}, {"CWE-89", 39.93}, {"CWE-306", 39.09},
+		{"CWE-284", 38.28}, {"CWE-94", 37.99}, {"CWE-22", 37.73}, {"CWE-502", 36.47},
+		{"CWE-416", 34.84}, {"CWE-862", 33.73}, {"CWE-20", 33.32}, {"CWE-787", 33.02},
+		{"CWE-918", 32.91}, {"CWE-287", 32.80}, {"CWE-434", 30.38}, {"CWE-122", 29.82},
+		{"CWE-288", 29.22}, {"CWE-269", 29.15}, {"CWE-121", 28.22}, {"CWE-125", 28.20},
+		{"CWE-200", 27.51}, {"CWE-863", 26.99}, {"CWE-693", 26.70}, {"CWE-77", 26.69},
+		{"CWE-98", 26.61},
 	},
 }
