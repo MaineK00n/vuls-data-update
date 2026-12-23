@@ -1,0 +1,58 @@
+{
+	"id": "oval:com.example:obj:2",
+	"attr_version": "1",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"set": {
+		"object_reference": [
+			"oval:com.example:obj:1"
+		]
+	},
+	"behaviors": {
+		"nolinkto": "true",
+		"nomd5": "true",
+		"nosize": "true",
+		"nouser": "true",
+		"nogroup": "true",
+		"nomtime": "true",
+		"nomode": "true",
+		"nordev": "true",
+		"noconfigfiles": "true",
+		"noghostfiles": "true",
+		"nofiledigest": "true",
+		"nocaps": "true"
+	},
+	"name": {
+		"text": "example",
+		"operation": "pattern match"
+	},
+	"epoch": {
+		"text": "0",
+		"operation": "pattern match"
+	},
+	"version": {
+		"text": "1.0",
+		"operation": "pattern match"
+	},
+	"release": {
+		"text": "1",
+		"operation": "pattern match"
+	},
+	"arch": {
+		"text": "x86_64",
+		"operation": "pattern match"
+	},
+	"filepath": {
+		"text": "/etc/example-release"
+	},
+	"filter": [
+		{
+			"text": "oval:com.example:ste:2"
+		}
+	]
+}

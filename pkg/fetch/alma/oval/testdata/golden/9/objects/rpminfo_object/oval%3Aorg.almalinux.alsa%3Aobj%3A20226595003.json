@@ -1,5 +1,7 @@
 {
 	"id": "oval:org.almalinux.alsa:obj:20226595003",
 	"version": "637",
-	"Name": "nodejs-full-i18n"
+	"name": {
+		"text": "nodejs-full-i18n"
+	}
 }

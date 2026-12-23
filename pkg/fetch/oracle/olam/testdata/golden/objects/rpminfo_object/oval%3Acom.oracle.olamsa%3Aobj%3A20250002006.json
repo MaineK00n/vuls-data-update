@@ -1,6 +1,7 @@
 {
-	"xmlns": "http://oval.mitre.org/XMLSchema/oval-definitions-5#linux",
 	"id": "oval:com.oracle.olamsa:obj:20250002006",
 	"version": "501",
-	"name": "python3.11-jinja2"
+	"name": {
+		"text": "python3.11-jinja2"
+	}
 }

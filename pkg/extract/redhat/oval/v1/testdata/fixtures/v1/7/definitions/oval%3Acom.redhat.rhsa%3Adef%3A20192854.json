@@ -1,25 +1,27 @@
 {
-	"class": "patch",
 	"id": "oval:com.redhat.rhsa:def:20192854",
 	"version": "640",
+	"class": "patch",
 	"metadata": {
 		"title": "RHSA-2019:2854: kpatch-patch security update (Important)",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Red Hat Enterprise Linux 7"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Red Hat Enterprise Linux 7"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "RHSA",
 				"ref_id": "RHSA-2019:2854",
-				"ref_url": "https://access.redhat.com/errata/RHSA-2019:2854",
-				"source": "RHSA"
+				"ref_url": "https://access.redhat.com/errata/RHSA-2019:2854"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2019-14835",
-				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-14835",
-				"source": "CVE"
+				"ref_url": "https://access.redhat.com/security/cve/CVE-2019-14835"
 			}
 		],
 		"description": "This is a kernel live patch module which can be loaded by the kpatch command line utility to modify the code of a running kernel.\n\nSecurity Fix(es):\n\n* A buffer overflow flaw was found in the way Linux kernel's vhost functionality that translates virtqueue buffers to IOVs, logged the buffer descriptors during migration. A privileged guest user able to pass descriptors with invalid length to the host when migration is underway, could use this flaw to increase their privileges on the host. (CVE-2019-14835)\n\nFor more details about the security issue(s), including the impact, a CVSS score, acknowledgments, and other related information, refer to the CVE page(s) listed in the References section.",
@@ -37,10 +39,10 @@
 				{
 					"text": "CVE-2019-14835",
 					"href": "https://access.redhat.com/security/cve/CVE-2019-14835",
-					"impact": "important",
 					"public": "20190917",
+					"impact": "important",
 					"cwe": "CWE-120",
-					"cvss_3": "7.2/CVSS:3.0/AV:L/AC:H/PR:H/UI:R/S:C/C:H/I:H/A:H"
+					"cvss3": "7.2/CVSS:3.0/AV:L/AC:H/PR:H/UI:R/S:C/C:H/I:H/A:H"
 				}
 			],
 			"bugzilla": [

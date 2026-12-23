@@ -6,7 +6,9 @@
 	"object": {
 		"object_ref": "oval:org.almalinux.alsa:obj:20228832009"
 	},
-	"state": {
-		"state_ref": "oval:org.almalinux.alsa:ste:20228832007"
-	}
+	"state": [
+		{
+			"state_ref": "oval:org.almalinux.alsa:ste:20228832007"
+		}
+	]
 }

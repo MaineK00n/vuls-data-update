@@ -1,17 +1,17 @@
 {
 	"id": "oval:org.almalinux.alba:obj:20225749012",
-	"attrversion": "635",
+	"attr_version": "635",
 	"behaviors": {
-		"noconfigfiles": "true",
-		"noghostfiles": "true",
-		"nogroup": "true",
 		"nolinkto": "true",
 		"nomd5": "true",
-		"nomode": "true",
-		"nomtime": "true",
-		"nordev": "true",
 		"nosize": "true",
-		"nouser": "true"
+		"nouser": "true",
+		"nogroup": "true",
+		"nomtime": "true",
+		"nomode": "true",
+		"nordev": "true",
+		"noconfigfiles": "true",
+		"noghostfiles": "true"
 	},
 	"name": {
 		"operation": "pattern match"
@@ -28,5 +28,7 @@
 	"arch": {
 		"operation": "pattern match"
 	},
-	"Filepath": "/etc/almalinux-release"
+	"filepath": {
+		"text": "/etc/almalinux-release"
+	}
 }

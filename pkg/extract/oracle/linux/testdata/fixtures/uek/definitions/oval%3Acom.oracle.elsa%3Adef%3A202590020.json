@@ -4,12 +4,14 @@
 	"class": "patch",
 	"metadata": {
 		"title": "\nELSA-2025-90020:  kernel security update (IMPORTANT)\n",
-		"affected": {
-			"family": "unix",
-			"platform": [
-				"Oracle Linux 8"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Oracle Linux 8"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "elsa",

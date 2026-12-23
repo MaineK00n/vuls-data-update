@@ -1,6 +1,6 @@
 {
 	"id": "oval:com.redhat.rhba:ste:20070331001",
-	"version": "635",
+	"attr_version": "635",
 	"arch": {
 		"text": "i386|ia64|ppc|x86_64",
 		"datatype": "string",

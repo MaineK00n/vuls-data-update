@@ -1,0 +1,24 @@
+{
+	"id": "oval:com.example:obj:3",
+	"version": "1",
+	"comment": "example",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"set": {
+		"object_reference": [
+			"oval:com.example:obj:1"
+		]
+	},
+	"name": {
+		"text": "example"
+	},
+	"filter": [
+		{
+			"text": "oval:com.example:ste:3"
+		}
+	]
+}

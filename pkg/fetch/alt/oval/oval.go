@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"encoding/xml"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/pkg/errors"
 
+	ovalTypes "github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/oval"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
@@ -168,78 +168,13 @@ func (opts options) fetch(branch string) error {
 
 		name := strings.TrimSuffix(filepath.Base(zf.Name), ".xml")
 
-		for _, def := range r.Definitions.Definition {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "definitions", fmt.Sprintf("%s.json", def.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, def); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
+		dir, err := utilfilepath.Join(opts.dir, branch, name)
+		if err != nil {
+			return errors.Wrap(err, "join")
 		}
 
-		for _, test := range r.Tests.RpminfoTest {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "tests", "rpminfo_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, test); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-		for _, test := range r.Tests.Textfilecontent54Test {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, test); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-
-		for _, object := range r.Objects.RpminfoObject {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "objects", "rpminfo_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, object); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-		for _, object := range r.Objects.Textfilecontent54Object {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, object); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-
-		for _, state := range r.States.RpminfoState {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "states", "rpminfo_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, state); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-		}
-		for _, state := range r.States.Textfilecontent54State {
-			p, err := utilfilepath.Join(opts.dir, branch, name, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, state); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
+		if err := ovalTypes.Write(dir, *r); err != nil {
+			return errors.Wrapf(err, "write %s", dir)
 		}
 	}
 

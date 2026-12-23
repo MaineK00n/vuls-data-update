@@ -1,0 +1,17 @@
+{
+	"id": "oval:com.example:var:8",
+	"version": "1",
+	"datatype": "string",
+	"comment": "one function",
+	"deprecated": "false",
+	"begin": {
+		"character": "/",
+		"components": [
+			{
+				"literal_component": {
+					"text": "etc"
+				}
+			}
+		]
+	}
+}

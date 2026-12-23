@@ -1,0 +1,11 @@
+{
+	"product_name": "Red Hat OVAL Patch Definition Merger",
+	"product_version": "3",
+	"schema_version": [
+		{
+			"text": "5.10"
+		}
+	],
+	"timestamp": "2022-08-16T23:14:26",
+	"content_version": "1660691666"
+}

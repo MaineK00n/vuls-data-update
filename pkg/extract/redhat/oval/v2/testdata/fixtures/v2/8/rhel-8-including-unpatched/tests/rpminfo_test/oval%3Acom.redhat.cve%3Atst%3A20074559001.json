@@ -1,10 +1,9 @@
 {
-	"check": "at least one",
-	"comment": "python2-test is installed",
 	"id": "oval:com.redhat.cve:tst:20074559001",
 	"version": "636",
+	"check": "at least one",
+	"comment": "python2-test is installed",
 	"object": {
 		"object_ref": "oval:com.redhat.cve:obj:20074559001"
-	},
-	"state": {}
+	}
 }

@@ -14,8 +14,8 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/pkg/errors"
-	"github.com/schollz/progressbar/v3"
 
+	ovalTypes "github.com/MaineK00n/vuls-data-update/pkg/fetch/internal/oval"
 	"github.com/MaineK00n/vuls-data-update/pkg/fetch/util"
 	utilfilepath "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/filepath"
 	utilhttp "github.com/MaineK00n/vuls-data-update/pkg/fetch/util/http"
@@ -115,80 +115,14 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "fetch")
 		}
 
-		slog.Info("Fetch Ubuntu CVE OVAL Definitions", slog.String("release", release), slog.String("service", service))
-		bar := progressbar.Default(int64(len(r.Definitions.Definition)))
-		for _, def := range r.Definitions.Definition {
-			p, err := utilfilepath.Join(options.dir, release, "cve", service, "definitions", fmt.Sprintf("%s.json", def.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, def); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
+		dir, err := utilfilepath.Join(options.dir, release, "cve", service)
+		if err != nil {
+			return errors.Wrap(err, "join")
 		}
-		_ = bar.Close()
 
-		slog.Info("Fetch Ubuntu CVE OVAL Tests", slog.String("release", release), slog.String("service", service))
-		bar = progressbar.Default(int64(len(r.Tests.Textfilecontent54Test)))
-		for _, test := range r.Tests.Textfilecontent54Test {
-			p, err := utilfilepath.Join(options.dir, release, "cve", service, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, test); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
+		if err := ovalTypes.Write(dir, *r); err != nil {
+			return errors.Wrapf(err, "write %s", dir)
 		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Ubuntu CVE OVAL Objects", slog.String("release", release), slog.String("service", service))
-		bar = progressbar.Default(int64(len(r.Objects.Textfilecontent54Object)))
-		for _, object := range r.Objects.Textfilecontent54Object {
-			p, err := utilfilepath.Join(options.dir, release, "cve", service, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, object); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Ubuntu CVE OVAL States", slog.String("release", release), slog.String("service", service))
-		bar = progressbar.Default(int64(len(r.States.Textfilecontent54State)))
-		for _, state := range r.States.Textfilecontent54State {
-			p, err := utilfilepath.Join(options.dir, release, "cve", service, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, state); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Ubuntu CVE OVAL Variables", slog.String("release", release), slog.String("service", service))
-		bar = progressbar.Default(int64(len(r.Variables.ConstantVariable)))
-		for _, variable := range r.Variables.ConstantVariable {
-			p, err := utilfilepath.Join(options.dir, release, "cve", service, "variables", "constant_variable", fmt.Sprintf("%s.json", variable.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, variable); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
 	}
 
 	for name, href := range ovals.PKG {
@@ -226,80 +160,14 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "fetch")
 		}
 
-		slog.Info("Fetch Ubuntu PKG OVAL Definitions", slog.String("release", release), slog.String("service", service))
-		bar := progressbar.Default(int64(len(r.Definitions.Definition)))
-		for _, def := range r.Definitions.Definition {
-			p, err := utilfilepath.Join(options.dir, release, "pkg", service, "definitions", fmt.Sprintf("%s.json", def.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, def); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
+		dir, err := utilfilepath.Join(options.dir, release, "pkg", service)
+		if err != nil {
+			return errors.Wrap(err, "join")
 		}
-		_ = bar.Close()
 
-		slog.Info("Fetch Ubuntu PKG OVAL Tests", slog.String("release", release), slog.String("service", service))
-		bar = progressbar.Default(int64(len(r.Tests.Textfilecontent54Test)))
-		for _, test := range r.Tests.Textfilecontent54Test {
-			p, err := utilfilepath.Join(options.dir, release, "pkg", service, "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, test); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
+		if err := ovalTypes.Write(dir, *r); err != nil {
+			return errors.Wrapf(err, "write %s", dir)
 		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Ubuntu PKG OVAL Objects", slog.String("release", release), slog.String("service", service))
-		bar = progressbar.Default(int64(len(r.Objects.Textfilecontent54Object)))
-		for _, object := range r.Objects.Textfilecontent54Object {
-			p, err := utilfilepath.Join(options.dir, release, "pkg", service, "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, object); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Ubuntu PKG OVAL States", slog.String("release", release), slog.String("service", service))
-		bar = progressbar.Default(int64(len(r.States.Textfilecontent54State)))
-		for _, state := range r.States.Textfilecontent54State {
-			p, err := utilfilepath.Join(options.dir, release, "pkg", service, "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, state); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Ubuntu PKG OVAL Variables", slog.String("release", release), slog.String("service", service))
-		bar = progressbar.Default(int64(len(r.Variables.ConstantVariable)))
-		for _, variable := range r.Variables.ConstantVariable {
-			p, err := utilfilepath.Join(options.dir, release, "pkg", service, "variables", "constant_variable", fmt.Sprintf("%s.json", variable.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, variable); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
 	}
 
 	for release, href := range ovals.USN {
@@ -332,80 +200,14 @@ func Fetch(opts ...Option) error {
 			return errors.Wrap(err, "fetch")
 		}
 
-		slog.Info("Fetch Ubuntu USN Definitions", slog.String("release", release))
-		bar := progressbar.Default(int64(len(r.Definitions.Definition)))
-		for _, def := range r.Definitions.Definition {
-			p, err := utilfilepath.Join(options.dir, release, "usn", "definitions", fmt.Sprintf("%s.json", def.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, def); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
+		dir, err := utilfilepath.Join(options.dir, release, "usn")
+		if err != nil {
+			return errors.Wrap(err, "join")
 		}
-		_ = bar.Close()
 
-		slog.Info("Fetch Ubuntu USN Tests", slog.String("release", release))
-		bar = progressbar.Default(int64(len(r.Tests.Textfilecontent54Test)))
-		for _, test := range r.Tests.Textfilecontent54Test {
-			p, err := utilfilepath.Join(options.dir, release, "usn", "tests", "textfilecontent54_test", fmt.Sprintf("%s.json", test.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, test); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
+		if err := ovalTypes.Write(dir, *r); err != nil {
+			return errors.Wrapf(err, "write %s", dir)
 		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Ubuntu USN Objects", slog.String("release", release))
-		bar = progressbar.Default(int64(len(r.Objects.Textfilecontent54Object)))
-		for _, object := range r.Objects.Textfilecontent54Object {
-			p, err := utilfilepath.Join(options.dir, release, "usn", "objects", "textfilecontent54_object", fmt.Sprintf("%s.json", object.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, object); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Ubuntu USN States", slog.String("release", release))
-		bar = progressbar.Default(int64(len(r.States.Textfilecontent54State)))
-		for _, state := range r.States.Textfilecontent54State {
-			p, err := utilfilepath.Join(options.dir, release, "usn", "states", "textfilecontent54_state", fmt.Sprintf("%s.json", state.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, state); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
-
-		slog.Info("Fetch Ubuntu USN Variables", slog.String("release", release))
-		bar = progressbar.Default(int64(len(r.Variables.ConstantVariable)))
-		for _, v := range r.Variables.ConstantVariable {
-			p, err := utilfilepath.Join(options.dir, release, "usn", "variables", "constant_variable", fmt.Sprintf("%s.json", v.ID))
-			if err != nil {
-				return errors.Wrap(err, "join")
-			}
-
-			if err := util.Write(p, v); err != nil {
-				return errors.Wrapf(err, "write %s", p)
-			}
-			_ = bar.Add(1)
-		}
-		_ = bar.Close()
 	}
 
 	if err := util.EnsureWritten(options.dir); err != nil {

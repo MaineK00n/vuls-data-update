@@ -1,13 +1,14 @@
 {
 	"id": "oval:com.oracle.elsa:tst:202590020001",
 	"version": "501",
-	"comment": "Oracle Linux 8 is installed",
 	"check": "at least one",
-	"xmlns": "http://oval.mitre.org/XMLSchema/oval-definitions-5#linux",
+	"comment": "Oracle Linux 8 is installed",
 	"object": {
 		"object_ref": "oval:com.oracle.elsa:obj:202590020001"
 	},
-	"state": {
-		"state_ref": "oval:com.oracle.elsa:ste:202590020001"
-	}
+	"state": [
+		{
+			"state_ref": "oval:com.oracle.elsa:ste:202590020001"
+		}
+	]
 }

@@ -2,16 +2,16 @@
 	"id": "oval:com.redhat.cve:obj:20188014002",
 	"attr_version": "636",
 	"behaviors": {
-		"noconfigfiles": "true",
-		"noghostfiles": "true",
-		"nogroup": "true",
 		"nolinkto": "true",
 		"nomd5": "true",
-		"nomode": "true",
-		"nomtime": "true",
-		"nordev": "true",
 		"nosize": "true",
-		"nouser": "true"
+		"nouser": "true",
+		"nogroup": "true",
+		"nomtime": "true",
+		"nomode": "true",
+		"nordev": "true",
+		"noconfigfiles": "true",
+		"noghostfiles": "true"
 	},
 	"name": {
 		"operation": "pattern match"
@@ -28,5 +28,7 @@
 	"arch": {
 		"operation": "pattern match"
 	},
-	"Filepath": "/etc/redhat-release"
+	"filepath": {
+		"text": "/etc/redhat-release"
+	}
 }

@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268014",
 	"version": "635",
-	"name": "opendnssec"
+	"name": {
+		"text": "opendnssec"
+	}
 }

@@ -4,35 +4,39 @@
 	"class": "patch",
 	"metadata": {
 		"title": "ALT-PU-2013-1002: package `dovecot` update to version 2.2.6-alt1",
-		"affected": {
-			"family": "unix",
-			"platform": "ALT Linux branch p10",
-			"product": [
-				"ALT Server",
-				"ALT Virtualization Server",
-				"ALT Workstation",
-				"ALT Workstation K",
-				"ALT Education",
-				"Simply Linux",
-				"Starterkit",
-				"ALT Container"
-			]
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"ALT Linux branch p10"
+				],
+				"product": [
+					"ALT Server",
+					"ALT Virtualization Server",
+					"ALT Workstation",
+					"ALT Workstation K",
+					"ALT Education",
+					"Simply Linux",
+					"Starterkit",
+					"ALT Container"
+				]
+			}
+		],
 		"reference": [
 			{
+				"source": "ALTPU",
 				"ref_id": "ALT-PU-2013-1002",
-				"ref_url": "https://errata.altlinux.org/ALT-PU-2013-1002",
-				"source": "ALTPU"
+				"ref_url": "https://errata.altlinux.org/ALT-PU-2013-1002"
 			},
 			{
+				"source": "BDU",
 				"ref_id": "BDU:2015-00047",
-				"ref_url": "https://bdu.fstec.ru/vul/2015-00047",
-				"source": "BDU"
+				"ref_url": "https://bdu.fstec.ru/vul/2015-00047"
 			},
 			{
+				"source": "CVE",
 				"ref_id": "CVE-2013-2111",
-				"ref_url": "https://nvd.nist.gov/vuln/detail/CVE-2013-2111",
-				"source": "CVE"
+				"ref_url": "https://nvd.nist.gov/vuln/detail/CVE-2013-2111"
 			}
 		],
 		"description": "This update upgrades dovecot to version 2.2.6-alt1. \nSecurity Fix(es):\n\n * BDU:2015-00047: Уязвимость почтового сервера Dovecot, позволяющая удаленному злоумышленнику вызвать отказ в обслуживании\n\n * CVE-2013-2111: The IMAP functionality in Dovecot before 2.2.2 allows remote attackers to cause a denial of service (infinite loop and CPU consumption) via invalid APPEND parameters.",
@@ -46,23 +50,23 @@
 			"updated": {
 				"date": "2013-10-17"
 			},
-			"bdu": [
-				{
-					"text": "BDU:2015-00047",
-					"cvss": "AV:N/AC:L/Au:N/C:N/I:N/A:P",
-					"href": "https://bdu.fstec.ru/vul/2015-00047",
-					"impact": "Low",
-					"public": "20130506"
-				}
-			],
 			"cve": [
 				{
 					"text": "CVE-2013-2111",
-					"cvss": "AV:N/AC:L/Au:N/C:N/I:N/A:P",
-					"cwe": "CWE-20",
 					"href": "https://nvd.nist.gov/vuln/detail/CVE-2013-2111",
+					"public": "20140527",
 					"impact": "Low",
-					"public": "20140527"
+					"cwe": "CWE-20",
+					"cvss": "AV:N/AC:L/Au:N/C:N/I:N/A:P"
+				}
+			],
+			"bdu": [
+				{
+					"text": "BDU:2015-00047",
+					"href": "https://bdu.fstec.ru/vul/2015-00047",
+					"public": "20130506",
+					"impact": "Low",
+					"cvss": "AV:N/AC:L/Au:N/C:N/I:N/A:P"
 				}
 			],
 			"affected_cpe_list": {

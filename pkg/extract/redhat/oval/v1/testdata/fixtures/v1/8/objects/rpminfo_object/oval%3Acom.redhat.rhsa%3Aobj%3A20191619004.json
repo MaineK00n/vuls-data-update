@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhsa:obj:20191619004",
 	"version": "636",
-	"name": "vim-filesystem"
+	"name": {
+		"text": "vim-filesystem"
+	}
 }

@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.redhat.rhba:obj:20194268021",
 	"version": "635",
-	"name": "python3-pyusb"
+	"name": {
+		"text": "python3-pyusb"
+	}
 }

@@ -3,11 +3,17 @@
 	"class": "vulnerability",
 	"metadata": {
 		"title": "CVE-2022-31625 php7.4",
-		"affected": {
-			"family": "unix",
-			"platform": "Debian GNU/Linux 11",
-			"product": "php7.4"
-		},
+		"affected": [
+			{
+				"family": "unix",
+				"platform": [
+					"Debian GNU/Linux 11"
+				],
+				"product": [
+					"php7.4"
+				]
+			}
+		],
 		"reference": [
 			{
 				"source": "CVE",

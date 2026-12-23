@@ -2,17 +2,21 @@
 	"id": "oval:com.ubuntu.jammy:obj:200224390000020",
 	"version": "1",
 	"comment": "The 'gcc-mingw-w64' package binaries.",
-	"path": ".",
-	"filename": "manifest",
+	"path": {
+		"text": "."
+	},
+	"filename": {
+		"text": "manifest"
+	},
 	"pattern": {
-		"operation": "pattern match",
 		"datatype": "string",
+		"operation": "pattern match",
 		"var_ref": "oval:com.ubuntu.jammy:var:200224390000020",
 		"var_check": "at least one"
 	},
 	"instance": {
 		"text": "1",
-		"operation": "greater than or equal",
-		"datatype": "int"
+		"datatype": "int",
+		"operation": "greater than or equal"
 	}
 }

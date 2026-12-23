@@ -1,0 +1,16 @@
+{
+	"id": "oval:com.example:var:1",
+	"version": "1",
+	"datatype": "string",
+	"comment": "example binaries",
+	"deprecated": "false",
+	"notes": {
+		"note": [
+			"A note."
+		]
+	},
+	"value": [
+		"example",
+		"example-libs"
+	]
+}

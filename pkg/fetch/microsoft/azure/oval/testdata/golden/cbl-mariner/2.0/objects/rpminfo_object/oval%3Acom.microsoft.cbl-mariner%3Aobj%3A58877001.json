@@ -1,5 +1,7 @@
 {
 	"id": "oval:com.microsoft.cbl-mariner:obj:58877001",
 	"version": "0",
-	"Name": "kernel"
+	"name": {
+		"text": "kernel"
+	}
 }

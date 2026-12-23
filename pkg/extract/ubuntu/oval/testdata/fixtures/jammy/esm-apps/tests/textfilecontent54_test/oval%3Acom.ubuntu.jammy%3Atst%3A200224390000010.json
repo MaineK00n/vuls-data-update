@@ -6,6 +6,5 @@
 	"comment": "Does the 'gcc-h8300-hms' package exist?",
 	"object": {
 		"object_ref": "oval:com.ubuntu.jammy:obj:200224390000010"
-	},
-	"state": {}
+	}
 }

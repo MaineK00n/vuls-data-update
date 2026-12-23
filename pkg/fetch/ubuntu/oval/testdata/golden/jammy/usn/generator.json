@@ -1,0 +1,11 @@
+{
+	"product_name": "Canonical USN OVAL Generator",
+	"product_version": "1",
+	"schema_version": [
+		{
+			"text": "5.11.1"
+		}
+	],
+	"timestamp": "2024-10-10T01:40:43",
+	"terms_of_use": "Copyright (C) 2024 Canonical LTD. All rights reserved. This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 3 of the License. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License version 3 for more details. You should have received a copy of the GNU General Public License version 3 along with this program.  If not, see http://www.gnu.org/licenses/."
+}
