@@ -1,7 +1,6 @@
 package oval
 
 import (
-	"bufio"
 	"encoding/json/v2"
 	"encoding/xml"
 	"fmt"
@@ -10,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/pkg/errors"
@@ -22,30 +20,6 @@ import (
 )
 
 const baseURL = "https://anas.openanolis.cn/api/data/OVAL/"
-
-// emptyFiles lists the OVAL files that upstream lists but serves empty. Each is
-// skipped, and the tree of its version is kept from the last fetch, since an
-// empty file says nothing about the version, and writing nothing for it would
-// read as the version's withdrawal. It is a stopgap until upstream serves the
-// file again: a listed file served with content fails the fetch, as does one
-// no longer listed, so the entry is removed rather than left behind, with the
-// tree it keeps.
-//
-// anolis-8.oval.xml has been served empty since at least 2026-11-29: the list
-// gives it a size of 0.0, and it answers 200 with no body, though it is
-// regenerated every day. Reported to ansa-announce@lists.openanolis.cn on
-// 2026-12-02.
-//
-// The tree is kept only if it is on disk. vuls-data-db's dotgit pull leaves the
-// worktree empty, so its fetch-anolis-oval workflow restores 8/ from a pinned
-// commit after the fetch (vulsio/vuls-data-db#287), as fetch-amazon does for
-// the tree fetch amazon keeps.
-var emptyFiles = map[string]struct{}{
-	"anolis-8.oval.xml": {},
-}
-
-// errEmptyFile is what fetch returns for a file served with no body.
-var errEmptyFile = errors.New("empty file")
 
 type options struct {
 	baseURL string
@@ -92,15 +66,7 @@ func Fetch(opts ...Option) error {
 		o.apply(options)
 	}
 
-	// The trees of the versions emptyFiles names are kept, as no fetch can
-	// rebuild them while upstream serves their files empty. .git is named
-	// alongside them because WithKeep states the whole keep set.
-	keeps := make([]string, 0, 1+len(emptyFiles))
-	keeps = append(keeps, ".git")
-	for name := range emptyFiles {
-		keeps = append(keeps, version(name))
-	}
-	if err := util.RemoveAll(options.dir, util.WithKeep(keeps...)); err != nil {
+	if err := util.RemoveAll(options.dir); err != nil {
 		return errors.Wrapf(err, "remove %s", options.dir)
 	}
 
@@ -109,26 +75,12 @@ func Fetch(opts ...Option) error {
 	if err != nil {
 		return errors.Wrap(err, "fetch list")
 	}
-	for name := range emptyFiles {
-		if !slices.Contains(ovals, name) {
-			return errors.Errorf("%s is no longer listed; remove it from emptyFiles", name)
-		}
-	}
 
 	for _, ovalname := range ovals {
-		ver := version(ovalname)
+		ver := strings.TrimPrefix(strings.TrimSuffix(ovalname, ".oval.xml"), "anolis-")
 
 		slog.Info("Fetch Anolis OS OVAL", slog.String("version", ver))
 		root, err := options.fetch(ovalname)
-		if _, ok := emptyFiles[ovalname]; ok {
-			switch {
-			case errors.Is(err, errEmptyFile):
-				// Its tree from the last fetch stays as it is.
-				continue
-			case err == nil:
-				return errors.Errorf("%s is served with content now; remove it from emptyFiles", ovalname)
-			}
-		}
 		if err != nil {
 			return errors.Wrapf(err, "fetch anolis %s oval", ver)
 		}
@@ -227,9 +179,7 @@ func Fetch(opts ...Option) error {
 		_ = bar.Close()
 	}
 
-	// A kept tree is there whatever the fetch got, so it does not count as
-	// written.
-	if err := util.EnsureWritten(options.dir, util.WithIgnore(keeps...)); err != nil {
+	if err := util.EnsureWritten(options.dir); err != nil {
 		return errors.Wrapf(err, "ensure written %s", options.dir)
 	}
 
@@ -286,23 +236,10 @@ func (opts options) fetch(ovalname string) (*root, error) {
 		return nil, errors.Errorf("error response with status code %d", resp.StatusCode)
 	}
 
-	br := bufio.NewReader(resp.Body)
-	if _, err := br.Peek(1); err != nil {
-		if errors.Is(err, io.EOF) {
-			return nil, errors.Wrapf(errEmptyFile, "fetch %s", u)
-		}
-		return nil, errors.Wrapf(err, "read %s", u)
-	}
-
 	var r root
-	if err := xml.NewDecoder(br).Decode(&r); err != nil {
+	if err := xml.NewDecoder(resp.Body).Decode(&r); err != nil {
 		return nil, errors.Wrap(err, "decode xml")
 	}
 
 	return &r, nil
-}
-
-// version is the version an OVAL file is for: "8" for anolis-8.oval.xml.
-func version(ovalname string) string {
-	return strings.TrimPrefix(strings.TrimSuffix(ovalname, ".oval.xml"), "anolis-")
 }
