@@ -1,0 +1,97 @@
+{
+	"note": {
+		"vuid": "VU#490028",
+		"idnumber": "490028",
+		"name": "Microsoft Windows Netlogon Remote Protocol (MS-NRPC) uses insecure AES-CFB8 initialization vector",
+		"overview": "### Overview\r\nThe Microsoft Windows Netlogon Remote Protocol (MS-NRPC) reuses a known, static, zero-value initialization vector (IV) in AES-CFB8 mode. This allows an unauthenticated attacker to impersonate a domain-joined computer, including a domain controller, and potentially obtain domain administrator privileges.\r\n\r\n### Description\r\nThe Microsoft Windows Netlogon Remote Protocol (MS-NRPC) is a core authentication component of Active Directory that provides authentication for user and computer accounts. MS-NRPC uses [an initialization vector (IV) of 0 (zero)](https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-nrpc/13db7494-6d2c-4448-be8f-cb5ba03e95d6) in AES-CFB8 mode when authenticating computer accounts.\r\n\r\n[*Zerologon: Unauthenticated domain controller compromise by subverting Netlogon cryptography (CVE-2020-1472)*](https://www.secura.com/pathtoimg.php?id=2055) describes how this cryptographic failure allows a trivial statistical attack on the MS-NRPC authentication handshake:\r\n\r\n>The ComputeNetlogonCredential function, however, defines that this IV is fixed and should always consist of 16 zero bytes. This violates the requirements for using AES-CFB8 securely: its security properties only hold when IVs are random.\r\n>\r\n>...\r\n>\r\n>When encrypting a message consisting only of zeroes, with an all-zero IV, there is a 1 in 256 chance that the output will only contain zeroes as well.\r\n\r\nBy choosing a client challenge and ClientCredential of all zeros, an attacker has a 1 in 256 chance of successfully authenticating as any domain-joined computer. By impersonating a domain controller, an attacker can take additional steps to change a computer's Active Directory password ([Exploit step 4: changing a computer’s AD password](https://www.secura.com/pathtoimg.php?id=2055)) and potentially gain domain administrator privileges ([Exploit step 5: from password change to domain admin](https://www.secura.com/pathtoimg.php?id=2055)).\r\n\r\nBecause Samba has implemented the MS-NRPC protocol as it has been designed by Microsoft, Samba domain controllers are also affected by this vulnerability.\r\n\r\n### Impact\r\nAn unauthenticated attacker with network access to a domain controller can impersonate any domain-joined computer, including a domain controller. Among other actions, the attacker can set an empty password for the domain controller's Active Directory computer account, causing a denial of service, and potentially allowing the attacker to gain domain administrator privileges.\r\n\r\nThe compromise of Active Directory infrastructure is likely a significant and costly impact.\r\n\r\n### Solution\r\n\r\n#### Apply an update\r\nOn August 11, 2020, Microsoft issued [an advisory](https://portal.msrc.microsoft.com/en-US/security-guidance/advisory/CVE-2020-1472) that provides updates for this vulnerability.\r\n\r\n#### Enable secure RPC enforcement mode\r\nThe August 2020 updates for CVE-2020-1472 include changes to domain controllers that can optionally be enabled to [require secure RPC](https://support.microsoft.com/en-us/help/4557222/how-to-manage-the-changes-in-netlogon-secure-channel-connections-assoc) for Netlogon secure channel connections. The changes to require secure RPC must be made to receive the most complete protection from this vulnerability. For systems that have the August 2020 update for CVE-2020-1472, enabling secure RPC [enforcement mode](https://support.microsoft.com/en-us/help/4557222/how-to-manage-the-changes-in-netlogon-secure-channel-connections-assoc#EnforcementMode) will change domain controller behavior to require Netlogon secure channel connections using secure [MS-NRPC](https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-nrpc/ff8f970f-3e37-40f7-bd4b-af7336e4792f). This change to enable enforcement mode will be deployed automatically on or after February 9, 2021.\r\n\r\n### Acknowledgements\r\nMicrosoft acknowledges Tom Tervoort of Secura for reporting this vulnerability.\r\n\r\n This document was written by Eric Hatleback, Art Manion, and Will Dormann.",
+		"public": [
+			"https://portal.msrc.microsoft.com/en-US/security-guidance/advisory/CVE-2020-1472",
+			"https://support.microsoft.com/en-us/help/4557222/how-to-manage-the-changes-in-netlogon-secure-channel-connections-assoc",
+			"https://techcommunity.microsoft.com/t5/microsoft-365-defender/zerologon-is-now-detected-by-microsoft-defender-for-identity-cve/ba-p/1734034",
+			"https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-nrpc/13db7494-6d2c-4448-be8f-cb5ba03e95d6",
+			"https://www.secura.com/pathtoimg.php?id=2055",
+			"https://www.samba.org/samba/security/CVE-2020-1472.html",
+			"https://www.samba.org/samba/docs/current/man-html/smb.conf.5.html#SERVERSCHANNEL",
+			"https://github.com/SecuraBV/CVE-2020-1472",
+			"https://github.com/dirkjanm/CVE-2020-1472",
+			"https://github.com/nccgroup/nccfsas/tree/main/Tools/SharpZeroLogon",
+			"https://github.com/CERTCC/PoC-Exploits/tree/master/cve-2020-1472",
+			"https://blog.rapid7.com/2020/09/14/cve-2020-1472-zerologon-critical-privilege-escalation/",
+			"https://github.com/gentilkiwi/mimikatz/releases/tag/2.2.0-20200916",
+			"https://nakedsecurity.sophos.com/2020/09/17/zerologon-hacking-windows-servers-with-a-bunch-of-zeros/"
+		],
+		"cveids": [
+			"CVE-2020-1472"
+		],
+		"datecreated": "2020-09-16T16:48:54.597166Z",
+		"publicdate": "2020-09-16T16:48:54.419828Z",
+		"datefirstpublished": "2020-09-16T16:48:54.616725Z",
+		"dateupdated": "2021-03-19T14:30:37.191374Z",
+		"revision": 18,
+		"vulnote": 20
+	},
+	"vuls": [
+		{
+			"note": "490028",
+			"cve": "2020-1472",
+			"description": "An elevation of privilege vulnerability exists when an attacker establishes a vulnerable Netlogon secure channel connection to a domain controller, using the Netlogon Remote Protocol (MS-NRPC), aka 'Netlogon Elevation of Privilege Vulnerability'.",
+			"uid": "CVE-2020-1472",
+			"case_increment": 1,
+			"date_added": "2020-09-16T16:48:54.520353Z",
+			"dateupdated": "2020-09-17T22:10:12.148088Z"
+		},
+		{
+			"note": "490028",
+			"cve": "2020-1472",
+			"description": "An elevation of privilege vulnerability exists when an attacker establishes a vulnerable Netlogon secure channel connection to a domain controller, using the Netlogon Remote Protocol (MS-NRPC), aka 'Netlogon Elevation of Privilege Vulnerability'.",
+			"uid": "CVE-2020-1472",
+			"case_increment": 3,
+			"date_added": "2020-09-18T20:38:37.174347Z",
+			"dateupdated": "2021-03-19T14:30:37.236215Z"
+		}
+	],
+	"vendors": [
+		{
+			"note": "490028",
+			"contact_date": "2020-09-17T12:16:34.310202Z",
+			"vendor": "Alpine Linux",
+			"dateupdated": "2020-09-17T22:10:12.326705Z"
+		},
+		{
+			"note": "490028",
+			"contact_date": "2020-09-17T12:16:34.407846Z",
+			"vendor": "Arch Linux",
+			"dateupdated": "2020-09-17T22:10:13.058328Z"
+		}
+	],
+	"vendor_vuls": [
+		{
+			"vul": "CVE-2020-1472",
+			"vendor": "Alpine Linux",
+			"status": "Affected",
+			"date_added": "2020-09-17T22:10:12.319944Z",
+			"dateupdated": "2020-09-17T22:10:12.320179Z"
+		},
+		{
+			"vul": "CVE-2020-1472",
+			"vendor": "Alpine Linux",
+			"status": "Affected",
+			"date_added": "2020-09-18T20:38:37.484438Z",
+			"dateupdated": "2021-03-19T14:30:37.662795Z"
+		},
+		{
+			"vul": "CVE-2020-1472",
+			"vendor": "Arch Linux",
+			"status": "Affected",
+			"date_added": "2020-09-17T22:10:13.054118Z",
+			"dateupdated": "2020-09-17T22:10:13.054336Z"
+		},
+		{
+			"vul": "CVE-2020-1472",
+			"vendor": "Arch Linux",
+			"status": "Affected",
+			"date_added": "2020-09-18T20:38:37.579039Z",
+			"dateupdated": "2021-03-19T14:30:37.752589Z"
+		}
+	]
+}

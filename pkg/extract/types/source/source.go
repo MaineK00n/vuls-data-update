@@ -29,6 +29,7 @@ const (
 	CargoDB                    SourceID = "cargo-db"
 	CargoGHSA                  SourceID = "cargo-ghsa"
 	CargoOSV                   SourceID = "cargo-osv"
+	CertCCVINCE                SourceID = "certcc-vince"
 	ChainguardOSV              SourceID = "chainguard-osv"
 	ChainguardSecDB            SourceID = "chainguard-secdb"
 	CISAKEV                    SourceID = "cisa-kev"

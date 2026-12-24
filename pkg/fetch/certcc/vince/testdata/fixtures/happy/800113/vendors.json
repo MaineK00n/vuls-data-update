@@ -1,0 +1,62 @@
+[
+  {
+    "vuid": "VU#800113",
+    "idnumber": "800113",
+    "vendorrecordid": "MIMG-7ECLBD",
+    "vendor": "Red Hat, Inc.",
+    "status": "Vulnerable",
+    "statement": "Updated BIND packages which implement UDP source randomization have\nbeen made available for Red Hat Enterprise Linux 2.1, 3, 4, and 5: https://rhn.redhat.com/errata/RHSA-2008-0533.html",
+    "vendorinformation": "We are not aware of further vendor information regarding this vulnerability.",
+    "vendorurls": "None",
+    "addendum": "There are no additional comments at this time.",
+    "datenotified": "2008-05-05T15:24:03Z",
+    "dateresponded": "2008-07-03T14:06:22Z",
+    "datelastupdated": "2008-07-10T00:00:00Z",
+    "revision": 2
+  },
+  {
+    "vuid": "VU#800113",
+    "idnumber": "800113",
+    "vendorrecordid": "CRDY-7GENET",
+    "vendor": "MaraDNS",
+    "status": "Not Vulnerable",
+    "statement": "MaraDNS uses a secure random number generator to generate both the query\nID and the port to bind to. In more detail, MaraDNS uses information from\nthe file /dev/urandom as a random seed to generate a cryptographic key. Using a variant of AES, MaraDNS has 16 bits of entropy for the query ID\nand 12 bits of entropy for the source port. Deadwood, a from-the-ground-up reimplementation of MaraDNS also uses a secure\nrandom number generator. Instead of using an AES variant, Deadwood uses a\nstream cipher called \"Radio Gatun\" (a derivative of Panama) as the random\nnumber generator. Note that the Windows port, if improperly configured, will have possible\nsecurity issues because there is not a convenient pool of random numbers\non that platform. So, in summary, I am aware of this security problem and have gone to some\neffort make sure MaraDNS (and Deadwood) does not have this issue.",
+    "vendorinformation": "We are not aware of further vendor information regarding this vulnerability.",
+    "vendorurls": "None",
+    "addendum": "There are no additional comments at this time.",
+    "datenotified": null,
+    "dateresponded": "2008-06-27T13:38:07Z",
+    "datelastupdated": "2008-07-10T00:00:00Z",
+    "revision": 1
+  },
+  {
+    "vuid": "VU#800113",
+    "idnumber": "800113",
+    "vendorrecordid": "MIMG-7DWR2Q",
+    "vendor": "Avici Systems, Inc.",
+    "status": "Unknown",
+    "statement": "No statement is currently available from the vendor regarding this vulnerability.",
+    "vendorinformation": "We are not aware of further vendor information regarding this vulnerability.",
+    "vendorurls": "None",
+    "addendum": "There are no additional comments at this time.",
+    "datenotified": "2008-04-21T19:35:22Z",
+    "dateresponded": null,
+    "datelastupdated": "2008-04-21T00:00:00Z",
+    "revision": 0
+  },
+  {
+    "vuid": "VU#800113",
+    "idnumber": "800113",
+    "vendorrecordid": "MIMG-7E8G6V",
+    "vendor": "Cisco Systems, Inc.",
+    "status": "Affected",
+    "statement": "Cisco has released a Security Advisory addressing the vulnerabilities\nidentified by VU#800113 across its entire product line. The Security\nAdvisory is available at the following URL: http://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-20080708-dns For up-to-date information on security vulnerabilities in Cisco\nproducts, visit http://www.cisco.com/go/psirt/",
+    "vendorinformation": "We are not aware of further vendor information regarding this vulnerability.",
+    "vendorurls": "None",
+    "addendum": "There are no additional comments at this time.",
+    "datenotified": "2008-05-01T11:54:19Z",
+    "dateresponded": "2008-07-07T22:10:07Z",
+    "datelastupdated": "2014-04-14T00:00:00Z",
+    "revision": 5
+  }
+]

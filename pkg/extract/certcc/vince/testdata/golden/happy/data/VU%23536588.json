@@ -1,0 +1,237 @@
+{
+	"id": "VU#536588",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#536588",
+				"title": "Multiple Heap Buffer Overflows in Orthanc DICOM Server",
+				"description": "### Overview\r\nMultiple vulnerabilities have been identified in Orthanc DICOM Server version, 1.12.10 and earlier, that affect image decoding and HTTP request handling components. These vulnerabilities include heap buffer overflows, out-of-bounds reads, and resource exhaustion vulnerabilities that may allow attackers to crash the server, leak memory contents, or potentially execute arbitrary code. \r\n\r\n### Description\r\nOrthanc is an open-source lightweight Digital Imaging and Communications in Medicine (DICOM) server used to store, process, and retrieve medical imaging data in healthcare environments. The following nine vulnerabilities identified in Orthanc primarily stem from unsafe arithmetic operations, missing bounds checks, and insufficient validation of attacker-controlled metadata in DICOM files and HTTP requests.\r\n\r\n**CVE-2026-5437** An out-of-bounds read vulnerability exists in `DicomStreamReader` during DICOM meta-header parsing. When processing malformed metadata structures, the parser may read beyond the bounds of the allocated metadata buffer. Although this issue does not typically crash the server or expose data directly to the attacker, it reflects insufficient input validation in the parsing logic.\r\n\r\n**CVE-2026-5438** A gzip decompression bomb vulnerability exists when Orthanc processes an HTTP request with `Content-Encoding: gzip`. The server does not enforce limits on decompressed size and allocates memory based on attacker-controlled compression metadata. A specially crafted gzip payload can trigger excessive memory allocation and exhaust system memory.\r\n\r\n**CVE-2026-5439** A memory exhaustion vulnerability exists in ZIP archive processing. Orthanc automatically extracts ZIP archives uploaded to certain endpoints and trusts metadata fields describing the uncompressed size of archived files. An attacker can craft a small ZIP archive containing a forged size value, causing the server to allocate extremely large buffers during extraction.\r\n\r\n**CVE-2026-5440** A memory exhaustion vulnerability exists in the HTTP server due to unbounded use of the `Content-Length` header.  The server allocates memory directly based on the attacker-supplied header value without enforcing an upper limit. A crafted HTTP request containing an extremely large  `Content-Length` value, such as approximately 4 GB, can trigger excessive memory allocation and server termination, even without sending a request body.\r\n\r\n**CVE-2026-5441** An out-of-bounds read vulnerability exists in the `DecodePsmctRle1` function of `DicomImageDecoder.cpp`. The `PMSCT_RLE1` decompression routine, which decodes the proprietary Philips Compression format, does not properly validate escape markers placed near the end of the compressed data stream. A crafted sequence at the end of the buffer can cause the decoder to read beyond the allocated memory region and leak heap data into the rendered image output.\r\n\r\n**CVE-2026-5442** A heap buffer overflow vulnerability exists in the DICOM image decoder. Dimension fields are encoded using Value Representation (VR) Unsigned Long (UL), instead of the expected VR Unsigned Short (US), which allows extremely large dimensions to be processed. This causes an integer overflow during frame size calculation and results in out-of-bounds memory access during image decoding.\r\n\r\n**CVE-2026-5443** A heap buffer overflow vulnerability exists during the decoding of `PALETTE COLOR` DICOM images. Pixel length validation uses 32-bit multiplication for width and height calculations. If these values overflow, the validation check incorrectly succeeds, allowing the decoder to read and write to memory beyond allocated buffers.\r\n\r\n**CVE-2026-5444** A heap buffer overflow vulnerability exists in the PAM ( https://netpbm.sourceforge.net/doc/pam.html) image parsing logic. When Orthanc processes a crafted PAM image embedded in a DICOM file, image dimensions are multiplied using 32-bit unsigned arithmetic. Specially chosen values can cause an integer overflow during buffer size calculation, resulting in the allocation of a small buffer followed by a much larger write operation during pixel processing.\r\n\r\n**CVE-2026-5445** An out-of-bounds read vulnerability exists in the `DecodeLookupTable` function within `DicomImageDecoder.cpp`. The lookup-table decoding logic used for `PALETTE COLOR` images does not validate pixel indices against the lookup table size. Crafted images containing indices larger than the palette size cause the decoder to read beyond allocated lookup table memory and expose heap contents in the output image.\r\n\r\n### Impact\r\nThe vulnerabilities in Orthan DICOM Server 1.20.10 allow attackers to trigger heap memory corruption, out-of-bounds read, information disclosure, and denial-of-service conditions through crafted DICOM files and HTTP requests. The most severe issues are heap-based buffer overflows in image parsing and decoding logic, which can crash the Orthanc process and may, under certain conditions, provide a pathway to remote code execution (RCE). Several additional flaws permit out-of-bounds reads that can expose heap-resident data, including allocator metadata, internal identifiers, points, and portions of adjacent DICOM content through rendered image output.\r\nIn addition, multiple vulnerabilities allow resource exhaustion by causing Orthanc to allocate excessive amounts of memory based on attacker-controlled metadata such as `Content-Length`, ZIP archive size fields, and gzip decompression size values. These conditions can reliably result in process termination and denial of service, often with only a small, crafted payload. Some of the affected code paths may also allow malicious DICOM content to be stored and later re-triggered during normal processing, increasing the persistence and operational impact of exploitation. \r\n\r\n### Solution\r\nOrthanc has released version 1.12.11 to address these vulnerabilities, and users are strongly encouraged to upgrade as soon as possible. Administrators should review deployment configurations to limit exposure of upload and image processing functionality to trusted users and networks wherever possible. Refer to Orthanc documentation and release notes for patching and deployment guidance.  \r\n\r\n### Acknowledgements\r\nThanks to Dr. Simon Weber and Volker Schönefeld of Machine Spirits UG (https://machinespirits.com) for the disclosure of these vulnerabilities. This document was written by Michael Bragg.",
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/536588"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://www.machinespirits.com/advisory/126f96/"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://www.machinespirits.com/advisory/1f0f72/"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://www.machinespirits.com/advisory/33488c/"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://www.machinespirits.com/advisory/4bcfdc/"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://www.machinespirits.com/advisory/553dfa/"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://www.machinespirits.com/advisory/615070/"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://www.machinespirits.com/advisory/735e61/"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://www.machinespirits.com/advisory/b7ced5/"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://www.machinespirits.com/advisory/faca4b/"
+					}
+				],
+				"published": "2026-04-09T14:40:11.514323Z",
+				"modified": "2026-04-09T14:44:52.749713Z",
+				"optional": {
+					"vendors": [
+						{
+							"note": "536588",
+							"contact_date": "2026-03-12T15:14:59.942393Z",
+							"vendor": "Orthanc",
+							"dateupdated": "2026-04-09T14:40:11.403971Z",
+							"statement_date": "2026-03-24T09:59:30.451343Z"
+						}
+					]
+				}
+			}
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-2026-5437",
+				"description": "An out-of-bounds read vulnerability exists in `DicomStreamReader` during DICOM meta-header parsing. When processing malformed metadata structures, the parser may read beyond the bounds of the allocated metadata buffer. Although this issue does not typically crash the server or expose data directly to the attacker, it reflects insufficient input validation in the parsing logic.",
+				"optional": {
+					"vendor_vuls": [
+						{
+							"vul": "CVE-2026-5437",
+							"vendor": "Orthanc",
+							"status": "Affected",
+							"date_added": "2026-04-09T14:40:11.416832Z",
+							"dateupdated": "2026-04-09T14:44:52.880708Z",
+							"statement": "A patch is ready to be released in 1.12.11.\r\n\r\nMitigation once released:\r\n- users are strongly advised to upgrade to, at least, Orthanc 1.12.11, where this vulnerability has been addressed."
+						}
+					]
+				}
+			}
+		},
+		{
+			"content": {
+				"id": "CVE-2026-5438",
+				"description": "A gzip decompression bomb vulnerability exists when Orthanc processes HTTP request with `Content-Encoding: gzip`. The server does not enforce limits on decompressed size and allocates memory based on attacker-controlled compression metadata. A specially crafted gzip payload can trigger excessive memory allocation and exhaust system memory.",
+				"optional": {
+					"vendor_vuls": [
+						{
+							"vul": "CVE-2026-5438",
+							"vendor": "Orthanc",
+							"status": "Affected",
+							"date_added": "2026-04-09T14:40:11.427991Z",
+							"dateupdated": "2026-04-09T14:44:52.895269Z",
+							"statement": "A patch is ready to be released in 1.12.11.\r\n\r\nMitigation once released:\r\n- users are strongly advised to upgrade to, at least, Orthanc 1.12.11, where this vulnerability has been addressed."
+						}
+					]
+				}
+			}
+		},
+		{
+			"content": {
+				"id": "CVE-2026-5439",
+				"description": "A memory exhaustion vulnerability exists in ZIP archive processing. Orthanc automatically extracts ZIP archives uploaded to certain endpoints and trusts metadata fields describing the uncompressed size of archived files. An attacker can craft a small ZIP archive containing a forged size value, causing the server to allocate extremely large buffers during extraction.",
+				"optional": {
+					"vendor_vuls": [
+						{
+							"vul": "CVE-2026-5439",
+							"vendor": "Orthanc",
+							"status": "Affected",
+							"date_added": "2026-04-09T14:40:11.434330Z",
+							"dateupdated": "2026-04-09T14:44:52.907149Z",
+							"statement": "A patch is ready to be released in 1.12.11.\r\n\r\nMitigation once released:\r\n- users are strongly advised to upgrade to, at least, Orthanc 1.12.11, where this vulnerability has been addressed."
+						}
+					]
+				}
+			}
+		},
+		{
+			"content": {
+				"id": "CVE-2026-5440",
+				"description": "A memory exhaustion vulnerability exists in the HTTP server due to unbounded use of the `Content-Length` header.  The server allocates memory directly based on the attacker supplied header value without enforcing an upper limit. A crafted HTTP request containing an extremely large `Content-Length` value can trigger excessive memory allocation and server termination, even without sending a request body.",
+				"optional": {
+					"vendor_vuls": [
+						{
+							"vul": "CVE-2026-5440",
+							"vendor": "Orthanc",
+							"status": "Affected",
+							"date_added": "2026-04-09T14:40:11.440042Z",
+							"dateupdated": "2026-04-09T14:44:52.918247Z",
+							"statement": "A patch is ready to be released in 1.12.11.\r\n\r\nMitigation once released:\r\n- users are strongly advised to upgrade to, at least, Orthanc 1.12.11, where this vulnerability has been addressed."
+						}
+					]
+				}
+			}
+		},
+		{
+			"content": {
+				"id": "CVE-2026-5441",
+				"description": "An out-of-bounds read vulnerability exists in the `DecodePsmctRle1` function of `DicomImageDecoder.cpp`. The `PMSCT_RLE1` decompression routine, which decodes the proprietary Philips Compression format, does not properly validate escape markers placed near the end of the compressed data stream. A crafted sequence at the end of the buffer can cause the decoder to read beyond the allocated memory region and leak heap data into the rendered image output.",
+				"optional": {
+					"vendor_vuls": [
+						{
+							"vul": "CVE-2026-5441",
+							"vendor": "Orthanc",
+							"status": "Affected",
+							"date_added": "2026-04-09T14:40:11.446172Z",
+							"dateupdated": "2026-04-09T14:44:52.930505Z",
+							"statement": "A patch is ready to be released in 1.12.11.\r\n\r\nMitigation once released:\r\n- users are strongly advised to upgrade to, at least, Orthanc 1.12.11, where this vulnerability has been addressed."
+						}
+					]
+				}
+			}
+		},
+		{
+			"content": {
+				"id": "CVE-2026-5442",
+				"description": "A heap buffer overflow vulnerability exists in the DICOM image decoder. Dimension fields are encoded using Value Representation (VR) Unsigned Long (UL), instead of the expected VR Unsigned Short (US), which allows extremely large dimensions to be processed. This causes an integer overflow during frame size calculation and results in out-of-bounds memory access during image decoding.",
+				"optional": {
+					"vendor_vuls": [
+						{
+							"vul": "CVE-2026-5442",
+							"vendor": "Orthanc",
+							"status": "Affected",
+							"date_added": "2026-04-09T14:40:11.451981Z",
+							"dateupdated": "2026-04-09T14:44:52.940392Z",
+							"statement": "A patch is ready to be released in 1.12.11.\r\n\r\nMitigation once released:\r\n- users are strongly advised to upgrade to, at least, Orthanc 1.12.11, where this vulnerability has been addressed."
+						}
+					]
+				}
+			}
+		},
+		{
+			"content": {
+				"id": "CVE-2026-5443",
+				"description": "A heap buffer overflow vulnerability exists during the decoding of `PALETTE COLOR` DICOM images. Pixel length validation uses 32-bit multiplication for width and height calculations. If these values overflow, the validation check incorrectly succeeds, allowing the decoder to read and write to memory beyond allocated buffers.",
+				"optional": {
+					"vendor_vuls": [
+						{
+							"vul": "CVE-2026-5443",
+							"vendor": "Orthanc",
+							"status": "Affected",
+							"date_added": "2026-04-09T14:40:11.466776Z",
+							"dateupdated": "2026-04-09T14:44:52.966532Z",
+							"statement": "A patch is ready to be released in 1.12.11.\r\n\r\nMitigation once released:\r\n- users are strongly advised to upgrade to, at least, Orthanc 1.12.11, where this vulnerability has been addressed."
+						}
+					]
+				}
+			}
+		},
+		{
+			"content": {
+				"id": "CVE-2026-5444",
+				"description": "A heap buffer overflow vulnerability exists in the PAM image parsing logic. When Orthanc processes a crafted PAM image embedded in a DICOM file, image dimensions are multiplied using 32-bit unsigned arithmetic. Specially chosen values can cause an integer overflow during buffer size calculation, resulting in the allocation of a small buffer followed by a much larger write operation during pixel processing.",
+				"optional": {
+					"vendor_vuls": [
+						{
+							"vul": "CVE-2026-5444",
+							"vendor": "Orthanc",
+							"status": "Affected",
+							"date_added": "2026-04-09T14:40:11.472835Z",
+							"dateupdated": "2026-04-09T14:44:52.978675Z",
+							"statement": "A patch is ready to be released in 1.12.11.\r\n\r\nMitigation once released:\r\n- users are strongly advised to upgrade to, at least, Orthanc 1.12.11, where this vulnerability has been addressed."
+						}
+					]
+				}
+			}
+		},
+		{
+			"content": {
+				"id": "CVE-2026-5445",
+				"description": "An out-of-bounds read vulnerability exists in the `DecodeLookupTable` function within `DicomImageDecoder.cpp`. The lookup-table decoding logic used for `PALETTE COLOR` images does not validate pixel indices against the lookup table size. Crafted images containing indices larger than the palette size cause the decoder to read beyond allocated lookup table memory and expose heap contents in the output image.",
+				"optional": {
+					"vendor_vuls": [
+						{
+							"vul": "CVE-2026-5445",
+							"vendor": "Orthanc",
+							"status": "Affected",
+							"date_added": "2026-04-09T14:40:11.457991Z",
+							"dateupdated": "2026-04-09T14:44:52.954045Z",
+							"statement": "A patch is ready to be released in 1.12.11.\r\n\r\nMitigation once released:\r\n- users are strongly advised to upgrade to, at least, Orthanc 1.12.11, where this vulnerability has been addressed."
+						}
+					]
+				}
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#536588.json"
+		]
+	}
+}

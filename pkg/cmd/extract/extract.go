@@ -21,6 +21,7 @@ import (
 	cargoDB "github.com/MaineK00n/vuls-data-update/pkg/extract/cargo/db"
 	cargoGHSA "github.com/MaineK00n/vuls-data-update/pkg/extract/cargo/ghsa"
 	cargoOSV "github.com/MaineK00n/vuls-data-update/pkg/extract/cargo/osv"
+	certccVINCE "github.com/MaineK00n/vuls-data-update/pkg/extract/certcc/vince"
 	chainguardOSV "github.com/MaineK00n/vuls-data-update/pkg/extract/chainguard/osv"
 	cisaKEV "github.com/MaineK00n/vuls-data-update/pkg/extract/cisa/kev"
 	ciscoJSON "github.com/MaineK00n/vuls-data-update/pkg/extract/cisco/json"
@@ -163,6 +164,7 @@ func NewCmdExtract() *cobra.Command {
 		newCmdArch(),
 		newCmdBitnamiOSV(),
 		newCmdCargoGHSA(), newCmdCargoOSV(), newCmdCargoDB(),
+		newCmdCertCCVINCE(),
 		newCmdChainguardOSV(),
 		newCmdCISAKEV(),
 		newCmdCiscoJSON(),
@@ -532,6 +534,31 @@ func newCmdCargoDB() *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			if err := cargoDB.Extract(args[0], cargoDB.WithDir(options.dir)); err != nil {
 				return errors.Wrap(err, "failed to extract cargo db")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output extract results to specified directory")
+
+	return cmd
+}
+
+func newCmdCertCCVINCE() *cobra.Command {
+	options := &base{
+		dir: filepath.Join(util.CacheDir(), "extract", "certcc", "vince"),
+	}
+
+	cmd := &cobra.Command{
+		Use:   "certcc-vince <Raw CERT/CC VINCE Repository PATH>",
+		Short: "Extract CERT/CC VINCE data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update extract certcc-vince vuls-data-raw-certcc-vince
+		`),
+		Args: cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if err := certccVINCE.Extract(args[0], certccVINCE.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract certcc vince")
 			}
 			return nil
 		},

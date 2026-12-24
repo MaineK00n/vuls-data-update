@@ -1,0 +1,65 @@
+{
+	"id": "VU#37828",
+	"advisories": [
+		{
+			"content": {
+				"id": "VU#37828",
+				"title": "Internet Explorer DHTML\"Download Behavior\" can be tricked into exposing local files",
+				"description": "The download behavior of Internet Explorer 5.0 can be used to perform arbitrary operations on local files.\n\nInternet Explorer 5.0 includes a dynamic HTML (DHTML) behavior called \"download behavior.\" A \"behavior\" is a software object that specifies some behavior of a web page element, for example, the behavior of an object when the mouse is placed over the object. Some behaviors are included by default in IE 5, including the download behavior. This feature allows a web site to download files for use in a client side script. The \"start download\" method of the \"download\" behavior has the following syntax: oDownload.startDownload (sUrl, fpCallback) sURL is a string specifying the file, and fpCallback is a pointer to a function to handle the downloaded file. The contents of the file are returned to fpCallback as its only parameter. sURL is supposed to originate in the same domain as the web site. However, you can construct the web site so that it redirects the browser to a local file (if the name of the file can be guessed or is known). The callback function can then perform arbitrary operations on the file, including possibly sending it to the intruder. For more information, see http://www.microsoft.com/technet/treeview/default.asp?url=/technet/security/bulletin/MS99-040.asp",
+				"references": [
+					{
+						"source": "kb.cert.org",
+						"url": "http://msdn.microsoft.com/scripting/default.htm?/scripting/scriptlets/doc/letimplDHTML.htm"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://msdn.microsoft.com/workshop/author/behaviors/overview.asp"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://msdn.microsoft.com/workshop/author/behaviors/reference/behaviors/download.asp"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://support.microsoft.com/support/kb/articles/Q242/5/42.asp"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.ciac.org/ciac/bulletins/k-002.shtml"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.microsoft.com/security/bulletins/ms99-040.asp,"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://www.microsoft.com/security/bulletins/ms99-040faq.asp"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "http://xforce.iss.net/static/3278.php"
+					},
+					{
+						"source": "kb.cert.org",
+						"url": "https://kb.cert.org/vuls/id/37828"
+					}
+				],
+				"published": "2001-08-15T03:24:25Z",
+				"modified": "2001-08-21T20:59:08Z"
+			}
+		}
+	],
+	"vulnerabilities": [
+		{
+			"content": {
+				"id": "CVE-1999-0891"
+			}
+		}
+	],
+	"data_source": {
+		"id": "certcc-vince",
+		"raws": [
+			"happy/VU#37828.json"
+		]
+	}
+}
