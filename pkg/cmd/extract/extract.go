@@ -136,6 +136,7 @@ import (
 	ubuntuCVETracker "github.com/MaineK00n/vuls-data-update/pkg/extract/ubuntu/tracker"
 	vulncheckKEV "github.com/MaineK00n/vuls-data-update/pkg/extract/vulncheck/kev"
 	vulncheckNISTNVD2 "github.com/MaineK00n/vuls-data-update/pkg/extract/vulncheck/nist-nvd2"
+	vulnerabilityLookupSighting "github.com/MaineK00n/vuls-data-update/pkg/extract/vulnerability-lookup/sighting"
 	wolfiOSV "github.com/MaineK00n/vuls-data-update/pkg/extract/wolfi/osv"
 
 	"github.com/MaineK00n/vuls-data-update/pkg/extract/util"
@@ -211,6 +212,7 @@ func NewCmdExtract() *cobra.Command {
 		newCmdSwiftGHSA(), newCmdSwiftOSV(),
 		newCmdUbuntuOVAL(), newCmdUbuntuCVETracker(), newCmdUbuntuOSV(),
 		newCmdVulnCheckKEV(), newCmdVulnCheckNISTNVD2(),
+		newCmdVulnerabilityLookupSighting(),
 		newCmdWolfiOSV(),
 	)
 
@@ -3443,6 +3445,31 @@ func newCmdVulnCheckNISTNVD2() *cobra.Command {
 
 	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output extract results to specified directory")
 	cmd.Flags().IntVarP(&options.concurrency, "concurrency", "", options.concurrency, "number of concurrent workers")
+
+	return cmd
+}
+
+func newCmdVulnerabilityLookupSighting() *cobra.Command {
+	options := &base{
+		dir: filepath.Join(util.CacheDir(), "extract", "vulnerability-lookup", "sighting"),
+	}
+
+	cmd := &cobra.Command{
+		Use:   "vulnerability-lookup-sighting <Raw Vulnerability-Lookup Sighting Repository PATH>",
+		Short: "Extract Vulnerability-Lookup Sightings data source",
+		Example: heredoc.Doc(`
+			$ vuls-data-update extract vulnerability-lookup-sighting vuls-data-raw-vulnerability-lookup-sighting
+		`),
+		Args: cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if err := vulnerabilityLookupSighting.Extract(args[0], vulnerabilityLookupSighting.WithDir(options.dir)); err != nil {
+				return errors.Wrap(err, "failed to extract vulnerability-lookup sighting")
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVarP(&options.dir, "dir", "d", options.dir, "output extract results to specified directory")
 
 	return cmd
 }
